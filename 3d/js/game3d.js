@@ -10,7 +10,7 @@ import { shop } from '../../js/systems/shop.js?v=9.8';
 import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.8';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.8';
 import { allies } from '../../js/entities/allies.js?v=9.8';
-import { speech3d as speech } from './speech3d.js?v=10.3';
+import { speech3d as speech } from './speech3d.js?v=10.4';
 import { save } from '../../js/systems/save.js?v=9.8';
 
 import {
@@ -62,7 +62,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.0';
+} from './campaign3d.js?v=11.1';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -83,7 +83,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.2';
+} from './gameplay_features.js?v=11.3';
 
 const CAMERA_MODES = ['CHASE_3D', 'ISOMETRIC_3D', 'SIDE_25D'];
 const CAMERA_LABELS = {

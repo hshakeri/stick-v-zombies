@@ -21,6 +21,9 @@ export const MAX_ACTIVE_BUBBLES_3D = 3;
 export const MAX_SPEECH_CHARS_3D = 24;
 export const MAX_SPEECH_LINES_3D = 2;
 export const CAMERA_REF_DISTANCE = 35.0;
+// Bubbles drift slowly upward while they are shown; their lifetime is unchanged.
+export const BUBBLE_RISE_SPEED = 12; // screen px per second
+export const COMIC_BUBBLE_FILL = 'rgba(255, 255, 255, 0.82)';
 
 export function wrapSpeechText3D(text, maxChars = MAX_SPEECH_CHARS_3D, maxLines = MAX_SPEECH_LINES_3D) {
   if (!text || typeof text !== 'string') return [];
@@ -1254,13 +1257,14 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
 
       // Subtle comic hover float
       const hoverY = Math.sin((b.elapsed || 0) * 3.2 + (b.id || 0)) * 2.2;
+      const riseY = (Number.isFinite(b.elapsed) ? b.elapsed : 0) * BUBBLE_RISE_SPEED;
 
       const scaleA = Number.isFinite(b.springScale) ? b.springScale : 1.0;
       const scaleB = Number.isFinite(b.depthScale) ? b.depthScale : 1.0;
       const totalScale = Number.isFinite(scaleA * scaleB) ? scaleA * scaleB : 1.0;
 
       const posX = (Number.isFinite(screen.x) ? screen.x : 0) + (Number.isFinite(jitterX) ? jitterX : 0);
-      const posY = (Number.isFinite(screen.y) ? screen.y : 0) + (Number.isFinite(jitterY) ? jitterY : 0) + (Number.isFinite(hoverY) ? hoverY : 0);
+      const posY = (Number.isFinite(screen.y) ? screen.y : 0) + (Number.isFinite(jitterY) ? jitterY : 0) + (Number.isFinite(hoverY) ? hoverY : 0) - riseY;
 
       ctx.translate?.(posX, posY);
       ctx.scale?.(totalScale, totalScale);
@@ -1499,7 +1503,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         } else {
           ctx.rect?.(x, y, w, h);
         }
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = COMIC_BUBBLE_FILL;
         ctx.strokeStyle = '#111111';
         ctx.lineWidth = 3.5;
         ctx.fill?.();
@@ -1523,7 +1527,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         ctx.lineTo?.(0, y + h + 16);
         ctx.lineTo?.(10, y + h - 1);
         ctx.closePath?.();
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = COMIC_BUBBLE_FILL;
         ctx.strokeStyle = '#111111';
         ctx.lineWidth = 2;
         ctx.fill?.();

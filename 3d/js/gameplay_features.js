@@ -16,9 +16,9 @@ import { audio } from '../../js/engine/audio.js?v=9.8';
 import { combat } from '../../js/systems/combat.js?v=9.8';
 import { save } from '../../js/systems/save.js?v=9.8';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.8';
-import { speech3d } from './speech3d.js?v=10.3';
+import { speech3d } from './speech3d.js?v=10.4';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.1';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=10.9';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.0';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;

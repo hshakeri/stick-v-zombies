@@ -37,7 +37,7 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.0';
+} from '../3d/js/campaign3d.js?v=11.1';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -54,7 +54,7 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.5';
-import { speech3d } from '../3d/js/speech3d.js?v=10.3';
+import { speech3d } from '../3d/js/speech3d.js?v=10.4';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -75,7 +75,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.2';
+} from '../3d/js/gameplay_features.js?v=11.3';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -90,7 +90,7 @@ import {
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
 } from './arenas2d.js?v=10.9';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.5';
+import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.6';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=10.9';
 
 export const STAGE_OPTIONS_2D = Object.freeze([

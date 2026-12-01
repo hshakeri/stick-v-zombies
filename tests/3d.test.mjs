@@ -148,9 +148,9 @@ import {
   MercenaryBoss,
   WardenBoss,
   CreakingBoss
-} from '../3d/js/campaign3d.js?v=11.0';
+} from '../3d/js/campaign3d.js?v=11.1';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=10.9';
-import { Game3D } from '../3d/js/game3d.js?v=12.0';
+import { Game3D } from '../3d/js/game3d.js?v=12.1';
 import { Player } from '../js/entities/player.js?v=9.8';
 import { allies } from '../js/entities/allies.js?v=9.8';
 import { projectiles } from '../js/entities/projectiles.js?v=9.8';
@@ -163,13 +163,13 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=10.9';
+} from '../3d/js/secret_bosses.js?v=11.0';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.2';
+} from '../3d/js/gameplay_features.js?v=11.3';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1395,7 +1395,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=10.3');
+    speech3dModule = await import('../3d/js/speech3d.js?v=10.4');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -5259,7 +5259,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="31">🏢 31: Outside Rocket Corp'), '3d/index.html must include Stage 31 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 32 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), '3d/index.html must include Stage 33 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.0"'), '3d/index.html must load game3d.js?v=12.0');
+  assert.ok(html.includes('src="js/game3d.js?v=12.1"'), '3d/index.html must load game3d.js?v=12.1');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'oak_planks', 'crafting_table']) {
@@ -6188,7 +6188,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.3');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.4');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6247,7 +6247,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.3');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.4');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6455,4 +6455,52 @@ test('Audit regression 3D: a Stage 34 menu jump is a visit; returning to the tit
   } finally {
     save.data = savedData;
   }
+});
+
+test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
+  const mod = await import('../3d/js/speech3d.js?v=10.4');
+  const mgr = new mod.SpeechBubbleManager3D();
+  const speaker = { id: 'tester', x: 400, y: 300 };
+  const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
+  assert.ok(bubble, 'bubble must spawn');
+  assert.equal(bubble.duration, 2, 'requested duration must be kept as-is');
+
+  const state = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '', textAlign: 'left', textBaseline: 'alphabetic', canvas: { width: 800, height: 600 } };
+  let translates = [];
+  let fills = [];
+  const ctx = new Proxy(state, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === 'translate') return (x, y) => translates.push(y);
+      if (prop === 'fill') return () => fills.push(String(target.fillStyle));
+      if (prop === 'measureText') return (s) => ({ width: String(s).length * 8 });
+      return () => {};
+    },
+    set(target, prop, value) { target[prop] = value; return true; }
+  });
+  const camera = { worldToScreen: (x, y) => ({ x, y, scale: 1, visible: true }) };
+  const drawY = () => {
+    translates = [];
+    fills = [];
+    mgr.draw(ctx, camera, 800, 600);
+    return translates[0];
+  };
+
+  mgr.update(0.3);
+  const earlyY = drawY();
+  const bodyFill = fills[0];
+  mgr.update(1.0);
+  const laterY = drawY();
+  const rise = earlyY - laterY;
+  assert.ok(rise >= mod.BUBBLE_RISE_SPEED - 4.5 && rise <= mod.BUBBLE_RISE_SPEED + 4.5,
+    `bubble must rise about ${mod.BUBBLE_RISE_SPEED}px per second (rose ${rise.toFixed(2)}px in 1s)`);
+
+  assert.equal(bodyFill, mod.COMIC_BUBBLE_FILL, 'comic bubble body must use the translucent fill');
+  const alpha = Number(/rgba\(\s*255,\s*255,\s*255,\s*([0-9.]+)\s*\)/.exec(bodyFill)?.[1]);
+  assert.ok(alpha >= 0.7 && alpha < 1, `white fill must be slightly transparent (alpha ${alpha})`);
+
+  mgr.update(0.69);
+  assert.equal(mgr.activeBubbles.includes(bubble), true, 'bubble is still shown just before its duration ends');
+  mgr.update(0.02);
+  assert.equal(mgr.activeBubbles.includes(bubble), false, 'bubble must expire at its original duration');
 });
