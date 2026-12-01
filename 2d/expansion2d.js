@@ -53,7 +53,7 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from '../3d/js/physics3d.js?v=10.4';
+} from '../3d/js/physics3d.js?v=10.5';
 import { speech3d } from '../3d/js/speech3d.js?v=10.3';
 import {
   OLD_UPDATES_ARCHIVE,
@@ -73,8 +73,9 @@ import {
   computeStageRank,
   installSecretBossesOnWaves,
   MegaFeaturesController,
-  mountMegaFeaturesUI
-} from '../3d/js/gameplay_features.js?v=11.1';
+  mountMegaFeaturesUI,
+  preserveCampaignSave
+} from '../3d/js/gameplay_features.js?v=11.2';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -88,9 +89,9 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=10.8';
+} from './arenas2d.js?v=10.9';
 import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.5';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=10.8';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=10.9';
 
 export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 1, label: '1: Main Desktop' },
@@ -1434,6 +1435,22 @@ export function install2DExpansion(game) {
     syncStageSelectors();
   }
 
+  // Picking Stage 34 from a menu is a visit, not a victory: it must not record
+  // the run, unlock modes, or wipe the Continue checkpoint. Results from a
+  // visited room are kept out of the save too (see completeGame below).
+  function visitTrophyRoom({ freshStart = false } = {}) {
+    if (stageManager.isTrophyRoom && !freshStart) return;
+    const prevCheckpoint = game.stageCheckpoint;
+    preserveCampaignSave(save, () => {
+      if (freshStart) game.startGame({ creative: sandbox.enabled });
+      stageManager.isTrophyRoom = false;
+      game.enterTrophyRoom();
+    });
+    game.stageCheckpoint = prevCheckpoint;
+    game.trophyVisitOnly = true;
+    game.syncContinueButton();
+  }
+
   function jumpToStage(stageValue, options = {}) {
     const requested = Number(stageValue);
     if (!Number.isFinite(requested)) return;
@@ -1446,9 +1463,7 @@ export function install2DExpansion(game) {
     clearCreativeBlocks();
 
     if (requested === 34) {
-      stageManager.isTrophyRoom = false;
-      game.enterTrophyRoom();
-      decoratePlayerInstance(game.player);
+      visitTrophyRoom({ freshStart: game.state === 'TITLE' || Boolean(options.freshStart) });
       resetMegaStageState(Boolean(options.suppressModeReset));
       setCreativeMode(sandbox.enabled);
       syncStageSelectors();
@@ -1507,8 +1522,7 @@ export function install2DExpansion(game) {
     const requestedStage = Number.isFinite(Number(options.stage)) ? Math.trunc(Number(options.stage)) : null;
 
     if (requestedStage === 34) {
-      stageManager.isTrophyRoom = false;
-      game.enterTrophyRoom();
+      visitTrophyRoom({ freshStart: true });
       if (options.creative) setCreativeMode(true);
       syncStageSelectors();
       return;
@@ -1522,6 +1536,9 @@ export function install2DExpansion(game) {
     sandbox.lastComboMilestone = 0;
     sandbox.lastDamageCause = '';
     sandbox.lastDeathReason = '';
+    // A new run drops last run's perks/mutators; Boss Rush & Endless pass
+    // suppressModeReset because they set up their own run state first.
+    if (!options.suppressModeReset) mega.resetRunState({ keepP2: true });
 
     game.hideAllModals();
     game.state = 'PLAYING';
@@ -1557,11 +1574,9 @@ export function install2DExpansion(game) {
       game.player.hp = game.player.maxHp;
     }
 
-    if (options.creative !== undefined) {
-      setCreativeMode(Boolean(options.creative));
-    } else if (sandbox.enabled) {
-      setCreativeMode(true);
-    }
+    // Only an explicit creative request starts a sandbox run; Play Now,
+    // Continue, Restart and Victory Replay always start a normal run.
+    setCreativeMode(options.creative === true);
 
     game.player.beginDrawIn?.();
     game.camera.snapTo(game.player);
@@ -1669,12 +1684,31 @@ export function install2DExpansion(game) {
 
   const origEnterTrophyRoom = game.enterTrophyRoom.bind(game);
   game.enterTrophyRoom = () => {
+    game.trophyVisitOnly = false;
     clearCreativeBlocks();
     origEnterTrophyRoom();
     decoratePlayerInstance(game.player);
     resetMegaStageState(false);
     game.showMissionStrip(33, 'EPILOGUE');
     syncStageSelectors();
+  };
+
+  const origCompleteGame = game.completeGame.bind(game);
+  game.completeGame = () => {
+    if (!game.trophyVisitOnly) return origCompleteGame();
+    const prevCheckpoint = game.stageCheckpoint;
+    preserveCampaignSave(save, origCompleteGame);
+    game.stageCheckpoint = prevCheckpoint;
+    game.syncContinueButton();
+  };
+
+  // Returning to the menu ends the run: Creative, co-op/versus P2, perks and
+  // Endless mutators must not carry into the next Play Now or Continue.
+  const origShowTitleScreen = game.showTitleScreen.bind(game);
+  game.showTitleScreen = () => {
+    setCreativeMode(false);
+    mega.resetRunState();
+    origShowTitleScreen();
   };
 
   const origGameOver = game.gameOver.bind(game);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -72,6 +72,50 @@ test('browser module graph uses one coherent cache version', () => {
   const html = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
   assert.match(html, new RegExp(`js/main\\.js\\?v=${RELEASE_MODULE_VERSION}`));
   assert.ok(importCount >= 60, `expected the complete module graph, found ${importCount} imports`);
+});
+
+test('every import of the same module uses one ?v= string across 2D, 3D, HTML entrypoints and tests', () => {
+  // Browsers and Node ESM treat `x.js?v=1` and `x.js?v=2` as two modules, which
+  // duplicates singletons and caches; this guards the whole repo, not just js/.
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const skipDirs = new Set(['node_modules', '.git', 'legacy', 'lib']);
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (!skipDirs.has(entry.name)) walk(join(dir, entry.name));
+      } else if (/\.(?:m?js|html)$/.test(entry.name)) {
+        files.push(join(dir, entry.name));
+      }
+    }
+  };
+  walk(root);
+
+  const specifier = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|<script[^>]*\bsrc\s*=\s*)(['"])([^'"]+?\.m?js)(\?[^'"]*)?\1/g;
+  const versionsByModule = new Map();
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(specifier)) {
+      if (/^[a-z]+:/i.test(match[2])) continue;
+      const target = relative(root, resolve(dirname(file), match[2]));
+      const query = match[3] || '(none)';
+      const line = source.slice(0, match.index).split('\n').length;
+      if (!versionsByModule.has(target)) versionsByModule.set(target, new Map());
+      const byQuery = versionsByModule.get(target);
+      if (!byQuery.has(query)) byQuery.set(query, []);
+      byQuery.get(query).push(`${relative(root, file)}:${line}`);
+    }
+  }
+
+  const mismatches = [];
+  for (const [target, byQuery] of versionsByModule) {
+    if (byQuery.size > 1) {
+      const detail = [...byQuery].map(([query, sites]) => `${query} at ${sites.join(', ')}`).join('; ');
+      mismatches.push(`${target}: ${detail}`);
+    }
+  }
+  assert.deepEqual(mismatches, [], `modules imported with more than one ?v= string:\n${mismatches.join('\n')}`);
+  assert.ok(versionsByModule.size >= 30, `expected the full 2D + 3D module graph, found ${versionsByModule.size} modules`);
 });
 
 test('the main menu exposes the game source without loading it during play', () => {

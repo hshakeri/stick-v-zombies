@@ -138,7 +138,7 @@ export function updateVoidPhysics(entity, theme, dt = 0.016, groundHoles = null)
     entity.vy = 0;
     entity.vz = 0;
     entity.isGrounded = true;
-    entity.iFrames = 60;
+    entity.iFrames = 1.6; // seconds, matches Game3D void respawn
     return { effectiveGroundY, fellIntoVoid: true, respawned: true, eliminated: false };
   }
 
@@ -450,7 +450,7 @@ export function checkLavaHazard(entity, hazard, dt = 0.016) {
     entity.lavaBurnCooldown = 0.45;
   } else {
     entity.vy = -340;
-    entity.iFrames = 30;
+    entity.iFrames = 0.75; // seconds
   }
   return true;
 }

@@ -251,6 +251,31 @@ export function computeStageRank(elapsedSeconds = 30, damageTaken = 0, maxCombo 
   return { rank: 'C', title: 'CLEARED!', color: '#cbd5e1' };
 }
 
+// Runs `enter` (a Trophy Room entry or its Results screen) without letting it
+// persist a victory. Picking Stage 34 from a menu is a visit: only beating
+// H4C3R may record the run, unlock modes, or clear the Continue checkpoint, so
+// this restores exactly the fields core recordRun()/recordVictory() overwrite.
+export function preserveCampaignSave(saveSystem, enter) {
+  const data = saveSystem?.data;
+  if (!data) return enter();
+  const snapshot = {
+    checkpoint: data.checkpoint ? JSON.parse(JSON.stringify(data.checkpoint)) : null,
+    highestStageCleared: data.highestStageCleared,
+    best: { score: data.best?.score, maxCombo: data.best?.maxCombo, kills: data.best?.kills },
+    unlocks: { endless: data.unlocks?.endless, bossRush: data.unlocks?.bossRush }
+  };
+  try {
+    return enter();
+  } finally {
+    const current = saveSystem.data;
+    current.checkpoint = snapshot.checkpoint;
+    current.highestStageCleared = snapshot.highestStageCleared;
+    if (current.best) Object.assign(current.best, snapshot.best);
+    if (current.unlocks) Object.assign(current.unlocks, snapshot.unlocks);
+    saveSystem.write?.();
+  }
+}
+
 // ============================================================================
 // SECRET BOSS SPAWNER HOOK (Installs herobrine_boss & victim_boss into waves)
 // ============================================================================
@@ -1356,6 +1381,27 @@ export class MegaFeaturesController {
   stopP2Mode() {
     this.p2.active = false;
     if (this.mode === 'versus') this.mode = 'campaign';
+  }
+
+  // Ends every per-run mode so nothing leaks into the next run: Boss Rush and
+  // Endless progress, perks and the perk picker, the Endless mutator (which
+  // otherwise doubles campaign loot), and P2 unless the caller keeps co-op.
+  // Persistent unlocks, character picks and best times are left untouched.
+  resetRunState({ keepP2 = false } = {}) {
+    this.mode = 'campaign';
+    this.bossRushActive = false;
+    this.bossRushComplete = false;
+    this.bossRushIndex = 0;
+    this.bossRushTimer = 0;
+    this.endlessWave = 0;
+    this.endlessMutator = ENDLESS_MUTATORS[0];
+    this.endlessTntTimer = 4.0;
+    this.activePerks.clear();
+    this.perkOfferings = [];
+    this.perkPickerOpen = false;
+    this.pendingPerkBossRound = -1;
+    if (!keepP2) this.stopP2Mode();
+    else if (this.p2.mode === 'versus') this.stopP2Mode();
   }
 
   handleP2KeyDown(code) {

@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.0';
+} from './arena3d.js?v=11.1';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -39,7 +39,7 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from './physics3d.js?v=10.4';
+} from './physics3d.js?v=10.5';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -51,7 +51,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=10.6';
+} from './models3d.js?v=10.7';
 import { getVoxelTexture } from './textures3d.js?v=10.9';
 import {
   extendCampaignFor3D,
@@ -81,8 +81,9 @@ import {
   computeStageRank,
   installSecretBossesOnWaves,
   MegaFeaturesController,
-  mountMegaFeaturesUI
-} from './gameplay_features.js?v=11.1';
+  mountMegaFeaturesUI,
+  preserveCampaignSave
+} from './gameplay_features.js?v=11.2';
 
 const CAMERA_MODES = ['CHASE_3D', 'ISOMETRIC_3D', 'SIDE_25D'];
 const CAMERA_LABELS = {
@@ -858,8 +859,7 @@ export class Game3D {
         const val = Number(select.value);
         audio.init();
         if (val === 34) {
-          this.startGame();
-          this.enterTrophyRoom();
+          this.visitTrophyRoom({ freshStart: this.state === 'TITLE' });
         } else if (val >= 1 && val <= 33) {
           this.jumpToStage(val);
         }
@@ -872,8 +872,7 @@ export class Game3D {
         const stg = Number(btn.getAttribute('data-jump-stage'));
         if (stg === 34) {
           audio.init();
-          this.startGame();
-          this.enterTrophyRoom();
+          this.visitTrophyRoom({ freshStart: this.state === 'TITLE' });
         } else if (stg >= 1 && stg <= 33) {
           audio.init();
           this.jumpToStage(stg);
@@ -1043,8 +1042,7 @@ export class Game3D {
         audio.init();
         const selectedStage = parseInt(document.getElementById('title-stage-select')?.value, 10);
         if (selectedStage === 34) {
-          this.startGame();
-          this.enterTrophyRoom();
+          this.visitTrophyRoom({ freshStart: true });
         } else if (selectedStage && selectedStage > 1) {
           this.jumpToStage(selectedStage);
         } else {
@@ -1060,8 +1058,7 @@ export class Game3D {
         this.creativeMode = true;
         this.creativeGodMode = true;
         if (selectedStage === 34) {
-          this.startGame();
-          this.enterTrophyRoom();
+          this.visitTrophyRoom({ freshStart: true });
         } else {
           this.jumpToStage(selectedStage);
         }
@@ -1368,6 +1365,20 @@ export class Game3D {
       this.player.weaponType = 'pencil';
       this.player.temporaryWeaponTimer = 0;
       particles.addTextBanner(this.player.x, this.player.y - 95, '⚔️ SURVIVAL CAMPAIGN MODE ⚔️', '#ffaa00');
+    }
+    this.syncCreativeUI();
+  }
+
+  // Quietly leaves Creative (no banner), for menu returns and new runs.
+  clearCreativeMode() {
+    if (!this.creativeMode) return;
+    this.creativeMode = false;
+    this.creativeFlyMode = false;
+    this.creativeFreezeAI = false;
+    this.creativeWeaponOverride = null;
+    if (this.player) {
+      this.player.isGodMode = false;
+      this.player.temporaryWeaponTimer = 0;
     }
     this.syncCreativeUI();
   }
@@ -2248,6 +2259,10 @@ export class Game3D {
   startGame(options = {}) {
     const checkpoint = options.fromCheckpoint ? save.data.checkpoint : null;
     const stage = checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 33 ? checkpoint.stage : 1;
+    // A new run drops last run's perks/mutators and only stays in Creative
+    // when explicitly asked (Creative start); Continue/Restart are normal runs.
+    if (!options.suppressModeReset) this.mega?.resetRunState({ keepP2: true });
+    if (options.creative !== true) this.clearCreativeMode();
     this.hideAllModals();
     this.state = 'PLAYING';
     this.lastDamageCause = '';
@@ -2423,6 +2438,7 @@ export class Game3D {
 
   enterTrophyRoom() {
     if (this.stageManager.isTrophyRoom) return;
+    this.trophyVisitOnly = false;
     this.hideAllModals();
     this.state = 'PLAYING';
     input.resetHeldInputs();
@@ -2469,7 +2485,32 @@ export class Game3D {
     this.syncStageSelectors(34);
   }
 
+  // Picking Stage 34 from a menu is a visit, not a victory: it must not record
+  // the run, unlock modes, or wipe the Continue checkpoint.
+  visitTrophyRoom({ freshStart = false } = {}) {
+    if (this.stageManager.isTrophyRoom && !freshStart) return;
+    const prevCheckpoint = this.stageCheckpoint;
+    preserveCampaignSave(save, () => {
+      if (freshStart) this.startGame({ creative: this.creativeMode });
+      this.enterTrophyRoom();
+    });
+    this.stageCheckpoint = prevCheckpoint;
+    this.trophyVisitOnly = true;
+    this.syncContinueButton();
+  }
+
   completeGame() {
+    if (this.trophyVisitOnly) {
+      const prevCheckpoint = this.stageCheckpoint;
+      preserveCampaignSave(save, () => this.recordCompletedGame());
+      this.stageCheckpoint = prevCheckpoint;
+      this.syncContinueButton();
+      return;
+    }
+    this.recordCompletedGame();
+  }
+
+  recordCompletedGame() {
     this.state = 'VICTORY';
     audio.setIntensity(0);
     audio.setBGMDucked?.(true);
@@ -2603,6 +2644,10 @@ export class Game3D {
   }
 
   showTitleScreen() {
+    // Returning to the menu ends the run: Creative, co-op/versus P2, perks and
+    // Endless mutators must not carry into the next Start or Continue.
+    this.clearCreativeMode();
+    this.mega?.resetRunState();
     this.hideAllModals();
     this.state = 'TITLE';
     input.resetHeldInputs();
@@ -3104,7 +3149,7 @@ export class Game3D {
             p.vy = -340;
             p.isGrounded = false;
             p.standingPlatform = null;
-            p.iFrames = 30;
+            p.iFrames = 0.75; // seconds, matches 2D lava burn
             p.isHurt = true;
             p.hurtTimer = 0.25;
 

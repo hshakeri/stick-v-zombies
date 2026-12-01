@@ -8,7 +8,7 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D
-} from './models3d.js?v=10.6';
+} from './models3d.js?v=10.7';
 
 export const WORLD_TO_3D = 1 / 34;
 export const ARENA_HALF_X = 980;

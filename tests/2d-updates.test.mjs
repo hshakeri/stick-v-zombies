@@ -40,16 +40,16 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=10.8';
+} from '../2d/arenas2d.js?v=10.9';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=10.8';
+} from '../2d/depth2d.js?v=10.9';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=10.9';
+} from '../2d/expansion2d.js?v=11.0';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -68,7 +68,7 @@ import {
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
   computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.1';
+} from '../3d/js/gameplay_features.js?v=11.2';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -186,7 +186,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–33 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=10\.5"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=10\.9"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.0"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 32, 33]) {
@@ -2530,3 +2530,105 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
 
 
 
+
+// ----------------------------------------------------------------------------
+// Audit regressions: menu Stage 34 visits and run-state resets
+// ----------------------------------------------------------------------------
+function withStubDocument(run) {
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, appendChild() {}, setAttribute() {} })
+  };
+  try {
+    return run();
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
+}
+
+test('Audit regression 2D: a Stage 34 menu jump is a visit that keeps Continue and records no victory', () => {
+  resetGlobalSystems();
+  const savedData = JSON.parse(JSON.stringify(save.data));
+  try {
+    {
+      const { game, controller } = create2DGameHarness();
+      controller.jumpToStage(5, { freshStart: true });
+      assert.equal(save.data.checkpoint?.stage, 5, 'starting Stage 5 saves a Stage 5 checkpoint');
+      save.data.unlocks.endless = false;
+      save.data.unlocks.bossRush = false;
+      save.data.highestStageCleared = 4;
+      save.data.best.score = 10;
+      combat.score = 999;
+
+      controller.jumpToStage(34);
+      assert.equal(game.stageManager.isTrophyRoom, true, 'Stage 34 still opens the Trophy Room');
+      assert.equal(save.data.checkpoint?.stage, 5, 'a visit must keep "Continue — Stage 5"');
+      assert.equal(game.stageCheckpoint?.stage, 5, 'a visit must keep the in-memory retry checkpoint');
+      assert.equal(save.data.unlocks.endless, false, 'a visit must not unlock Endless');
+      assert.equal(save.data.unlocks.bossRush, false, 'a visit must not unlock Boss Rush');
+      assert.equal(save.data.highestStageCleared, 4, 'a visit must not mark the campaign cleared');
+      assert.equal(save.data.best.score, 10, 'a visit must not record the run');
+
+      withStubDocument(() => game.completeGame());
+      assert.equal(game.state, 'VICTORY', 'the Results door still shows results');
+      assert.equal(save.data.checkpoint?.stage, 5, 'Results from a visited room must keep Continue');
+      assert.equal(save.data.unlocks.endless, false, 'Results from a visited room must not unlock modes');
+
+      // Reaching the room by beating H4C3R is still a real, recorded victory.
+      game.state = 'PLAYING';
+      game.stageManager.isTrophyRoom = false;
+      game.enterTrophyRoom();
+      assert.equal(save.data.unlocks.endless, true, 'a real Trophy Room entry unlocks Endless');
+      assert.equal(save.data.checkpoint, null, 'a real victory clears the checkpoint');
+      assert.equal(save.data.best.score, 999, 'a real victory records the run');
+    }
+  } finally {
+    save.data = savedData;
+    resetGlobalSystems();
+  }
+});
+
+test('Audit regression 2D: returning to the title ends Creative, co-op P2, perks and mutators before the next run', () => {
+  resetGlobalSystems();
+  const savedData = JSON.parse(JSON.stringify(save.data));
+  try {
+    {
+      const { game, controller } = create2DGameHarness();
+      const { mega, sandbox } = controller;
+
+      controller.jumpToStage(3, { freshStart: true, creative: true });
+      assert.equal(sandbox.enabled, true, 'the Creative start button still starts a sandbox run');
+      mega.startP2Mode('coop', game.player, game.groundY);
+      mega.activePerks.add('vampiric');
+      mega.perkPickerOpen = true;
+      mega.endlessMutator = ENDLESS_MUTATORS.find((m) => m.id === 'ink_jackpot');
+
+      withStubDocument(() => game.showTitleScreen());
+      assert.equal(game.state, 'TITLE');
+      assert.equal(sandbox.enabled, false, 'the menu turns Creative off');
+      assert.equal(mega.p2.active, false, 'the menu removes co-op P2 so P1 keeps the arrow keys');
+      assert.equal(mega.activePerks.size, 0, 'perks belong to one run');
+      assert.equal(mega.perkPickerOpen, false, 'a hidden perk picker must not swallow ally keys');
+      assert.equal(mega.endlessMutator.id, ENDLESS_MUTATORS[0].id, 'Ink Jackpot must not double campaign loot');
+
+      game.startGame();
+      assert.equal(sandbox.enabled, false, 'Play Now after Creative is a normal run');
+      assert.ok(!game.player.isGodMode, 'Play Now after Creative has no God Mode');
+
+      // Restart (startGame without a creative request) also leaves the sandbox.
+      controller.jumpToStage(2, { freshStart: true, creative: true });
+      assert.equal(sandbox.enabled, true);
+      mega.activePerks.add('slime_boots');
+      game.startGame();
+      assert.equal(sandbox.enabled, false, 'Restart Campaign from Creative starts a normal run');
+      assert.equal(mega.activePerks.size, 0, 'a new run starts with no perks');
+    }
+  } finally {
+    save.data = savedData;
+    resetGlobalSystems();
+  }
+});

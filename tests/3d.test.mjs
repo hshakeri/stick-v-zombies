@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=10.6';
+import * as models3d from '../3d/js/models3d.js?v=10.7';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -134,7 +134,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.0';
+} from '../3d/js/arena3d.js?v=11.1';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -150,11 +150,12 @@ import {
   CreakingBoss
 } from '../3d/js/campaign3d.js?v=11.0';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=10.9';
-import { Game3D } from '../3d/js/game3d.js?v=11.9';
+import { Game3D } from '../3d/js/game3d.js?v=12.0';
 import { Player } from '../js/entities/player.js?v=9.8';
 import { allies } from '../js/entities/allies.js?v=9.8';
 import { projectiles } from '../js/entities/projectiles.js?v=9.8';
 import { waves } from '../js/systems/waves.js?v=9.8';
+import { save } from '../js/systems/save.js?v=9.8';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
@@ -168,7 +169,7 @@ import {
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.1';
+} from '../3d/js/gameplay_features.js?v=11.2';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1394,7 +1395,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js');
+    speech3dModule = await import('../3d/js/speech3d.js?v=10.3');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -2918,7 +2919,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js');
+  physicsModule = await import('../3d/js/physics3d.js?v=10.5');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -3103,7 +3104,7 @@ function refUpdateVoidPhysics(entity, theme, dt = 0.016) {
     entity.vy = 0;
     entity.vz = 0;
     entity.isGrounded = true;
-    entity.iFrames = 60;
+    entity.iFrames = 1.6;
     return { effectiveGroundY, fellIntoVoid: true, respawned: true, eliminated: false };
   }
 
@@ -3148,7 +3149,7 @@ function refCheckLavaHazard(entity, hazard, dt = 0.016) {
     entity.lavaTickCooldown = 0.45;
   } else {
     entity.vy = -340;
-    entity.iFrames = 30;
+    entity.iFrames = 0.75;
   }
   return true;
 }
@@ -3513,10 +3514,10 @@ test('Tier 1 [Void F7.3] Safe Island Respawn: surviving player respawns at islan
   assert.equal(player.isGrounded, true, 'player must be grounded on respawn');
 });
 
-test('Tier 1 [Void F7.4] Post-Respawn Invulnerability: respawn grants 60 frames of invulnerability (iFrames = 60)', () => {
+test('Tier 1 [Void F7.4] Post-Respawn Invulnerability: respawn grants 1.6 seconds of invulnerability (iFrames = 1.6)', () => {
   const player = { x: 1000, z: 0, y: 180, hp: 90 };
   refUpdateVoidPhysics(player, 'the_end', 0.016);
-  assert.equal(player.iFrames, 60, 'player must receive 60 iFrames on respawn');
+  assert.equal(player.iFrames, 1.6, 'player must receive 1.6 s of iFrames on respawn');
 });
 
 test('Tier 1 [Void F7.5] Fatal Void Fall: falling into void with HP <= 40 sets player.isDead = true', () => {
@@ -4167,12 +4168,12 @@ test('Tier 2 [Boundary B6.2] Last Frame of i-Frames: damage applies immediately 
   assert.equal(player.hp, 60);
 });
 
-test('Tier 2 [Boundary B6.3] Respawn i-Frames Window: respawn 60 i-frames protect player from secondary hazards during reset', () => {
+test('Tier 2 [Boundary B6.3] Respawn i-Frames Window: respawn 1.6 s i-frames protect player from secondary hazards during reset', () => {
   const hazard = { x: 0, y: 0, z: 0, width: 100, height: 10, depth3d: 100, damage: 20 };
   const player = { x: 1000, z: 0, y: 185, hp: 80 };
   // Trigger void fall and respawn at (0, 0, 0)
   refUpdateVoidPhysics(player, 'the_end', 0.016);
-  assert.equal(player.iFrames, 60);
+  assert.equal(player.iFrames, 1.6);
 
   // If a hazard is located at spawn (0, 0, 0), player must be immune due to respawn i-frames
   const hit = refCheckLavaHazard(player, hazard, 0.016);
@@ -4410,7 +4411,7 @@ test('Tier 4 [Scenario 1] Nether Stage (Stage 7) Lava Hazard Combat: Orange batt
   assert.ok(playerBurned, 'Orange takes contact burn');
   assert.equal(player.hp, 80);
   assert.equal(player.vy, -340, 'scorch launches Orange upward');
-  assert.equal(player.iFrames, 30);
+  assert.equal(player.iFrames, 0.75);
 
   // 2. Both zombies walk into lava hazards
   refCheckLavaHazard(waveZombies[0], floorLavaPools[1], 0.016);
@@ -5258,7 +5259,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="31">🏢 31: Outside Rocket Corp'), '3d/index.html must include Stage 31 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 32 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), '3d/index.html must include Stage 33 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=11.9"'), '3d/index.html must load game3d.js?v=11.9');
+  assert.ok(html.includes('src="js/game3d.js?v=12.0"'), '3d/index.html must load game3d.js?v=12.0');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'oak_planks', 'crafting_table']) {
@@ -6350,3 +6351,108 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
 
 
 
+
+// ----------------------------------------------------------------------------
+// Audit regressions: lava i-frame units, Stage 34 visits, title run reset
+// ----------------------------------------------------------------------------
+function withHeadlessDocument(getOrMakeNode, run) {
+  const origGetElementById = globalThis.document.getElementById;
+  const origQuerySelectorAll = globalThis.document.querySelectorAll;
+  globalThis.document.getElementById = (id) => getOrMakeNode(id);
+  globalThis.document.querySelectorAll = () => [];
+  try {
+    return run();
+  } finally {
+    globalThis.document.getElementById = origGetElementById;
+    globalThis.document.querySelectorAll = origQuerySelectorAll;
+  }
+}
+
+test('Audit regression 3D: lava burns grant under a second of i-frames (seconds, not frames)', () => {
+  assert.ok(physicsModule?.checkLavaHazard, 'physics3d.js must load in tests');
+  const pool = { x: 0, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 };
+  const burned = { x: 0, y: 0, z: 0, hp: 100, iFrames: 0 };
+  assert.ok(physicsModule.checkLavaHazard(burned, pool, 0.016));
+  assert.ok(burned.iFrames > 0 && burned.iFrames <= 1, `physics3d lava i-frames must be seconds (got ${burned.iFrames})`);
+
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
+  withHeadlessDocument(getOrMakeNode, () => {
+    game.stageManager.lavaHazards = [pool];
+    Object.assign(game.player, { x: 0, y: 0, z: 0, hp: 100, iFrames: 0, isRolling: false });
+    game.check3DLavaHazards(0.016);
+    assert.equal(game.player.hp, 80, 'Stage 7 lava burns for 20');
+    assert.ok(
+      game.player.iFrames > 0 && game.player.iFrames <= 1,
+      `Game3D lava i-frames must be seconds (got ${game.player.iFrames})`
+    );
+
+    // One second later the burn's protection is over and stage lasers hurt again.
+    game.player.iFrames = Math.max(0, game.player.iFrames - 1.0);
+    game.stageManager.lavaHazards = [];
+    game.stageManager.laserHazards = [{ x: -60, width: 120, timer: 0.1, activeDuration: 1.5, damage: 10 }];
+    game.check3DLaserDamage();
+    assert.ok(game.player.hp < 80, 'a lava touch must not block laser damage for 30 seconds');
+  });
+});
+
+test('Audit regression 3D: a Stage 34 menu jump is a visit; returning to the title ends Creative, P2 and perks', () => {
+  const savedData = JSON.parse(JSON.stringify(save.data));
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('desktop');
+  try {
+    withHeadlessDocument(getOrMakeNode, () => {
+      game.arena3D = { rebuildForStage() {} };
+      game.clearDynamic3DMeshes = () => {}; // GPU cleanup is covered by the disposal tests
+      game.stageManager.isTrophyRoom = false;
+      game.stageManager.currentStage = 9;
+      game.stageManager.enterTrophyRoom = () => { game.stageManager.isTrophyRoom = true; };
+      game.mega = new MegaFeaturesController({ is3D: true });
+      game.mega.spawnStageToys = () => {};
+      save.data.checkpoint = { stage: 9, ink: 40, score: 120, totalKills: 6, maxCombo: 4, upgrades: [] };
+      game.stageCheckpoint = save.data.checkpoint;
+      save.data.unlocks.endless = false;
+      save.data.unlocks.bossRush = false;
+      save.data.highestStageCleared = 8;
+      save.data.best.score = 10;
+
+      game.visitTrophyRoom();
+      assert.equal(game.stageManager.isTrophyRoom, true, 'Stage 34 still opens the Trophy Room');
+      assert.equal(save.data.checkpoint?.stage, 9, 'a visit must keep "Continue — Stage 9"');
+      assert.equal(game.stageCheckpoint?.stage, 9, 'a visit must keep the in-memory checkpoint');
+      assert.equal(save.data.unlocks.endless, false, 'a visit must not unlock Endless');
+      assert.equal(save.data.unlocks.bossRush, false, 'a visit must not unlock Boss Rush');
+      assert.equal(save.data.highestStageCleared, 8, 'a visit must not mark the campaign cleared');
+
+      game.completeGame();
+      assert.equal(game.state, 'VICTORY', 'the Results door still shows results');
+      assert.equal(save.data.checkpoint?.stage, 9, 'Results from a visited room must keep Continue');
+      assert.equal(save.data.unlocks.endless, false, 'Results from a visited room must not unlock modes');
+
+      // Beating H4C3R (a real entry) is still a recorded victory.
+      game.state = 'PLAYING';
+      game.stageManager.isTrophyRoom = false;
+      game.enterTrophyRoom();
+      assert.equal(game.trophyVisitOnly, false);
+      assert.equal(save.data.unlocks.endless, true, 'a real Trophy Room entry unlocks Endless');
+      assert.equal(save.data.checkpoint, null, 'a real victory clears the checkpoint');
+
+      // Menu return ends every per-run mode.
+      game.syncCreativeUI = () => {}; // HUD buttons are DOM-only
+      game.creativeMode = true;
+      game.creativeFlyMode = true;
+      game.mega.startP2Mode('coop', game.player, 0);
+      game.mega.activePerks.add('vampiric');
+      game.mega.perkPickerOpen = true;
+      game.mega.mode = 'endless';
+      game.showTitleScreen();
+      assert.equal(game.state, 'TITLE');
+      assert.equal(game.creativeMode, false, 'the menu turns Creative off');
+      assert.equal(game.creativeFlyMode, false);
+      assert.equal(game.mega.p2.active, false, 'the menu removes co-op P2 so P1 keeps the arrow keys');
+      assert.equal(game.mega.activePerks.size, 0, 'perks belong to one run');
+      assert.equal(game.mega.perkPickerOpen, false, 'a hidden perk picker must not swallow ally keys');
+      assert.equal(game.mega.mode, 'campaign');
+    });
+  } finally {
+    save.data = savedData;
+  }
+});
