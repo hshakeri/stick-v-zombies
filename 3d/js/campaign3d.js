@@ -1,10 +1,10 @@
-import { particles } from '../../js/engine/particles.js?v=9.8';
-import { audio } from '../../js/engine/audio.js?v=9.8';
-import { speech3d as speech } from './speech3d.js?v=10.4';
-import { combat } from '../../js/systems/combat.js?v=9.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=9.8';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=9.8';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=9.8';
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=9.9';
+import { speech3d as speech } from './speech3d.js?v=10.5';
+import { combat } from '../../js/systems/combat.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=9.9';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=9.9';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -1097,7 +1097,7 @@ export class WardenBoss {
     this.vx += knockbackDir * Math.min(95, knockbackPower * 0.16);
     particles.addDamageText(this.x, this.y - 125, applied, isCrit);
     particles.createHitSparks(this.x, this.y - 75, isCrit ? 12 : 7, '#22d3ee');
-    audio.playHit?.(isCrit);
+    audio.playPunch?.(isCrit ? 'heavy' : 'light');
     if (this.hp <= 0) this.die();
     return applied;
   }
@@ -1540,7 +1540,7 @@ export class CreakingBoss {
     }
     particles.addDamageText(this.x, this.y - 126, applied, isCrit);
     particles.createHitSparks(this.x, this.y - 78, isCrit ? 12 : 7, '#f97316');
-    audio.playHit?.(isCrit);
+    audio.playPunch?.(isCrit ? 'heavy' : 'light');
     if (this.hp <= 0) this.die();
     return applied;
   }

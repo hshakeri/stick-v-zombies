@@ -4,20 +4,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=9.8';
-import { Camera } from '../js/engine/camera.js?v=9.8';
-import { input } from '../js/engine/input.js?v=9.8';
-import { particles } from '../js/engine/particles.js?v=9.8';
-import { speech as speech2d } from '../js/engine/speech.js?v=9.8';
-import { Player } from '../js/entities/player.js?v=9.8';
-import { projectiles } from '../js/entities/projectiles.js?v=9.8';
-import { allies } from '../js/entities/allies.js?v=9.8';
-import { weapons } from '../js/entities/weapons.js?v=9.8';
-import { StageManager } from '../js/systems/stages.js?v=9.8';
-import { waves } from '../js/systems/waves.js?v=9.8';
-import { combat } from '../js/systems/combat.js?v=9.8';
-import { shop } from '../js/systems/shop.js?v=9.8';
-import { save } from '../js/systems/save.js?v=9.8';
+import { Game } from '../js/main.js?v=9.9';
+import { Camera } from '../js/engine/camera.js?v=9.9';
+import { input } from '../js/engine/input.js?v=9.9';
+import { particles } from '../js/engine/particles.js?v=9.9';
+import { speech as speech2d } from '../js/engine/speech.js?v=9.9';
+import { Player } from '../js/entities/player.js?v=9.9';
+import { projectiles } from '../js/entities/projectiles.js?v=9.9';
+import { allies } from '../js/entities/allies.js?v=9.9';
+import { weapons } from '../js/entities/weapons.js?v=9.9';
+import { StageManager } from '../js/systems/stages.js?v=9.9';
+import { waves } from '../js/systems/waves.js?v=9.9';
+import { combat } from '../js/systems/combat.js?v=9.9';
+import { shop } from '../js/systems/shop.js?v=9.9';
+import { save } from '../js/systems/save.js?v=9.9';
 
 import {
   EnderDragonBoss,
@@ -30,8 +30,8 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=11.1';
-import { speech3d } from '../3d/js/speech3d.js?v=10.4';
+} from '../3d/js/campaign3d.js?v=11.2';
+import { speech3d } from '../3d/js/speech3d.js?v=10.5';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -40,26 +40,26 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=10.9';
+} from '../2d/arenas2d.js?v=11.0';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=10.9';
+} from '../2d/depth2d.js?v=11.0';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.1';
+} from '../2d/expansion2d.js?v=11.2';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=11.1';
+} from '../3d/js/purple_ally.js?v=11.2';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.0';
+} from '../3d/js/secret_bosses.js?v=11.1';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -68,7 +68,32 @@ import {
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
   computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.3';
+} from '../3d/js/gameplay_features.js?v=11.4';
+
+import { Zombie } from '../js/entities/zombies.js?v=9.9';
+import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
+import {
+  HITSTOP_TIME_SCALE,
+  BOSS_PHASE_PAUSE,
+  WAVE_BREATHER_MAX_WAIT,
+  installGameFeel,
+  enforceWindupCap,
+  wrapMeleeFeedback,
+  filterTargetsByDepth,
+  isOutOfDepthLane,
+  allowHeavierHitstop,
+  isHitFlashing,
+  syncLowHpVignette,
+  applyLandingSquash
+} from '../3d/js/game_feel.js?v=1.1';
+import {
+  QualityGovernor,
+  QUALITY_DOWN_AFTER,
+  QUALITY_UP_AFTER,
+  QUALITY_VERIFY_AFTER,
+  clampShadowBlur,
+  releaseShadowBlur
+} from '../3d/js/quality.js?v=1.1';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -185,8 +210,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–33 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=10\.5"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.1"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=10\.6"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.2"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 32, 33]) {
@@ -2218,9 +2243,16 @@ test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret 
   threat.y = 0;
   mega.prevRollState = false;
   game.player.isRolling = true;
+  assert.equal(
+    mega.checkPerfectDodge(game.player, [threat], projectiles, game.stageManager, game.camera),
+    false,
+    'Rolling past an idle enemy is not a Perfect Dodge'
+  );
+  mega.prevRollState = false;
+  threat.beginHeavyAction('brute_slam');
   const superBefore = game.player.superMeter;
   const dodged = mega.checkPerfectDodge(game.player, [threat], projectiles, game.stageManager, game.camera);
-  assert.equal(dodged, true, 'Rolling near an enemy must trigger Perfect Dodge');
+  assert.equal(dodged, true, 'Rolling through a winding-up attack must trigger Perfect Dodge');
   assert.equal(game.player.perfectCounterReady, true, 'Perfect Dodge must prime Counter Crit');
   assert.ok(game.player.superMeter > superBefore, 'Perfect Dodge must grant bonus Awakening meter');
 
@@ -2631,4 +2663,201 @@ test('Audit regression 2D: returning to the title ends Creative, co-op P2, perks
     save.data = savedData;
     resetGlobalSystems();
   }
+});
+
+// ---------------------------------------------------------------------------
+// Shared game-feel layer & adaptive quality (December 2026 pass)
+// ---------------------------------------------------------------------------
+test('Game feel: hitstop is a near-freeze, and a heavier hit may replace a lighter running one', () => {
+  resetGlobalSystems();
+  const { game } = create2DGameHarness();
+  game.camera.hitstopTimer = 0.05;
+  game.camera.hitstopCooldown = 0.2;
+  const before = game.player.simTime;
+  game.update(0.02);
+  assert.ok(Math.abs((game.player.simTime - before) - 0.02 * HITSTOP_TIME_SCALE) < 1e-9, 'world runs at 10% speed during hitstop');
+
+  const cam = allowHeavierHitstop(new Camera({ width: 1280, height: 720, clientWidth: 1280, clientHeight: 720 }));
+  cam.addHitstop(0.012);
+  cam.addHitstop(0.05);
+  assert.equal(cam.hitstopTimer, 0.05, 'the finisher gets its full freeze');
+  cam.update(0.06, null);
+  cam.addHitstop(0.05);
+  assert.equal(cam.isHitstopped(), false, 'the cooldown still stops hitstop spam');
+  resetGlobalSystems();
+});
+
+test('Game feel: connecting melee hits play a punch and shake the screen; whiffs stay quiet', () => {
+  resetGlobalSystems();
+  const player = new Player(0, 0);
+  const sounds = [];
+  const shakes = [];
+  wrapMeleeFeedback(player, { audio: { playPunch: (tier) => sounds.push(tier) } });
+  const camera = { addShake: (a) => shakes.push(a), addHitstop() {}, addZoomPunch() {} };
+  const near = new Zombie(40, 0, 'walker', 1);
+  assert.equal(player.checkMeleeHits([near], 60, 5, 100, false, '#fff', camera), true);
+  assert.deepEqual(sounds, ['light']);
+  assert.equal(shakes.length, 1);
+  assert.equal(player.checkMeleeHits([new Zombie(900, 0, 'walker', 1)], 60, 5, 100, false, '#fff', camera), false);
+  assert.equal(sounds.length, 1, 'a whiff makes no hit sound');
+  player.checkMeleeHits([near], 60, 5, 100, false, '#fff', camera, false, { impactTier: 'heavy' });
+  assert.equal(sounds.at(-1), 'heavy');
+  assert.ok(shakes.at(-1) > shakes[0], 'heavy hits shake harder');
+  resetGlobalSystems();
+});
+
+test('Game feel: 3D depth lanes gate melee targets and ordinary enemy hits (bosses get a wider lane)', () => {
+  const player = { z: 0 };
+  const targets = [{ z: 100 }, { z: 200 }, { z: 200, isBoss: true }, { z: -120 }];
+  assert.equal(filterTargetsByDepth(targets, player).length, 3);
+  assert.equal(isOutOfDepthLane({ z: 150 }, player), true);
+  assert.equal(isOutOfDepthLane({ z: 80 }, player), false);
+  assert.equal(isOutOfDepthLane({ z: 300, isBoss: true }, player), false);
+  assert.equal(isOutOfDepthLane({ x: 10 }, player), false, '2D enemies (no depth) are never gated');
+});
+
+test('Game feel: at most two ordinary enemies wind up at once; extra attackers wait a beat', () => {
+  const zs = [0, 1, 2].map((i) => new Zombie(i * 50, 0, 'shieldbearer', 1));
+  zs[0].windupTimer = 0.3;
+  zs[1].windupTimer = 0.3;
+  zs[2].windupTimer = 0.34;
+  zs[2].attackCooldown = 0;
+  assert.equal(enforceWindupCap(zs[2], zs, false), true);
+  assert.equal(zs[2].windupTimer, 0);
+  assert.ok(zs[2].attackCooldown >= 0.25);
+  zs[2].windupTimer = 0.2;
+  assert.equal(enforceWindupCap(zs[2], zs, true), false, 'an attack already under way is never cancelled');
+  zs[1].windupTimer = 0;
+  zs[2].windupTimer = 0.34;
+  assert.equal(enforceWindupCap(zs[2], zs, false), false, 'a second attacker may start');
+});
+
+test('Game feel: brutes keep their wind-up through light hits; crits and heavy hits still interrupt', () => {
+  installGameFeel();
+  const brute = new Zombie(0, 0, 'brute', 1);
+  brute.beginHeavyAction('brute_slam');
+  const hp0 = brute.hp;
+  brute.takeDamage(10, 1, 300, false);
+  assert.ok(brute.hp < hp0, 'armour does not block damage');
+  assert.equal(brute.actionPhase, 'windup', 'light hit does not cancel the slam');
+  assert.equal(brute.hurtTimer, 0);
+  assert.ok(isHitFlashing(brute), 'the hit still flashes');
+  brute.takeDamage(10, 1, 300, true);
+  assert.equal(brute.actionPhase, 'idle', 'a crit breaks the armour');
+  const walker = new Zombie(0, 0, 'walker', 1);
+  walker.windupTimer = 0.3;
+  walker.takeDamage(5, 1, 200, false);
+  assert.equal(walker.windupTimer, 0, 'ordinary enemies are still staggered');
+});
+
+test('Game feel: bosses pause after a phase change instead of attacking straight away', () => {
+  installGameFeel();
+  const target = { x: 120, y: 0, isDead: false, isGrounded: true, takeDamage() {} };
+  const titan = new Zombie(0, 0, 'titan_boss', 5);
+  titan.isGrounded = true;
+  titan.hp = titan.maxHp * 0.49;
+  titan.attackCooldown = 0;
+  titan.update(1 / 60, 0, target, [], null, [], [titan], []);
+  assert.equal(titan.bossPhase, 2);
+  assert.ok(titan.attackCooldown >= BOSS_PHASE_PAUSE - 0.02, `titan waits after enraging (${titan.attackCooldown})`);
+  assert.equal(titan.actionPhase, 'idle');
+
+  const lord = new DarkLord(0, 0);
+  lord.hp = lord.maxHp * 0.49;
+  lord.actionCooldown = 0;
+  lord.update(1 / 60, 0, target, [], null, [], [], []);
+  assert.equal(lord.phase, 2);
+  assert.ok(lord.actionCooldown >= BOSS_PHASE_PAUSE - 0.02, 'Dark Lord waits after overcharging');
+});
+
+test('Game feel: the next wave pack waits until the current one is nearly cleared (or 5 s pass)', () => {
+  resetGlobalSystems();
+  installGameFeel({ waves });
+  const player = new Player(0, 0);
+  player.iFrames = 999;
+  const setup = () => {
+    waves.zombies.length = 0;
+    waves.spawnQueue.length = 0;
+    waves.bossZombie = null;
+    waves.isWaveActive = true;
+    waves.isWaveClearing = false;
+    waves.currentWave = 3;
+    waves._lastPackIndex = undefined;
+    waves._packClock = 0;
+    waves.queueWaveRecipe({ packs: [{ enemies: ['walker', 'walker', 'walker'], gap: 0.4 }, { enemies: ['walker'], gap: 0.4 }] });
+    waves.spawnTimer = 0;
+  };
+  const run = (seconds) => {
+    for (let t = 0; t < seconds - 1e-9; t += 0.1) waves.update(0.1, player, 0, [], null, () => {}, [], []);
+  };
+  setup();
+  run(1.5);
+  assert.equal(waves.zombies.length, 3, 'first pack is out');
+  assert.equal(waves.spawnQueue.length, 1, 'second pack waits while three are still fighting');
+  waves.zombies.splice(0, 1);
+  run(0.6);
+  assert.equal(waves.spawnQueue.length, 0, 'down to two: the next pack comes in');
+
+  setup();
+  run(WAVE_BREATHER_MAX_WAIT + 0.8);
+  assert.equal(waves.spawnQueue.length, 0, 'it never waits longer than the cap');
+  resetGlobalSystems();
+});
+
+test('Game feel: landing squash on any surface and the low-HP vignette toggle', () => {
+  const p = { isGrounded: true, squashX: 1, squashY: 1 };
+  assert.equal(applyLandingSquash(p, false, 900), true);
+  assert.ok(p.squashY < 0.8 && p.squashX > 1.2);
+  assert.equal(applyLandingSquash({ isGrounded: true }, true, 900), false, 'no squash without a landing');
+
+  const toggles = [];
+  const el = { classList: { toggle: (name, on) => toggles.push(`${name}:${on}`) } };
+  syncLowHpVignette(el, { hp: 20, maxHp: 100 });
+  syncLowHpVignette(el, { hp: 20, maxHp: 100 });
+  syncLowHpVignette(el, { hp: 60, maxHp: 100 });
+  syncLowHpVignette(el, { hp: 10, maxHp: 100, isDead: true });
+  assert.deepEqual(toggles, ['low-hp:true', 'low-hp:false'], 'only toggles when the state flips');
+});
+
+test('Game feel: a whiffed swing keeps the Perfect Dodge counter-crit for the next real hit', () => {
+  resetGlobalSystems();
+  const { game, controller } = create2DGameHarness();
+  game.player.perfectCounterReady = true;
+  controller.mega.onPlayerMeleeOrWeaponHit(game.player, [], game.camera, false);
+  assert.equal(game.player.perfectCounterReady, true);
+  resetGlobalSystems();
+});
+
+test('Adaptive quality: steps down under load, ignores one stall, recovers, and REDUCED pins the lowest tier', () => {
+  const changes = [];
+  const q = new QualityGovernor({ maxTier: 2, onChange: (t) => changes.push(t) });
+  for (let i = 0; i < 10; i++) q.sample(16.7);
+  q.sample(400);
+  for (let i = 0; i < 30; i++) q.sample(16.7);
+  assert.equal(q.tier, 0, 'one long stall (tab switch, GC) does not drop quality');
+  for (let t = 0; t < QUALITY_DOWN_AFTER + 1.5; t += 0.03) q.sample(30);
+  assert.equal(q.tier, 1, 'sustained slow frames step down one tier');
+  for (let t = 0; t < QUALITY_UP_AFTER + 2; t += 0.0167) q.sample(16.7);
+  assert.equal(q.tier, 0, 'sustained fast frames step back up');
+  q.setPinnedLow(true);
+  for (let i = 0; i < 600; i++) q.sample(8);
+  assert.equal(q.tier, 2, 'Effects: REDUCED keeps the cheapest tier');
+  q.setPinnedLow(false);
+  assert.equal(q.tier, 0);
+  assert.deepEqual(changes, [1, 0, 2, 0]);
+
+  // A frame-capped display (30 fps no matter what) must not lose quality for nothing.
+  const capped = new QualityGovernor({ maxTier: 2 });
+  for (let t = 0; t < QUALITY_DOWN_AFTER + QUALITY_VERIFY_AFTER + 30; t += 0.0333) capped.sample(33.3);
+  assert.equal(capped.tier, 0, 'a step that does not speed frames up is undone and not retried');
+  for (let t = 0; t < 5; t += 0.05) capped.sample(50);
+  assert.equal(capped.tier, 1, 'frames well below the capped floor still step down');
+
+  const ctx = Object.create({ shadowBlur: 0 });
+  clampShadowBlur(ctx);
+  ctx.shadowBlur = 25;
+  assert.equal(ctx.shadowBlur, 0, 'low tier turns canvas glow off');
+  releaseShadowBlur(ctx);
+  ctx.shadowBlur = 25;
+  assert.equal(ctx.shadowBlur, 25);
 });

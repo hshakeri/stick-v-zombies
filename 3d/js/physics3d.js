@@ -245,13 +245,13 @@ export function isEntityInsidePlatformXZ(entityX, entityZ, radiusX, radiusZ, pla
 /**
  * Filters platforms to those matching Math.abs((entity.z || 0) - (p.z3d || 0)) <= (p.depth3d || 170) * 0.5 + 15.
  */
-export function filterPlatformsForEntity(entity, allPlatforms, tolerance) {
-  if (!allPlatforms || !Array.isArray(allPlatforms)) return [];
+export function filterPlatformsForEntity(entity, allPlatforms, tolerance, out = []) {
+  out.length = 0;
+  if (!allPlatforms || !Array.isArray(allPlatforms)) return out;
   const ez = entity?.z !== undefined ? entity.z : (entity?.z3d || 0);
   const tol = typeof tolerance === 'number'
     ? tolerance
     : (entity?.radiusZ !== undefined ? entity.radiusZ : 0);
-  const out = [];
   for (let i = 0; i < allPlatforms.length; i++) {
     const p = allPlatforms[i];
     if (!p || typeof p !== 'object') continue;
@@ -317,6 +317,8 @@ export function resolveSweptVerticalCollision(entity, platforms, prevY, dt = 0.0
     entity.y = bestLandingTop;
     entity.vy = 0;
     entity.isGrounded = true;
+    // Coyote time works off platform edges too, not just off the floor.
+    if (entity.coyoteTimer !== undefined) entity.coyoteTimer = 0.12;
     if (entity.canDoubleJump !== undefined) entity.canDoubleJump = true;
     if (entity.isWallSliding !== undefined) entity.isWallSliding = false;
     entity.standingPlatform = bestPlatform;

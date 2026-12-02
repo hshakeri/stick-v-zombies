@@ -10,15 +10,15 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=9.8';
-import { particles } from '../../js/engine/particles.js?v=9.8';
-import { audio } from '../../js/engine/audio.js?v=9.8';
-import { combat } from '../../js/systems/combat.js?v=9.8';
-import { save } from '../../js/systems/save.js?v=9.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=9.8';
-import { speech3d } from './speech3d.js?v=10.4';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.1';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.0';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=9.9';
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=9.9';
+import { save } from '../../js/systems/save.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
+import { speech3d } from './speech3d.js?v=10.5';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.2';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.1';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -174,6 +174,16 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     starterWeapon: 'staff'
   }
 ]);
+
+const BOSS_THREAT_STATE = /windup|telegraph|attack|charge|slam|dash|swipe|lunge|combo|pounce|leap/;
+
+/** True while an enemy is winding up or swinging an attack (used by Perfect Dodge). */
+export function isAttackThreat(z) {
+  if (!z || z.isDead) return false;
+  if (z.windupTimer > 0 || z.leapActive) return true;
+  if (z.actionPhase === 'windup' || z.actionPhase === 'active') return true;
+  return typeof z.state === 'string' && BOSS_THREAT_STATE.test(z.state);
+}
 
 export function getCharacterDef(id) {
   return PLAYABLE_CHARACTERS.find((c) => c.id === id) || PLAYABLE_CHARACTERS[0];
@@ -647,15 +657,15 @@ export class MegaFeaturesController {
     if (!player) return;
     const def = getCharacterDef(this.selectedCharacter);
 
-    // Perfect Dodge Counter bonus!
+    // Perfect Dodge Counter bonus! Only spent when someone is in reach, so a whiff keeps it.
     if (player.perfectCounterReady) {
-      player.perfectCounterReady = false;
       const nearby = (zombies || []).filter((z) => z && !z.isDead && Math.abs(z.x - player.x) < 170);
-      for (const z of nearby.slice(0, 3)) {
-        z.takeDamage?.(55 * (player.damageMultiplier || 1), player.facing, 560, true);
-        particles.createHitSparks(z.x, z.y - 32, 10, '#00f5ff');
-      }
       if (nearby.length > 0) {
+        player.perfectCounterReady = false;
+        for (const z of nearby.slice(0, 3)) {
+          z.takeDamage?.(55 * (player.damageMultiplier || 1), player.facing, 560, true);
+          particles.createHitSparks(z.x, z.y - 32, 10, '#00f5ff');
+        }
         particles.addComicPopup(player.x + player.facing * 50, player.y - 68, 'COUNTER CRIT!', '#00f5ff', '#ffffff');
       }
     }
@@ -1139,7 +1149,8 @@ export class MegaFeaturesController {
     if (!nearDanger) {
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
-        if (Math.hypot(z.x - player.x, z.y - player.y) < 155) {
+        // Only a real incoming attack counts: rolling past an idle zombie is not a perfect dodge.
+        if (Math.hypot(z.x - player.x, z.y - player.y) < 155 && isAttackThreat(z)) {
           nearDanger = true;
           break;
         }

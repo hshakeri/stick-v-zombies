@@ -3,11 +3,11 @@
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=9.8';
-import { audio } from '../../js/engine/audio.js?v=9.8';
-import { combat } from '../../js/systems/combat.js?v=9.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=9.8';
-import { speech3d as speech } from './speech3d.js?v=10.4';
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
+import { speech3d as speech } from './speech3d.js?v=10.5';
 
 const LEFT = -950;
 const RIGHT = 950;

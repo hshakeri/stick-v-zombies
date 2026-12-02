@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=9.8';
-import { particles } from '../engine/particles.js?v=9.8';
-import { audio } from '../engine/audio.js?v=9.8';
-import { projectiles } from './projectiles.js?v=9.8';
-import { weapons } from './weapons.js?v=9.8';
-import { allies } from './allies.js?v=9.8';
-import { combat } from '../systems/combat.js?v=9.8';
-import { speech } from '../engine/speech.js?v=9.8';
+import { StickFigureRenderer } from './stickman.js?v=9.9';
+import { particles } from '../engine/particles.js?v=9.9';
+import { audio } from '../engine/audio.js?v=9.9';
+import { projectiles } from './projectiles.js?v=9.9';
+import { weapons } from './weapons.js?v=9.9';
+import { allies } from './allies.js?v=9.9';
+import { combat } from '../systems/combat.js?v=9.9';
+import { speech } from '../engine/speech.js?v=9.9';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -217,6 +217,7 @@ if (this.rollTimer > 0) {
 	this.isRolling = false;
   }
 }
+if (input.actions.jumpPressed) this.jumpBuffer = 0.15;
 if (this.isRolling) {
   this.vx = this.facing * 480;
   this.pose = 'roll';
@@ -240,8 +241,8 @@ const maxSpeed = this.speed * (this.isAwakened ? 1.4 : 1.0);
 const accel = this.isGrounded ? 2200 : 1400;
 const friction = this.isGrounded ? 1800 : 600;
 if (moveDir !== 0) {
-  this.vx += moveDir * accel * dt;
-  this.vx = Math.max(-maxSpeed, Math.min(maxSpeed, this.vx));
+  const dv = moveDir * maxSpeed - this.vx;
+  this.vx += Math.sign(dv) * Math.min(Math.abs(dv), (this.vx * moveDir > maxSpeed ? friction : accel) * dt);
   this.facing = moveDir;
   if (this.isGrounded && Math.random() < 0.15) {
 	particles.createDust(this.x, this.y, 2, this.facing);
@@ -253,7 +254,7 @@ if (moveDir !== 0) {
 	this.vx = Math.min(0, this.vx + friction * dt);
   }
 }
-this.isCrouching = input.actions.down && this.isGrounded;
+this.isCrouching = input.actions.down && (this.isGrounded || this.isCrouching);
 if (input.actions.rollPressed && this.rollCooldown <= 0) {
   this.isRolling = true;
   this.rollTimer = this.rollDuration;
@@ -262,9 +263,6 @@ if (input.actions.rollPressed && this.rollCooldown <= 0) {
   audio.playDodge();
   particles.createDust(this.x, this.y, 6, this.facing);
   return;
-}
-if (input.actions.jumpPressed) {
-  this.jumpBuffer = 0.15;
 }
 if (this.jumpBuffer > 0) {
   if (this.isGrounded || this.coyoteTimer > 0) {
@@ -851,7 +849,7 @@ for (const z of zombies) {
 	  z.vy = Math.min(z.vy || 0, -300);
 	}
 	if (options.stun > 0) z.stunTimer = Math.max(z.stunTimer || 0, options.stun);
-	if (isCrit || damage >= 40) {
+	if (isCrit || damage >= 40 && z.hp <= 0) {
 	  const words = ['POW!', 'KRAK!', 'SLASH!', 'SMASH!', 'WHAM!', 'ORA!'];
 	  particles.addComicPopup(z.x, z.y - 30, words[Math.floor(Math.random() * words.length)], '#ff0044', '#ffee00');
 	  if (options.impactTier !== 'heavy') {
@@ -1010,6 +1008,7 @@ if (this.vy >= 0 && !this.isCrouching) {
 	  this.y = bTop;
 	  this.vy = 0;
 	  this.isGrounded = true;
+	  this.coyoteTimer = 0.12;
 	  this.canDoubleJump = true;
 	  this.isWallSliding = false;
 	  if ((this.platforms || []).includes(b)) {
@@ -1190,7 +1189,7 @@ for (const ghost of this.ghostTrails) {
 }
 this.drawHookPreview(ctx);
 this.drawVectorHook(ctx);
-if (this.iFrames > 0 && Math.floor(this.simTime / 0.05) % 2 === 0) {
+if (this.iFrames > 0 && !this.isRolling && !this.activeMove && Math.floor(this.simTime / 0.05) % 2 === 0) {
   return;
 }
 this.renderer.draw(ctx, {

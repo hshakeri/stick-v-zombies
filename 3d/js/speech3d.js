@@ -10,8 +10,8 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=9.8';
-import { audio } from '../../js/engine/audio.js?v=9.8';
+} from '../../js/engine/speech.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=9.9';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;

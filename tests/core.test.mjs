@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=9.8';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=9.8';
+import { Camera } from '../js/engine/camera.js?v=9.9';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=9.9';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=9.8';
-import { AllyManager, allies } from '../js/entities/allies.js?v=9.8';
-import { DarkLord } from '../js/entities/dark_lord.js?v=9.8';
-import { H4C3R } from '../js/entities/h4c3r.js?v=9.8';
-import { KingOrange } from '../js/entities/king_orange.js?v=9.8';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=9.8';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=9.8';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=9.8';
-import { Zombie } from '../js/entities/zombies.js?v=9.8';
-import { weapons } from '../js/entities/weapons.js?v=9.8';
-import { combat } from '../js/systems/combat.js?v=9.8';
-import { SaveSystem, save } from '../js/systems/save.js?v=9.8';
-import { shop } from '../js/systems/shop.js?v=9.8';
-import { Game } from '../js/main.js?v=9.8';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=9.8';
+} from '../js/engine/speech.js?v=9.9';
+import { AllyManager, allies } from '../js/entities/allies.js?v=9.9';
+import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
+import { H4C3R } from '../js/entities/h4c3r.js?v=9.9';
+import { KingOrange } from '../js/entities/king_orange.js?v=9.9';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=9.9';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=9.9';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=9.9';
+import { Zombie } from '../js/entities/zombies.js?v=9.9';
+import { weapons } from '../js/entities/weapons.js?v=9.9';
+import { combat } from '../js/systems/combat.js?v=9.9';
+import { SaveSystem, save } from '../js/systems/save.js?v=9.9';
+import { shop } from '../js/systems/shop.js?v=9.9';
+import { Game } from '../js/main.js?v=9.9';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=9.9';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=9.8';
+} from '../js/systems/waves.js?v=9.9';
 
-const RELEASE_MODULE_VERSION = '9.8';
+const RELEASE_MODULE_VERSION = '9.9';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -2752,4 +2752,97 @@ test('the release stays asset-free and under the 500KB source budget', () => {
   assert.doesNotMatch(`${html}\n${css}`, /(?:src|href)=["']https?:\/\//i, 'the game must not download fonts or heavy assets');
   assert.doesNotMatch(css, /url\(\s*["']?https?:\/\//i);
   assert.doesNotMatch(css, /@import/i);
+});
+
+// ---------------------------------------------------------------------------
+// Movement & physics feel (December 2026 pass)
+// ---------------------------------------------------------------------------
+const feelCamera = () => ({ addShake() {}, addHitstop() {}, addZoomPunch() {}, isHitstopped: () => false });
+const stepPlayer = (player, actions, frames, platforms, dt = 1 / 60) => {
+  for (let i = 0; i < frames; i++) player.update(dt, { actions }, 0, [], [], feelCamera(), platforms);
+};
+
+test('holding down on a platform drops all the way through to the floor', () => {
+  const platform = { x: 0, y: -140, width: 220, height: 60 }; // top surface at y = -200
+  const player = new Player(0, -200);
+  stepPlayer(player, {}, 10, [platform]);
+  assert.equal(player.y, -200, 'player stands on the platform first');
+  for (let i = 0; i < 120 && player.y < 0; i++) stepPlayer(player, { down: true }, 1, [platform]);
+  assert.equal(player.y, 0, 'holding down must not flicker back onto the platform');
+});
+
+test('coyote time also works when running off a platform edge', () => {
+  const platform = { x: 0, y: -140, width: 220, height: 60 };
+  const player = new Player(0, -200);
+  stepPlayer(player, {}, 10, [platform]);
+  player.x = 140; // just past the edge
+  stepPlayer(player, {}, 2, [platform]);
+  assert.equal(player.isGrounded, false);
+  stepPlayer(player, { jump: true, jumpPressed: true }, 1, [platform]);
+  assert.ok(player.vy < 0, 'a jump starts');
+  assert.equal(player.canDoubleJump, true, 'it is the grounded (coyote) jump, so the double jump is still available');
+});
+
+test('running speed is approached, not clamped: roll and knockback momentum carries over', () => {
+  const player = new Player(0, 0);
+  stepPlayer(player, {}, 5, []);
+  player.vx = 480; // e.g. coming out of a roll
+  stepPlayer(player, { right: true }, 1, []);
+  assert.ok(player.vx > 400, `momentum is kept for a moment (vx=${player.vx})`);
+  stepPlayer(player, { right: true }, 30, []);
+  assert.ok(Math.abs(player.vx - player.speed) < 1, 'and settles at normal running speed');
+  player.vx = 0;
+  stepPlayer(player, { right: true }, 60, []);
+  assert.ok(Math.abs(player.vx - player.speed) < 1, 'normal acceleration still reaches full speed');
+});
+
+test('a jump pressed during a roll is buffered for when the roll ends', () => {
+  const player = new Player(0, 0);
+  stepPlayer(player, {}, 5, []);
+  player.isRolling = true;
+  player.rollTimer = 0.05;
+  stepPlayer(player, { jump: true, jumpPressed: true }, 1, []);
+  assert.ok(player.jumpBuffer > 0, 'jump press is remembered');
+  stepPlayer(player, { jump: true }, 6, []);
+  assert.ok(player.vy < 0 || player.y < 0, 'the buffered jump fires after the roll');
+});
+
+test('zombie knockback slides the same distance at 30, 60 and 144 fps', () => {
+  const target = { x: 2000, y: 0, isDead: false, takeDamage() {} };
+  const travel = (hz) => {
+    const z = new Zombie(0, 0, 'walker', 1);
+    z.isGrounded = true;
+    z.hurtTimer = 0.32;
+    z.isHurt = true;
+    z.vx = 600;
+    const dt = 1 / hz;
+    for (let t = 0; t < 0.25 - 1e-9; t += dt) z.update(dt, 0, target, [], null, [], [z], []);
+    return z.x;
+  };
+  const distances = [30, 60, 144].map(travel);
+  const ratio = Math.max(...distances) / Math.min(...distances);
+  assert.ok(ratio < 1.3, `knockback distance depends on frame rate: ${distances.map((d) => d.toFixed(1)).join(', ')}`);
+});
+
+test('two zombies stacked on the same x push apart instead of sliding together', () => {
+  const target = { x: 3000, y: 0, isDead: false, takeDamage() {} };
+  const a = new Zombie(0, 0, 'walker', 1);
+  const b = new Zombie(0, 0, 'walker', 1);
+  a.animTimer = 0.4;
+  b.animTimer = 0.1;
+  const list = [a, b];
+  for (let i = 0; i < 10; i++) for (const z of list) z.update(1 / 60, 0, target, [], null, [], list, []);
+  assert.ok(Math.abs(a.x - b.x) > 4, `stacked zombies must separate (dx=${(a.x - b.x).toFixed(2)})`);
+});
+
+test('the player does not blink during their own roll', () => {
+  const player = new Player(0, 0);
+  let drew = 0;
+  player.renderer = { draw() { drew++; } };
+  player.isRolling = true;
+  player.iFrames = 0.3;
+  player.simTime = 0; // a frame where the post-hit blink would hide the player
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  player.draw(ctx);
+  assert.ok(drew > 0, 'rolling i-frames keep the figure visible');
 });

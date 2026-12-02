@@ -6,7 +6,7 @@
 import {
   ISLAND_FLOOR_BOUNDS,
   isOpenEdgeTheme
-} from '../3d/js/physics3d.js?v=10.5';
+} from '../3d/js/physics3d.js?v=10.6';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'command_block',

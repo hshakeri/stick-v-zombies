@@ -288,10 +288,10 @@ export class ParticleSystem {
 	  ctx.stroke();
 	  ctx.restore();
 	}
+	ctx.save();
 	for (const p of this.particles) {
 	  const progress = 1 - p.life / p.maxLife;
 	  const alpha = p.fade ? (1 - progress) * p.initialAlpha : p.initialAlpha;
-	  ctx.save();
 	  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
 	  ctx.translate(p.x, p.y);
 	  if (p.rotation) ctx.rotate(p.rotation);
@@ -337,8 +337,10 @@ export class ParticleSystem {
 		ctx.arc(0, 0, p.size, 0, Math.PI * 2);
 		ctx.fill();
 	  }
-	  ctx.restore();
+	  if (p.rotation) ctx.rotate(-p.rotation);
+	  ctx.translate(-p.x, -p.y);
 	}
+	ctx.restore();
 	if (this.splatterEnabled && this.splatterDroplets.length > 0) {
 	  ctx.save();
 	  for (const droplet of this.splatterDroplets) {

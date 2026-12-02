@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=9.8';
-import { input } from './engine/input.js?v=9.8';
-import { Camera } from './engine/camera.js?v=9.8';
-import { particles } from './engine/particles.js?v=9.8';
-import { Player } from './entities/player.js?v=9.8';
-import { waves } from './systems/waves.js?v=9.8';
-import { combat } from './systems/combat.js?v=9.8';
-import { shop } from './systems/shop.js?v=9.8';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=9.8';
-import { projectiles } from './entities/projectiles.js?v=9.8';
-import { allies } from './entities/allies.js?v=9.8';
-import { speech } from './engine/speech.js?v=9.8';
-import { save } from './systems/save.js?v=9.8';
+import { audio } from './engine/audio.js?v=9.9';
+import { input } from './engine/input.js?v=9.9';
+import { Camera } from './engine/camera.js?v=9.9';
+import { particles } from './engine/particles.js?v=9.9';
+import { Player } from './entities/player.js?v=9.9';
+import { waves } from './systems/waves.js?v=9.9';
+import { combat } from './systems/combat.js?v=9.9';
+import { shop } from './systems/shop.js?v=9.9';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=9.9';
+import { projectiles } from './entities/projectiles.js?v=9.9';
+import { allies } from './entities/allies.js?v=9.9';
+import { speech } from './engine/speech.js?v=9.9';
+import { save } from './systems/save.js?v=9.9';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -648,7 +648,7 @@ particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ TROPHY ROOM
   }
   update(dt) {
 	this.camera.update(dt, this.player, waves.zombies.length);
-	const simDt = this.camera.isHitstopped() ? dt * 0.5 : dt;
+	const simDt = this.camera.isHitstopped() ? dt * .1 : dt;
 	this.hudSyncTimer += simDt;
 	this.updateMissionStrip(simDt);
 	const currentPlatforms = this.stageManager.getAllSolidPlatforms();

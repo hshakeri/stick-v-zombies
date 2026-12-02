@@ -1,17 +1,17 @@
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=9.8';
-import { input } from '../../js/engine/input.js?v=9.8';
-import { Camera } from '../../js/engine/camera.js?v=9.8';
-import { particles } from '../../js/engine/particles.js?v=9.8';
-import { Player } from '../../js/entities/player.js?v=9.8';
-import { waves } from '../../js/systems/waves.js?v=9.8';
-import { combat } from '../../js/systems/combat.js?v=9.8';
-import { shop } from '../../js/systems/shop.js?v=9.8';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=9.8';
-import { allies } from '../../js/entities/allies.js?v=9.8';
-import { speech3d as speech } from './speech3d.js?v=10.4';
-import { save } from '../../js/systems/save.js?v=9.8';
+import { audio } from '../../js/engine/audio.js?v=9.9';
+import { input } from '../../js/engine/input.js?v=9.9';
+import { Camera } from '../../js/engine/camera.js?v=9.9';
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { Player } from '../../js/entities/player.js?v=9.9';
+import { waves } from '../../js/systems/waves.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=9.9';
+import { shop } from '../../js/systems/shop.js?v=9.9';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
+import { allies } from '../../js/entities/allies.js?v=9.9';
+import { speech3d as speech } from './speech3d.js?v=10.5';
+import { save } from '../../js/systems/save.js?v=9.9';
 
 import {
   Arena3DBuilder,
@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.1';
+} from './arena3d.js?v=11.2';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -39,7 +39,7 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from './physics3d.js?v=10.5';
+} from './physics3d.js?v=10.6';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -51,8 +51,8 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=10.7';
-import { getVoxelTexture } from './textures3d.js?v=10.9';
+} from './models3d.js?v=10.8';
+import { getVoxelTexture } from './textures3d.js?v=11.0';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -62,13 +62,13 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.1';
+} from './campaign3d.js?v=11.2';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.1';
+} from './purple_ally.js?v=11.2';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -83,7 +83,24 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.3';
+} from './gameplay_features.js?v=11.4';
+import {
+  HITSTOP_TIME_SCALE,
+  installGameFeel,
+  wrapMeleeFeedback,
+  wrapDamageFeedback,
+  filterTargetsByDepth,
+  isOutOfDepthLane,
+  enforceWindupCap,
+  isWindingUp,
+  isHitFlashing,
+  getWindupProgress,
+  getHeavyActionRadius,
+  applyLandingSquash,
+  syncLowHpVignette,
+  drawWindupAlert
+} from './game_feel.js?v=1.1';
+import { QualityGovernor } from './quality.js?v=1.1';
 
 const CAMERA_MODES = ['CHASE_3D', 'ISOMETRIC_3D', 'SIDE_25D'];
 const CAMERA_LABELS = {
@@ -97,6 +114,37 @@ const _scratchProj = new THREE.Vector3();
 const _screenPoint = { x: 0, y: 0, zDepth: 0, visible: true, scale: 1.0 };
 const _camLookTarget = new THREE.Vector3();
 const _camDesiredPos = new THREE.Vector3();
+const _holePlatformScratch = [];
+// Per-theme sky/fog colour and fog density (denser fog in caves gives the arena depth).
+const THEME_BG_HEX = {
+  bsod: 0x002b7a,
+  minecraft: 0x220c12,
+  overworld: 0x78b9ff,
+  dark_core: 0x0c4a6e,
+  command_realm: 0x1f1105,
+  stronghold: 0x161b22,
+  the_end: 0x0c0517,
+  aether: 0x1a4b75,
+  ancient_city: 0x040d14,
+  pale_garden: 0x1a1e24,
+  ice_caves: 0x082038,
+  desert_pyramid: 0x241608,
+  far_lands: 0x1a1033,
+  youtube: 0x0f0f0f,
+  chrome: 0x161b26,
+  spotify: 0x091710,
+  slides: 0x1e222b,
+  rocket_corp_exterior: 0x172542,
+  rocket_corp: 0x334155,
+  trophy: 0x041838,
+  zero_day: 0x060a14
+};
+const DEFAULT_FOG_DENSITY = 0.016;
+const THEME_FOG_DENSITY = {
+  overworld: 0.01, aether: 0.01, far_lands: 0.012, desert_pyramid: 0.018,
+  stronghold: 0.02, ancient_city: 0.022, ice_caves: 0.02, the_end: 0.018, pale_garden: 0.02
+};
+const SHADOW_FRUSTUM_HALF = 20;
 const ALLY_TYPES = ['red', 'blue', 'yellow', 'green', 'cursor', 'chosen', 'purple', 'king'];
 
 // ============================================================================
@@ -188,11 +236,22 @@ export function disposeHierarchy(root, keepShared = true) {
       for (const m of mats) {
         if (!m) continue;
         if (!keepShared || (!m.isShared && !m.userData?.isShared)) {
+          // Canvas textures (signs, labels) are not freed by material.dispose().
+          if (m.map && (!keepShared || !m.map.isShared)) m.map.dispose?.();
           m.dispose?.();
         }
       }
     }
   });
+}
+
+// Squash-and-stretch from the entity's squashX/squashY on top of the rig's own base scale.
+function applySquash3D(root, entity) {
+  if (!root || !entity) return;
+  const base = root.userData.baseScale ?? (root.userData.baseScale = root.scale.y || 1);
+  const sx = Number.isFinite(entity.squashX) ? entity.squashX : 1;
+  const sy = Number.isFinite(entity.squashY) ? entity.squashY : 1;
+  root.scale.set(base * sx, base * sy, base * sx);
 }
 
 function wrapEnemyUpdate3D(e, game) {
@@ -227,12 +286,14 @@ function wrapEnemyUpdate3D(e, game) {
 
     const prevAttacker = player ? player._activeAttacker : null;
     if (player) player._activeAttacker = this;
+    const wasWindingUp = isWindingUp(this);
     let res;
     try {
       res = this._origUpdate3D(dt, effectiveGroundY, player, sketchBlocks, camera, zFiltered, zombies, friendlyTargets);
     } finally {
       if (player) player._activeAttacker = prevAttacker;
     }
+    enforceWindupCap(this, zombies || waves.zombies, wasWindingUp);
     if (effectiveGroundY === 99999 && this.y > prevY + 120) {
       const safeDt = Math.max(0, Number(dt) || 0.016);
       this.vy = (this.vy || 0) + 1200 * safeDt;
@@ -281,6 +342,9 @@ export class Game3D {
 
     this.groundY = 0;
     this.camera2D = new Camera(this.overlayCanvas);
+    installGameFeel({ waves, camera: this.camera2D });
+    this.qualityTier = 0;
+    this.quality = new QualityGovernor({ maxTier: 3, onChange: (tier) => this.applyQualityTier(tier) });
     this.stageManager = stages;
     extendCampaignFor3D(this.stageManager, waves);
     installSecretBossesOnWaves(waves);
@@ -378,20 +442,22 @@ export class Game3D {
   }
 
   initThreeScene() {
+    // MSAA only on low-density screens; high-DPI screens already look smooth and pay 4x the fill.
+    const nativeDpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.webglCanvas,
-      antialias: true,
+      antialias: nativeDpr < 1.5,
       powerPreference: 'high-performance'
     });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0b1324);
-    this.scene.fog = new THREE.FogExp2(0x0b1324, 0.011);
+    this.scene.fog = new THREE.FogExp2(0x0b1324, DEFAULT_FOG_DENSITY);
 
     this.camera3D = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 220);
     this.camera3D.position.set(0, 12, 26);
@@ -406,16 +472,19 @@ export class Game3D {
     this.dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
     this.dirLight.position.set(14, 28, 18);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.width = 2048;
-    this.dirLight.shadow.mapSize.height = 2048;
+    // The shadow frustum follows the player (see sync3DScene), so a 1024 map
+    // stays as sharp near the action as the old 2048 map over the whole arena.
+    this.dirLight.shadow.mapSize.width = 1024;
+    this.dirLight.shadow.mapSize.height = 1024;
     this.dirLight.shadow.camera.near = 2;
     this.dirLight.shadow.camera.far = 90;
-    const d = 34;
+    const d = SHADOW_FRUSTUM_HALF;
     this.dirLight.shadow.camera.left = -d;
     this.dirLight.shadow.camera.right = d;
     this.dirLight.shadow.camera.top = d;
     this.dirLight.shadow.camera.bottom = -d;
     this.scene.add(this.dirLight);
+    this.scene.add(this.dirLight.target);
 
     this.playerLight = new THREE.PointLight(0xff8800, 1.2, 14);
     this.scene.add(this.playerLight);
@@ -760,6 +829,11 @@ export class Game3D {
         player._pendingDamageCause = null;
         return;
       }
+      // Ordinary enemies in another depth lane swing at air instead of landing hits.
+      if (this.activeDamagePhase === 'enemies' && isOutOfDepthLane(player._activeAttacker, player)) {
+        player._pendingDamageCause = null;
+        return;
+      }
       if (!player.isDead && (player.iFrames || 0) <= 0 && !player.isRolling && !player.isAwakened && amount > 0) {
         const cause = this.inferCurrent3DDamageCause(player);
         player.lastDamageCause = cause;
@@ -802,7 +876,19 @@ export class Game3D {
       };
     }
 
+    if (typeof player.handleMovement === 'function') {
+      const origHandleMovement = player.handleMovement.bind(player);
+      player.handleMovement = (...args) => {
+        const res = origHandleMovement(...args);
+        // S/Down walks toward the camera in 3D; it must not crouch (or drop through platforms).
+        if (this.zInput) player.isCrouching = false;
+        return res;
+      };
+    }
+
     this.mega?.applyCharacterToPlayer(player);
+    wrapMeleeFeedback(player, { audio, filterTargets: filterTargetsByDepth });
+    wrapDamageFeedback(player, () => this.camera2D);
 
     return player;
   }
@@ -975,6 +1061,34 @@ export class Game3D {
     this.syncCreativeUI();
   }
 
+  // WebGL backing store: native DPR up to ~3.5 MP (crisp on 1080p, far cheaper on retina/4K),
+  // never below 1x; adaptive quality tier 1+ pins it to 1x.
+  getWebGLPixelRatio(width = window.innerWidth, height = window.innerHeight) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const budget = Math.sqrt(3.5e6 / Math.max(1, width * height));
+    const ratio = Math.max(Math.min(1, dpr), Math.min(dpr, budget));
+    return (this.qualityTier || 0) >= 1 ? Math.min(1, ratio) : ratio;
+  }
+
+  // Adaptive quality tiers: 1 = 1x pixel ratio, 2 = 512 shadow map, 3 = no shadow map.
+  applyQualityTier(tier) {
+    this.qualityTier = tier;
+    if (!this.renderer) return;
+    const width = this.viewportWidth || window.innerWidth;
+    const height = this.viewportHeight || window.innerHeight;
+    this.renderer.setPixelRatio(this.getWebGLPixelRatio(width, height));
+    const shadow = this.dirLight?.shadow;
+    if (shadow) {
+      const size = tier >= 2 ? 512 : 1024;
+      if (shadow.mapSize.width !== size) {
+        shadow.mapSize.set(size, size);
+        shadow.map?.dispose?.();
+        shadow.map = null;
+      }
+      this.dirLight.castShadow = tier < 3;
+    }
+  }
+
   setupResize() {
     const resize = () => {
       const width = window.innerWidth;
@@ -984,7 +1098,7 @@ export class Game3D {
       this.viewportWidth = width;
       this.viewportHeight = height;
 
-      this.renderer.setPixelRatio(dpr);
+      this.renderer.setPixelRatio(this.getWebGLPixelRatio(width, height));
       this.renderer.setSize(width, height);
       this.camera3D.aspect = width / Math.max(1, height);
       this.camera3D.updateProjectionMatrix();
@@ -996,7 +1110,9 @@ export class Game3D {
       this.ctx.resetTransform?.();
       this.ctx.scale(dpr, dpr);
 
-      particles.configureForCanvas?.(this.overlayCanvas);
+      // 3D draws its own voxel particles; the 2D spark list is never shown here, so keep it empty.
+      particles.lowParticleBudget = 0;
+      particles.setLoadProfile?.('low');
       this.camera2D.invalidateViewport?.();
       this.camera2D.clampToArena();
     };
@@ -2724,27 +2840,40 @@ export class Game3D {
   }
 
   gameLoop(timestamp) {
-    const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1) || 0.016;
+    const frameMs = timestamp - this.lastTime;
+    const dt = Math.min(frameMs / 1000, 0.1) || 0.016;
     this.lastTime = timestamp;
+    if (this.state === 'PLAYING' && this.quality) {
+      this.quality.setPinnedLow(particles.reducedEffects === true);
+      this.quality.sample(frameMs);
+    }
     try {
       input.update();
       if (this.state === 'PLAYING') {
         const p2On = Boolean(this.mega?.p2?.active);
-        const upHeld = Boolean(this.keys3D.KeyW || (!p2On && this.keys3D.ArrowUp) || input.touch?.up);
-        const downHeld = Boolean(this.keys3D.KeyS || (!p2On && this.keys3D.ArrowDown) || input.touch?.down);
+        // input.update() already merged gamepad buttons/sticks into these actions; keep those
+        // sources while remapping the keyboard (W/S walk in depth here, Space jumps).
+        const padUp = input.actions.up && !input.keys.ArrowUp;
+        const padDown = input.actions.down && !input.keys.ArrowDown && !input.keys.KeyS;
+        const padJump = input.actions.jump && !input.keys.ArrowUp;
+        const padJumpPressed = input.actions.jumpPressed && !input.keysPressed.ArrowUp;
+        const padWeapon = input.actions.weapon && !input.keys.KeyW;
+        const padWeaponPressed = input.actions.weaponPressed && !input.keysPressed.KeyW;
+        const upHeld = Boolean(this.keys3D.KeyW || (!p2On && this.keys3D.ArrowUp) || input.touch?.up || padUp);
+        const downHeld = Boolean(this.keys3D.KeyS || (!p2On && this.keys3D.ArrowDown) || input.touch?.down || padDown);
         this.zInput = (downHeld ? 1 : 0) - (upHeld ? 1 : 0);
 
         // Spacebar or touch jump triggers vertical Jump; W/S/Up/Down move in 3D Z-axis
-        input.actions.jump = Boolean(input.keys.Space || input.touch?.jump);
-        input.actions.jumpPressed = Boolean(input.keysPressed.Space || input.touch?.jumpPressed);
+        input.actions.jump = Boolean(input.keys.Space || input.touch?.jump || padJump);
+        input.actions.jumpPressed = Boolean(input.keysPressed.Space || input.touch?.jumpPressed || padJumpPressed);
 
         // Up/Down modifiers for Rising Dragon (W+Q / Up+Q) & Dive Kick / EX Javelin (S+K / Down+Q)
         input.actions.up = upHeld;
         input.actions.down = downHeld;
 
         // K, X, Right-Click, or touch weapon button triggers Giant Pencil Slash (so W walks in 3D Z!)
-        input.actions.weapon = Boolean(input.keys.KeyK || input.keys.KeyX || input.mouse.rightDown || input.touch?.weapon);
-        input.actions.weaponPressed = Boolean(input.keysPressed.KeyK || input.keysPressed.KeyX || input.mouse.rightPressed || input.touch?.weaponPressed);
+        input.actions.weapon = Boolean(input.keys.KeyK || input.keys.KeyX || input.mouse.rightDown || input.touch?.weapon || padWeapon);
+        input.actions.weaponPressed = Boolean(input.keysPressed.KeyK || input.keysPressed.KeyX || input.mouse.rightPressed || input.touch?.weaponPressed || padWeaponPressed);
       }
 
       if (input.actions.shop) {
@@ -2758,7 +2887,11 @@ export class Game3D {
       if (this.state === 'PLAYING') {
         this.update(dt);
       }
-      this.render(dt);
+      // Menus, pause and the shop show a still scene: redraw it ~8 times a second, not 60+.
+      if (this.state === 'PLAYING' || !(timestamp - (this.lastStaticRender || 0) < 120)) {
+        this.render(dt);
+        this.lastStaticRender = timestamp;
+      }
     } catch (err) {
       console.error('3D GameLoop error:', err);
     } finally {
@@ -2782,7 +2915,7 @@ export class Game3D {
   update(dt) {
     this.decoratePlayer3D(this.player);
     this.camera2D.update(dt, this.player, waves.zombies.length);
-    const simDt = this.camera2D.isHitstopped() ? dt * 0.5 : dt;
+    const simDt = this.camera2D.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt;
     this.hudSyncTimer += simDt;
     this.updateMissionStrip(simDt);
 
@@ -2870,6 +3003,8 @@ export class Game3D {
       }
     }
     this.mega?.isolateP1InputsForCoop(input);
+    const wasGrounded = this.player.isGrounded;
+    const prevVy = this.player.vy;
     this.player.update(simDt, input, effectiveGroundY, projectiles.sketchBlocks, hostileTargets, this.camera2D, zAlignedPlatforms);
     if (input.actions.ally7 && !this.player.isDead && !this.player.isRolling) {
       allies.summonAlly('purple', this.player.x, this.groundY, this.player.facing, hostileTargets);
@@ -2882,6 +3017,7 @@ export class Game3D {
       resolveSweptVerticalCollision(this.player, zAlignedPlatforms, prevPlayerY, simDt);
     }
     checkPlatformStepOff(this.player);
+    applyLandingSquash(this.player, wasGrounded, prevVy);
 
     if (this.creativeMode && this.creativeGodMode) {
       this.player.hp = this.player.maxHp;
@@ -3250,13 +3386,13 @@ export class Game3D {
       this.player.isGrounded = true;
     }
 
-    const zDir = this.zInput || 0;
-    const zSpeed = this.player.speed * (this.player.isRolling ? 1.35 : 0.78);
-    if (zDir !== 0 && !this.player.isDead) {
-      this.player.vz = zDir * zSpeed;
-    } else {
-      this.player.vz *= Math.pow(0.001, dt);
-    }
+    // Depth movement accelerates like X movement, and diagonals are no faster than straight runs.
+    const zDir = this.player.isDead ? 0 : (this.zInput || 0);
+    const movingX = Boolean(input.actions.left || input.actions.right) && !this.player.isRolling;
+    const zSpeed = this.player.speed * (this.player.isRolling ? 1.35 : 0.78) * (movingX ? 0.72 : 1);
+    const zStep = (this.player.isGrounded === false ? 1500 : 2600) * dt;
+    const zDelta = zDir * zSpeed - (this.player.vz || 0);
+    this.player.vz = (this.player.vz || 0) + Math.max(-zStep, Math.min(zStep, zDelta));
 
     // Maintain 'run' pose during pure Z-axis movement without 1-frame flickering to 'idle' or 'crouch'
     if (!this.player.isDead && this.player.isGrounded && Math.abs(this.player.vz) > 20 && Math.abs(this.player.vx || 0) <= 20) {
@@ -3336,7 +3472,8 @@ export class Game3D {
           const oz = e.z - (other.z || 0);
           const distSq = dx * dx + oz * oz;
           if (distSq < 3600 && distSq > 1) {
-            vz += (oz / Math.sqrt(distSq)) * 65;
+            const dist = Math.sqrt(distSq);
+            vz += (oz / dist) * 65 * (1 - dist / 60) * 1.6; // softer push at the edge, no jitter
           }
         }
       }
@@ -3362,7 +3499,7 @@ export class Game3D {
         if (!isFlyingBoss) {
           const offIsland = isOpenStage && !isEntityOverIsland(e);
           const inGroundHole = Boolean(e._fallingHole3D) || this.isPointInGroundHole3D(e.x, e.z || 0, 12);
-          const zPlatforms = filterPlatformsForEntity(e, allPlatforms, 0);
+          const zPlatforms = filterPlatformsForEntity(e, allPlatforms, 0, _holePlatformScratch);
           const isOnPlatform = zPlatforms.some(p => {
             const halfW = (p.width || 60) * 0.5;
             const pTop = p.y - (p.height || 60);
@@ -3610,38 +3747,23 @@ export class Game3D {
     if (voidBlend > 0.2) {
       this.scene.background.setHex(0xf2efe8);
       this.scene.fog.color.setHex(0xf2efe8);
+      this.scene.fog.density = 0.008;
     } else {
-      const bgHex = {
-        bsod: 0x002b7a,
-        minecraft: 0x220c12,
-        overworld: 0x78b9ff,
-        dark_core: 0x0c4a6e,
-        command_realm: 0x1f1105,
-        stronghold: 0x161b22,
-        the_end: 0x0c0517,
-        aether: 0x1a4b75,
-        ancient_city: 0x040d14,
-        pale_garden: 0x1a1e24,
-        ice_caves: 0x082038,
-        desert_pyramid: 0x241608,
-        far_lands: 0x1a1033,
-        youtube: 0x0f0f0f,
-        chrome: 0x161b26,
-        spotify: 0x091710,
-        slides: 0x1e222b,
-        rocket_corp_exterior: 0x172542,
-        rocket_corp: 0x334155,
-        trophy: 0x041838,
-        zero_day: 0x060a14
-      }[this.stageManager.theme] || 0x0b1528;
+      const theme = this.stageManager.theme;
+      const bgHex = THEME_BG_HEX[theme] || 0x0b1528;
       this.scene.background.setHex(bgHex);
       this.scene.fog.color.setHex(bgHex);
+      this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? DEFAULT_FOG_DENSITY;
     }
 
     // 2. Sync Player 3D Rig
     const px = to3DX(this.player.x);
     const py = to3DY(this.player.y);
     const pz = to3DZ(this.player.z || 0);
+    if (this.dirLight?.target) {
+      this.dirLight.target.position.set(px, 0, pz);
+      this.dirLight.position.set(px + 14, 28, pz + 18);
+    }
     this.playerRig.root.position.set(px, py, pz);
     this.playerRig.root.rotation.y = this.player.yaw ?? (this.player.facing >= 0 ? Math.PI / 2 : -Math.PI / 2);
 
@@ -3658,11 +3780,17 @@ export class Game3D {
       : 0;
     this.playerRig.root.rotation.x += (targetPlayerPitch - this.playerRig.root.rotation.x) * Math.min(1, dt * 16);
 
+    applySquash3D(this.playerRig.root, this.player);
+    // Post-hit invulnerability flicker (not during your own rolls).
+    const blinkOff = (this.player.iFrames || 0) > 0 && !this.player.isRolling && !this.player.isDead
+      && !this.player.activeMove && Math.floor((this.player.simTime || 0) / 0.06) % 2 === 0;
+    this.playerRig.root.visible = !blinkOff;
     this.playerRig.update({
       pose: playerPose,
       animTimer: this.player.animTimer,
       isGrounded: this.player.isGrounded !== false,
       isHurt: this.player.isHurt,
+      hitFlash: isHitFlashing(this.player),
       isAwakened: this.player.isAwakened,
       weaponType: (this.creativeMode && this.creativeWeaponOverride) ? this.creativeWeaponOverride : (this.player.weaponType || 'pencil'),
       actionPhase: this.player.moveProgress || (this.player.diveKick ? Math.max(0, Math.min(1, 1 - (this.player.diveKickTimer || 0.5) / 0.5)) : 0),
@@ -3728,11 +3856,13 @@ export class Game3D {
       const ez = to3DZ(enemy.z || 0);
       rig.root.position.set(ex, ey, ez);
       rig.root.rotation.y = (enemy.facing >= 0 ? Math.PI / 2 : -Math.PI / 2);
+      applySquash3D(rig.root, enemy);
       rig.update({
         pose: enemy.pose || 'idle',
         animTimer: enemy.animTimer || 0,
         isGrounded: enemy.isGrounded !== false,
         isHurt: enemy.isHurt,
+        hitFlash: isHitFlashing(enemy),
         isAwakened: enemy.isAwakened,
         isFrozen: (enemy.freezeTimer || 0) > 0,
         actionKind: enemy.actionKind,
@@ -4032,8 +4162,13 @@ export class Game3D {
           ? z.rollTargetX
           : (z.dropXs !== undefined && (z.state === 'slam_windup' || z.state === 'breath_windup' || z.state === 'roots_windup') ? z.dropXs[0] : z.x));
       mesh.position.set(to3DX(tx), 0.08, to3DZ(z.z || 0));
-      const scale = z.isBoss ? 1.45 : 0.95;
-      mesh.scale.setScalar(scale * (0.85 + Math.sin(this.stageManager.stageTime * 14) * 0.15));
+      if (isHeavyWindup) {
+        // Match the real hit radius (ring outer radius is ~109 world units) and grow as the hit nears.
+        const progress = getWindupProgress(z) ?? 0;
+        mesh.scale.setScalar((getHeavyActionRadius(z) / 109) * (0.6 + 0.4 * progress));
+      } else {
+        mesh.scale.setScalar(1.45 * (0.85 + Math.sin(this.stageManager.stageTime * 14) * 0.15));
+      }
     }
 
     for (const [src, mesh] of this.telegraphMeshes.entries()) {
@@ -4323,7 +4458,9 @@ export class Game3D {
     const shakeX = (this.camera2D.shakeOffsetX || 0) * 0.018;
     const shakeY = (this.camera2D.shakeOffsetY || 0) * 0.018;
 
-    const camDistZ = mode === 'ISOMETRIC_3D' ? 17.5 : (mode === 'SIDE_25D' ? 15.5 : 14.8);
+    // Hit zoom-punch pulls the camera in a touch (the 2D camera already does this).
+    const zoomPunch = Math.max(-0.1, Math.min(0.1, this.camera2D.zoomPunch || 0));
+    const camDistZ = (mode === 'ISOMETRIC_3D' ? 17.5 : (mode === 'SIDE_25D' ? 15.5 : 14.8)) * (1 - zoomPunch * 1.5);
     const halfFovRad = (this.camera3D.fov * Math.PI) / 360;
     const halfHeight = camDistZ * Math.tan(halfFovRad);
     const halfWidth = halfHeight * (this.camera3D.aspect || 1.6);
@@ -4333,11 +4470,13 @@ export class Game3D {
     const arenaMaxX = to3DX(980); // 28.8235
     const maxWallOffset = Math.min(3.6, Math.max(1.2, halfWidth - 2.4));
     const wallStopX = arenaMaxX - maxWallOffset;
-    const camX = Math.max(-wallStopX, Math.min(wallStopX, px)) + shakeX;
+    // A small lead in the facing direction shows more of what is ahead.
+    const leadX = (this.player.facing >= 0 ? 1 : -1) * 0.6;
+    const camX = Math.max(-wallStopX, Math.min(wallStopX, px + leadX));
 
     // Frame vertically at the stick figure's midpoint (py + 1.15) so the full figure
     // from feet (py + 0) to head (py + 2.4) is always centered and completely visible.
-    const centerY = py + 1.15 + shakeY;
+    const centerY = py + 1.15;
 
     _camLookTarget.set(camX, centerY, pz);
 
@@ -4350,19 +4489,26 @@ export class Game3D {
       _camDesiredPos.set(camX, centerY + 2.8, pz + camDistZ);
     }
 
-    const yzLerp = Math.min(1, dt * 16);
+    // Frame-rate-independent smoothing; vertical follow is softer mid-air so jumps don't bob the view.
+    const kx = 1 - Math.exp(-12 * dt);
+    const kz = 1 - Math.exp(-16 * dt);
+    const ky = 1 - Math.exp(-(this.player.isGrounded === false ? 6 : 16) * dt);
     if (!this.currentLookTarget) {
       this.currentLookTarget = _camLookTarget.clone();
-      this.camera3D.position.copy(_camDesiredPos);
+      this.camSmoothPos = _camDesiredPos.clone();
     } else {
-      this.camera3D.position.x = _camDesiredPos.x;
-      this.camera3D.position.y += (_camDesiredPos.y - this.camera3D.position.y) * yzLerp;
-      this.camera3D.position.z += (_camDesiredPos.z - this.camera3D.position.z) * yzLerp;
-      this.currentLookTarget.x = _camLookTarget.x;
-      this.currentLookTarget.y += (_camLookTarget.y - this.currentLookTarget.y) * yzLerp;
-      this.currentLookTarget.z += (_camLookTarget.z - this.currentLookTarget.z) * yzLerp;
+      if (!this.camSmoothPos) this.camSmoothPos = _camDesiredPos.clone();
+      this.camSmoothPos.x += (_camDesiredPos.x - this.camSmoothPos.x) * kx;
+      this.camSmoothPos.y += (_camDesiredPos.y - this.camSmoothPos.y) * ky;
+      this.camSmoothPos.z += (_camDesiredPos.z - this.camSmoothPos.z) * kz;
+      this.currentLookTarget.x += (_camLookTarget.x - this.currentLookTarget.x) * kx;
+      this.currentLookTarget.y += (_camLookTarget.y - this.currentLookTarget.y) * ky;
+      this.currentLookTarget.z += (_camLookTarget.z - this.currentLookTarget.z) * kz;
     }
-    this.camera3D.lookAt(this.currentLookTarget);
+    // Shake rides on top of the smoothed camera so smoothing never swallows it.
+    this.camera3D.position.set(this.camSmoothPos.x + shakeX, this.camSmoothPos.y + shakeY, this.camSmoothPos.z);
+    _camLookTarget.set(this.currentLookTarget.x + shakeX, this.currentLookTarget.y + shakeY, this.currentLookTarget.z);
+    this.camera3D.lookAt(_camLookTarget);
   }
 
   projectWorldToOverlay(wx, wy, wz = 0, target = _screenPoint) {
@@ -4412,6 +4558,15 @@ export class Game3D {
 
     // Draw floating damage numbers, text banners, & comic KABOOM popups projected in 3D
     ctx.save();
+    // "!" over ordinary enemies winding up an attack, so threats read at a glance in a crowd.
+    const alertZombies = waves.zombies;
+    for (let i = 0; i < alertZombies.length; i++) {
+      const z = alertZombies[i];
+      if (!isWindingUp(z)) continue;
+      const screen = this.projectWorldToOverlay(z.x, z.y - (z.height || 60) - 26, z.z || 0);
+      if (screen.visible === false) continue;
+      drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(z) ?? 0, Math.max(0.7, Math.min(1.4, screen.scale || 1)));
+    }
     const damageTexts = particles.damageTexts;
     if (damageTexts) {
       for (let i = 0; i < damageTexts.length; i++) {
@@ -4496,6 +4651,8 @@ export class Game3D {
   }
 
   syncHUD() {
+    if (this._vignetteEl === undefined) this._vignetteEl = globalThis.document?.querySelector?.('.screen-vignette') || null;
+    syncLowHpVignette(this._vignetteEl, this.player);
     // 1. Player HP
     const hpFill = this.getHudElement('hud-hp-fill');
     const hpText = this.getHudElement('hud-hp-text');

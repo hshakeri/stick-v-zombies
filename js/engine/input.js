@@ -212,7 +212,7 @@ class InputManager {
 	if (gp.axes[0] < -0.3 || (gp.buttons[14] && gp.buttons[14].pressed)) this.actions.left = true;
 	if (gp.axes[0] > 0.3 || (gp.buttons[15] && gp.buttons[15].pressed)) this.actions.right = true;
 	if (gp.axes[1] < -0.3 || (gp.buttons[12] && gp.buttons[12].pressed)) this.actions.up = true;
-	if (gp.axes[1] > 0.3 || (gp.buttons[13] && gp.buttons[13].pressed)) this.actions.down = true;
+	if (gp.axes[1] > .6 || (gp.buttons[13] && gp.buttons[13].pressed)) this.actions.down = true;
 	const heldBindings = [
 	  [0, 'jump'],
 	  [2, 'attack'],

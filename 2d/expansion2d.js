@@ -16,17 +16,17 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { audio } from '../js/engine/audio.js?v=9.8';
-import { input } from '../js/engine/input.js?v=9.8';
-import { particles } from '../js/engine/particles.js?v=9.8';
-import { Player } from '../js/entities/player.js?v=9.8';
-import { waves } from '../js/systems/waves.js?v=9.8';
-import { combat } from '../js/systems/combat.js?v=9.8';
-import { shop } from '../js/systems/shop.js?v=9.8';
-import { projectiles } from '../js/entities/projectiles.js?v=9.8';
-import { allies } from '../js/entities/allies.js?v=9.8';
-import { speech as speech2d } from '../js/engine/speech.js?v=9.8';
-import { save } from '../js/systems/save.js?v=9.8';
+import { audio } from '../js/engine/audio.js?v=9.9';
+import { input } from '../js/engine/input.js?v=9.9';
+import { particles } from '../js/engine/particles.js?v=9.9';
+import { Player } from '../js/entities/player.js?v=9.9';
+import { waves } from '../js/systems/waves.js?v=9.9';
+import { combat } from '../js/systems/combat.js?v=9.9';
+import { shop } from '../js/systems/shop.js?v=9.9';
+import { projectiles } from '../js/entities/projectiles.js?v=9.9';
+import { allies } from '../js/entities/allies.js?v=9.9';
+import { speech as speech2d } from '../js/engine/speech.js?v=9.9';
+import { save } from '../js/systems/save.js?v=9.9';
 
 import {
   CAMPAIGN_BEATS_3D,
@@ -37,7 +37,7 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.1';
+} from '../3d/js/campaign3d.js?v=11.2';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -53,15 +53,15 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from '../3d/js/physics3d.js?v=10.5';
-import { speech3d } from '../3d/js/speech3d.js?v=10.4';
+} from '../3d/js/physics3d.js?v=10.6';
+import { speech3d } from '../3d/js/speech3d.js?v=10.5';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=11.1';
+} from '../3d/js/purple_ally.js?v=11.2';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -75,7 +75,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.3';
+} from '../3d/js/gameplay_features.js?v=11.4';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -89,9 +89,24 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=10.9';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.6';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=10.9';
+} from './arenas2d.js?v=11.0';
+import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.7';
+import {
+  HITSTOP_TIME_SCALE,
+  installGameFeel,
+  installCameraFeel2D,
+  installZombieHitFlash2D,
+  wrapMeleeFeedback,
+  wrapDamageFeedback,
+  enforceWindupCap,
+  isWindingUp,
+  getWindupProgress,
+  applyLandingSquash,
+  syncLowHpVignette,
+  drawWindupAlert
+} from '../3d/js/game_feel.js?v=1.1';
+import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.0';
 
 export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 1, label: '1: Main Desktop' },
@@ -451,6 +466,9 @@ export function install2DExpansion(game) {
   game._expansion2DInstalled = true;
 
   install2DBossAndWeaponRenderers();
+  installGameFeel({ waves, camera: game.camera });
+  installCameraFeel2D(game.camera);
+  installZombieHitFlash2D();
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves);
   installPurpleAllySystem(allies, input, speech2d, speech3d, shop);
@@ -830,6 +848,8 @@ export function install2DExpansion(game) {
     }
 
     mega.applyCharacterToPlayer(player);
+    wrapMeleeFeedback(player, { audio });
+    wrapDamageFeedback(player, () => game.camera);
 
     if (sandbox.enabled) {
       player.isGodMode = sandbox.godMode;
@@ -1721,6 +1741,7 @@ export function install2DExpansion(game) {
   };
 
   // Fix HUD boss label & sync Purple ally slot cooldown in 2D HUD
+  let vignetteEl;
   const origSyncHUD = game.syncHUD.bind(game);
   game.syncHUD = () => {
     origSyncHUD();
@@ -1742,6 +1763,8 @@ export function install2DExpansion(game) {
       }
     }
     megaUI?.syncMegaHUD(game.player, sandbox.enabled);
+    if (vignetteEl === undefined) vignetteEl = globalThis.document?.querySelector?.('.screen-vignette') || null;
+    syncLowHpVignette(vignetteEl, game.player);
   };
 
   function wrapEnemyFor2D(z) {
@@ -1755,6 +1778,7 @@ export function install2DExpansion(game) {
         const prevAttacker = p ? p._activeAttacker : null;
         if (p) p._activeAttacker = z;
         const prevZY = z.y;
+        const wasWindingUp = isWindingUp(z);
         try {
           const isFlyingEnemy = Boolean(z.isFlying) || z.type === 'ender_dragon';
           const hole = !isFlyingEnemy && !z.standingPlatform && !stageManager.isTrophyRoom
@@ -1778,6 +1802,7 @@ export function install2DExpansion(game) {
           if (z._fallingHole2D && z.y > zGroundY + 18) {
             z.x = clamp(z.x, z._fallingHole2D.minX + 14, z._fallingHole2D.maxX - 14);
           }
+          enforceWindupCap(z, waves.zombies, wasWindingUp);
           return res;
         } finally {
           if (p) p._activeAttacker = prevAttacker;
@@ -1813,7 +1838,7 @@ export function install2DExpansion(game) {
   // --------------------------------------------------------------------------
   game.update = (dt) => {
     game.camera.update(dt, game.player, waves.zombies.length);
-    const simDt = game.camera.isHitstopped() ? dt * 0.5 : dt;
+    const simDt = game.camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt;
     game.hudSyncTimer += simDt;
     game.updateMissionStrip(simDt);
 
@@ -1918,6 +1943,8 @@ export function install2DExpansion(game) {
 
     mega.isolateP1InputsForCoop(input);
 
+    const wasGrounded = player.isGrounded;
+    const prevVy = player.vy;
     try {
       player.update(
         simDt,
@@ -1928,6 +1955,10 @@ export function install2DExpansion(game) {
         game.camera,
         currentPlatforms
       );
+      // Platform landings get the same squash (and a puff of dust) as floor landings.
+      if (applyLandingSquash(player, wasGrounded, prevVy) && player.y < game.groundY - 2) {
+        particles.createDust(player.x, player.y, 4);
+      }
       if (input.actions.ally7 && !player.isDead && !player.isRolling) {
         allies.summonAlly('purple', player.x, game.groundY, player.facing, hostileTargets);
       }
@@ -2273,7 +2304,42 @@ export function install2DExpansion(game) {
   // --------------------------------------------------------------------------
   // Enhanced 2D Render Loop (Creative Blocks, Boss Telegraphs & Comic Speech)
   // --------------------------------------------------------------------------
+  // Adaptive quality: tier 1 drops canvas glow (shadowBlur), uses the crowded draw path and
+  // fewer particles; tier 2 also renders fewer backing pixels. Effects: REDUCED pins tier 2.
+  let qualityTier = 0;
+  let lastRenderAt = 0;
+  const baseRenderPixelRatio = game.camera.getRenderPixelRatio.bind(game.camera);
+  game.camera.getRenderPixelRatio = (dpr, maxBackingPixels) => {
+    const ratio = baseRenderPixelRatio(dpr, maxBackingPixels);
+    return qualityTier >= 2 ? Math.max(0.75, ratio * 0.75) : ratio;
+  };
+  const applyQualityTier2D = (tier) => {
+    const before = qualityTier;
+    qualityTier = tier;
+    if (tier >= 1) {
+      clampShadowBlur(game.ctx);
+      particles.setLoadProfile?.('low');
+    } else {
+      releaseShadowBlur(game.ctx);
+      particles.setLoadProfile?.('auto');
+      particles.configureForCanvas?.(game.canvas);
+    }
+    if ((before >= 2) !== (tier >= 2) && typeof Event === 'function') {
+      globalThis.window?.dispatchEvent?.(new Event('resize'));
+    }
+  };
+  const quality = new QualityGovernor({ maxTier: 2, onChange: applyQualityTier2D });
+  game.quality2D = quality;
+
   game.render = () => {
+    const frameNow = globalThis.performance?.now?.() ?? 0;
+    if (game.state === 'PLAYING') {
+      quality.setPinnedLow(particles.reducedEffects === true);
+      if (lastRenderAt > 0) quality.sample(frameNow - lastRenderAt);
+      lastRenderAt = frameNow;
+    } else {
+      lastRenderAt = 0;
+    }
     try {
       if (game.hudSyncTimer >= 0.05 || game.lastStaticRender === 0 || game.state !== 'PLAYING') {
         game.syncHUD();
@@ -2301,7 +2367,7 @@ export function install2DExpansion(game) {
 
     game.camera.apply(ctx);
     try {
-      const crowded = waves.zombies.length >= 8;
+      const crowded = waves.zombies.length >= 8 || qualityTier >= 1;
       game.renderLayer('background', (layerCtx) => stageManager.draw(layerCtx, game.groundY, crowded));
       if (sandbox.groundHoles.length > 0 && !stageManager.isTrophyRoom) {
         game.renderLayer('ground-craters', (layerCtx) => drawGroundCraters2D(
@@ -2344,6 +2410,13 @@ export function install2DExpansion(game) {
         isOpenEdgeTheme(stageManager.theme)
       ));
       game.renderLayer('enemies', (layerCtx) => waves.draw(layerCtx));
+      game.renderLayer('windup-alerts', (layerCtx) => {
+        const list = waves.zombies;
+        for (let i = 0; i < list.length; i++) {
+          const z = list[i];
+          if (isWindingUp(z)) drawWindupAlert(layerCtx, z.x, z.y - (z.height || 60) - 24, getWindupProgress(z) ?? 0);
+        }
+      });
       game.renderLayer('weapon-pickup', (layerCtx) => game.drawWeaponPickup(layerCtx));
       game.renderLayer('loot-drops', (layerCtx) => mega.drawLootDrops2D(layerCtx));
       game.renderLayer('allies', (layerCtx) => allies.draw(layerCtx, crowded));

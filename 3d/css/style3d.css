@@ -139,7 +139,6 @@
   display: none;
   flex-direction: column;
   gap: 8px;
-  backdrop-filter: blur(8px);
 }
 
 .creative-dock.active {
@@ -654,4 +653,25 @@
   font-size: 12px;
   color: #cbd5e1;
   line-height: 1.4;
+}
+
+/* Low-HP warning: a red edge pulse on the vignette (opacity-only animation, compositor friendly). */
+.screen-vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(210, 18, 40, 0.6) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.screen-vignette.low-hp::after {
+  opacity: 0.85;
+  animation: low-hp-pulse 1.2s ease-in-out infinite;
+}
+@keyframes low-hp-pulse {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-vignette.low-hp::after { animation: none; }
 }

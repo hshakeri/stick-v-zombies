@@ -1,5 +1,5 @@
-import { audio } from '../engine/audio.js?v=9.8';
-import { particles } from '../engine/particles.js?v=9.8';
+import { audio } from '../engine/audio.js?v=9.9';
+import { particles } from '../engine/particles.js?v=9.9';
 export class CombatSystem {
   constructor() {
 	this.score = 0;

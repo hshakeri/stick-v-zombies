@@ -7,14 +7,14 @@
 //   - 8-Weapon Armory stats & 2D StickFigureRenderer weapon visuals
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=9.8';
-import { weapons } from '../js/entities/weapons.js?v=9.8';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=9.9';
+import { weapons } from '../js/entities/weapons.js?v=9.9';
 import {
   EnderDragonBoss,
   WardenBoss,
   CreakingBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=11.1';
+} from '../3d/js/campaign3d.js?v=11.2';
 
 const EXTRA_WEAPON_STATS = Object.freeze({
   toolbar_staff: {

@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=9.8';
-import { particles } from '../engine/particles.js?v=9.8';
-import { audio } from '../engine/audio.js?v=9.8';
-import { projectiles } from './projectiles.js?v=9.8';
-import { combat } from '../systems/combat.js?v=9.8';
-import { speech } from '../engine/speech.js?v=9.8';
+import { StickFigureRenderer } from './stickman.js?v=9.9';
+import { particles } from '../engine/particles.js?v=9.9';
+import { audio } from '../engine/audio.js?v=9.9';
+import { projectiles } from './projectiles.js?v=9.9';
+import { combat } from '../systems/combat.js?v=9.9';
+import { speech } from '../engine/speech.js?v=9.9';
 const HOOK_PULL_ARENA_BOUND = 1060;
 const ZOMBIE_ARENA_BOUND = 1060;
 const ZOMBIE_STATS = Object.freeze({
@@ -118,7 +118,6 @@ if (this.hurtTimer > 0) {
   if (this.hurtTimer <= 0) this.isHurt = false;
   if (!this.isBoss) {
 	this.pose = 'idle';
-	this.vx *= 0.88;
 	this.applyPhysics(dt, groundY, sketchBlocks);
 	return;
   }
@@ -333,9 +332,9 @@ if (target) {
 		const sepDx = this.x - other.x;
 		const sepDist = Math.abs(sepDx);
 		const minDist = (this.radius + other.radius) + 14;
-		if (sepDist < minDist && Math.abs(this.y - other.y) < 35) {
+		if (sepDist < minDist && Math.abs(this.y - other.y) < 35 && Math.abs((this.z || 0) - (other.z || 0)) < 60) {
 		  const pushForce = (minDist - sepDist) * 9.0;
-		  this.vx += (sepDx >= 0 ? 1 : (sepDx < 0 ? -1 : (this.animTimer > other.animTimer ? 1 : -1))) * pushForce;
+		  this.vx += (sepDx > 0 ? 1 : (sepDx < 0 ? -1 : (this.animTimer > other.animTimer ? 1 : -1))) * pushForce;
 		}
 	  }
 	}
@@ -677,7 +676,7 @@ this.applyPhysics(dt, groundY, sketchBlocks);
  applyPhysics(dt, groundY, sketchBlocks) {
 this.vy += 950 * dt;
 if (this.hurtTimer > 0) {
-  this.vx *= Math.pow(0.88, dt * 60);
+  this.vx *= Math.pow(0.7744, dt * 60);
 }
 const previousY = this.y;
 const impactVy = this.vy;

@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=10.9';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.0';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -8,7 +8,7 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D
-} from './models3d.js?v=10.7';
+} from './models3d.js?v=10.8';
 
 export const WORLD_TO_3D = 1 / 34;
 export const ARENA_HALF_X = 980;
@@ -50,6 +50,8 @@ export function disposeHierarchy(root, keepShared = true) {
       for (const m of mats) {
         if (!m) continue;
         if (!keepShared || (!m.isShared && !m.userData?.isShared)) {
+          // Canvas textures (signs, labels) are not freed by material.dispose().
+          if (m.map && (!keepShared || !m.map.isShared)) m.map.dispose?.();
           m.dispose?.();
         }
       }

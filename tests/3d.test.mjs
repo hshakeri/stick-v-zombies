@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=10.7';
+import * as models3d from '../3d/js/models3d.js?v=10.8';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -134,7 +134,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.1';
+} from '../3d/js/arena3d.js?v=11.2';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -148,28 +148,28 @@ import {
   MercenaryBoss,
   WardenBoss,
   CreakingBoss
-} from '../3d/js/campaign3d.js?v=11.1';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=10.9';
-import { Game3D } from '../3d/js/game3d.js?v=12.1';
-import { Player } from '../js/entities/player.js?v=9.8';
-import { allies } from '../js/entities/allies.js?v=9.8';
-import { projectiles } from '../js/entities/projectiles.js?v=9.8';
-import { waves } from '../js/systems/waves.js?v=9.8';
-import { save } from '../js/systems/save.js?v=9.8';
+} from '../3d/js/campaign3d.js?v=11.2';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.0';
+import { Game3D } from '../3d/js/game3d.js?v=12.2';
+import { Player } from '../js/entities/player.js?v=9.9';
+import { allies } from '../js/entities/allies.js?v=9.9';
+import { projectiles } from '../js/entities/projectiles.js?v=9.9';
+import { waves } from '../js/systems/waves.js?v=9.9';
+import { save } from '../js/systems/save.js?v=9.9';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=11.1';
+} from '../3d/js/purple_ally.js?v=11.2';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.0';
+} from '../3d/js/secret_bosses.js?v=11.1';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.3';
+} from '../3d/js/gameplay_features.js?v=11.4';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -787,7 +787,7 @@ test('Tier 1 [F9.2] Asset-Free Release: 2D codebase contains zero external asset
   }
 });
 
-test('Tier 1 [F9.3] Module Versioning Integrity: 2D imports specify version ?v=9.8', () => {
+test('Tier 1 [F9.3] Module Versioning Integrity: 2D imports specify version ?v=9.9', () => {
   const rootDir = fileURLToPath(new URL('../', import.meta.url));
   const jsFiles = listSourceFiles(join(rootDir, 'js'), '.js');
   const importRegex = /from\s+['"](\.{1,2}\/[^'"]+\.js(?:\?[^'"]*)?)['"]/g;
@@ -798,7 +798,7 @@ test('Tier 1 [F9.3] Module Versioning Integrity: 2D imports specify version ?v=9
     for (const match of code.matchAll(importRegex)) {
       checkedImports += 1;
       assert.ok(
-        match[1].endsWith('.js?v=9.8'),
+        match[1].endsWith('.js?v=9.9'),
         `${file} has an unversioned or mismatched import: ${match[1]}`
       );
     }
@@ -1395,7 +1395,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=10.4');
+    speech3dModule = await import('../3d/js/speech3d.js?v=10.5');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -2919,7 +2919,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=10.5');
+  physicsModule = await import('../3d/js/physics3d.js?v=10.6');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -5259,7 +5259,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="31">🏢 31: Outside Rocket Corp'), '3d/index.html must include Stage 31 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 32 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), '3d/index.html must include Stage 33 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.1"'), '3d/index.html must load game3d.js?v=12.1');
+  assert.ok(html.includes('src="js/game3d.js?v=12.2"'), '3d/index.html must load game3d.js?v=12.2');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'oak_planks', 'crafting_table']) {
@@ -6188,7 +6188,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6247,7 +6247,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6458,7 +6458,7 @@ test('Audit regression 3D: a Stage 34 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=10.4');
+  const mod = await import('../3d/js/speech3d.js?v=10.5');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6503,4 +6503,50 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
   assert.equal(mgr.activeBubbles.includes(bubble), true, 'bubble is still shown just before its duration ends');
   mgr.update(0.02);
   assert.equal(mgr.activeBubbles.includes(bubble), false, 'bubble must expire at its original duration');
+});
+
+// ---------------------------------------------------------------------------
+// Performance & texture hygiene (December 2026 pass)
+// ---------------------------------------------------------------------------
+test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
+  const game3dModule = await import('../3d/js/game3d.js?v=12.2');
+  for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
+    let signFreed = false;
+    let sharedFreed = false;
+    const sign = { dispose: () => { signFreed = true; } };
+    const shared = getVoxelTexture('sculk');
+    const originalDispose = shared.dispose;
+    shared.dispose = () => { sharedFreed = true; };
+    const meshes = [{ material: { map: sign, dispose() {} } }, { material: { map: shared, dispose() {} } }];
+    try {
+      dispose({ traverse: (fn) => meshes.forEach(fn) }, true);
+    } finally {
+      shared.dispose = originalDispose;
+    }
+    assert.equal(signFreed, true, 'sign/label canvas textures are freed with their mesh');
+    assert.equal(sharedFreed, false, 'cached voxel textures stay alive for other meshes');
+  }
+  const arenaSource = readFileSync(new URL('../3d/js/arena3d.js', import.meta.url), 'utf8');
+  assert.match(arenaSource, /m\.map\.dispose/, 'arena3d.js has its own disposeHierarchy copy and must free maps too');
+});
+
+test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as shared', () => {
+  const tex = getVoxelTexture('desktop_floor');
+  assert.equal(tex.magFilter, THREE.NearestFilter);
+  assert.equal(tex.minFilter, THREE.NearestMipmapLinearFilter);
+  assert.equal(tex.isShared, true);
+});
+
+test('3d/index.html modulepreload links use the exact versions the modules are imported with', () => {
+  const html = readFileSync(new URL('../3d/index.html', import.meta.url), 'utf8');
+  const sources = [html, ...['game3d', 'arena3d', 'models3d', 'campaign3d', 'gameplay_features']
+    .map((name) => readFileSync(new URL(`../3d/js/${name}.js`, import.meta.url), 'utf8'))].join('\n');
+  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
+  assert.ok(preloads.length >= 4, 'the big 3D modules are preloaded');
+  for (const href of preloads) {
+    const versioned = href.match(/([\w.]+\.js)\?v=([0-9.]+)$/);
+    if (!versioned) continue;
+    const used = new RegExp(`${versioned[1].replace(/\./g, '\\.')}\\?v=${versioned[2].replace('.', '\\.')}['"]`);
+    assert.match(sources.replace(href, ''), used, `${href} must match how the module is imported (or it downloads twice)`);
+  }
 });

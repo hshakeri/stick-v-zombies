@@ -30,11 +30,14 @@ export function getVoxelTexture(kind, repeatX = 1, repeatY = 1) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
+  // Mipmapped min filter keeps the pixel look up close but stops distant floors shimmering.
+  tex.minFilter = THREE.NearestMipmapLinearFilter;
+  tex.anisotropy = 4;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.isShared = true; // cached: never disposed with a mesh
   TEXTURE_CACHE.set(key, tex);
   return tex;
 }

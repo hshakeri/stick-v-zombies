@@ -3,10 +3,10 @@
 // & Old Updates Playable Archive Catalog (Zero Three.js — Shared by 2D & 3D!)
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=9.8';
-import { particles } from '../../js/engine/particles.js?v=9.8';
-import { audio } from '../../js/engine/audio.js?v=9.8';
-import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=9.8';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=9.9';
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=9.9';
+import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=9.9';
 
 const ALLY_ARENA_BOUND = 1030;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));

@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=10.9';
+import { getVoxelTexture } from './textures3d.js?v=11.0';
 
 export const SHOULDER_Y = 1.60;
 export const LINE_RADIUS = 0.052;
@@ -48,6 +48,8 @@ export function disposeHierarchy(root, keepShared = true) {
       for (const m of mats) {
         if (!m) continue;
         if (!keepShared || (!m.isShared && !m.userData?.isShared)) {
+          // Canvas textures (signs, labels) are not freed by material.dispose().
+          if (m.map && (!keepShared || !m.map.isShared)) m.map.dispose?.();
           m.dispose?.();
         }
       }
@@ -791,6 +793,7 @@ export class StickRig3D {
       actionKind = null,
       actionPhase = 0,
       wingSpread = null,
+      hitFlash = null,
       dt = 0.016
     } = state;
 
@@ -798,10 +801,12 @@ export class StickRig3D {
       this.setWeapon(weaponType);
     }
 
-    const emissiveKey = isHurt ? 1 : (isFrozen ? 2 : (isAwakened ? 3 : 0));
+    // A short hit flash when the caller provides one; otherwise the whole hurt window glows.
+    const flashing = hitFlash === null ? isHurt : Boolean(hitFlash);
+    const emissiveKey = flashing ? 1 : (isFrozen ? 2 : (isAwakened ? 3 : 0));
     if (this._emissiveKey !== emissiveKey) {
       this._emissiveKey = emissiveKey;
-      if (isHurt) {
+      if (flashing) {
         this.material.emissive.setHex(0xffffff);
         this.material.emissiveIntensity = 0.85;
       } else if (isFrozen) {
