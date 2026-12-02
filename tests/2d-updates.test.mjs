@@ -9,7 +9,7 @@ import { Camera } from '../js/engine/camera.js?v=9.9';
 import { input } from '../js/engine/input.js?v=9.9';
 import { particles } from '../js/engine/particles.js?v=9.9';
 import { speech as speech2d } from '../js/engine/speech.js?v=9.9';
-import { Player } from '../js/entities/player.js?v=9.9';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { weapons } from '../js/entities/weapons.js?v=9.9';
@@ -49,7 +49,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.2';
+} from '../2d/expansion2d.js?v=11.3';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -68,7 +68,7 @@ import {
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
   computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.4';
+} from '../3d/js/gameplay_features.js?v=11.5';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -94,6 +94,23 @@ import {
   clampShadowBlur,
   releaseShadowBlur
 } from '../3d/js/quality.js?v=1.1';
+import {
+  ComboCam,
+  COMBO_CAM_COOLDOWN,
+  COMBO_CAM_DURATION,
+  COMBO_CAM_SLOW_SCALE,
+  wrapComboFinisher,
+  wrapComboCamShield,
+  installComboCamHooks,
+  cancelComboCamOnSnap,
+  getComboCamPose3D,
+  getComboCamLift3D,
+  easeComboCamPose,
+  beginComboCamFrame2D,
+  endComboCamFrame2D,
+  mountComboCamToggle,
+  syncComboLetterbox
+} from '../3d/js/combo_cam.js?v=1.0';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -183,7 +200,10 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
     '3d/js/speech3d.js',
     '3d/js/purple_ally.js',
     '3d/js/secret_bosses.js',
-    '3d/js/gameplay_features.js'
+    '3d/js/gameplay_features.js',
+    '3d/js/game_feel.js',
+    '3d/js/quality.js',
+    '3d/js/combo_cam.js'
   ];
 
   for (const rel of filesToAudit) {
@@ -210,8 +230,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–33 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=10\.6"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.2"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=10\.7"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.3"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 32, 33]) {
@@ -2072,8 +2092,17 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   // Jump straight to Round 12 (Herobrine) and clear -> advances to Round 13 (Victim) -> completes Boss Rush!
   mega.loadBossRushRound(11, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
   assert.equal(waves.zombies[0].type, 'herobrine_boss', 'Boss Rush Round 12 must spawn HerobrineBoss');
+  game.comboCam.cancel();
   waves.zombies[0].die(true);
   waves.zombies.length = 0;
+  assert.equal(game.comboCam.shot?.kind, 'boss', 'the boss kill starts the combo cam boss shot');
+  mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
+    jumpToStage: controller.jumpToStage
+  });
+  assert.equal(mega.bossRushIndex, 11, 'the next round waits for the boss-kill shot instead of cutting it');
+  runComboCam(game.comboCam, COMBO_CAM_DURATION.boss + 0.1, 0.1);
+  assert.equal(game.comboCam.isActive, false);
+  game.comboCam.setEnabled(false); // the rest of this test is about Boss Rush itself
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
@@ -2860,4 +2889,352 @@ test('Adaptive quality: steps down under load, ignores one stall, recovers, and 
   releaseShadowBlur(ctx);
   ctx.shadowBlur = 25;
   assert.equal(ctx.shadowBlur, 25);
+});
+
+function runComboCam(cam, seconds, step = 1 / 60) {
+  for (let t = 0; t < seconds; t += step) cam.update(step);
+}
+
+test('Combo cam: a finishing blow (spin kick or meteor dive) landing on a 5+ hit chain starts the shot; nothing else does', () => {
+  resetGlobalSystems();
+  const cam = new ComboCam();
+  const player = new Player(0, 0);
+  wrapComboFinisher(player, () => cam);
+  const camera = { addShake() {}, addHitstop() {}, addZoomPunch() {} };
+  const tough = (x, y = 0) => Object.assign(new Zombie(x, y, 'walker', 1), { hp: 5000, maxHp: 5000 });
+  const contact = (definition, targets, extra = {}) => {
+    player.x = 0;
+    player.y = 0;
+    player.facing = 1;
+    player.applyMoveContact({ definition, elapsed: 0, hitApplied: true, targets, camera, action: 'melee', target: null, damageScale: 1, rangeOverride: 0, stun: 0, sparkColor: '#fff', ...extra });
+  };
+  const spin = MOVE_DEFINITIONS.combo[4];
+
+  combat.combo = 1;
+  contact(spin, [tough(60)]);
+  assert.equal(cam.isActive, false, 'a finisher on a short chain is just a hit');
+  combat.combo = 9;
+  contact(MOVE_DEFINITIONS.combo[3], [tough(60)]);
+  assert.equal(cam.isActive, false, 'ordinary combo hits never start it');
+  contact(spin, [tough(900)]);
+  assert.equal(cam.isActive, false, 'a whiffed finisher does nothing');
+
+  const near = tough(60);
+  const far = tough(150);
+  combat.combo = 4;
+  contact(spin, [far, near]);
+  assert.equal(cam.isActive, true, 'the spin kick landing as hit 5 starts the shot');
+  assert.equal(cam.shot.kind, 'finisher');
+  assert.ok(cam.shot.target === near || cam.shot.target === far, 'the shot frames an enemy that was hit');
+  cam.cancel();
+  cam.cooldown = 0;
+
+  const launched = tough(40, -120);
+  combat.combo = 6;
+  contact(MOVE_DEFINITIONS.airChase, [launched], { action: 'airChase', target: launched });
+  assert.equal(cam.isActive, true, 'the meteor dive after a launcher counts too');
+  assert.equal(cam.shot.target, launched);
+  cam.cancel();
+  resetGlobalSystems();
+});
+
+test('Combo cam: quarter-speed beat that eases in and out, then a cooldown; running shots play out; reduced motion keeps only the slow motion', () => {
+  const cam = new ComboCam();
+  const player = { facing: 1, isDead: false };
+  assert.equal(cam.trigger('finisher', { player }), true);
+  runComboCam(cam, 0.1);
+  assert.ok(Math.abs(cam.timeScale - COMBO_CAM_SLOW_SCALE) < 0.02, `slow motion bites at once (${cam.timeScale})`);
+  runComboCam(cam, 0.15);
+  assert.ok(cam.blend > 0.95, `camera is fully swung in (${cam.blend})`);
+  assert.equal(cam.barsOn, true);
+  runComboCam(cam, COMBO_CAM_DURATION.finisher - 0.2);
+  assert.equal(cam.barsOn, false, 'bars retract while the camera swings back');
+  assert.ok(cam.timeScale > COMBO_CAM_SLOW_SCALE && cam.blend < 0.5, 'easing back out');
+  runComboCam(cam, 0.2);
+  assert.equal(cam.isActive, false);
+  assert.equal(cam.timeScale, 1);
+  assert.equal(cam.blend, 0);
+
+  assert.equal(cam.trigger('finisher', { player }), false, 'cooldown keeps finisher shots special');
+  runComboCam(cam, COMBO_CAM_COOLDOWN + 0.1);
+  assert.equal(cam.trigger('finisher', { player }), true, 'available again after the cooldown');
+  runComboCam(cam, 0.3);
+  const t = cam.shot.t;
+  assert.equal(cam.trigger('boss', { player, target: { isBoss: true } }), false, 'a running shot plays out (no mid-swing cut)');
+  assert.equal(cam.shot.kind, 'finisher');
+  assert.ok(cam.shot.t === t && cam.shot.duration === COMBO_CAM_DURATION.finisher);
+  runComboCam(cam, 1);
+  assert.equal(cam.isActive, false);
+  assert.equal(cam.trigger('finisher', { player }), false, 'a short gap after any shot');
+  cam.cooldown = 0;
+  assert.equal(cam.trigger('boss', { player }), true);
+  runComboCam(cam, COMBO_CAM_DURATION.boss + 0.1);
+  assert.ok(cam.cooldown > 0 && cam.cooldown < 3, `a boss shot leaves only a short gap, not the finisher cooldown (${cam.cooldown.toFixed(2)})`);
+
+  cam.cancel();
+  assert.equal(cam.trigger('boss', { player }), true, 'boss kills ignore the cooldown');
+  cam.cancel();
+  cam.reducedMotion = true;
+  cam.trigger('boss', { player });
+  runComboCam(cam, 0.3);
+  assert.equal(cam.blend, 0, 'reduced motion: no camera move');
+  assert.ok(cam.timeScale < 0.5, 'reduced motion: slow motion stays');
+  cam.setEnabled(false);
+  assert.equal(cam.isActive, false, 'switching it off ends a running shot');
+  assert.equal(cam.trigger('boss', { player }), false);
+  assert.equal(new ComboCam().trigger('finisher', { player: { isDead: true } }), false, 'no shot for a dead player');
+  const dying = { facing: 1, isDead: false };
+  const cam2 = new ComboCam();
+  cam2.trigger('finisher', { player: dying });
+  dying.isDead = true;
+  cam2.update(1 / 60);
+  assert.equal(cam2.isActive, false, 'the shot ends if the player dies');
+});
+
+test('Combo cam: the player takes no damage while a shot runs', () => {
+  resetGlobalSystems();
+  const cam = new ComboCam();
+  const player = new Player(0, 0);
+  wrapComboCamShield(player, () => cam);
+  cam.trigger('finisher', { player });
+  const hp = player.hp;
+  player._pendingDamageCause = 'laser';
+  player.takeDamage(30, 1, 300);
+  assert.equal(player.hp, hp);
+  assert.equal(player._pendingDamageCause, null, 'a blocked hit leaves no stale death cause behind');
+  cam.cancel();
+  player.iFrames = 0;
+  player.takeDamage(30, 1, 300);
+  assert.ok(player.hp < hp, 'damage is back once the shot ends');
+  resetGlobalSystems();
+});
+
+test('Combo cam: 3D shot is low, looks up at the fighters, sits in front of them and stays inside the arena', () => {
+  const cam = new ComboCam();
+  cam.trigger('finisher', { player: { facing: 1, isDead: false } });
+  runComboCam(cam, 0.3);
+  const bounds = { minX: -28.2, maxX: 28.2, maxZ: 12.2, floorY: 0 };
+  const pose = { ...getComboCamPose3D(cam, { px: 0, py: 0, pz: 0, tx: 2.5, ty: 0, tz: 0.5 }, bounds) };
+  for (const v of Object.values(pose)) assert.ok(Number.isFinite(v));
+  assert.ok(pose.y >= 0.6 && pose.y < pose.lookY, 'camera below the look point (looking up) but clear of the floor');
+  assert.ok(pose.z > 2, 'camera stays on the viewer side of the fighters');
+  assert.ok(pose.x < pose.lookX, 'starts behind the shoulder of a right-facing player');
+  assert.ok(pose.fov < 48, 'a slightly tighter lens');
+  const atWall = getComboCamPose3D(cam, { px: 28, py: 0, pz: 0, tx: 29, ty: 0, tz: 0 }, bounds);
+  assert.ok(atWall.x <= bounds.maxX && atWall.x >= bounds.minX);
+  const atFront = getComboCamPose3D(cam, { px: 0, py: 0, pz: 10.5 }, bounds);
+  assert.ok(atFront.z <= bounds.maxZ, 'stays inside the front rail');
+  const onLedge = getComboCamPose3D(cam, { px: 0, py: 6, pz: 0 }, bounds);
+  assert.ok(onLedge.y > 6, 'on a platform the camera rises with the player instead of looking through the floor');
+
+  // Meteor dive over a platform: the enemy is on the floor, the player above a slab.
+  const dive = { ...getComboCamPose3D(cam, { px: 0, py: 5.5, pz: 0, tx: 1.5, ty: 0, tz: 0 }, bounds) };
+  assert.ok(dive.lookY > 3, `an airborne player stays in frame (look at ${dive.lookY.toFixed(2)})`);
+  const slab = { minX: -4, maxX: 4, minY: 4.4, maxY: 5.3, minZ: -3.8, maxZ: 3.8 };
+  const chest = { x: 0, y: 6.7, z: 0 };
+  const lift = getComboCamLift3D(dive, chest, [slab]);
+  assert.ok(lift > 0 && dive.y + lift >= slab.maxY + 0.6 - 1e-9, `the camera rises over the slab (lift ${lift.toFixed(2)})`);
+  assert.equal(getComboCamLift3D(dive, chest, [{ ...slab, minX: 10, maxX: 14 }]), 0, 'a platform off to the side changes nothing');
+});
+
+test('Combo cam: 2D shot zooms in and tilts for one render, then restores the follow camera exactly', () => {
+  const cam = new ComboCam();
+  const hero = { x: 100, y: 0, facing: -1, isDead: false };
+  cam.trigger('finisher', { player: hero, target: { x: 40, y: 0, isDead: false } });
+  runComboCam(cam, 0.3);
+  const camera = { x: 300, y: -150, zoom: 1, shakeRotation: 0.001, clampToArena() {} };
+  const before = { ...camera };
+  assert.equal(beginComboCamFrame2D(camera, cam), true);
+  assert.ok(camera.zoom > 1.1, 'zoomed in');
+  assert.ok(Math.abs(camera.x - 70) < 5, 'framed between the fighters');
+  assert.ok(camera.shakeRotation > 0.01, 'tilted (away from the facing side)');
+  assert.equal(beginComboCamFrame2D(camera, cam), false, 'no nesting');
+  endComboCamFrame2D(camera);
+  assert.deepEqual({ ...camera, clampToArena: null }, { ...before, clampToArena: null });
+  cam.cancel();
+  assert.equal(beginComboCamFrame2D(camera, cam), false, 'nothing to do without a shot');
+});
+
+test('Combo cam: pause-menu toggle is saved, and the letterbox only touches the DOM when it flips', () => {
+  const settings = { comboCam: false };
+  const save = { getSetting: (k, d) => settings[k] ?? d, setSetting: (k, v) => { settings[k] = v; } };
+  const made = [];
+  const makeEl = () => {
+    const el = { attrs: {}, listeners: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.listeners[t] = f; }, after(n) { made.push(n); } };
+    return el;
+  };
+  const anchor = Object.assign(makeEl(), { className: 'secondary-btn' });
+  const doc = { getElementById: (id) => (id === 'btn-effects-toggle' ? anchor : made.find((n) => n.id === id) || null), createElement: makeEl };
+  const cam = new ComboCam();
+  const btn = mountComboCamToggle(cam, save, doc);
+  assert.equal(cam.enabled, false, 'saved OFF is respected');
+  assert.match(btn.textContent, /Combo Cam: OFF/);
+  btn.listeners.click();
+  assert.equal(cam.enabled, true);
+  assert.equal(settings.comboCam, true);
+  assert.match(btn.textContent, /Combo Cam: ON/);
+  assert.equal(btn.attrs['aria-pressed'], 'true');
+  assert.equal(mountComboCamToggle(cam, save, doc), btn, 'mounting twice reuses the button');
+
+  const toggles = [];
+  const bars = { classList: { toggle: (c, on) => toggles.push(on) } };
+  syncComboLetterbox(bars, cam);
+  cam.trigger('finisher', { player: { facing: 1 } });
+  cam.update(1 / 60);
+  syncComboLetterbox(bars, cam);
+  syncComboLetterbox(bars, cam);
+  cam.cancel();
+  syncComboLetterbox(bars, cam);
+  assert.deepEqual(toggles, [false, true, false]);
+});
+
+test('Combo cam: the last boss of a fight starts the boss shot (ordinary kills and squad-mates do not); stage loads end it', () => {
+  resetGlobalSystems();
+  const player = new Player(0, 0);
+  const cam = new ComboCam({ getPlayer: () => player });
+  installComboCamHooks();
+  combat.registerKill(new Zombie(0, 0, 'walker', 1));
+  assert.equal(cam.isActive, false, 'ordinary kills are just kills');
+
+  const lord = new DarkLord(0, 0);
+  const squadMate = new Zombie(200, 0, 'titan_boss', 5);
+  waves.zombies.push(lord, squadMate);
+  lord.hp = 0;
+  lord.isDead = true;
+  combat.registerKill(lord);
+  assert.equal(cam.isActive, false, 'another boss is still standing');
+  squadMate.hp = 0;
+  squadMate.isDead = true;
+  combat.registerKill(squadMate);
+  assert.equal(cam.isActive, true, 'the last boss down gets the shot');
+  assert.equal(cam.shot.kind, 'boss');
+  assert.equal(cam.shot.player, player);
+  assert.equal(cam.shot.target, squadMate);
+  combat.clearArena();
+  assert.equal(cam.isActive, false, 'loading a stage ends the shot');
+
+  waves.zombies.length = 0;
+  combat.registerKill(new DarkLord(0, 0));
+  assert.equal(cam.shot?.kind, 'boss', 'bosses with their own class (the Dark Lord) are covered');
+  const camera = cancelComboCamOnSnap(new Camera({ width: 1280, height: 720, clientWidth: 1280, clientHeight: 720 }));
+  camera.snapTo(player);
+  assert.equal(cam.isActive, false, 'a camera snap (stage start, retry) ends the shot');
+  cam.blocked = true;
+  combat.registerKill(new DarkLord(0, 0));
+  assert.equal(cam.isActive, false, 'blocked modes (versus) never start a shot');
+  resetGlobalSystems();
+});
+
+test('Combo cam: 2D world runs at quarter speed during a shot while the HUD keeps real time, then returns to full speed', () => {
+  resetGlobalSystems();
+  const { game } = create2DGameHarness();
+  assert.ok(game.comboCam instanceof ComboCam);
+  game.comboCam.cancel();
+  game.comboCam.cooldown = 0;
+  assert.equal(game.comboCam.trigger('finisher', { player: game.player }), true);
+  game.update(0.05);
+  const before = game.player.simTime;
+  const hud = game.hudSyncTimer;
+  game.update(0.02);
+  assert.ok(Math.abs((game.player.simTime - before) - 0.02 * COMBO_CAM_SLOW_SCALE) < 0.002, `quarter speed (${game.player.simTime - before})`);
+  assert.ok(Math.abs(game.hudSyncTimer - hud - 0.02) < 1e-9, 'HUD timer advances in real time');
+  for (let i = 0; i < 60 && game.comboCam.isActive; i++) game.update(1 / 60);
+  assert.equal(game.comboCam.isActive, false);
+  const after = game.player.simTime;
+  game.update(0.02);
+  assert.ok(Math.abs((game.player.simTime - after) - 0.02) < 1e-9, 'full speed after the shot');
+  resetGlobalSystems();
+});
+
+test('Combo cam: a finished versus match does not leave the combo cam switched off', () => {
+  resetGlobalSystems();
+  const { game, controller } = create2DGameHarness();
+  const mega = controller.mega;
+  game.comboCam.cancel();
+  game.comboCam.cooldown = 0;
+  mega.startP2Mode('versus', game.player, game.groundY);
+  game.update(1 / 60);
+  assert.equal(game.comboCam.blocked, true, 'off during a duel');
+  mega.stopP2Mode();
+  assert.equal(mega.p2.mode, 'versus', 'p2 keeps its last mode after the duel...');
+  game.update(1 / 60);
+  assert.equal(game.comboCam.blocked, false, '...but the combo cam is back on');
+  assert.equal(game.comboCam.trigger('finisher', { player: game.player }), true);
+  game.comboCam.cancel();
+  resetGlobalSystems();
+});
+
+test('Combo cam: 3D framing keeps its distance at walls and the front rail, fits portrait screens and frames a boss felled from range', () => {
+  const cam = new ComboCam();
+  const hero = { facing: 1, isDead: false };
+  cam.trigger('finisher', { player: hero });
+  runComboCam(cam, 0.3);
+  const reach = (p) => Math.hypot(p.x - p.lookX, p.z - p.lookZ);
+  const walls = { minX: -28.2, maxX: 28.2, floorY: 0 };
+
+  const front = { ...getComboCamPose3D(cam, { px: 0, py: 0, pz: 10.5, tx: 2.5, ty: 0, tz: 10.5 }, walls) };
+  assert.ok(reach(front) > 5.5, `no crowding at the front rail (${reach(front).toFixed(2)})`);
+  const railed = { ...getComboCamPose3D(cam, { px: 0, py: 0, pz: 10.5, tx: 2.5, ty: 0, tz: 10.5 }, { ...walls, maxZ: 12.2 }) };
+  assert.ok(railed.z <= 12.2 && reach(railed) > 5, `a front limit swings the camera round instead (${reach(railed).toFixed(2)})`);
+
+  cam.shot.facing = -1;
+  const corner = { ...getComboCamPose3D(cam, { px: 28.4, py: 0, pz: 10.4, tx: 26.5, ty: 0, tz: 10.4 }, { ...walls, maxZ: 12.2 }) };
+  assert.ok(corner.x <= walls.maxX && corner.x >= walls.minX);
+  assert.ok(reach(corner) > 5, `boxed into a corner it swings to the open side (${reach(corner).toFixed(2)})`);
+  cam.shot.facing = 1;
+
+  const wide = { ...getComboCamPose3D(cam, { px: 0, py: 0, pz: 0, tx: 4.8, ty: 0, tz: 0, aspect: 16 / 9 }, walls) };
+  const tall = { ...getComboCamPose3D(cam, { px: 0, py: 0, pz: 0, tx: 4.8, ty: 0, tz: 0, aspect: 390 / 844 }, walls) };
+  const halfH = Math.atan(Math.tan((tall.fov * Math.PI) / 360) * (390 / 844));
+  assert.ok(Math.atan((4.8 / 2 + 1) / reach(tall)) < halfH, 'on a portrait phone both fighters fit across the screen');
+  assert.ok(reach(tall) > reach(wide) * 1.5 && tall.fov >= wide.fov, 'portrait backs off and widens the lens');
+
+  cam.cancel();
+  cam.trigger('boss', { player: hero });
+  runComboCam(cam, 0.3);
+  const ranged = getComboCamPose3D(cam, { px: 0, py: 0, pz: 0, tx: 18, ty: 0, tz: 0, th: 4 }, walls);
+  assert.equal(ranged.lookX, 18, 'a boss felled from range is the subject');
+  cam.cancel();
+});
+
+test('Combo cam: framing changes glide (no one-frame camera jumps)', () => {
+  const shot = {};
+  const a = { x: 0, y: 0.6, z: 6, lookX: 0, lookY: 1.2, lookZ: 0, fov: 40 };
+  assert.deepEqual({ ...easeComboCamPose(shot, a, 1 / 60) }, a, 'the first pose seeds the shot');
+  const b = { x: -4, y: 1.6, z: 9, lookX: -3.5, lookY: 2.2, lookZ: 0, fov: 44 };
+  const step = { ...easeComboCamPose(shot, b, 1 / 60) };
+  assert.ok(Math.hypot(step.x - a.x, step.z - a.z) < 1, 'a target leaving range moves the camera gradually');
+  for (let i = 0; i < 60; i++) easeComboCamPose(shot, b, 1 / 60);
+  assert.ok(Math.abs(shot.eased.x - b.x) < 0.01 && Math.abs(shot.eased.fov - b.fov) < 0.01, 'and settles on the new framing');
+});
+
+test('Combo cam: 2D keeps both fighters between the bars and zooms relative to the follow camera (wide screens too)', () => {
+  const view = (width, height) => new Camera({ width, height, clientWidth: width, clientHeight: height });
+  const cam = new ComboCam();
+  const hero = { x: 0, y: 0, facing: 1, isDead: false };
+  const boss = { x: 150, y: -200, height: 120, isDead: true };
+  cam.trigger('boss', { player: hero, target: boss });
+  runComboCam(cam, 0.4);
+  const camera = view(1280, 720);
+  camera.x = 0;
+  camera.y = -150;
+  assert.equal(beginComboCamFrame2D(camera, cam), true);
+  const feet = camera.worldToScreen(hero.x, hero.y);
+  const bossTop = camera.worldToScreen(boss.x, boss.y - boss.height);
+  endComboCamFrame2D(camera);
+  assert.ok(feet.y < 720 * 0.91, `the player's feet stay above the bottom bar (${feet.y.toFixed(0)})`);
+  assert.ok(bossTop.y > 720 * 0.09, `the boss stays below the top bar (${bossTop.y.toFixed(0)})`);
+  cam.cancel();
+
+  cam.cooldown = 0;
+  cam.trigger('finisher', { player: hero, target: { x: 60, y: 0, isDead: false } });
+  runComboCam(cam, 0.4);
+  const ultrawide = view(2560, 1080);
+  const base = ultrawide.getEffectiveZoom();
+  beginComboCamFrame2D(ultrawide, cam);
+  const shotZoom = ultrawide.getEffectiveZoom();
+  endComboCamFrame2D(ultrawide);
+  assert.ok(base > 1.15, 'wide screens already sit above the old absolute zoom');
+  assert.ok(shotZoom > base * 1.2, `but the shot still zooms in (${base.toFixed(2)} -> ${shotZoom.toFixed(2)})`);
+  cam.cancel();
 });

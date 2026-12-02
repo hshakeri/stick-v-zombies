@@ -83,7 +83,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.4';
+} from './gameplay_features.js?v=11.5';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -101,6 +101,19 @@ import {
   drawWindupAlert
 } from './game_feel.js?v=1.1';
 import { QualityGovernor } from './quality.js?v=1.1';
+import {
+  ComboCam,
+  installComboCamHooks,
+  cancelComboCamOnSnap,
+  wrapComboFinisher,
+  wrapComboCamShield,
+  getComboCamPose3D,
+  getComboCamLift3D,
+  easeComboCamPose,
+  createComboLetterbox,
+  syncComboLetterbox,
+  mountComboCamToggle
+} from './combo_cam.js?v=1.0';
 
 const CAMERA_MODES = ['CHASE_3D', 'ISOMETRIC_3D', 'SIDE_25D'];
 const CAMERA_LABELS = {
@@ -114,6 +127,14 @@ const _scratchProj = new THREE.Vector3();
 const _screenPoint = { x: 0, y: 0, zDepth: 0, visible: true, scale: 1.0 };
 const _camLookTarget = new THREE.Vector3();
 const _camDesiredPos = new THREE.Vector3();
+const _camFinalPos = new THREE.Vector3();
+const _camFinalLook = new THREE.Vector3();
+const CAMERA_BASE_FOV = 48;
+const _comboChest = { x: 0, y: 0, z: 0 };
+const _comboOccluders = [];
+// Inside the side walls (x ±29.4, 1.1 tall). The front is open: the follow camera
+// itself sits well past the front rail, which is too low to block a camera at 0.6+.
+const COMBO_CAM_BOUNDS_3D = Object.freeze({ minX: -28.2, maxX: 28.2, floorY: 0 });
 const _holePlatformScratch = [];
 // Per-theme sky/fog colour and fog density (denser fog in caves gives the arena depth).
 const THEME_BG_HEX = {
@@ -345,6 +366,11 @@ export class Game3D {
     installGameFeel({ waves, camera: this.camera2D });
     this.qualityTier = 0;
     this.quality = new QualityGovernor({ maxTier: 3, onChange: (tier) => this.applyQualityTier(tier) });
+    this.comboCam = new ComboCam({ getPlayer: () => this.player });
+    installComboCamHooks();
+    cancelComboCamOnSnap(this.camera2D);
+    this.comboLetterbox = createComboLetterbox(document);
+    mountComboCamToggle(this.comboCam, save);
     this.stageManager = stages;
     extendCampaignFor3D(this.stageManager, waves);
     installSecretBossesOnWaves(waves);
@@ -459,7 +485,7 @@ export class Game3D {
     this.scene.background = new THREE.Color(0x0b1324);
     this.scene.fog = new THREE.FogExp2(0x0b1324, DEFAULT_FOG_DENSITY);
 
-    this.camera3D = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 220);
+    this.camera3D = new THREE.PerspectiveCamera(CAMERA_BASE_FOV, window.innerWidth / window.innerHeight, 0.5, 220);
     this.camera3D.position.set(0, 12, 26);
 
     // Lighting
@@ -889,6 +915,8 @@ export class Game3D {
     this.mega?.applyCharacterToPlayer(player);
     wrapMeleeFeedback(player, { audio, filterTargets: filterTargetsByDepth });
     wrapDamageFeedback(player, () => this.camera2D);
+    wrapComboCamShield(player);
+    wrapComboFinisher(player);
 
     return player;
   }
@@ -2915,8 +2943,14 @@ export class Game3D {
   update(dt) {
     this.decoratePlayer3D(this.player);
     this.camera2D.update(dt, this.player, waves.zombies.length);
-    const simDt = this.camera2D.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt;
-    this.hudSyncTimer += simDt;
+    if (this.comboCam) {
+      this.comboCam.reducedMotion = particles.reducedEffects === true;
+      // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
+      this.comboCam.blocked = this.mega?.mode === 'versus' || (this.mega?.p2?.active === true && this.mega.p2.mode === 'versus');
+      this.comboCam.update(dt);
+    }
+    const simDt = (this.camera2D.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (this.comboCam?.timeScale ?? 1);
+    this.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
     this.updateMissionStrip(simDt);
 
     // Creative Mode God Mode: Infinite HP, Infinite Ink, Full Super, Zero Cooldowns
@@ -3356,10 +3390,15 @@ export class Game3D {
             this.spawnVoxelBurst(e.x, e.y - 10, ez, '#ff6600', 12);
 
             if (e.hp <= 0) {
-              e.isDead = true;
+              // die() sets isDead itself and registers the kill (score, ink, boss shot);
+              // setting isDead first made every die() return early.
               if (typeof e.die === 'function') {
                 e.die(1, 0);
+              } else {
+                e.isDead = true;
+                combat.registerKill(e);
               }
+              e.isDead = true;
               audio.playZombieDeath?.();
               this.spawnVoxelBurst(e.x, e.y, ez, e.color || '#4ade80', 16);
             }
@@ -4461,7 +4500,7 @@ export class Game3D {
     // Hit zoom-punch pulls the camera in a touch (the 2D camera already does this).
     const zoomPunch = Math.max(-0.1, Math.min(0.1, this.camera2D.zoomPunch || 0));
     const camDistZ = (mode === 'ISOMETRIC_3D' ? 17.5 : (mode === 'SIDE_25D' ? 15.5 : 14.8)) * (1 - zoomPunch * 1.5);
-    const halfFovRad = (this.camera3D.fov * Math.PI) / 360;
+    const halfFovRad = (CAMERA_BASE_FOV * Math.PI) / 360;
     const halfHeight = camDistZ * Math.tan(halfFovRad);
     const halfWidth = halfHeight * (this.camera3D.aspect || 1.6);
 
@@ -4505,10 +4544,80 @@ export class Game3D {
       this.currentLookTarget.y += (_camLookTarget.y - this.currentLookTarget.y) * ky;
       this.currentLookTarget.z += (_camLookTarget.z - this.currentLookTarget.z) * kz;
     }
+    // Combo cam: blend toward a low shot beside the fighters. The follow camera keeps
+    // running underneath, so the swing back lands exactly where it would have been.
+    _camFinalPos.copy(this.camSmoothPos);
+    _camFinalLook.copy(this.currentLookTarget);
+    let fov = CAMERA_BASE_FOV;
+    const comboBlend = this.comboCam?.blend || 0;
+    if (comboBlend > 0) {
+      const shot = this.comboCam.shot;
+      const hero = shot.player || this.player;
+      const foe = shot.target || null; // a defeated enemy's rig is gone, but its last position still frames the shot
+      const pose = getComboCamPose3D(this.comboCam, {
+        px: to3DX(hero.x),
+        py: to3DY(hero.y),
+        pz: to3DZ(hero.z || 0),
+        tx: foe ? to3DX(foe.x) : null,
+        ty: foe ? to3DY(foe.y) : null,
+        tz: foe ? to3DZ(foe.z || 0) : null,
+        th: foe?.height ? to3DX(foe.height) : null, // world units to 3D (same scale on every axis)
+        aspect: this.camera3D.aspect
+      }, COMBO_CAM_BOUNDS_3D);
+      // Rise over any platform between the low camera and the player.
+      _comboChest.x = to3DX(hero.x);
+      _comboChest.y = to3DY(hero.y) + 1.2;
+      _comboChest.z = to3DZ(hero.z || 0);
+      pose.y += getComboCamLift3D(pose, _comboChest, this.collectComboCamOccluders());
+      // Glide between framings (a target leaving range, a lift) instead of cutting.
+      const eased = easeComboCamPose(shot, pose, dt);
+      pose.x = eased.x;
+      pose.y = eased.y;
+      pose.z = eased.z;
+      pose.lookX = eased.lookX;
+      pose.lookY = eased.lookY;
+      pose.lookZ = eased.lookZ;
+      pose.fov = eased.fov;
+      _camFinalPos.x += (pose.x - _camFinalPos.x) * comboBlend;
+      _camFinalPos.y += (pose.y - _camFinalPos.y) * comboBlend;
+      _camFinalPos.z += (pose.z - _camFinalPos.z) * comboBlend;
+      _camFinalLook.x += (pose.lookX - _camFinalLook.x) * comboBlend;
+      _camFinalLook.y += (pose.lookY - _camFinalLook.y) * comboBlend;
+      _camFinalLook.z += (pose.lookZ - _camFinalLook.z) * comboBlend;
+      fov += (pose.fov - fov) * comboBlend;
+    }
+    if (Math.abs(this.camera3D.fov - fov) > 0.01) {
+      this.camera3D.fov = fov;
+      this.camera3D.updateProjectionMatrix();
+    }
     // Shake rides on top of the smoothed camera so smoothing never swallows it.
-    this.camera3D.position.set(this.camSmoothPos.x + shakeX, this.camSmoothPos.y + shakeY, this.camSmoothPos.z);
-    _camLookTarget.set(this.currentLookTarget.x + shakeX, this.currentLookTarget.y + shakeY, this.currentLookTarget.z);
+    this.camera3D.position.set(_camFinalPos.x + shakeX, _camFinalPos.y + shakeY, _camFinalPos.z);
+    _camLookTarget.set(_camFinalLook.x + shakeX, _camFinalLook.y + shakeY, _camFinalLook.z);
     this.camera3D.lookAt(_camLookTarget);
+  }
+
+  /** Platform and block boxes (3D units) that could hide the player from the combo cam. */
+  collectComboCamOccluders() {
+    const out = _comboOccluders;
+    let n = 0;
+    const platforms = this.getAllActivePlatforms?.() || [];
+    for (let i = 0; i < platforms.length; i++) {
+      const p = platforms[i];
+      if (!p || p.broken || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+      const box = out[n] || (out[n] = { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 });
+      const halfW = (p.width || 0) * 0.5;
+      const halfD = (p.depth3d !== undefined ? p.depth3d : (p.isCreativeBlock ? 68 : 170)) * 0.5;
+      const z = Number.isFinite(p.z3d) ? p.z3d : (p.z || 0);
+      box.minX = to3DX(p.x - halfW);
+      box.maxX = to3DX(p.x + halfW);
+      box.minY = to3DY(p.y) - 0.3; // slab underside (and a little trim below it)
+      box.maxY = to3DY(p.y - (p.height || 20));
+      box.minZ = to3DZ(z - halfD);
+      box.maxZ = to3DZ(z + halfD);
+      n++;
+    }
+    out.length = n;
+    return out;
   }
 
   projectWorldToOverlay(wx, wy, wz = 0, target = _screenPoint) {
@@ -4544,6 +4653,9 @@ export class Game3D {
       this.hudSyncTimer %= 0.05;
     }
 
+    if (this.state !== 'PLAYING') this.comboCam?.cancel();
+    syncComboLetterbox(this.comboLetterbox, this.comboCam);
+
     // 1. Render 3D WebGL Scene
     this.sync3DScene(dt);
     this.renderer.render(this.scene, this.camera3D);
@@ -4567,11 +4679,13 @@ export class Game3D {
       if (screen.visible === false) continue;
       drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(z) ?? 0, Math.max(0.7, Math.min(1.4, screen.scale || 1)));
     }
+    // Hit numbers carry no depth; under the angled combo cam put them in the player's lane.
+    const overlayTextZ = (this.comboCam?.blend || 0) > 0 ? (this.player?.z || 0) : 0;
     const damageTexts = particles.damageTexts;
     if (damageTexts) {
       for (let i = 0; i < damageTexts.length; i++) {
         const ft = damageTexts[i];
-        const screen = this.projectWorldToOverlay(ft.x, ft.y, 0);
+        const screen = this.projectWorldToOverlay(ft.x, ft.y, overlayTextZ);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife || 1)));
         ctx.font = ft.isBanner
@@ -4590,7 +4704,7 @@ export class Game3D {
     if (comicPopups) {
       for (let i = 0; i < comicPopups.length; i++) {
         const pop = comicPopups[i];
-        const screen = this.projectWorldToOverlay(pop.x, pop.y, 0);
+        const screen = this.projectWorldToOverlay(pop.x, pop.y, overlayTextZ);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, pop.life / (pop.maxLife || 0.7)));
         ctx.font = "900 28px 'Bungee', Impact, sans-serif";
@@ -4640,8 +4754,11 @@ export class Game3D {
       }
     }
 
-    waves.drawScreenIndicators?.(ctx, cameraAdapter, width, height);
-    this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
+    // Edge arrows assume the usual front view, so they sit out the combo cam swing.
+    if (!((this.comboCam?.blend || 0) > 0.05)) {
+      waves.drawScreenIndicators?.(ctx, cameraAdapter, width, height);
+      this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
+    }
     speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);
   }
 

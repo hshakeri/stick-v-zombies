@@ -19,6 +19,7 @@ import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { speech3d } from './speech3d.js?v=10.5';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.2';
 import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.1';
+import { getComboCam } from './combo_cam.js?v=1.0';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -1826,10 +1827,12 @@ export class MegaFeaturesController {
       }
     }
 
-    // Boss Rush progression
+    // Boss Rush progression (the next round waits for a running combo cam shot,
+    // otherwise loading it would cut the boss-kill shot the frame it starts)
+    const comboShotRunning = getComboCam()?.isActive === true;
     if (this.mode === 'boss_rush' && this.bossRushActive && !this.bossRushComplete) {
       this.bossRushTimer += dt;
-      if (waves.spawnQueue.length === 0 && waves.zombies.every((z) => !z || z.isDead)) {
+      if (!comboShotRunning && waves.spawnQueue.length === 0 && waves.zombies.every((z) => !z || z.isDead)) {
         if (this.bossRushIndex + 1 < BOSS_RUSH_ROSTER.length) {
           player?.heal?.(Math.round((player.maxHp || 100) * 0.5));
           combat.ink += 120;
@@ -1870,7 +1873,7 @@ export class MegaFeaturesController {
         }
       }
 
-      if (waves.spawnQueue.length === 0 && waves.zombies.every((z) => !z || z.isDead)) {
+      if (!comboShotRunning && waves.spawnQueue.length === 0 && waves.zombies.every((z) => !z || z.isDead)) {
         const nextWave = this.endlessWave + 1;
         player?.heal?.(25);
         if (nextWave % 3 === 1 && callbacks.jumpToStage) {

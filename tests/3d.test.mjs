@@ -150,7 +150,7 @@ import {
   CreakingBoss
 } from '../3d/js/campaign3d.js?v=11.2';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.0';
-import { Game3D } from '../3d/js/game3d.js?v=12.2';
+import { Game3D } from '../3d/js/game3d.js?v=12.3';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -169,7 +169,7 @@ import {
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.4';
+} from '../3d/js/gameplay_features.js?v=11.5';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -5259,7 +5259,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="31">🏢 31: Outside Rocket Corp'), '3d/index.html must include Stage 31 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 32 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), '3d/index.html must include Stage 33 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.2"'), '3d/index.html must load game3d.js?v=12.2');
+  assert.ok(html.includes('src="js/game3d.js?v=12.3"'), '3d/index.html must load game3d.js?v=12.3');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'oak_planks', 'crafting_table']) {
@@ -6509,7 +6509,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=12.2');
+  const game3dModule = await import('../3d/js/game3d.js?v=12.3');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6549,4 +6549,79 @@ test('3d/index.html modulepreload links use the exact versions the modules are i
     const used = new RegExp(`${versioned[1].replace(/\./g, '\\.')}\\?v=${versioned[2].replace('.', '\\.')}['"]`);
     assert.match(sources.replace(href, ''), used, `${href} must match how the module is imported (or it downloads twice)`);
   }
+});
+
+test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=1.0');
+  const player = new Player(0, 0);
+  player.facing = 1;
+  player.isGrounded = true;
+  const target = { x: 80, y: 0, z: 0, height: 60, isDead: false };
+  const game = {
+    cameraModeIndex: 0,
+    player,
+    camera2D: { shakeOffsetX: 0, shakeOffsetY: 0, zoomPunch: 0 },
+    camera3D: new THREE.PerspectiveCamera(48, 16 / 9, 0.5, 220),
+    comboCam: new ComboCam({ getPlayer: () => player }),
+    getAllActivePlatforms: () => [],
+    collectComboCamOccluders: Game3D.prototype.collectComboCamOccluders
+  };
+  const frame = (n = 1) => { for (let i = 0; i < n; i++) { game.comboCam.update(1 / 60); Game3D.prototype.updateCamera3D.call(game, 1 / 60); } };
+  frame(90);
+  const follow = game.camera3D.position.clone();
+  assert.equal(game.camera3D.fov, 48);
+  assert.ok(follow.y > 3, 'the follow camera sits above the player');
+
+  assert.equal(game.comboCam.trigger('finisher', { player, target }), true);
+  frame(18);
+  const shot = game.camera3D.position.clone();
+  assert.ok(game.comboCam.blend > 0.95);
+  assert.ok(shot.y < 1.5, `the camera drops to a low angle (y ${shot.y.toFixed(2)})`);
+  assert.ok(shot.distanceTo(follow) > 4, 'it really moves');
+  assert.ok(game.camera3D.fov < 44, 'a tighter lens during the shot');
+  const look = new THREE.Vector3();
+  game.camera3D.getWorldDirection(look);
+  assert.ok(look.y > 0, 'it looks up at the fighters');
+
+  // A slab between the low camera and the player makes it rise over the slab.
+  game.getAllActivePlatforms = () => [{ x: 40, y: -60, width: 400, height: 20, depth3d: 260, z3d: 0 }];
+  player.y = -90;
+  frame(12);
+  assert.ok(game.comboCam.blend > 0.95, 'still mid-shot');
+  assert.ok(game.camera3D.position.y > 2.3, `rises over a platform the player stands on (y ${game.camera3D.position.y.toFixed(2)})`);
+  game.getAllActivePlatforms = () => [];
+  player.y = 0;
+
+  frame(120);
+  assert.equal(game.comboCam.isActive, false);
+  assert.equal(game.camera3D.fov, 48, 'the lens returns');
+  assert.ok(game.camera3D.position.distanceTo(follow) < 0.05, 'back on the follow camera');
+});
+
+test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=1.0');
+  const { combat } = await import('../js/systems/combat.js?v=9.9');
+  const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
+  withHeadlessDocument(getOrMakeNode, () => {
+    installComboCamHooks();
+    game.comboCam = new ComboCam({ getPlayer: () => game.player });
+    game.stageManager.lavaHazards = [{ x: 0, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 }];
+    Object.assign(game.player, { x: 600, y: 0, z: 0, hp: 100, iFrames: 0, isRolling: false });
+    const boss = new Zombie(0, 0, 'titan_boss', 5);
+    boss.z = 0;
+    boss.hp = 5;
+    waves.zombies.length = 0;
+    waves.zombies.push(boss);
+    const kills = combat.totalKills;
+    try {
+      game.check3DLavaHazards(0.016);
+      assert.equal(boss.isDead, true);
+      assert.equal(combat.totalKills, kills + 1, 'the lava kill is registered like any other');
+      assert.equal(game.comboCam.shot?.kind, 'boss', 'and the last boss gets its shot');
+    } finally {
+      waves.zombies.length = 0;
+      game.comboCam.cancel();
+    }
+  });
 });

@@ -75,7 +75,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.4';
+} from '../3d/js/gameplay_features.js?v=11.5';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -106,6 +106,18 @@ import {
   drawWindupAlert
 } from '../3d/js/game_feel.js?v=1.1';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
+import {
+  ComboCam,
+  installComboCamHooks,
+  cancelComboCamOnSnap,
+  wrapComboFinisher,
+  wrapComboCamShield,
+  beginComboCamFrame2D,
+  endComboCamFrame2D,
+  createComboLetterbox,
+  syncComboLetterbox,
+  mountComboCamToggle
+} from '../3d/js/combo_cam.js?v=1.0';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.0';
 
 export const STAGE_OPTIONS_2D = Object.freeze([
@@ -468,6 +480,12 @@ export function install2DExpansion(game) {
   install2DBossAndWeaponRenderers();
   installGameFeel({ waves, camera: game.camera });
   installCameraFeel2D(game.camera);
+  const comboCam = new ComboCam({ getPlayer: () => game.player });
+  game.comboCam = comboCam;
+  installComboCamHooks();
+  cancelComboCamOnSnap(game.camera);
+  const comboLetterbox = createComboLetterbox(globalThis.document);
+  mountComboCamToggle(comboCam, save, globalThis.document);
   installZombieHitFlash2D();
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves);
@@ -850,6 +868,8 @@ export function install2DExpansion(game) {
     mega.applyCharacterToPlayer(player);
     wrapMeleeFeedback(player, { audio });
     wrapDamageFeedback(player, () => game.camera);
+    wrapComboCamShield(player);
+    wrapComboFinisher(player);
 
     if (sandbox.enabled) {
       player.isGodMode = sandbox.godMode;
@@ -1838,8 +1858,12 @@ export function install2DExpansion(game) {
   // --------------------------------------------------------------------------
   game.update = (dt) => {
     game.camera.update(dt, game.player, waves.zombies.length);
-    const simDt = game.camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt;
-    game.hudSyncTimer += simDt;
+    comboCam.reducedMotion = particles.reducedEffects === true || game.camera.motionScale < 0.5;
+    // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
+    comboCam.blocked = mega.mode === 'versus' || (mega.p2?.active === true && mega.p2.mode === 'versus');
+    comboCam.update(dt);
+    const simDt = (game.camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * comboCam.timeScale;
+    game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
     game.updateMissionStrip(simDt);
 
     const player = decoratePlayerInstance(game.player);
@@ -2441,6 +2465,20 @@ export function install2DExpansion(game) {
     game.renderLayer('enemy-guides', (layerCtx) => waves.drawScreenIndicators?.(layerCtx, game.camera, width, height));
     game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
     game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));
+  };
+
+  // Combo cam: the whole frame (world and screen-space guides alike) is drawn
+  // from the cinematic camera; gameplay keeps reading the follow camera.
+  const renderScene2D = game.render;
+  game.render = () => {
+    if (game.state !== 'PLAYING') comboCam.cancel();
+    syncComboLetterbox(comboLetterbox, comboCam);
+    const framed = beginComboCamFrame2D(game.camera, comboCam);
+    try {
+      renderScene2D();
+    } finally {
+      if (framed) endComboCamFrame2D(game.camera);
+    }
   };
 
   // --------------------------------------------------------------------------

@@ -744,3 +744,39 @@
 @media (prefers-reduced-motion: reduce) {
   .screen-vignette.low-hp::after { animation: none; }
 }
+
+/* Combo cam: cinematic letterbox bars (transform-only transition, under the HUD). */
+.combo-letterbox {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+}
+.combo-letterbox::before,
+.combo-letterbox::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: clamp(18px, 9vh, 72px);
+  background: #000;
+  transform: scaleY(0);
+  transition: transform 0.3s ease-in;
+}
+.combo-letterbox::before { top: 0; transform-origin: top; }
+.combo-letterbox::after { bottom: 0; transform-origin: bottom; }
+.combo-letterbox.on::before,
+.combo-letterbox.on::after {
+  transform: scaleY(1);
+  transition: transform 0.16s ease-out;
+}
+
+/* Short landscape screens: the pause menu scrolls so every setting stays reachable. */
+@media (max-height: 520px) {
+  #pause-modal .modal-box {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
