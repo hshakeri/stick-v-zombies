@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.2';
+} from './arena3d.js?v=11.3';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -51,24 +51,25 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=10.8';
-import { getVoxelTexture } from './textures3d.js?v=11.0';
+} from './models3d.js?v=10.9';
+import { getVoxelTexture } from './textures3d.js?v=11.1';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   FAR_LANDS_GLITCH_BLOCKS,
+  THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.2';
+} from './campaign3d.js?v=11.3';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.2';
+} from './purple_ally.js?v=11.3';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -83,7 +84,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.5';
+} from './gameplay_features.js?v=11.6';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -151,6 +152,7 @@ const THEME_BG_HEX = {
   ice_caves: 0x082038,
   desert_pyramid: 0x241608,
   far_lands: 0x1a1033,
+  the_sift: 0x0a2e38,
   youtube: 0x0f0f0f,
   chrome: 0x161b26,
   spotify: 0x091710,
@@ -162,7 +164,7 @@ const THEME_BG_HEX = {
 };
 const DEFAULT_FOG_DENSITY = 0.016;
 const THEME_FOG_DENSITY = {
-  overworld: 0.01, aether: 0.01, far_lands: 0.012, desert_pyramid: 0.018,
+  overworld: 0.01, aether: 0.01, far_lands: 0.012, the_sift: 0.013, desert_pyramid: 0.018,
   stronghold: 0.02, ancient_city: 0.022, ice_caves: 0.02, the_end: 0.018, pale_garden: 0.02
 };
 const SHADOW_FRUSTUM_HALF = 20;
@@ -949,14 +951,15 @@ export class Game3D {
       '24: 🏜️ Desert Pyramid Interior',
       '25: ⛏️ Minecraft Overworld',
       '26: 🌀 The Far Lands (X: 12,550,821)',
-      '27: ▶️ YouTube Studio',
-      '28: 🌐 Google Chrome',
-      '29: 🎧 Spotify Player',
-      '30: 📊 Google Slides',
-      '31: 🏢 Outside Rocket Corp',
-      '32: Rocket Corp (The Mercenaries)',
-      '33: Zero-Day (H4C3R)',
-      '34: 🏆 Trophy Room Epilogue'
+      '27: ✨ The Sift (Fourth Dimension)',
+      '28: ▶️ YouTube Studio',
+      '29: 🌐 Google Chrome',
+      '30: 🎧 Spotify Player',
+      '31: 📊 Google Slides',
+      '32: 🏢 Outside Rocket Corp',
+      '33: Rocket Corp (The Mercenaries)',
+      '34: Zero-Day (H4C3R)',
+      '35: 🏆 Trophy Room Epilogue'
     ];
     const selectorIds = ['stage-select-dropdown', 'title-stage-select', 'pause-stage-select'];
     selectorIds.forEach((id) => {
@@ -972,9 +975,9 @@ export class Game3D {
       select.addEventListener('change', () => {
         const val = Number(select.value);
         audio.init();
-        if (val === 34) {
+        if (val === 35) {
           this.visitTrophyRoom({ freshStart: this.state === 'TITLE' });
-        } else if (val >= 1 && val <= 33) {
+        } else if (val >= 1 && val <= 34) {
           this.jumpToStage(val);
         }
         select.blur();
@@ -984,10 +987,10 @@ export class Game3D {
     document.querySelectorAll('[data-jump-stage]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const stg = Number(btn.getAttribute('data-jump-stage'));
-        if (stg === 34) {
+        if (stg === 35) {
           audio.init();
           this.visitTrophyRoom({ freshStart: this.state === 'TITLE' });
-        } else if (stg >= 1 && stg <= 33) {
+        } else if (stg >= 1 && stg <= 34) {
           audio.init();
           this.jumpToStage(stg);
         }
@@ -1026,7 +1029,7 @@ export class Game3D {
   }
 
   launchSecretBoss(bossType) {
-    const targetStage = bossType === 'herobrine_boss' ? 25 : 32;
+    const targetStage = bossType === 'herobrine_boss' ? 25 : 33;
     this.jumpToStage(targetStage, { suppressModeReset: false });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
@@ -1185,7 +1188,7 @@ export class Game3D {
       btnStart.addEventListener('click', () => {
         audio.init();
         const selectedStage = parseInt(document.getElementById('title-stage-select')?.value, 10);
-        if (selectedStage === 34) {
+        if (selectedStage === 35) {
           this.visitTrophyRoom({ freshStart: true });
         } else if (selectedStage && selectedStage > 1) {
           this.jumpToStage(selectedStage);
@@ -1201,7 +1204,7 @@ export class Game3D {
         const selectedStage = parseInt(document.getElementById('title-stage-select')?.value, 10) || 1;
         this.creativeMode = true;
         this.creativeGodMode = true;
-        if (selectedStage === 34) {
+        if (selectedStage === 35) {
           this.visitTrophyRoom({ freshStart: true });
         } else {
           this.jumpToStage(selectedStage);
@@ -1603,6 +1606,10 @@ export class Game3D {
       terracotta_blue: '#3b528c',
       far_lands_stone: '#e879f9',
       glitch_bedrock: '#22d3ee',
+      sift_grass: '#f472b6',
+      sift_wood: '#e2e8f0',
+      siftite_ore: '#2dd4bf',
+      sift_ichor: '#fb923c',
       oak_planks: '#b8945f',
       crafting_table: '#9c6b3b',
       command_block: '#d67e56',
@@ -1627,7 +1634,7 @@ export class Game3D {
     if (!cb?.mesh) return;
     cb.mesh.visible = false;
     cb.mesh.scale.set(1, 1, 1);
-    if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'creaking_heart') {
+    if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'creaking_heart' && cb.texKey !== 'siftite_ore') {
       cb.mesh.material?.emissive?.setHex?.(0x000000);
       if (cb.mesh.material) cb.mesh.material.emissiveIntensity = 0;
     }
@@ -1667,6 +1674,7 @@ export class Game3D {
     const isLava = texKey === 'lava';
     const isSculk = texKey === 'sculk';
     const isCreakingHeart = texKey === 'creaking_heart';
+    const isSiftite = texKey === 'siftite_ore';
     const blockW = 68;
     const blockH = 68;
     const bx = Number.isFinite(options?.x)
@@ -1693,8 +1701,12 @@ export class Game3D {
         metalness: texKey === 'gold_block' ? 0.55 : 0.15,
         emissive: isLava
           ? new THREE.Color(0xff4400)
-          : (isSculk ? new THREE.Color(0x06b6d4) : (isCreakingHeart ? new THREE.Color(0xf97316) : new THREE.Color(0x000000))),
-        emissiveIntensity: isLava ? 0.8 : (isSculk ? 0.35 : (isCreakingHeart ? 0.55 : 0))
+          : (isSculk
+            ? new THREE.Color(0x06b6d4)
+            : (isCreakingHeart
+              ? new THREE.Color(0xf97316)
+              : (isSiftite ? new THREE.Color(0x14b8a6) : new THREE.Color(0x000000)))),
+        emissiveIntensity: isLava ? 0.8 : (isSculk ? 0.35 : (isCreakingHeart ? 0.55 : (isSiftite ? 0.32 : 0)))
       });
       mat.isShared = true;
       this.creativeMaterialCache.set(texKey, mat);
@@ -1708,6 +1720,9 @@ export class Game3D {
     } else if (isCreakingHeart) {
       mat.emissive?.setHex?.(0xf97316);
       mat.emissiveIntensity = 0.55;
+    } else if (isSiftite) {
+      mat.emissive?.setHex?.(0x14b8a6);
+      mat.emissiveIntensity = 0.32;
     }
 
     let mesh;
@@ -1766,7 +1781,9 @@ export class Game3D {
       ? OVERWORLD_OUTPOST_BLOCKS
       : (theme === 'desert_pyramid'
         ? DESERT_PYRAMID_TRAP_BLOCKS
-        : (theme === 'far_lands' ? FAR_LANDS_GLITCH_BLOCKS : null));
+        : (theme === 'far_lands'
+          ? FAR_LANDS_GLITCH_BLOCKS
+          : (theme === 'the_sift' ? THE_SIFT_SANCTUM_BLOCKS : null)));
     if (!specs) return;
     for (let i = 0; i < specs.length; i++) {
       const spec = specs[i];
@@ -2402,7 +2419,7 @@ export class Game3D {
 
   startGame(options = {}) {
     const checkpoint = options.fromCheckpoint ? save.data.checkpoint : null;
-    const stage = checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 33 ? checkpoint.stage : 1;
+    const stage = checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 34 ? checkpoint.stage : 1;
     // A new run drops last run's perks/mutators and only stays in Creative
     // when explicitly asked (Creative start); Continue/Restart are normal runs.
     if (!options.suppressModeReset) this.mega?.resetRunState({ keepP2: true });
@@ -2563,7 +2580,7 @@ export class Game3D {
     this.player.weaponType = this.mega?.unlockedWeapons.has(prevWeapon) ? prevWeapon : 'pencil';
     this.player.stageDamageTaken = 0;
 
-    const isBossCheckpoint = [5, 10, 11, 15, 16, 17, 19, 21, 22, 32, 33].includes(nextStage);
+    const isBossCheckpoint = [5, 10, 11, 15, 16, 17, 19, 21, 22, 33, 34].includes(nextStage);
     const baselineHeal = this.player.maxHp * 0.18;
     const bossSafetyHeal = Math.max(0, this.player.maxHp * 0.75 - this.player.hp);
     this.player.heal(isBossCheckpoint ? Math.max(baselineHeal, bossSafetyHeal) : baselineHeal);
@@ -2617,7 +2634,7 @@ export class Game3D {
     this.syncContinueButton();
     audio.setIntensity(0.12);
     audio.setBGMDucked?.(false);
-    this.showMissionStrip(33, 'EPILOGUE');
+    this.showMissionStrip(34, 'EPILOGUE');
     particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ 3D TROPHY ROOM UNLOCKED! ★', '#ffd54a');
     speech.spawnSpeechBubble?.('orange', 'TROPHY ROOM UNLOCKED!', {
       style: 'comic',
@@ -2626,10 +2643,10 @@ export class Game3D {
       anchor: this.player
     });
 
-    this.syncStageSelectors(34);
+    this.syncStageSelectors(35);
   }
 
-  // Picking Stage 34 from a menu is a visit, not a victory: it must not record
+  // Picking Stage 35 from a menu is a visit, not a victory: it must not record
   // the run, unlock modes, or wipe the Continue checkpoint.
   visitTrophyRoom({ freshStart = false } = {}) {
     if (this.stageManager.isTrophyRoom && !freshStart) return;
@@ -2702,7 +2719,7 @@ export class Game3D {
   }
 
   prepareWeaponPickup(stage) {
-    const type = (stage === 7 || stage === 25) ? 'staff' : ((stage === 12 || stage === 30) ? 'eraser' : null);
+    const type = (stage === 7 || stage === 25) ? 'staff' : ((stage === 12 || stage === 31) ? 'eraser' : null);
     this.weaponPickup = type ? {
       type,
       x: Math.max(-720, this.stageManager.entranceDoor.x + 250),
@@ -2765,11 +2782,12 @@ export class Game3D {
         24: 'DESERT PYRAMID INTERIOR · WATCH THE TEMPLE TNT TRAP & BLAST SANDSTONE BLOCKS!',
         25: 'MINECRAFT OVERWORLD · SMACK THE OUTPOST TNT CRATE TO BLOW UP BLOCKS & GRAB THE BLOCK STAFF!',
         26: 'THE FAR LANDS · X: 12,550,821 — RIDE JITTERING CHUNKS & BLAST CORRUPTED STRATA!',
-        27: 'YOUTUBE STUDIO · RIDE THE TIMELINE SCRUBBER & JUMP THE SKIP-AD LASER!',
-        28: 'GOOGLE CHROME · LEAP ACROSS GOOGLE TABS & RIDE THE DOWNLOAD CHIP!',
-        29: 'SPOTIFY PLAYER · RIDE THE BOUNCING GREEN EQUALIZER LIFTS!',
-        30: 'GOOGLE SLIDES · GRAB THE GIANT PINK ERASER & CLEAR THE PRESENTATION!',
-        31: 'OUTSIDE ROCKET CORP · LEAP THE PERIMETER SECURITY LASER & BREACH THE HQ LOBBY!'
+        27: 'THE SIFT · LEAP GLOWING ICHOR POOLS, RING THE SONOROUS TIDE CHIME & BLAST SIFT BLOCKS!',
+        28: 'YOUTUBE STUDIO · RIDE THE TIMELINE SCRUBBER & JUMP THE SKIP-AD LASER!',
+        29: 'GOOGLE CHROME · LEAP ACROSS GOOGLE TABS & RIDE THE DOWNLOAD CHIP!',
+        30: 'SPOTIFY PLAYER · RIDE THE BOUNCING GREEN EQUALIZER LIFTS!',
+        31: 'GOOGLE SLIDES · GRAB THE GIANT PINK ERASER & CLEAR THE PRESENTATION!',
+        32: 'OUTSIDE ROCKET CORP · LEAP THE PERIMETER SECURITY LASER & BREACH THE HQ LOBBY!'
       };
       lesson.textContent = this.stageManager.isTrophyRoom
         ? '3D TROPHY ROOM · WALK TO THE RESULTS PORTAL'
@@ -3308,9 +3326,12 @@ export class Game3D {
 
           if (inX && inZ && inY) {
             const dmg = h.damage !== undefined ? h.damage : 20;
+            const isIchor = h.texKey !== 'lava' && (h.hazardKind === 'ichor' || this.stageManager?.theme === 'the_sift');
             const lavaCause = h.texKey === 'lava'
               ? 'The Second Coming stepped onto a molten Lava Block'
-              : 'The Second Coming tried to swim in lava';
+              : (isIchor
+                ? 'The Second Coming dissolved in glowing Ichor in The Sift'
+                : 'The Second Coming tried to swim in lava');
             p._pendingDamageCause = lavaCause;
             p.lastDamageCause = lavaCause;
             this.lastDamageCause = lavaCause;
@@ -3325,9 +3346,10 @@ export class Game3D {
 
             audio.playAcidSizzle?.();
             audio.playPlayerHurt?.();
-            particles.addDamageText?.(p.x, p.y - 40, dmg, false, '#ff6600');
-            particles.createHitSparks?.(p.x, p.y - 20, 8, '#ff6600');
-            this.spawnVoxelBurst(p.x, p.y - 10, pz, '#ff6600', 12);
+            const burnColor = isIchor ? '#f472b6' : '#ff6600';
+            particles.addDamageText?.(p.x, p.y - 40, dmg, false, burnColor);
+            particles.createHitSparks?.(p.x, p.y - 20, 8, isIchor ? '#2dd4bf' : '#ff6600');
+            this.spawnVoxelBurst(p.x, p.y - 10, pz, burnColor, 12);
 
             if (p.hp <= 0 && typeof p.die === 'function') {
               p.die();
@@ -4030,7 +4052,11 @@ export class Game3D {
           wheelR.position.x = 0.55;
           mesh.add(tub, wheelL, wheelR);
         } else {
-          const accent = toy.kind === 'app_pause_btn' ? 0xef4444 : (toy.kind === 'app_skip_btn' ? 0x22c55e : 0xfacc15);
+          const accent = toy.kind === 'app_pause_btn'
+            ? 0xef4444
+            : (toy.kind === 'app_skip_btn'
+              ? 0x22c55e
+              : (toy.kind === 'app_sift_chime' ? 0x2dd4bf : 0xfacc15));
           mesh = new THREE.Group();
           const base = new THREE.Mesh(
             new THREE.BoxGeometry(2.2, 1.5, 1.2),

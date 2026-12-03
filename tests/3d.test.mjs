@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=10.8';
+import * as models3d from '../3d/js/models3d.js?v=10.9';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -134,13 +134,14 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.2';
+} from '../3d/js/arena3d.js?v=11.3';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   FAR_LANDS_GLITCH_BLOCKS,
+  THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
@@ -148,9 +149,9 @@ import {
   MercenaryBoss,
   WardenBoss,
   CreakingBoss
-} from '../3d/js/campaign3d.js?v=11.2';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.0';
-import { Game3D } from '../3d/js/game3d.js?v=12.3';
+} from '../3d/js/campaign3d.js?v=11.3';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.1';
+import { Game3D } from '../3d/js/game3d.js?v=12.4';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -159,7 +160,7 @@ import { save } from '../js/systems/save.js?v=9.9';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=11.2';
+} from '../3d/js/purple_ally.js?v=11.3';
 import {
   HerobrineBoss,
   VictimBoss
@@ -169,7 +170,7 @@ import {
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.5';
+} from '../3d/js/gameplay_features.js?v=11.6';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1331,9 +1332,9 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   };
 
   extendCampaignFor3D(stageManager, waveDirector);
-  assert.equal(stageManager.maxStage, 33, 'extendCampaignFor3D must set maxStage to 33');
+  assert.equal(stageManager.maxStage, 34, 'extendCampaignFor3D must set maxStage to 34');
 
-  // Check 3D custom late-game, Stronghold, Ice Caves, Desert Pyramid Interior, Minecraft Overworld, The Far Lands, App Gauntlet & Outside Rocket Corp campaign beats
+  // Check 3D custom late-game, Stronghold, Ice Caves, Desert Pyramid Interior, Minecraft Overworld, The Far Lands, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
   assert.ok(CAMPAIGN_BEATS_3D[18], 'stage 18 (The Stronghold) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[19], 'stage 19 (The End) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[20], 'stage 20 (The Aether) must exist in CAMPAIGN_BEATS_3D');
@@ -1343,13 +1344,14 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.ok(CAMPAIGN_BEATS_3D[24], 'stage 24 (Desert Pyramid Interior) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Minecraft Overworld) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[26], 'stage 26 (The Far Lands) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[27], 'stage 27 (YouTube Studio) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (Google Chrome) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[29], 'stage 29 (Spotify Player) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[30], 'stage 30 (Google Slides) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[31], 'stage 31 (Outside Rocket Corp) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[32], 'stage 32 (Rocket Corp HQ) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[33], 'stage 33 (Zero-Day Mainframe) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[27], 'stage 27 (The Sift) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (YouTube Studio) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[29], 'stage 29 (Google Chrome) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[30], 'stage 30 (Spotify Player) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[31], 'stage 31 (Google Slides) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[32], 'stage 32 (Outside Rocket Corp) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[33], 'stage 33 (Rocket Corp HQ) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[34], 'stage 34 (Zero-Day Mainframe) must exist in CAMPAIGN_BEATS_3D');
 
   assert.equal(CAMPAIGN_BEATS_3D[18].mission, 'LIGHT THE STRONGHOLD END PORTAL');
   assert.equal(CAMPAIGN_BEATS_3D[19].bossLabel, 'ENDER DRAGON');
@@ -1363,13 +1365,14 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.equal(CAMPAIGN_BEATS_3D[24].mission, 'RAID THE DESERT PYRAMID INTERIOR');
   assert.equal(CAMPAIGN_BEATS_3D[25].mission, 'DEFEND THE OVERWORLD VILLAGE');
   assert.equal(CAMPAIGN_BEATS_3D[26].mission, 'BREACH THE GLITCHED FAR LANDS');
-  assert.equal(CAMPAIGN_BEATS_3D[27].mission, 'SURVIVE THE VIRAL STREAM');
-  assert.equal(CAMPAIGN_BEATS_3D[28].mission, 'CLEAR THE BROWSER TABS');
-  assert.equal(CAMPAIGN_BEATS_3D[29].mission, 'RIDE THE BASS DROP');
-  assert.equal(CAMPAIGN_BEATS_3D[30].mission, 'CRASH THE PRESENTATION');
-  assert.equal(CAMPAIGN_BEATS_3D[31].mission, 'BREACH THE ROCKET CORP GATES');
-  assert.equal(CAMPAIGN_BEATS_3D[32].bossLabel, 'AGENT · BALLISTA · PRIMAL · HAZARD');
-  assert.equal(CAMPAIGN_BEATS_3D[33].bossLabel, 'H4C3R');
+  assert.equal(CAMPAIGN_BEATS_3D[27].mission, 'TRAVERSE THE SIFT DIMENSION');
+  assert.equal(CAMPAIGN_BEATS_3D[28].mission, 'SURVIVE THE VIRAL STREAM');
+  assert.equal(CAMPAIGN_BEATS_3D[29].mission, 'CLEAR THE BROWSER TABS');
+  assert.equal(CAMPAIGN_BEATS_3D[30].mission, 'RIDE THE BASS DROP');
+  assert.equal(CAMPAIGN_BEATS_3D[31].mission, 'CRASH THE PRESENTATION');
+  assert.equal(CAMPAIGN_BEATS_3D[32].mission, 'BREACH THE ROCKET CORP GATES');
+  assert.equal(CAMPAIGN_BEATS_3D[33].bossLabel, 'AGENT · BALLISTA · PRIMAL · HAZARD');
+  assert.equal(CAMPAIGN_BEATS_3D[34].bossLabel, 'H4C3R');
 
   // 11-Trophy victory room roster
   stageManager.enterTrophyRoom();
@@ -4719,9 +4722,9 @@ test('Ancient City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html exp
   assert.ok(html.includes('value="sculk"'), '3d/index.html must include sculk in Creative block select');
   assert.ok(html.includes('value="deepslate_tiles"'), '3d/index.html must include deepslate_tiles in Creative block select');
   assert.ok(html.includes('data-jump-stage="21">🔊 21: Ancient City (The Warden)'), 'Title screen must include Stage 21 Ancient City quick-jump pill');
-  assert.ok(html.includes('data-jump-stage="31">🏢 31: Outside Rocket Corp'), 'Outside Rocket Corp pill must be Stage 31 right before Stage 32 Rocket Corp');
-  assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must be Stage 32 right before Stage 33 H4C3R');
-  assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 33');
+  assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), 'Outside Rocket Corp pill must be Stage 32 right before Stage 33 Rocket Corp');
+  assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must be Stage 33 right before Stage 34 H4C3R');
+  assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 });
 
 // ============================================================================
@@ -4794,7 +4797,7 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   assert.ok(arena.paleGardenHeartShrine.heartMat.emissiveIntensity >= 0.4, 'Creaking Heart emissive must pulse');
   assert.notEqual(arena.paleGardenHeartShrine.resinRing.rotation.z, prevRingRot, 'Resin ring around Creaking Heart must rotate');
 
-  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Minecraft Overworld), Stage 26 (The Far Lands), Stage 27 (YouTube Studio), Stage 31 (Outside Rocket Corp), and Stage 32 (Rocket Corp HQ)
+  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Minecraft Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (YouTube Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
@@ -4806,10 +4809,12 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   stageManager.loadStage(26);
   assert.equal(stageManager.stageName, 'The Far Lands');
   stageManager.loadStage(27);
+  assert.equal(stageManager.stageName, 'The Sift');
+  stageManager.loadStage(28);
   assert.equal(stageManager.stageName, 'YouTube Studio');
-  stageManager.loadStage(31);
-  assert.equal(stageManager.stageName, 'Outside Rocket Corp');
   stageManager.loadStage(32);
+  assert.equal(stageManager.stageName, 'Outside Rocket Corp');
+  stageManager.loadStage(33);
   assert.equal(stageManager.stageName, 'Rocket Corp HQ');
 });
 
@@ -4947,8 +4952,8 @@ test('Pale Garden [5] Creative Sandbox, Title Quick-Jump UI & Speech Aliases: 3d
   assert.ok(html.includes('value="pale_oak_log"'), '3d/index.html must include pale_oak_log in Creative block select');
   assert.ok(html.includes('value="creaking_heart"'), '3d/index.html must include creaking_heart in Creative block select');
   assert.ok(html.includes('data-jump-stage="22">🪵 22: Pale Garden (The Creaking)'), 'Title screen must include Stage 22 Pale Garden quick-jump pill');
-  assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must remain immediately before Zero-Day H4C3R');
-  assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 33');
+  assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must remain immediately before Zero-Day H4C3R');
+  assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 
   if (speech3dModule) {
     assert.ok(speech3dModule.SPEAKER_BADGES.creaking_boss, 'SPEAKER_BADGES must define creaking_boss');
@@ -5030,7 +5035,7 @@ test('AvA 8 Showdown Lake [1] Stage 10 Arena3DBuilder & Title Pill: builds Outer
   );
 });
 
-test('Voxel Block Parity [1] All 27 Creative Placed Blocks Render Distinct 16x16 Pixel-Art Textures', () => {
+test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct 16x16 Pixel-Art Textures', () => {
   const creativeBlockKeys = [
     'command_block',
     'obsidian',
@@ -5045,6 +5050,9 @@ test('Voxel Block Parity [1] All 27 Creative Placed Blocks Render Distinct 16x16
     'terracotta_orange',
     'far_lands_stone',
     'glitch_bedrock',
+    'sift_grass',
+    'sift_wood',
+    'siftite_ore',
     'oak_planks',
     'crafting_table',
     'tnt_block',
@@ -5098,7 +5106,7 @@ test('Voxel Block Parity [1] All 27 Creative Placed Blocks Render Distinct 16x16
     }
     signatures.set(key, sig);
   }
-  assert.equal(signatures.size, 27);
+  assert.equal(signatures.size, 30);
 });
 
 // ============================================================================
@@ -5178,9 +5186,9 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   extendCampaignFor3D(stageManager, waveDirector);
   const arena = new Arena3DBuilder(scene, stageManager);
 
-  // 1. Stage 27: YouTube Studio
-  stageManager.loadStage(27);
-  waveDirector.generateWaveQueue(27);
+  // 1. Stage 28: YouTube Studio
+  stageManager.loadStage(28);
+  waveDirector.generateWaveQueue(28);
   assert.equal(stageManager.stageName, 'YouTube Studio');
   assert.equal(stageManager.theme, 'youtube');
   assert.equal(stageManager.laserHazards.length, 1, 'YouTube Studio must spawn 1 red skip-ad/buffering laser');
@@ -5191,9 +5199,9 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   arena.update(0.2);
   assert.notEqual(arena.youtubePlayMonument.playPrism.scale.x, 1, 'YouTube Play Button prism must pulse during update');
 
-  // 2. Stage 28: Google Chrome
-  stageManager.loadStage(28);
-  waveDirector.generateWaveQueue(28);
+  // 2. Stage 29: Google Chrome
+  stageManager.loadStage(29);
+  waveDirector.generateWaveQueue(29);
   assert.equal(stageManager.stageName, 'Google Chrome');
   assert.equal(stageManager.theme, 'chrome');
   assert.equal(stageManager.platforms.length, 4, 'Chrome must feature 4 Google-colored tab platforms');
@@ -5206,9 +5214,9 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   arena.update(0.25);
   assert.notEqual(arena.chromeLogoGroup.rotation.z, prevChromeRot, 'Chrome 4-color ring must spin during update');
 
-  // 3. Stage 29: Spotify Player
-  stageManager.loadStage(29);
-  waveDirector.generateWaveQueue(29);
+  // 3. Stage 30: Spotify Player
+  stageManager.loadStage(30);
+  waveDirector.generateWaveQueue(30);
   assert.equal(stageManager.stageName, 'Spotify Player');
   assert.equal(stageManager.theme, 'spotify');
   assert.equal(stageManager.movingPlatforms.length, 2, 'Spotify must feature 2 vertical equalizer lifts');
@@ -5224,9 +5232,9 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   assert.notEqual(arena.spotifyVinylDisc.rotation.y, prevVinylRot, 'Spotify vinyl turntable must spin during update');
   assert.ok(arena.spotifyEqualizerBars[0].barMesh.scale.y > 1.0, 'Spotify 3D equalizer bars must bounce dynamically');
 
-  // 4. Stage 30: Google Slides
-  stageManager.loadStage(30);
-  waveDirector.generateWaveQueue(30);
+  // 4. Stage 31: Google Slides
+  stageManager.loadStage(31);
+  waveDirector.generateWaveQueue(31);
   assert.equal(stageManager.stageName, 'Google Slides');
   assert.equal(stageManager.theme, 'slides');
   assert.equal(stageManager.platforms.length, 4, 'Slides must feature 4 presentation slide platforms');
@@ -5242,33 +5250,34 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.html & game3d.js expose Stages 18–33 + Trophy 34 + Far Lands/Ice/Pyramid/Stronghold/Overworld Blocks + Death Banner', () => {
+test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.html & game3d.js expose Stages 18–34 + Trophy 35 + Sift/Far Lands/Ice/Pyramid/Stronghold/Overworld Blocks + Death Banner', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
-  assert.ok(html.includes('33 Stages'), '3d/index.html tagline must announce 33 Stages');
+  assert.ok(html.includes('34 Stages'), '3d/index.html tagline must announce 34 Stages');
   assert.ok(html.includes('data-jump-stage="18">🏰 18: Stronghold'), '3d/index.html must include Stage 18 Stronghold pill');
   assert.ok(html.includes('data-jump-stage="19">🐉 19: The End (Ender Dragon)'), '3d/index.html must include Stage 19 The End pill');
   assert.ok(html.includes('data-jump-stage="23">🧊 23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
   assert.ok(html.includes('data-jump-stage="24">🏜️ 24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
   assert.ok(html.includes('data-jump-stage="25">⛏️ 25: Overworld'), '3d/index.html must include Stage 25 Overworld pill');
   assert.ok(html.includes('data-jump-stage="26">🌀 26: Far Lands'), '3d/index.html must include Stage 26 Far Lands pill');
-  assert.ok(html.includes('data-jump-stage="27">▶️ 27: YouTube'), '3d/index.html must include Stage 27 YouTube pill');
-  assert.ok(html.includes('data-jump-stage="28">🌐 28: Chrome'), '3d/index.html must include Stage 28 Chrome pill');
-  assert.ok(html.includes('data-jump-stage="29">🎧 29: Spotify'), '3d/index.html must include Stage 29 Spotify pill');
-  assert.ok(html.includes('data-jump-stage="30">📊 30: Slides'), '3d/index.html must include Stage 30 Slides pill');
-  assert.ok(html.includes('data-jump-stage="31">🏢 31: Outside Rocket Corp'), '3d/index.html must include Stage 31 Outside Rocket Corp pill');
-  assert.ok(html.includes('data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 32 Rocket Corp pill');
-  assert.ok(html.includes('data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)'), '3d/index.html must include Stage 33 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.3"'), '3d/index.html must load game3d.js?v=12.3');
+  assert.ok(html.includes('data-jump-stage="27">✨ 27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
+  assert.ok(html.includes('data-jump-stage="28">▶️ 28: YouTube'), '3d/index.html must include Stage 28 YouTube pill');
+  assert.ok(html.includes('data-jump-stage="29">🌐 29: Chrome'), '3d/index.html must include Stage 29 Chrome pill');
+  assert.ok(html.includes('data-jump-stage="30">🎧 30: Spotify'), '3d/index.html must include Stage 30 Spotify pill');
+  assert.ok(html.includes('data-jump-stage="31">📊 31: Slides'), '3d/index.html must include Stage 31 Slides pill');
+  assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
+  assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
+  assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
+  assert.ok(html.includes('src="js/game3d.js?v=12.4"'), '3d/index.html must load game3d.js?v=12.4');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
-  for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'oak_planks', 'crafting_table']) {
+  for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
     assert.ok(html.includes(`<option value="${key}">`), `3d/index.html Creative palette must include ${key}`);
   }
 
   const game3dSrc = readFileSync(fileURLToPath(new URL('../3d/js/game3d.js', import.meta.url)), 'utf8');
-  assert.match(game3dSrc, /34: 🏆 Trophy Room Epilogue/, 'game3d.js must expose Option 34 Trophy Room Epilogue');
-  assert.match(game3dSrc, /stage === 30/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 30 Google Slides');
+  assert.match(game3dSrc, /35: 🏆 Trophy Room Epilogue/, 'game3d.js must expose Option 35 Trophy Room Epilogue');
+  assert.match(game3dSrc, /stage === 31/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 31 Google Slides');
   assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Minecraft Overworld');
 });
 
@@ -5816,7 +5825,7 @@ test('Stronghold & Outside Rocket Corp 3D [5]: Stage 18 Stronghold End Portal Sa
   };
 
   extendCampaignFor3D(stageManager, waveDirector);
-  assert.equal(stageManager.maxStage, 33);
+  assert.equal(stageManager.maxStage, 34);
 
   const arena = new Arena3DBuilder(scene, stageManager);
 
@@ -5844,12 +5853,12 @@ test('Stronghold & Outside Rocket Corp 3D [5]: Stage 18 Stronghold End Portal Sa
   assert.notEqual(arena.strongholdEndPortal.eyeMat.emissiveIntensity, prevEyeEmissive, 'Socketed Eyes of Ender must pulse during update');
   assert.notEqual(arena.strongholdEndPortal.riftMat.opacity, prevRiftOpacity, 'Starry End Portal rift must shimmer during update');
 
-  // 2. Stage 31: Outside Rocket Corp (Before Stage 32: Rocket Corp HQ)
-  stageManager.loadStage(31);
-  waveDirector.generateWaveQueue(31);
+  // 2. Stage 32: Outside Rocket Corp (Before Stage 33: Rocket Corp HQ)
+  stageManager.loadStage(32);
+  waveDirector.generateWaveQueue(32);
   assert.equal(stageManager.stageName, 'Outside Rocket Corp');
   assert.equal(stageManager.theme, 'rocket_corp_exterior');
-  assert.equal(queuedTotal, 18, 'Stage 31 Outside Rocket Corp wave recipe must queue 18 enemies');
+  assert.equal(queuedTotal, 18, 'Stage 32 Outside Rocket Corp wave recipe must queue 18 enemies');
   assert.equal(stageManager.platforms.length, 3, 'Outside Rocket Corp must feature Security Gatehouse, Plaza Overpass, and Transport Bay');
   assert.equal(stageManager.movingPlatforms.length, 1, 'Outside Rocket Corp must feature Patrol_Hover_Drone moving platform');
   assert.equal(stageManager.laserHazards.length, 1, 'Outside Rocket Corp must feature 1 perimeter security laser gate');
@@ -6137,14 +6146,144 @@ test('The Far Lands 3D [7]: Stage 26 The Far Lands (X: 12,550,821) builds Swiss-
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'tnt_block' && b.fuseTimer === null), 'Far Lands TNT must wait unlit until struck');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 
-  // 5. Transition to Stage 27 (YouTube Studio) clears Far Lands refs cleanly
+  // 5. Transition to Stage 27 (The Sift) clears Far Lands refs cleanly
   stageManager.loadStage(27);
-  assert.equal(stageManager.stageName, 'YouTube Studio');
-  assert.equal(stageManager.theme, 'youtube');
+  assert.equal(stageManager.stageName, 'The Sift');
+  assert.equal(stageManager.theme, 'the_sift');
   arena.rebuildForStage();
   assert.equal(arena.farLandsJitterChunks.length, 0, 'Far Lands jitter chunks must clear on rebuild');
   assert.equal(arena.farLandsCascades.length, 0, 'Far Lands cascades must clear on rebuild');
   assert.equal(arena.farLandsBeacon, null, 'Far Lands beacon ref must clear on rebuild');
+
+  verifyDisposeHierarchy(arena.group, true);
+});
+
+test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Meadow, White Sift Trees, Sonorous Portal, Ichor Pools & Cascades, Blub Stack, Sift Blocks & disposes cleanly', () => {
+  // 1. Verify The Sift 16x16 voxel textures & theme floor key
+  assert.equal(getThemeFloorTextureKey('the_sift'), 'sift_grass', 'The Sift floor must use sift_grass texture');
+  const siftTexKeys = ['sift_grass', 'sift_wood', 'siftite_ore', 'sift_ichor'];
+  const sigs = new Set();
+  for (const texKey of siftTexKeys) {
+    const tex = getVoxelTexture(texKey);
+    assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
+    assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
+    const ops = [];
+    const mockCtx = {
+      fillStyle: '#000',
+      fillRect(x, y, w, h) {
+        ops.push(`${this.fillStyle}@${x},${y},${w},${h}`);
+      }
+    };
+    drawPixelBlock(mockCtx, texKey);
+    const sig = ops.join('|');
+    assert.ok(!sigs.has(sig), `${texKey} must produce a visually unique 16x16 pixel texture`);
+    sigs.add(sig);
+  }
+  assert.equal(sigs.size, 4);
+
+  const scene = new THREE.Scene();
+  const stageManager = {
+    currentStage: 1,
+    maxStage: 34,
+    stageName: 'Main Desktop',
+    theme: 'desktop',
+    stageTime: 0,
+    isObjectiveComplete: false,
+    isWhiteVoid: false,
+    isTrophyRoom: false,
+    platforms: [],
+    movingPlatforms: [],
+    laserHazards: [],
+    lavaHazards: [],
+    errorPopups: [],
+    desktopIcons: [],
+    entranceDoor: { x: -930, y: 0 },
+    exitDoor: { x: 890, y: 0, isOpen: false },
+    loadStage: () => {},
+    enterTrophyRoom: () => {},
+    update: () => {},
+    getAllSolidPlatforms: function () {
+      return [...this.platforms, ...this.movingPlatforms];
+    }
+  };
+  let queuedTotal = 0;
+  const waveDirector = {
+    spawnQueue: [],
+    zombies: [],
+    bossZombie: null,
+    usesAuthoredRecipe: false,
+    generateWaveQueue: () => {},
+    queueWaveRecipe: (r) => {
+      queuedTotal = r.total;
+    },
+    spawnZombie: () => {},
+    update: () => {},
+    getSafeSpawnX: () => 520
+  };
+
+  extendCampaignFor3D(stageManager, waveDirector);
+  const arena = new Arena3DBuilder(scene, stageManager);
+
+  // 2. Load Stage 27: The Sift (immediately after Stage 26 The Far Lands)
+  stageManager.loadStage(27);
+  waveDirector.generateWaveQueue(27);
+  assert.equal(stageManager.stageName, 'The Sift');
+  assert.equal(stageManager.theme, 'the_sift');
+  assert.equal(queuedTotal, 17, 'Stage 27 The Sift wave recipe must queue 17 enemies');
+  assert.equal(stageManager.platforms.length, 3);
+  assert.equal(stageManager.movingPlatforms.length, 1);
+  assert.equal(stageManager.movingPlatforms[0].title, 'Tides_Ichor_Ferry');
+  assert.equal(stageManager.movingPlatforms[0].axis, 'x');
+  assert.equal(stageManager.lavaHazards.length, 2, 'The Sift must feature two glowing Ichor floor pools');
+  assert.equal(stageManager.lavaHazards[0].hazardKind, 'ichor');
+  assert.equal(THE_SIFT_SANCTUM_BLOCKS.length, 5, 'THE_SIFT_SANCTUM_BLOCKS must define 5 Sift voxel blocks');
+  assert.ok(THE_SIFT_SANCTUM_BLOCKS.some((b) => b.texKey === 'tnt_block' && b.armedOnHit), 'The Sift must include hit-ignitable TNT');
+
+  // 3. Build 3D arena & verify landmarks + Ichor slabs + live animations
+  arena.rebuildForStage();
+  assert.equal(arena.standNeck.visible, false, 'The Sift dimension must hide desktop monitor stand neck');
+  assert.ok(arena.group.getObjectByName('siftSingersMeadow'), 'The Sift 3D arena must build Singer\'s Meadow hills & white Sift trees');
+  assert.ok(arena.group.getObjectByName('siftCarapaceFossils'), 'The Sift 3D arena must build Carapace fossil ribcage & spires');
+  assert.ok(arena.group.getObjectByName('siftIchorCascades'), 'The Sift 3D arena must build glowing Ichor cascades');
+  assert.ok(arena.group.getObjectByName('siftSonorousPortal'), 'The Sift 3D arena must build Ancient Sonorous Portal shrine');
+  assert.ok(arena.group.getObjectByName('ichorHazardSlab'), 'The Sift floor pools must render as glowing ichorHazardSlab');
+  assert.equal(arena.siftBlubStack.length, 3, 'The Sift 3D arena must build 3 stacked Blub critters');
+  assert.equal(arena.siftTideSpores.length, 14, 'The Sift 3D arena must build 14 floating Tides spores');
+
+  const prevRingZ = arena.siftPortalShrine.portalRing.rotation.z;
+  const prevSporeX = arena.siftTideSpores[0].mesh.position.x;
+  stageManager.stageTime = 0.85;
+  arena.update(0.25);
+  assert.notEqual(arena.siftPortalShrine.portalRing.rotation.z, prevRingZ, 'Sonorous Portal ring must rotate during update');
+  assert.notEqual(arena.siftTideSpores[0].mesh.position.x, prevSporeX, 'Tides spores must drift during update');
+
+  // 4. Verify Game3D spawns THE_SIFT_SANCTUM_BLOCKS & attributes glowing Ichor hazard damage cleanly
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('the_sift');
+  game.spawnStageVoxelProps3D();
+  assert.equal(game.creativeBlocks.length, THE_SIFT_SANCTUM_BLOCKS.length, 'Game3D must spawn 5 Sift Sanctum voxel blocks');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sift_grass'), 'Sift props must include sift_grass');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sift_wood'), 'Sift props must include sift_wood');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'siftite_ore'), 'Sift props must include siftite_ore');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'tnt_block' && b.fuseTimer === null), 'Sift TNT must wait unlit until struck');
+
+  withHeadlessDocument(getOrMakeNode, () => {
+    game.stageManager.lavaHazards = [{ x: -500, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' }];
+    Object.assign(game.player, { x: -500, y: 0, z: 0, hp: 100, iFrames: 0, isRolling: false });
+    game.check3DLavaHazards(0.016);
+    assert.equal(game.player.hp, 82, 'Sift Ichor pool must deal 18 damage');
+    assert.equal(game.lastDamageCause, 'The Second Coming dissolved in glowing Ichor in The Sift');
+  });
+  verifyDisposeHierarchy(game.dynamicGroup, false);
+
+  // 5. Transition to Stage 28 (YouTube Studio) clears Sift refs cleanly
+  stageManager.loadStage(28);
+  assert.equal(stageManager.stageName, 'YouTube Studio');
+  assert.equal(stageManager.theme, 'youtube');
+  arena.rebuildForStage();
+  assert.equal(arena.siftPortalShrine, null, 'Sift portal shrine ref must clear on rebuild');
+  assert.equal(arena.siftBlubStack.length, 0, 'Sift Blub stack must clear on rebuild');
+  assert.equal(arena.siftTideSpores.length, 0, 'Sift Tides spores must clear on rebuild');
+  assert.equal(arena.siftIchorCascades.length, 0, 'Sift Ichor cascades must clear on rebuild');
 
   verifyDisposeHierarchy(arena.group, true);
 });
@@ -6353,7 +6492,7 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
 
 
 // ----------------------------------------------------------------------------
-// Audit regressions: lava i-frame units, Stage 34 visits, title run reset
+// Audit regressions: lava i-frame units, Stage 35 visits, title run reset
 // ----------------------------------------------------------------------------
 function withHeadlessDocument(getOrMakeNode, run) {
   const origGetElementById = globalThis.document.getElementById;
@@ -6395,7 +6534,7 @@ test('Audit regression 3D: lava burns grant under a second of i-frames (seconds,
   });
 });
 
-test('Audit regression 3D: a Stage 34 menu jump is a visit; returning to the title ends Creative, P2 and perks', () => {
+test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the title ends Creative, P2 and perks', () => {
   const savedData = JSON.parse(JSON.stringify(save.data));
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('desktop');
   try {
@@ -6415,7 +6554,7 @@ test('Audit regression 3D: a Stage 34 menu jump is a visit; returning to the tit
       save.data.best.score = 10;
 
       game.visitTrophyRoom();
-      assert.equal(game.stageManager.isTrophyRoom, true, 'Stage 34 still opens the Trophy Room');
+      assert.equal(game.stageManager.isTrophyRoom, true, 'Stage 35 still opens the Trophy Room');
       assert.equal(save.data.checkpoint?.stage, 9, 'a visit must keep "Continue — Stage 9"');
       assert.equal(game.stageCheckpoint?.stage, 9, 'a visit must keep the in-memory checkpoint');
       assert.equal(save.data.unlocks.endless, false, 'a visit must not unlock Endless');
@@ -6509,7 +6648,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=12.3');
+  const game3dModule = await import('../3d/js/game3d.js?v=12.4');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;

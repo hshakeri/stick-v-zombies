@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="../css/style.css?v=9.8">
 <link rel="stylesheet" href="css/style3d.css?v=11.3">
 <!-- Fetch the largest modules in parallel instead of discovering them one import at a time. -->
-<link rel="modulepreload" href="js/game3d.js?v=12.3">
+<link rel="modulepreload" href="js/game3d.js?v=12.4">
 <link rel="modulepreload" href="lib/three.module.min.js">
-<link rel="modulepreload" href="js/arena3d.js?v=11.2">
-<link rel="modulepreload" href="js/models3d.js?v=10.8">
-<link rel="modulepreload" href="js/campaign3d.js?v=11.2">
-<link rel="modulepreload" href="js/gameplay_features.js?v=11.5">
+<link rel="modulepreload" href="js/arena3d.js?v=11.3">
+<link rel="modulepreload" href="js/models3d.js?v=10.9">
+<link rel="modulepreload" href="js/campaign3d.js?v=11.3">
+<link rel="modulepreload" href="js/gameplay_features.js?v=11.6">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20%220%22%20%22100%22%20%22100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23ff7700%22 stroke=%22white%22 stroke-width=%228%22/></svg>">
 </head>
 <body>
@@ -111,6 +111,9 @@
 <option value="terracotta_orange">🟧 Orange Terracotta (Pyramid)</option>
 <option value="far_lands_stone">🌀 Far Lands Block (Glitch Strata)</option>
 <option value="glitch_bedrock">👾 Glitch Bedrock (Far Lands)</option>
+<option value="sift_grass">🌸 Sift Grass (The Sift)</option>
+<option value="sift_wood">🤍 White Sift Wood (The Sift)</option>
+<option value="siftite_ore">💎 Siftite Ore (The Sift)</option>
 <option value="oak_planks">🪵 Oak Planks</option>
 <option value="crafting_table">🛠️ Crafting Table</option>
 <option value="command_block">🟧 Command Block</option>
@@ -244,7 +247,7 @@
 <span>STICK</span><span class="title-vs">VS</span><span>ZOMBIES</span><span class="badge-3d-pill">3D VOXEL</span>
 </h1>
 <h2 class="game-sub-title">3D DESKTOP &amp; MINECRAFT ARENA</h2>
-<p class="title-tagline">33 Stages • Stronghold • Ice Caves • Desert Pyramid • Overworld • Far Lands • YouTube • Chrome • Spotify • Slides • Outside Rocket Corp • Ender Dragon • Warden • Creaking • Mercenaries • H4C3R</p>
+<p class="title-tagline">34 Stages • Stronghold • Ice Caves • Desert Pyramid • Overworld • Far Lands • The Sift • YouTube • Chrome • Spotify • Slides • Outside Rocket Corp • Ender Dragon • Warden • Creaking • Mercenaries • H4C3R</p>
 </div>
 <div class="title-actions">
 <button id="btn-start-game" class="primary-btn" style="font-size: 20px; padding: 14px 28px;">▶ PLAY 3D CAMPAIGN</button>
@@ -271,13 +274,14 @@
 <button type="button" class="quick-stage-btn" data-jump-stage="24">🏜️ 24: Desert Pyramid</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="25">⛏️ 25: Overworld</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="26">🌀 26: Far Lands</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="27">▶️ 27: YouTube</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="28">🌐 28: Chrome</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="29">🎧 29: Spotify</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="30">📊 30: Slides</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="31">🏢 31: Outside Rocket Corp</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="32">🕶️ 32: Rocket Corp (Mercenaries)</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="33">⌁ 33: Zero-Day (H4C3R)</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="27">✨ 27: The Sift</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="28">▶️ 28: YouTube</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="29">🌐 29: Chrome</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="30">🎧 30: Spotify</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="31">📊 31: Slides</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="32">🏢 32: Outside Rocket Corp</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)</button>
 </div>
 </div>
 <div class="controls-guide-card">
@@ -468,6 +472,6 @@
 </div>
 </div>
 </div>
-<script type="module" src="js/game3d.js?v=12.3"></script>
+<script type="module" src="js/game3d.js?v=12.4"></script>
 </body>
 </html>

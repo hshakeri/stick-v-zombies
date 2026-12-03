@@ -14,7 +14,7 @@ import {
   WardenBoss,
   CreakingBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=11.2';
+} from '../3d/js/campaign3d.js?v=11.3';
 
 const EXTRA_WEAPON_STATS = Object.freeze({
   toolbar_staff: {

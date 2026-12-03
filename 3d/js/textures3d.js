@@ -1150,6 +1150,93 @@ export function drawPixelBlock(ctx, kind) {
       drawBevelBorder(ctx, '#64748b', '#05070c');
       break;
     }
+    case 'sift_grass': {
+      // The Sift Singer's Meadow Turf: vibrant pink & coral-orange infrared grass over dark Siftslate soil
+      fillNoisyPixels(ctx, '#2e2438', 0.14, 545);
+      // Vibrant pink & soft coral-orange grass top crust with jagged meadow blades
+      ctx.fillStyle = '#ec4899';
+      ctx.fillRect(0, 0, 16, 4);
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(0, 0, 16, 2);
+      ctx.fillRect(1, 4, 3, 2);
+      ctx.fillRect(6, 4, 4, 3);
+      ctx.fillRect(12, 4, 3, 2);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(3, 1, 4, 2);
+      ctx.fillRect(10, 0, 4, 2);
+      ctx.fillRect(7, 4, 2, 2);
+      // Subtle teal charoite mineral specks embedded in Siftslate below
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(2, 10, 2, 1);
+      ctx.fillRect(11, 12, 2, 1);
+      ctx.fillStyle = '#1e1628';
+      ctx.fillRect(5, 9, 3, 2);
+      ctx.fillRect(12, 8, 3, 2);
+      drawBevelBorder(ctx, '#f9a8d4', '#1a1224');
+      break;
+    }
+    case 'sift_wood': {
+      // Iconic Pale White-Barked Sift Tree Timber with soft lilac grain & teal-blossom flecks
+      fillNoisyPixels(ctx, '#e8edf5', 0.08, 555);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(2, 0, 2, 16);
+      ctx.fillRect(8, 0, 1, 16);
+      ctx.fillRect(13, 0, 2, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(4, 0, 2, 16);
+      ctx.fillRect(10, 0, 2, 16);
+      // Horizontal pale bark knots & subtle infrared rose/teal sheen
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(1, 4, 4, 1);
+      ctx.fillRect(9, 10, 5, 1);
+      ctx.fillStyle = '#f9a8d4';
+      ctx.fillRect(5, 6, 2, 2);
+      ctx.fillStyle = '#5eead4';
+      ctx.fillRect(11, 2, 2, 2);
+      drawBevelBorder(ctx, '#ffffff', '#94a3b8');
+      break;
+    }
+    case 'siftite_ore': {
+      // Deep Siftslate studded with glowing Charoite (magenta-violet) & Siftite (teal-cyan) crystal clusters
+      fillNoisyPixels(ctx, '#282035', 0.16, 565);
+      // Siftslate fracture joints
+      ctx.fillStyle = '#161120';
+      ctx.fillRect(0, 7, 16, 1);
+      ctx.fillRect(8, 0, 1, 16);
+      // Glowing Siftite (turquoise-teal) crystal clusters
+      ctx.fillStyle = '#14b8a6';
+      ctx.fillRect(2, 2, 4, 4);
+      ctx.fillRect(10, 9, 4, 4);
+      ctx.fillStyle = '#5eead4';
+      ctx.fillRect(3, 3, 2, 2);
+      ctx.fillRect(11, 10, 2, 2);
+      // Glowing Charoite (luminous rose-pink) crystal clusters
+      ctx.fillStyle = '#ec4899';
+      ctx.fillRect(10, 2, 3, 3);
+      ctx.fillRect(2, 10, 4, 3);
+      ctx.fillStyle = '#fbcfe8';
+      ctx.fillRect(11, 3, 1, 1);
+      ctx.fillRect(3, 11, 2, 1);
+      drawBevelBorder(ctx, '#5eead4', '#130e1c');
+      break;
+    }
+    case 'sift_ichor': {
+      // Luminous supernatural Ichor fluid: swirling amber-coral, rose-magenta & bright turquoise-gold veins
+      fillNoisyPixels(ctx, '#d946ef', 0.14, 575);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(0, 2, 16, 4);
+      ctx.fillRect(0, 10, 16, 3);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(2, 3, 5, 2);
+      ctx.fillRect(10, 11, 4, 2);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(8, 1, 5, 2);
+      ctx.fillRect(1, 7, 6, 2);
+      ctx.fillRect(10, 7, 4, 2);
+      ctx.fillStyle = '#f9a8d4';
+      ctx.fillRect(4, 13, 6, 2);
+      break;
+    }
     case 'rocket_plaza_asphalt': {
       fillNoisyPixels(ctx, '#1e2430', 0.14, 445);
       // Concrete road expansion joints
@@ -1200,6 +1287,7 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'ice_caves': return 'packed_ice';
     case 'desert_pyramid': return 'sandstone';
     case 'far_lands': return 'far_lands_stone';
+    case 'the_sift': return 'sift_grass';
     case 'youtube': return 'youtube_floor';
     case 'chrome': return 'chrome_floor';
     case 'spotify': return 'spotify_floor';

@@ -17,7 +17,7 @@ import { combat } from '../../js/systems/combat.js?v=9.9';
 import { save } from '../../js/systems/save.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { speech3d } from './speech3d.js?v=10.5';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.2';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
 import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.1';
 import { getComboCam } from './combo_cam.js?v=1.0';
 
@@ -203,10 +203,10 @@ export const BOSS_RUSH_ROSTER = Object.freeze([
   { round: 7, stage: 19, bossType: 'ender_dragon', label: 'ENDER DRAGON' },
   { round: 8, stage: 21, bossType: 'warden_boss', label: 'THE WARDEN' },
   { round: 9, stage: 22, bossType: 'creaking_boss', label: 'THE CREAKING' },
-  { round: 10, stage: 32, bossType: 'mercenary_squad', label: 'ROCKET CORP MERCENARIES' },
-  { round: 11, stage: 33, bossType: 'h4c3r', label: 'H4C3R' },
+  { round: 10, stage: 33, bossType: 'mercenary_squad', label: 'ROCKET CORP MERCENARIES' },
+  { round: 11, stage: 34, bossType: 'h4c3r', label: 'H4C3R' },
   { round: 12, stage: 25, bossType: 'herobrine_boss', label: 'SECRET: HEROBRINE' },
-  { round: 13, stage: 32, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
+  { round: 13, stage: 33, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
 ]);
 
 export const ENDLESS_MUTATORS = Object.freeze([
@@ -218,7 +218,7 @@ export const ENDLESS_MUTATORS = Object.freeze([
   { id: 'ink_jackpot', name: 'INK JACKPOT', icon: '✒️', desc: '2× Ink drops & extra rare power-ups!' }
 ]);
 
-export const ENDLESS_ARENA_ROTATION = Object.freeze([1, 7, 10, 18, 20, 23, 24, 25, 26, 27, 29, 31, 32]);
+export const ENDLESS_ARENA_ROTATION = Object.freeze([1, 7, 10, 18, 20, 23, 24, 25, 26, 27, 28, 30, 32, 33]);
 
 export const ROGUELIKE_PERKS = Object.freeze([
   { id: 'explosive_dive', icon: '💥', name: 'Explosive Dive Kick', desc: 'Dive kicks & heavy landings erupt in a fiery 110-damage shockwave!' },
@@ -247,8 +247,8 @@ export const TROPHY_MONUMENT_BOSSES = Object.freeze([
   { x: 190, stage: 19, bossType: 'ender_dragon', label: 'Ender Dragon' },
   { x: 365, stage: 21, bossType: 'warden_boss', label: 'The Warden' },
   { x: 540, stage: 22, bossType: 'creaking_boss', label: 'The Creaking' },
-  { x: 715, stage: 32, bossType: 'mercenary_squad', label: 'Rocket Corp Mercenaries' },
-  { x: 890, stage: 33, bossType: 'h4c3r', label: 'H4C3R' }
+  { x: 715, stage: 33, bossType: 'mercenary_squad', label: 'Rocket Corp Mercenaries' },
+  { x: 890, stage: 34, bossType: 'h4c3r', label: 'H4C3R' }
 ]);
 
 export function computeStageRank(elapsedSeconds = 30, damageTaken = 0, maxCombo = 0) {
@@ -263,7 +263,7 @@ export function computeStageRank(elapsedSeconds = 30, damageTaken = 0, maxCombo 
 }
 
 // Runs `enter` (a Trophy Room entry or its Results screen) without letting it
-// persist a victory. Picking Stage 34 from a menu is a visit: only beating
+// persist a victory. Picking Stage 35 from a menu is a visit: only beating
 // H4C3R may record the run, unlock modes, or clear the Continue checkpoint, so
 // this restores exactly the fields core recordRun()/recordVictory() overwrite.
 export function preserveCampaignSave(saveSystem, enter) {
@@ -874,6 +874,17 @@ export class MegaFeaturesController {
         { id: 'slime_lucky_l', kind: 'slime_pad', x: -420, y: groundY, width: 88, height: 22, bounceCooldown: 0 },
         { id: 'slime_lucky_r', kind: 'slime_pad', x: 420, y: groundY, width: 88, height: 22, bounceCooldown: 0 }
       );
+    } else if (theme === 'the_sift') {
+      this.stageToys.push({
+        id: 'sift_chime',
+        kind: 'app_sift_chime',
+        x: 0,
+        y: groundY,
+        width: 88,
+        height: 54,
+        cooldown: 0,
+        label: '🎵 TIDE CHIME'
+      });
     } else if (theme === 'youtube') {
       this.stageToys.push({
         id: 'yt_pause',
@@ -944,6 +955,21 @@ export class MegaFeaturesController {
         if (!z || z.isDead) continue;
         z.takeDamage?.(55, z.x >= toy.x ? 1 : -1, 680, true);
         z.applyStun?.(2.5);
+      }
+      return true;
+    }
+
+    if (toy.kind === 'app_sift_chime') {
+      toy.cooldown = 8.0;
+      audio.playWaveStart?.();
+      camera?.addShake?.(0.45);
+      particles.addShockwave(toy.x, groundY - 34, 520, '#2dd4bf', 14);
+      particles.addShockwave(toy.x, groundY - 34, 340, '#f472b6', 10);
+      particles.addTextBanner(toy.x, groundY - 120, '🎵 SONOROUS TIDE CHIME — PORTAL RESONANCE! 🎵', '#5eead4');
+      for (const z of zombies || []) {
+        if (!z || z.isDead) continue;
+        z.takeDamage?.(60, z.x >= toy.x ? 1 : -1, 640, true);
+        z.applyStun?.(2.2);
       }
       return true;
     }
@@ -1112,7 +1138,11 @@ export class MegaFeaturesController {
         ctx.fill();
       } else if (toy.kind.startsWith('app_')) {
         const ready = (toy.cooldown || 0) <= 0;
-        const accent = toy.kind === 'app_pause_btn' ? '#ef4444' : (toy.kind === 'app_skip_btn' ? '#22c55e' : '#facc15');
+        const accent = toy.kind === 'app_pause_btn'
+          ? '#ef4444'
+          : (toy.kind === 'app_skip_btn'
+            ? '#22c55e'
+            : (toy.kind === 'app_sift_chime' ? '#2dd4bf' : '#facc15'));
         ctx.translate(toy.x, toy.y);
         ctx.fillStyle = ready ? '#0f172a' : '#1e293b';
         ctx.strokeStyle = ready ? accent : '#475569';
@@ -1820,7 +1850,7 @@ export class MegaFeaturesController {
       );
       callbacks.onStageRank?.(stageManager.currentStage, rankInfo);
       // Offer 1-of-3 Roguelike Perk after clearing a Boss Stage!
-      const bossStages = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 32]);
+      const bossStages = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 33]);
       if (bossStages.has(stageManager.currentStage) && this.pendingPerkBossRound !== stageManager.currentStage) {
         this.pendingPerkBossRound = stageManager.currentStage;
         callbacks.onOfferPerks?.(this.rollPerkChoices(3));

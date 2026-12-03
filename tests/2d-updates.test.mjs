@@ -27,10 +27,11 @@ import {
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   FAR_LANDS_GLITCH_BLOCKS,
+  THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=11.2';
+} from '../3d/js/campaign3d.js?v=11.3';
 import { speech3d } from '../3d/js/speech3d.js?v=10.5';
 
 import {
@@ -40,22 +41,22 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.0';
+} from '../2d/arenas2d.js?v=11.1';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.0';
+} from '../2d/depth2d.js?v=11.1';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.3';
+} from '../2d/expansion2d.js?v=11.4';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=11.2';
+} from '../3d/js/purple_ally.js?v=11.3';
 import {
   HerobrineBoss,
   VictimBoss
@@ -68,7 +69,7 @@ import {
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
   computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.5';
+} from '../3d/js/gameplay_features.js?v=11.6';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -228,28 +229,28 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
   );
 });
 
-test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–33 pills', () => {
+test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=10\.7"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.3"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.4"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
-  for (const stage of [19, 20, 21, 22, 32, 33]) {
+  for (const stage of [19, 20, 21, 22, 33, 34]) {
     assert.match(html, new RegExp(`data-jump-stage="${stage}"`), `missing quick-jump pill for stage ${stage}`);
   }
   const expansionSrc = readFileSync(join(ROOT, '2d/expansion2d.js'), 'utf8');
   assert.match(expansionSrc, /setAttribute\(['"]data-jump-stage['"],\s*['"]18['"]\)/, 'expansion2d.js must inject quick-jump pill for Stage 18');
-  for (const stage of [23, 24, 25, 26, 27, 28, 29, 30, 31]) {
+  for (const stage of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
     assert.match(expansionSrc, new RegExp(`stage:\\s*['"]?${stage}['"]?`), `expansion2d.js must inject quick-jump pill for Stage ${stage}`);
   }
-  assert.equal(STAGE_OPTIONS_2D.length, 34, 'selector must expose Stages 1–33 plus Stage 34 Trophy Room');
+  assert.equal(STAGE_OPTIONS_2D.length, 35, 'selector must expose Stages 1–34 plus Stage 35 Trophy Room');
 });
 
-test('2D Expansion [3] 33-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) precedes The End (19), Ice Caves (23) & Desert Pyramid Interior (24) precede Overworld Village (25), Far Lands (26), App Gauntlet (27–30), Outside Rocket Corp (31) precedes Rocket Corp (32) & Zero-Day (33)', () => {
+test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) precedes The End (19), Ice Caves (23) & Desert Pyramid Interior (24) precede Overworld Village (25), Far Lands (26), The Sift (27), App Gauntlet (28–31), Outside Rocket Corp (32) precedes Rocket Corp (33) & Zero-Day (34)', () => {
   resetGlobalSystems();
   const { game, controller } = create2DGameHarness();
 
-  assert.equal(game.stageManager.maxStage, 33);
+  assert.equal(game.stageManager.maxStage, 34);
 
   // Verify Stage 18: The Stronghold right before The End
   controller.jumpToStage(18, { freshStart: true });
@@ -307,28 +308,33 @@ test('2D Expansion [3] 33-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.theme, 'far_lands');
   assert.equal(game.stageManager.stageName, 'The Far Lands');
 
-  // Verify Stage 31: Outside Rocket Corp immediately precedes Stage 32: Rocket Corp HQ
-  controller.jumpToStage(31);
-  assert.equal(game.stageManager.currentStage, 31);
+  controller.jumpToStage(27);
+  assert.equal(game.stageManager.currentStage, 27);
+  assert.equal(game.stageManager.theme, 'the_sift');
+  assert.equal(game.stageManager.stageName, 'The Sift');
+
+  // Verify Stage 32: Outside Rocket Corp immediately precedes Stage 33: Rocket Corp HQ
+  controller.jumpToStage(32);
+  assert.equal(game.stageManager.currentStage, 32);
   assert.equal(game.stageManager.theme, 'rocket_corp_exterior');
   assert.equal(game.stageManager.stageName, 'Outside Rocket Corp');
 
-  // Verify Stage 32: Rocket Corp HQ (4 Mercenaries) immediately precedes Stage 33: Zero-Day (H4C3R)
-  controller.jumpToStage(32);
+  // Verify Stage 33: Rocket Corp HQ (4 Mercenaries) immediately precedes Stage 34: Zero-Day (H4C3R)
+  controller.jumpToStage(33);
   advanceWaveSpawns(game, 4.0);
-  assert.equal(game.stageManager.currentStage, 32);
+  assert.equal(game.stageManager.currentStage, 33);
   assert.equal(game.stageManager.theme, 'rocket_corp');
   const mercs = waves.zombies.filter((z) => z instanceof MercenaryBoss);
-  assert.equal(mercs.length, 4, 'Stage 32 must spawn Agent, Ballista, Primal, and Hazard');
+  assert.equal(mercs.length, 4, 'Stage 33 must spawn Agent, Ballista, Primal, and Hazard');
 
-  controller.jumpToStage(33);
-  advanceWaveSpawns(game, 2.0);
-  assert.equal(game.stageManager.currentStage, 33);
-  assert.equal(game.stageManager.theme, 'zero_day');
-  assert.ok(waves.zombies.some((z) => z.type === 'h4c3r'), 'Stage 33 must spawn H4C3R');
-
-  // Verify Stage 34: Trophy Room Epilogue with all 11 Boss Monuments
   controller.jumpToStage(34);
+  advanceWaveSpawns(game, 2.0);
+  assert.equal(game.stageManager.currentStage, 34);
+  assert.equal(game.stageManager.theme, 'zero_day');
+  assert.ok(waves.zombies.some((z) => z.type === 'h4c3r'), 'Stage 34 must spawn H4C3R');
+
+  // Verify Stage 35: Trophy Room Epilogue with all 11 Boss Monuments
+  controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
   assert.equal(game.stageManager.desktopIcons.length, 11, 'Trophy Room must honor all 11 campaign bosses');
 
@@ -339,10 +345,10 @@ test('2D Expansion [4] Pure 2D Canvas Rendering & Gaze-Freeze: all new arenas, v
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // Render Stages 7, 18..34 through full game.render()
-  for (const stage of [7, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]) {
+  // Render Stages 7, 18..35 through full game.render()
+  for (const stage of [7, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]) {
     controller.jumpToStage(stage, { freshStart: stage === 7 });
-    if (stage < 34) advanceWaveSpawns(game, 2.5);
+    if (stage < 35) advanceWaveSpawns(game, 2.5);
     calls.save = 0;
     calls.restore = 0;
     game.update(1 / 60);
@@ -830,7 +836,7 @@ test('2D Expansion [9] Crisp 16x16 Voxel Block Pixel-Art Textures & Selector Syn
     assert.ok(!signatures.has(sig), `${texKey} pixel-art texture must be visually distinct from every other block`);
     signatures.add(sig);
   }
-  assert.equal(signatures.size, 27, 'all 27 2D Creative voxel block types must produce unique pixel-art textures');
+  assert.equal(signatures.size, 30, 'all 30 2D Creative voxel block types must produce unique pixel-art textures');
 
   // Calling placeCreativeBlock() with no explicit arg uses sandbox.selectedBlock and preserves texKey
   const { game, controller } = create2DGameHarness();
@@ -902,8 +908,8 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
   assert.ok(inwardMob.x < game.player.x && inwardMob.x >= -870, 'spawning near right arena boundary must flip inward onto safe floor');
   assert.equal(inwardMob.facing, 1, 'mob spawned to the left of Orange must face right toward Orange');
 
-  // 4. Spawning inside Stage 34 (Trophy Room, where waves start inactive) activates waves and updates spawned mobs
-  controller.jumpToStage(34, { creative: true });
+  // 4. Spawning inside Stage 35 (Trophy Room, where waves start inactive) activates waves and updates spawned mobs
+  controller.jumpToStage(35, { creative: true });
   assert.equal(waves.isWaveActive, false, 'Trophy Room starts with waves inactive');
   game.player.x = 0;
   game.player.facing = 1;
@@ -989,11 +995,11 @@ test('2D Expansion [11] Stage 10 AvA 8 Showdown Lake Arena: Outernet Lake, Water
   resetGlobalSystems();
 });
 
-test('2D Expansion [12] All 27 Placed Block Voxel Textures, KeyV Isolation & E-Key Voxel SketchBlocks', () => {
+test('2D Expansion [12] All 30 Placed Block Voxel Textures, KeyV Isolation & E-Key Voxel SketchBlocks', () => {
   resetGlobalSystems();
 
-  // 1. Rasterize all 27 16x16 voxel block sprites into an exact 16x16 pixel grid and verify richness + uniqueness
-  assert.equal(CREATIVE_BLOCK_TYPES_2D.length, 27, 'All 27 Creative block types must be registered');
+  // 1. Rasterize all 30 16x16 voxel block sprites into an exact 16x16 pixel grid and verify richness + uniqueness
+  assert.equal(CREATIVE_BLOCK_TYPES_2D.length, 30, 'All 30 Creative block types must be registered');
   const signatures = new Map();
   for (const key of CREATIVE_BLOCK_TYPES_2D) {
     const grid = new Array(16 * 16).fill('');
@@ -1028,7 +1034,7 @@ test('2D Expansion [12] All 27 Placed Block Voxel Textures, KeyV Isolation & E-K
     }
     signatures.set(key, sig);
   }
-  assert.equal(signatures.size, 27);
+  assert.equal(signatures.size, 30);
 
   // 2. Verify KeyV in Creative Mode places each of the 19 blocks WITHOUT double-spawning a flat #1c1b29 SketchBlock
   const { game, controller, ctx } = create2DGameHarness();
@@ -1110,13 +1116,13 @@ test('2D Expansion [12] All 27 Placed Block Voxel Textures, KeyV Isolation & E-K
   resetGlobalSystems();
 });
 
-test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, Spotify & Slides Arenas, Vertical Equalizer Lifts, Eraser Pickup & Depth Motifs', () => {
+test('2D Expansion [13] Dedicated App Levels (Stages 28–31): YouTube, Chrome, Spotify & Slides Arenas, Vertical Equalizer Lifts, Eraser Pickup & Depth Motifs', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
 
   const expectedApps = [
     {
-      stage: 27,
+      stage: 28,
       theme: 'youtube',
       stageName: 'YouTube Studio',
       motif: 'youtube_ui',
@@ -1127,7 +1133,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, 
       uiSnippet: 'YouTube'
     },
     {
-      stage: 28,
+      stage: 29,
       theme: 'chrome',
       stageName: 'Google Chrome',
       motif: 'chrome_tabs',
@@ -1138,7 +1144,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, 
       uiSnippet: 'chrome.google.com/stick-vs-zombies/arena'
     },
     {
-      stage: 29,
+      stage: 30,
       theme: 'spotify',
       stageName: 'Spotify Player',
       motif: 'spotify_eq',
@@ -1149,7 +1155,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, 
       uiSnippet: 'Spotify'
     },
     {
-      stage: 30,
+      stage: 31,
       theme: 'slides',
       stageName: 'Google Slides',
       motif: 'slides_deck',
@@ -1191,9 +1197,9 @@ test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, 
     assert.equal(bakedCount, 2, `${app.theme} (${app.motif}) must bake both Far and Mid blurred depth planes cleanly`);
   }
 
-  // 2. Jump to each App Stage (27..30), verify layouts, wave counts, UI rendering, and taskbar suppression
+  // 2. Jump to each App Stage (28..31), verify layouts, wave counts, UI rendering, and taskbar suppression
   for (const app of expectedApps) {
-    controller.jumpToStage(app.stage, { freshStart: app.stage === 27 });
+    controller.jumpToStage(app.stage, { freshStart: app.stage === 28 });
     assert.equal(game.stageManager.currentStage, app.stage);
     assert.equal(game.stageManager.theme, app.theme);
     assert.equal(game.stageManager.stageName, app.stageName);
@@ -1204,11 +1210,11 @@ test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, 
     const totalQueuedAndActive = waves.zombies.length + waves.spawnQueue.length;
     assert.equal(totalQueuedAndActive, app.waveTotal, `${app.stageName} must queue ${app.waveTotal} enemies`);
 
-    if (app.stage === 27) {
-      assert.equal(game.stageManager.laserHazards.length, 1, 'Stage 27 YouTube must feature the red skip-ad/buffering laser hazard');
+    if (app.stage === 28) {
+      assert.equal(game.stageManager.laserHazards.length, 1, 'Stage 28 YouTube must feature the red skip-ad/buffering laser hazard');
     }
-    if (app.stage === 30) {
-      assert.ok(game.weaponPickup && game.weaponPickup.type === 'eraser', 'Stage 30 Google Slides must spawn the Giant Pink Eraser pickup');
+    if (app.stage === 31) {
+      assert.ok(game.weaponPickup && game.weaponPickup.type === 'eraser', 'Stage 31 Google Slides must spawn the Giant Pink Eraser pickup');
     }
 
     calls.save = 0;
@@ -1229,8 +1235,8 @@ test('2D Expansion [13] Dedicated App Levels (Stages 27–30): YouTube, Chrome, 
     );
   }
 
-  // 3. Verify Stage 29 Spotify's vertical bouncing equalizer lift (`axis: 'y'`) carries Orange smoothly upward & downward
-  controller.jumpToStage(29);
+  // 3. Verify Stage 30 Spotify's vertical bouncing equalizer lift (`axis: 'y'`) carries Orange smoothly upward & downward
+  controller.jumpToStage(30);
   const bassLift = game.stageManager.movingPlatforms[0];
   assert.equal(bassLift.title, 'Equalizer_Bass_W');
   assert.equal(bassLift.axis, 'y');
@@ -1396,8 +1402,8 @@ test('2D Expansion [15] How You Died Attribution & Game Over Death Banner: Zombi
     else globalThis.document = prevDoc;
   }
 
-  // 3. End-to-end Stage 27 YouTube Skip-Ad Laser kill -> records YouTube Skip-Ad Laser death cause
-  controller.jumpToStage(27, { freshStart: true, creative: false });
+  // 3. End-to-end Stage 28 YouTube Skip-Ad Laser kill -> records YouTube Skip-Ad Laser death cause
+  controller.jumpToStage(28, { freshStart: true, creative: false });
   controller.nukeAllEnemies();
   const laser = game.stageManager.laserHazards[0];
   assert.ok(laser);
@@ -1647,19 +1653,19 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   resetGlobalSystems();
 });
 
-test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 31 Outside Rocket Corp (Before Rocket Corp HQ): Arenas, Depth Motifs, Hazards & Stone Bricks Block', () => {
+test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 32 Outside Rocket Corp (Before Rocket Corp HQ): Arenas, Depth Motifs, Hazards & Stone Bricks Block', () => {
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
   // 1. Campaign ordering & selector checks
   const opt18 = STAGE_OPTIONS_2D.find((o) => o.value === 18);
   const opt19 = STAGE_OPTIONS_2D.find((o) => o.value === 19);
-  const opt31 = STAGE_OPTIONS_2D.find((o) => o.value === 31);
   const opt32 = STAGE_OPTIONS_2D.find((o) => o.value === 32);
+  const opt33 = STAGE_OPTIONS_2D.find((o) => o.value === 33);
   assert.ok(opt18 && opt18.label.includes('Stronghold'), 'Stage 18 selector must be The Stronghold');
   assert.ok(opt19 && opt19.label.includes('The End'), 'Stage 19 selector must be The End right after The Stronghold');
-  assert.ok(opt31 && opt31.label.includes('Outside Rocket Corp'), 'Stage 31 selector must be Outside Rocket Corp');
-  assert.ok(opt32 && opt32.label.includes('Rocket Corp HQ'), 'Stage 32 selector must be Rocket Corp HQ right after Outside Rocket Corp');
+  assert.ok(opt32 && opt32.label.includes('Outside Rocket Corp'), 'Stage 32 selector must be Outside Rocket Corp');
+  assert.ok(opt33 && opt33.label.includes('Rocket Corp HQ'), 'Stage 33 selector must be Rocket Corp HQ right after Outside Rocket Corp');
 
   assert.equal(getDepthProfile2D('stronghold').motif, 'stronghold_vault', 'stronghold theme must use stronghold_vault depth motif');
   assert.equal(getDepthProfile2D('rocket_corp_exterior').motif, 'rocket_skyline', 'rocket_corp_exterior theme must use rocket_skyline depth motif');
@@ -1714,9 +1720,9 @@ test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 31 Outs
   assert.equal(game.player.isDead, true);
   assert.equal(controller.getLastDeathReason(), 'The Second Coming tried to swim in lava');
 
-  // 3. Stage 31: Outside Rocket Corp — perimeter plaza platforms, hover drone, security laser gate, skyscraper background & ground craters
-  controller.jumpToStage(31, { freshStart: true, creative: false });
-  assert.equal(game.stageManager.currentStage, 31);
+  // 3. Stage 32: Outside Rocket Corp — perimeter plaza platforms, hover drone, security laser gate, skyscraper background & ground craters
+  controller.jumpToStage(32, { freshStart: true, creative: false });
+  assert.equal(game.stageManager.currentStage, 32);
   assert.equal(game.stageManager.theme, 'rocket_corp_exterior');
   assert.equal(game.stageManager.stageName, 'Outside Rocket Corp');
   assert.equal(game.stageManager.platforms.length, 3, 'Outside Rocket Corp must have Gatehouse, Overpass, and Armored Van platforms');
@@ -2218,25 +2224,25 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   assert.ok(Math.abs(cart.vx) > 200, 'Minecart must roll forward when kicked');
   assert.ok(bowlingTarget.hp < hpBeforeCart, 'Rolling Minecart must bowl through zombies');
 
-  // 3. Stage 27 YouTube Pause, Stage 29 Spotify Skip, Stage 30 Slides Present
-  controller.jumpToStage(27);
+  // 3. Stage 28 YouTube Pause, Stage 30 Spotify Skip, Stage 31 Slides Present
+  controller.jumpToStage(28);
   const ytPause = mega.stageToys.find((t) => t.kind === 'app_pause_btn');
-  assert.ok(ytPause, 'Stage 27 YouTube must spawn interactive Pause button');
+  assert.ok(ytPause, 'Stage 28 YouTube must spawn interactive Pause button');
   const frozenFoe = controller.spawnCreativeEntity('walker');
   mega.triggerStageToy(ytPause, game.player, [frozenFoe], game.camera, 0);
   assert.equal(mega.videoPauseTimer, 3.5, 'Hitting YouTube Pause must set 3.5s video freeze timer');
   assert.ok(frozenFoe.freezeTimer > 0, 'YouTube Pause must freeze enemies');
 
-  controller.jumpToStage(29);
+  controller.jumpToStage(30);
   const spSkip = mega.stageToys.find((t) => t.kind === 'app_skip_btn');
-  assert.ok(spSkip, 'Stage 29 Spotify must spawn interactive Skip button');
+  assert.ok(spSkip, 'Stage 30 Spotify must spawn interactive Skip button');
   const stunnedFoe = controller.spawnCreativeEntity('brute');
   mega.triggerStageToy(spSkip, game.player, [stunnedFoe], game.camera, 0);
   assert.ok(stunnedFoe.stunTimer > 0, 'Spotify Skip must stun enemies with a bass drop');
 
-  controller.jumpToStage(30);
+  controller.jumpToStage(31);
   const slPresent = mega.stageToys.find((t) => t.kind === 'app_present_btn');
-  assert.ok(slPresent, 'Stage 30 Slides must spawn interactive Present button');
+  assert.ok(slPresent, 'Stage 31 Slides must spawn interactive Present button');
   mega.triggerStageToy(slPresent, game.player, [], game.camera, 0);
   assert.equal(mega.slideWipeX, -960, 'Slides Present button must launch the slide wipe curtain');
 
@@ -2245,9 +2251,9 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   mega.drawStageToys2D(game.ctx, 0.5, 0);
   assert.equal(calls.save, calls.restore, 'drawStageToys2D must balance ctx.save/ctx.restore');
 
-  // 4. Interactive Trophy Room Boss Rematch (Stage 34 -> Stage 10 Dark Lord via KeyE)
+  // 4. Interactive Trophy Room Boss Rematch (Stage 35 -> Stage 10 Dark Lord via KeyE)
   assert.equal(TROPHY_MONUMENT_BOSSES.length, 11);
-  controller.jumpToStage(34);
+  controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
   game.player.x = -685; // Dark Lord monument
   mega.updateStageToys(1 / 60, game.player, [], game.camera, game.stageManager, 0);
@@ -2499,13 +2505,13 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Verify campaign placement: Overworld Village (25) -> The Far Lands (26) -> YouTube Studio (27)
+  // 1. Verify campaign placement: Overworld Village (25) -> The Far Lands (26) -> The Sift (27)
   const opt25 = STAGE_OPTIONS_2D.find((o) => o.value === 25);
   const opt26 = STAGE_OPTIONS_2D.find((o) => o.value === 26);
   const opt27 = STAGE_OPTIONS_2D.find((o) => o.value === 27);
   assert.ok(opt25 && opt25.label.includes('Minecraft Overworld'));
   assert.ok(opt26 && opt26.label.includes('The Far Lands'), 'Stage 26 must be The Far Lands');
-  assert.ok(opt27 && opt27.label.includes('YouTube Studio'), 'Stage 27 must be YouTube Studio right after The Far Lands');
+  assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift right after The Far Lands');
 
   // Verify Stage 25 clue points into The Far Lands
   controller.jumpToStage(25, { freshStart: true, creative: false });
@@ -2538,7 +2544,7 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   assert.equal(game.stageManager.currentStage, 26);
   assert.equal(game.stageManager.theme, 'far_lands');
   assert.equal(game.stageManager.stageName, 'The Far Lands');
-  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /YOUTUBE/i);
+  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /THE SIFT/i);
   assert.equal(game.stageManager.platforms.length, 3);
   assert.equal(game.stageManager.movingPlatforms.length, 2);
   assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Jitter_Chunk_Alpha');
@@ -2586,14 +2592,117 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   resetGlobalSystems();
 });
 
+test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, White Sift Trees, Glowing Ichor Pools, Sonorous Tide Chime Toy, Sift Blocks & Ground Craters', () => {
+  resetGlobalSystems();
+  const { game, controller, ctx, calls } = create2DGameHarness();
 
+  // 1. Verify campaign placement: The Far Lands (26) -> The Sift (27) -> YouTube Studio (28)
+  const opt26 = STAGE_OPTIONS_2D.find((o) => o.value === 26);
+  const opt27 = STAGE_OPTIONS_2D.find((o) => o.value === 27);
+  const opt28 = STAGE_OPTIONS_2D.find((o) => o.value === 28);
+  assert.ok(opt26 && opt26.label.includes('The Far Lands'));
+  assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift');
+  assert.ok(opt28 && opt28.label.includes('YouTube Studio'), 'Stage 28 must be YouTube Studio right after The Sift');
 
+  // Verify Depth-of-Field profile & offscreen plane baking for sift_meadow motif
+  assert.equal(getDepthProfile2D('the_sift').motif, 'sift_meadow');
+  let baked = 0;
+  const depth = new Depth2DRenderer({
+    createCanvas: (w, h) => ({
+      width: w,
+      height: h,
+      getContext: () => {
+        baked += 1;
+        return createCanvasMock().ctx;
+      }
+    })
+  });
+  depth.drawBackgroundDepthPlanes(
+    createCanvasMock().ctx,
+    { currentStage: 27, theme: 'the_sift', isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
+    { x: 0, y: -140 },
+    0,
+    false
+  );
+  assert.equal(baked, 2, 'the_sift must bake both Far and Mid blurred depth planes');
 
+  // 2. Jump to Stage 27: The Sift — verify platforms, Ichor pools, wave count, pre-spawned Sift blocks & Tide Chime stage toy
+  controller.jumpToStage(27, { freshStart: true, creative: false });
+  assert.equal(game.stageManager.currentStage, 27);
+  assert.equal(game.stageManager.theme, 'the_sift');
+  assert.equal(game.stageManager.stageName, 'The Sift');
+  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /YOUTUBE/i);
+  assert.equal(game.stageManager.platforms.length, 3);
+  assert.equal(game.stageManager.movingPlatforms.length, 1);
+  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Tides_Ichor_Ferry');
+  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
+  assert.equal(game.stageManager.lavaHazards.length, 2, 'The Sift must feature two glowing Ichor hazard pools');
+  assert.equal(game.stageManager.lavaHazards[0]?.hazardKind, 'ichor');
+  assert.equal(waves.zombies.length + waves.spawnQueue.length, 17, 'The Sift must queue 17 enemies');
 
+  assert.equal(
+    controller.sandbox.blocks.length,
+    THE_SIFT_SANCTUM_BLOCKS.length,
+    'Stage 27 The Sift must pre-spawn its 5 Sanctum voxel blocks'
+  );
+  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'sift_grass'), 'Sift props must include sift_grass');
+  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'sift_wood'), 'Sift props must include sift_wood');
+  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'siftite_ore'), 'Sift props must include siftite_ore');
+  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'tnt_block'), 'Sift props must include armed-on-hit TNT');
+  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'lucky_block'), 'Sift props must include a Lucky Block');
 
+  // Verify Sonorous Tide Chime stage toy triggers resonance stun & damage
+  const tideChime = controller.mega.stageToys.find((t) => t.kind === 'app_sift_chime');
+  assert.ok(tideChime, 'Stage 27 The Sift must spawn interactive Sonorous Tide Chime toy');
+  const chimeFoe = new Zombie(110, 0, 'walker', 1);
+  controller.mega.triggerStageToy(tideChime, game.player, [chimeFoe], game.camera, 0);
+  assert.ok(chimeFoe.stunTimer > 0, 'Sonorous Tide Chime must stun enemies');
+
+  // Creative block placement for sift_grass, sift_wood & siftite_ore
+  const sgBlock = controller.placeCreativeBlock('sift_grass');
+  const swBlock = controller.placeCreativeBlock('sift_wood');
+  const soBlock = controller.placeCreativeBlock('siftite_ore');
+  assert.equal(sgBlock.texKey, 'sift_grass');
+  assert.equal(swBlock.texKey, 'sift_wood');
+  assert.equal(soBlock.texKey, 'siftite_ore');
+
+  // Ground craters balance save/restore on the_sift
+  controller.carveGroundCrater2D(-220, 0);
+  calls.save = 0;
+  calls.restore = 0;
+  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'the_sift', 1.2);
+  assert.equal(calls.save, calls.restore, 'drawGroundCraters2D for the_sift must balance save/restore');
+  controller.clearCreativeBlocks();
+
+  // 3. Full 2D Canvas render check + Sift header + taskbar suppression
+  calls.save = 0;
+  calls.restore = 0;
+  calls.fillText.length = 0;
+  game.update(1 / 60);
+  game.render();
+  assert.equal(calls.save, calls.restore, 'Stage 27 The Sift must balance ctx.save and ctx.restore');
+  assert.equal(game.reportedLayerErrors.size, 0, 'Stage 27 The Sift must render with zero layer errors');
+  assert.ok(calls.fillText.some((t) => t.includes('DIMENSION://THE_SIFT')), 'Stage 27 must paint DIMENSION://THE_SIFT header');
+  assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 27 The Sift must suppress Windows taskbar');
+
+  // 4. Stepping into glowing Ichor pool at low HP attributes Sift Ichor cause of death
+  controller.nukeAllEnemies();
+  game.player.x = -500;
+  game.player.y = 0;
+  game.player.hp = 12;
+  game.player.iFrames = 0;
+  game.update(1 / 60);
+  assert.equal(game.player.isDead, true, 'Mortal player stepping into glowing Ichor at 12 HP must die');
+  assert.equal(
+    controller.getLastDeathReason(),
+    'The Second Coming dissolved in glowing Ichor in The Sift'
+  );
+
+  resetGlobalSystems();
+});
 
 // ----------------------------------------------------------------------------
-// Audit regressions: menu Stage 34 visits and run-state resets
+// Audit regressions: menu Stage 35 visits and run-state resets
 // ----------------------------------------------------------------------------
 function withStubDocument(run) {
   const prevDoc = globalThis.document;
@@ -2611,7 +2720,7 @@ function withStubDocument(run) {
   }
 }
 
-test('Audit regression 2D: a Stage 34 menu jump is a visit that keeps Continue and records no victory', () => {
+test('Audit regression 2D: a Stage 35 menu jump is a visit that keeps Continue and records no victory', () => {
   resetGlobalSystems();
   const savedData = JSON.parse(JSON.stringify(save.data));
   try {
@@ -2625,8 +2734,8 @@ test('Audit regression 2D: a Stage 34 menu jump is a visit that keeps Continue a
       save.data.best.score = 10;
       combat.score = 999;
 
-      controller.jumpToStage(34);
-      assert.equal(game.stageManager.isTrophyRoom, true, 'Stage 34 still opens the Trophy Room');
+      controller.jumpToStage(35);
+      assert.equal(game.stageManager.isTrophyRoom, true, 'Stage 35 still opens the Trophy Room');
       assert.equal(save.data.checkpoint?.stage, 5, 'a visit must keep "Continue — Stage 5"');
       assert.equal(game.stageCheckpoint?.stage, 5, 'a visit must keep the in-memory retry checkpoint');
       assert.equal(save.data.unlocks.endless, false, 'a visit must not unlock Endless');

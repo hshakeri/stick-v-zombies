@@ -1,14 +1,14 @@
 // ============================================================================
 // Stick vs Zombies — 2D Full Campaign, Creative Sandbox, Physics & Speech
 // Expansion Module (2d/expansion2d.js)
-//   - 33-Stage Campaign + 11-Boss Trophy Room (Stages 18–33: Stronghold,
+//   - 34-Stage Campaign + 11-Boss Trophy Room (Stages 18–34: Stronghold,
 //     The End, Aether, Ancient City + Warden, Pale Garden + Creaking,
 //     Ice Caves, Desert Pyramid Interior, Minecraft Overworld, The Far Lands,
-//     YouTube Studio, Google Chrome, Spotify Player, Google Slides,
+//     The Sift, YouTube Studio, Google Chrome, Spotify Player, Google Slides,
 //     Outside Rocket Corp, Rocket Corp HQ + Mercenaries, Zero-Day + H4C3R)
 //   - Prominent Level Selector (Title Screen, Top HUD & Pause Menu)
 //   - Full 2D Creative Sandbox Mode (God Mode, 2D Flight, Freeze AI, 8 Weapons,
-//     27 Voxel Blocks w/ Destructible TNT Blasting, Boss & Zombie Spawner)
+//     30 Voxel Blocks w/ Destructible TNT Blasting, Boss & Zombie Spawner)
 //   - Full Death-Cause Attribution Banner (Game Over Modal + On-Canvas Callout)
 //   - Swept Vertical Platform Contact, Floating Island Void Plunge & Lava Burn
 //   - Expressive 2D Comic Speech Bubbles & Team/Boss Banter (Zero Three.js!)
@@ -33,11 +33,12 @@ import {
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   FAR_LANDS_GLITCH_BLOCKS,
+  THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.2';
+} from '../3d/js/campaign3d.js?v=11.3';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,7 +62,7 @@ import {
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=11.2';
+} from '../3d/js/purple_ally.js?v=11.3';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -75,7 +76,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.5';
+} from '../3d/js/gameplay_features.js?v=11.6';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -89,8 +90,8 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.0';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.7';
+} from './arenas2d.js?v=11.1';
+import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.8';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -118,7 +119,7 @@ import {
   syncComboLetterbox,
   mountComboCamToggle
 } from '../3d/js/combo_cam.js?v=1.0';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.0';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.1';
 
 export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 1, label: '1: Main Desktop' },
@@ -147,17 +148,18 @@ export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 24, label: '24: 🏜️ Desert Pyramid Interior — Temple Vault' },
   { value: 25, label: '25: ⛏️ Minecraft Overworld' },
   { value: 26, label: '26: 🌀 The Far Lands — X: 12,550,821' },
-  { value: 27, label: '27: ▶️ YouTube Studio' },
-  { value: 28, label: '28: 🌐 Google Chrome' },
-  { value: 29, label: '29: 🎧 Spotify Player' },
-  { value: 30, label: '30: 📊 Google Slides' },
-  { value: 31, label: '31: 🏢 Outside Rocket Corp' },
-  { value: 32, label: '32: 🕶️ Rocket Corp HQ — The Mercenaries' },
-  { value: 33, label: '33: ⌁ Zero-Day Mainframe — H4C3R' },
-  { value: 34, label: '34: 🏆 Trophy Room Epilogue (11 Bosses)' }
+  { value: 27, label: '27: ✨ The Sift — Fourth Dimension' },
+  { value: 28, label: '28: ▶️ YouTube Studio' },
+  { value: 29, label: '29: 🌐 Google Chrome' },
+  { value: 30, label: '30: 🎧 Spotify Player' },
+  { value: 31, label: '31: 📊 Google Slides' },
+  { value: 32, label: '32: 🏢 Outside Rocket Corp' },
+  { value: 33, label: '33: 🕶️ Rocket Corp HQ — The Mercenaries' },
+  { value: 34, label: '34: ⌁ Zero-Day Mainframe — H4C3R' },
+  { value: 35, label: '35: 🏆 Trophy Room Epilogue (11 Bosses)' }
 ]);
 
-const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 32, 33]);
+const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 33, 34]);
 
 const EXPANDED_LESSONS_2D = Object.freeze({
   1: 'MOVE · JUMP · Q COMBO · ROLL',
@@ -182,13 +184,14 @@ const EXPANDED_LESSONS_2D = Object.freeze({
   24: 'MIND THE PYRAMID TNT TRAP · BLAST SANDSTONE BLOCKS!',
   25: 'DEFEND VILLAGE · PUNCH TNT TO BLAST BLOCKS!',
   26: 'X: 12,550,821 · RIDE JITTER CHUNKS & BLAST GLITCH BLOCKS!',
-  27: 'RIDE TIMELINE SCRUBBER · LEAP RED BUFFER BEAM',
-  28: 'HOP BROWSER TABS · CLEAR THE OMNIBOX',
-  29: 'RIDE VERTICAL EQUALIZER LIFTS · DROP THE BASS',
-  30: 'GRAB GIANT PINK ERASER · CRASH THE SLIDE DECK',
-  31: 'LEAP SECURITY LASER · BREACH ROCKET PLAZA',
-  32: '4 MERCENARIES · DIVIDE AND CONQUER',
-  33: 'FINAL ROOT PATCH · UNLEASH R AWAKENING!'
+  27: 'LEAP GLOWING ICHOR POOLS · RING SONOROUS TIDE CHIME!',
+  28: 'RIDE TIMELINE SCRUBBER · LEAP RED BUFFER BEAM',
+  29: 'HOP BROWSER TABS · CLEAR THE OMNIBOX',
+  30: 'RIDE VERTICAL EQUALIZER LIFTS · DROP THE BASS',
+  31: 'GRAB GIANT PINK ERASER · CRASH THE SLIDE DECK',
+  32: 'LEAP SECURITY LASER · BREACH ROCKET PLAZA',
+  33: '4 MERCENARIES · DIVIDE AND CONQUER',
+  34: 'FINAL ROOT PATCH · UNLEASH R AWAKENING!'
 });
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -227,7 +230,7 @@ function inferStyleForSpeaker(speakerKey, priority = 1) {
 function ensure2DExpansionDOM() {
   if (typeof document === 'undefined') return;
 
-  // 0. Title Quick-Jump Pills for Stage 10, Stage 18 (Stronghold), Ice Caves (23), Desert Pyramid (24), Overworld (25), Far Lands (26), Apps (27..30) & Stage 31 (Outside Rocket Corp)
+  // 0. Title Quick-Jump Pills for Stage 10, Stage 18 (Stronghold), Ice Caves (23), Desert Pyramid (24), Overworld (25), Far Lands (26), The Sift (27), Apps (28..31) & Stage 32 (Outside Rocket Corp)
   const quickPills = document.querySelector('.quick-stage-pills');
   if (quickPills) {
     if (!quickPills.querySelector('[data-jump-stage="10"]')) {
@@ -248,17 +251,18 @@ function ensure2DExpansionDOM() {
       if (anchor19) quickPills.insertBefore(pill18, anchor19);
       else quickPills.appendChild(pill18);
     }
-    const anchor32 = quickPills.querySelector('[data-jump-stage="32"]') || quickPills.querySelector('[data-jump-stage="31"]');
+    const anchor33 = quickPills.querySelector('[data-jump-stage="33"]') || quickPills.querySelector('[data-jump-stage="32"]');
     const extraPills = [
       { stage: '23', label: '🧊 23: Ice Caves' },
       { stage: '24', label: '🏜️ 24: Desert Pyramid' },
       { stage: '25', label: '⛏️ 25: Overworld' },
       { stage: '26', label: '🌀 26: Far Lands' },
-      { stage: '27', label: '▶️ 27: YouTube' },
-      { stage: '28', label: '🌐 28: Chrome' },
-      { stage: '29', label: '🎧 29: Spotify' },
-      { stage: '30', label: '📊 30: Slides' },
-      { stage: '31', label: '🏢 31: Outside Rocket Corp' }
+      { stage: '27', label: '✨ 27: The Sift' },
+      { stage: '28', label: '▶️ 28: YouTube' },
+      { stage: '29', label: '🌐 29: Chrome' },
+      { stage: '30', label: '🎧 30: Spotify' },
+      { stage: '31', label: '📊 31: Slides' },
+      { stage: '32', label: '🏢 32: Outside Rocket Corp' }
     ];
     for (const entry of extraPills) {
       if (!quickPills.querySelector(`[data-jump-stage="${entry.stage}"]`)) {
@@ -267,7 +271,7 @@ function ensure2DExpansionDOM() {
         pill.className = 'quick-stage-btn';
         pill.setAttribute('data-jump-stage', entry.stage);
         pill.textContent = entry.label;
-        if (anchor32) quickPills.insertBefore(pill, anchor32);
+        if (anchor33) quickPills.insertBefore(pill, anchor33);
         else quickPills.appendChild(pill);
       }
     }
@@ -405,6 +409,9 @@ function ensure2DExpansionDOM() {
             <option value="terracotta_orange">🟧 Orange Terracotta (Pyramid)</option>
             <option value="far_lands_stone">🌀 Far Lands Block (Glitch Strata)</option>
             <option value="glitch_bedrock">👾 Glitch Bedrock (Far Lands)</option>
+            <option value="sift_grass">🌸 Sift Grass (The Sift)</option>
+            <option value="sift_wood">🤍 White Sift Wood (The Sift)</option>
+            <option value="siftite_ore">💎 Siftite Ore (The Sift)</option>
             <option value="oak_planks">🪵 Oak Planks</option>
             <option value="crafting_table">🛠️ Crafting Table</option>
             <option value="purpur_block">🟪 Purpur Block</option>
@@ -686,6 +693,7 @@ export function install2DExpansion(game) {
         stageManager.theme === 'desert_pyramid' ||
         stageManager.theme === 'overworld' ||
         stageManager.theme === 'far_lands' ||
+        stageManager.theme === 'the_sift' ||
         stageManager.theme === 'youtube' ||
         stageManager.theme === 'chrome' ||
         stageManager.theme === 'spotify' ||
@@ -774,6 +782,7 @@ export function install2DExpansion(game) {
       stageManager.theme === 'desert_pyramid' ||
       stageManager.theme === 'overworld' ||
       stageManager.theme === 'far_lands' ||
+      stageManager.theme === 'the_sift' ||
       stageManager.theme === 'youtube' ||
       stageManager.theme === 'chrome' ||
       stageManager.theme === 'spotify' ||
@@ -967,7 +976,9 @@ export function install2DExpansion(game) {
       ? OVERWORLD_OUTPOST_BLOCKS
       : (stageManager.theme === 'desert_pyramid'
         ? DESERT_PYRAMID_TRAP_BLOCKS
-        : (stageManager.theme === 'far_lands' ? FAR_LANDS_GLITCH_BLOCKS : null));
+        : (stageManager.theme === 'far_lands'
+          ? FAR_LANDS_GLITCH_BLOCKS
+          : (stageManager.theme === 'the_sift' ? THE_SIFT_SANCTUM_BLOCKS : null)));
     if (!specs) return;
     for (let i = 0; i < specs.length; i++) {
       const spec = specs[i];
@@ -1425,7 +1436,7 @@ export function install2DExpansion(game) {
   // --------------------------------------------------------------------------
   function syncStageSelectors() {
     if (typeof document === 'undefined') return;
-    const currentVal = String(stageManager.isTrophyRoom ? 34 : stageManager.currentStage);
+    const currentVal = String(stageManager.isTrophyRoom ? 35 : stageManager.currentStage);
     for (const id of ['title-stage-select', 'hud-stage-select', 'pause-stage-select']) {
       const sel = document.getElementById(id);
       if (!sel) continue;
@@ -1464,7 +1475,7 @@ export function install2DExpansion(game) {
   }
 
   function launchSecretBoss(bossType) {
-    const targetStage = bossType === 'herobrine_boss' ? 25 : 32;
+    const targetStage = bossType === 'herobrine_boss' ? 25 : 33;
     jumpToStage(targetStage, { freshStart: game.state === 'TITLE', creative: false, suppressModeReset: false });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
@@ -1475,7 +1486,7 @@ export function install2DExpansion(game) {
     syncStageSelectors();
   }
 
-  // Picking Stage 34 from a menu is a visit, not a victory: it must not record
+  // Picking Stage 35 from a menu is a visit, not a victory: it must not record
   // the run, unlock modes, or wipe the Continue checkpoint. Results from a
   // visited room are kept out of the save too (see completeGame below).
   function visitTrophyRoom({ freshStart = false } = {}) {
@@ -1502,7 +1513,7 @@ export function install2DExpansion(game) {
 
     clearCreativeBlocks();
 
-    if (requested === 34) {
+    if (requested === 35) {
       visitTrophyRoom({ freshStart: game.state === 'TITLE' || Boolean(options.freshStart) });
       resetMegaStageState(Boolean(options.suppressModeReset));
       setCreativeMode(sandbox.enabled);
@@ -1510,7 +1521,7 @@ export function install2DExpansion(game) {
       return;
     }
 
-    const targetStage = clamp(Math.trunc(requested), 1, 33);
+    const targetStage = clamp(Math.trunc(requested), 1, 34);
     if (game.state === 'TITLE' || options.freshStart) {
       game.startGame({ stage: targetStage, creative: sandbox.enabled, suppressModeReset: Boolean(options.suppressModeReset) });
     } else {
@@ -1524,7 +1535,7 @@ export function install2DExpansion(game) {
   // --------------------------------------------------------------------------
   const origPrepareWeaponPickup = game.prepareWeaponPickup.bind(game);
   game.prepareWeaponPickup = (stage) => {
-    origPrepareWeaponPickup(stage === 25 ? 7 : (stage === 30 ? 12 : stage));
+    origPrepareWeaponPickup(stage === 25 ? 7 : (stage === 31 ? 12 : stage));
   };
 
   game.getStageLesson = (stage) => EXPANDED_LESSONS_2D[stage] || 'CHAIN MOVES · WATCH RINGS';
@@ -1561,7 +1572,7 @@ export function install2DExpansion(game) {
     const checkpoint = options.fromCheckpoint ? save.data.checkpoint : null;
     const requestedStage = Number.isFinite(Number(options.stage)) ? Math.trunc(Number(options.stage)) : null;
 
-    if (requestedStage === 34) {
+    if (requestedStage === 35) {
       visitTrophyRoom({ freshStart: true });
       if (options.creative) setCreativeMode(true);
       syncStageSelectors();
@@ -1569,8 +1580,8 @@ export function install2DExpansion(game) {
     }
 
     const stage = requestedStage
-      ? clamp(requestedStage, 1, 33)
-      : (checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 33 ? checkpoint.stage : 1);
+      ? clamp(requestedStage, 1, 34)
+      : (checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 34 ? checkpoint.stage : 1);
 
     clearCreativeBlocks();
     sandbox.lastComboMilestone = 0;
@@ -1651,7 +1662,7 @@ export function install2DExpansion(game) {
   };
 
   game.advanceStage = (nextStage, options = {}) => {
-    const clampedNext = clamp(Math.trunc(Number(nextStage) || 1), 1, 33);
+    const clampedNext = clamp(Math.trunc(Number(nextStage) || 1), 1, 34);
     clearCreativeBlocks();
     sandbox.lastDamageCause = '';
     sandbox.lastDeathReason = '';
@@ -1729,7 +1740,7 @@ export function install2DExpansion(game) {
     origEnterTrophyRoom();
     decoratePlayerInstance(game.player);
     resetMegaStageState(false);
-    game.showMissionStrip(33, 'EPILOGUE');
+    game.showMissionStrip(34, 'EPILOGUE');
     syncStageSelectors();
   };
 
@@ -2081,10 +2092,14 @@ export function install2DExpansion(game) {
       }
     }
 
-    // 4. Stage 7 Floor Lava Hazard Pools & Creative Lava Blocks vs Player
+    // 4. Stage Floor Lava / Ichor Hazard Pools & Creative Lava Blocks vs Player
     for (let i = 0; i < activeLavaHazards.length; i++) {
-      if (checkLavaHazard(player, activeLavaHazards[i], simDt)) {
-        const lavaCause = 'The Second Coming tried to swim in lava';
+      const lh = activeLavaHazards[i];
+      if (checkLavaHazard(player, lh, simDt)) {
+        const isIchor = lh?.hazardKind === 'ichor' || stageManager.theme === 'the_sift';
+        const lavaCause = isIchor
+          ? 'The Second Coming dissolved in glowing Ichor in The Sift'
+          : 'The Second Coming tried to swim in lava';
         player._pendingDamageCause = lavaCause;
         player.lastDamageCause = lavaCause;
         sandbox.lastDamageCause = lavaCause;
@@ -2092,8 +2107,14 @@ export function install2DExpansion(game) {
         player.isHurt = true;
         player.hurtTimer = 0.22;
         audio.playPlayerHurt?.();
-        particles.createHitSparks(player.x, player.y - 16, 12, '#f97316');
-        particles.addComicPopup(player.x, player.y - 54, 'HOT! -20', '#ea580c', '#fde047');
+        particles.createHitSparks(player.x, player.y - 16, 12, isIchor ? '#2dd4bf' : '#f97316');
+        particles.addComicPopup(
+          player.x,
+          player.y - 54,
+          isIchor ? `ICHOR! -${lh?.damage ?? 18}` : `HOT! -${lh?.damage ?? 20}`,
+          isIchor ? '#d946ef' : '#ea580c',
+          isIchor ? '#5eead4' : '#fde047'
+        );
         if (player.hp <= 0) player.die();
         else player._pendingDamageCause = null;
       }

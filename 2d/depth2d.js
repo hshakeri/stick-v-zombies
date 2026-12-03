@@ -202,6 +202,15 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     bokehTint: '#f0abfc',
     motif: 'far_lands_wall'
   },
+  the_sift: {
+    farTint: '#2dd4bf',
+    midTint: '#f472b6',
+    hazeTop: 'rgba(6, 38, 45, 0)',
+    hazeMid: 'rgba(13, 79, 92, 0.20)',
+    hazeBottom: 'rgba(244, 114, 182, 0.16)',
+    bokehTint: '#5eead4',
+    motif: 'sift_meadow'
+  },
   youtube: {
     farTint: '#ff0033',
     midTint: '#f87171',
@@ -382,6 +391,31 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         // Detached drifting glitch chunk sliver
         ctx.fillStyle = '#e879f9';
         ctx.fillRect(cx - 20, Math.max(12, cliffTop - 44), 40, 22);
+      }
+    } else if (motif === 'sift_meadow') {
+      // Distant blurred Singer's Meadow pink/coral hills, tall white-barked Sift trees & Charoite spires
+      const hillW = Math.round(w * 1.15);
+      const hillH = Math.round(h * 0.52);
+      ctx.fillStyle = isMidLayer ? '#2e2438' : '#1b2838';
+      ctx.fillRect(cx - hillW * 0.5, groundLocalY - hillH, hillW, hillH + 40);
+      // Pink & coral infrared meadow turf crest
+      ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#fb923c';
+      ctx.fillRect(cx - hillW * 0.5, groundLocalY - hillH, hillW, 18);
+      if (i % 2 === 0) {
+        // Distant pale white-barked Sift tree with blossom canopy
+        const trunkH = 68 + (hash % 42);
+        const treeX = cx + ((hash % 40) - 20);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(treeX - 10, groundLocalY - hillH - trunkH, 20, trunkH);
+        ctx.fillStyle = isMidLayer ? '#f472b6' : '#fb923c';
+        ctx.fillRect(treeX - 46, groundLocalY - hillH - trunkH - 36, 92, 42);
+        ctx.fillStyle = '#f9a8d4';
+        ctx.fillRect(treeX - 28, groundLocalY - hillH - trunkH - 58, 56, 26);
+      } else {
+        // Distant glowing Siftite / Charoite crystal spire
+        const spireH = 54 + (hash % 50);
+        ctx.fillStyle = tint;
+        ctx.fillRect(cx - 12, groundLocalY - hillH - spireH, 24, spireH);
       }
     } else if (motif === 'cavern') {
       // Distant Deep Dark hanging stalactites & ruined Deepslate arches

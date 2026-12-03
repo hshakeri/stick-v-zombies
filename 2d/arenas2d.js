@@ -1,6 +1,6 @@
 // ============================================================================
 // Stick vs Zombies — 2D Expanded Arenas, Floating Islands, Lava Hazards,
-// 27-Block Voxel Builder Renderer & Boss Telegraph Overlays
+// 30-Block Voxel Builder Renderer & Boss Telegraph Overlays
 // ============================================================================
 
 import {
@@ -24,6 +24,9 @@ export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'terracotta_orange',
   'far_lands_stone',
   'glitch_bedrock',
+  'sift_grass',
+  'sift_wood',
+  'siftite_ore',
   'oak_planks',
   'crafting_table',
   'purpur_block',
@@ -54,6 +57,9 @@ const BLOCK_PALETTES = Object.freeze({
   terracotta_orange: { base: '#b95826', dark: '#733010', light: '#e0854a', border: '#5c240a', accent: '#d47138' },
   far_lands_stone: { base: '#64707d', dark: '#1e293b', light: '#86efac', border: '#0f172a', accent: '#e879f9' },
   glitch_bedrock: { base: '#272a30', dark: '#090b10', light: '#94a3b8', border: '#05070c', accent: '#d946ef' },
+  sift_grass: { base: '#2e2438', dark: '#1a1224', light: '#f472b6', border: '#130e1c', accent: '#fb923c' },
+  sift_wood: { base: '#e8edf5', dark: '#94a3b8', light: '#ffffff', border: '#64748b', accent: '#5eead4' },
+  siftite_ore: { base: '#282035', dark: '#130e1c', light: '#5eead4', border: '#0f0a17', accent: '#ec4899' },
   oak_planks: { base: '#b88b4a', dark: '#785224', light: '#d9ae6a', border: '#5c3a18', accent: '#eab308' },
   crafting_table: { base: '#b88b4a', dark: '#5c3a18', light: '#d9ae6a', border: '#3b2110', accent: '#cbd5e1' },
   purpur_block: { base: '#a87ca8', dark: '#6b426b', light: '#d8b4d8', border: '#4a254a', accent: '#f5d0fe' },
@@ -404,6 +410,55 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       px(8, 3, 3, 1, '#38bdf8');
       px(2, 13, 5, 1, '#38bdf8');
       bevel('#64748b', '#05070c');
+      break;
+    }
+    case 'sift_grass': {
+      // The Sift Singer's Meadow Turf: vibrant pink & coral-orange infrared grass over dark Siftslate soil
+      fillNoise('#2e2438', 0.14, 545);
+      px(0, 0, 16, 4, '#ec4899');
+      px(0, 0, 16, 2, '#f472b6');
+      px(1, 4, 3, 2, '#f472b6');
+      px(6, 4, 4, 3, '#f472b6');
+      px(12, 4, 3, 2, '#f472b6');
+      px(3, 1, 4, 2, '#fb923c');
+      px(10, 0, 4, 2, '#fb923c');
+      px(7, 4, 2, 2, '#fb923c');
+      px(2, 10, 2, 1, '#2dd4bf');
+      px(11, 12, 2, 1, '#2dd4bf');
+      px(5, 9, 3, 2, '#1e1628');
+      px(12, 8, 3, 2, '#1e1628');
+      bevel('#f9a8d4', '#1a1224');
+      break;
+    }
+    case 'sift_wood': {
+      // Pale White-Barked Sift Tree Timber with soft lilac grain & teal-blossom flecks
+      fillNoise('#e8edf5', 0.08, 555);
+      px(2, 0, 2, 16, '#cbd5e1');
+      px(8, 0, 1, 16, '#cbd5e1');
+      px(13, 0, 2, 16, '#cbd5e1');
+      px(4, 0, 2, 16, '#ffffff');
+      px(10, 0, 2, 16, '#ffffff');
+      px(1, 4, 4, 1, '#94a3b8');
+      px(9, 10, 5, 1, '#94a3b8');
+      px(5, 6, 2, 2, '#f9a8d4');
+      px(11, 2, 2, 2, '#5eead4');
+      bevel('#ffffff', '#94a3b8');
+      break;
+    }
+    case 'siftite_ore': {
+      // Deep Siftslate studded with glowing Charoite (rose-pink) & Siftite (teal-cyan) crystal clusters
+      fillNoise('#282035', 0.16, 565);
+      px(0, 7, 16, 1, '#161120');
+      px(8, 0, 1, 16, '#161120');
+      px(2, 2, 4, 4, '#14b8a6');
+      px(10, 9, 4, 4, '#14b8a6');
+      px(3, 3, 2, 2, '#5eead4');
+      px(11, 10, 2, 2, '#5eead4');
+      px(10, 2, 3, 3, '#ec4899');
+      px(2, 10, 4, 3, '#ec4899');
+      px(11, 3, 1, 1, '#fbcfe8');
+      px(3, 11, 2, 1, '#fbcfe8');
+      bevel('#5eead4', '#130e1c');
       break;
     }
     case 'purpur_block': {
@@ -2161,6 +2216,244 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     return true;
   }
 
+  if (theme === 'the_sift') {
+    ctx.save();
+    paintFullVoid('#06262d');
+
+    // 1. Surreal Teal-Turquoise Tides Sky Gradient (Infrared Afterlife Atmosphere)
+    const siftSky = ctx.createLinearGradient(0, minY, 0, groundY);
+    siftSky.addColorStop(0, '#041f27');
+    siftSky.addColorStop(0.42, '#0d4f5c');
+    siftSky.addColorStop(0.76, '#14777d');
+    siftSky.addColorStop(1, '#2e2139');
+    ctx.fillStyle = siftSky;
+    ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
+    onSkyPainted?.();
+
+    // Shimmering Pastel Tides Aurora Ribbons across the Teal Sky
+    for (let a = 0; a < 3; a++) {
+      const ay = minY + 95 + a * 68;
+      ctx.fillStyle = a === 0
+        ? 'rgba(45, 212, 191, 0.16)'
+        : (a === 1 ? 'rgba(244, 114, 182, 0.14)' : 'rgba(251, 146, 60, 0.12)');
+      ctx.beginPath();
+      ctx.moveTo(minX, ay);
+      for (let ax = minX; ax <= maxX; ax += 160) {
+        const wave = Math.sin(t * 1.1 + ax * 0.004 + a * 1.7) * 26;
+        ctx.lineTo(ax, ay + wave);
+      }
+      ctx.lineTo(maxX, ay + 42);
+      ctx.lineTo(minX, ay + 42);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Surreal Twin Tides Celestial Orb (Pastel Coral & Seafoam Halo)
+    const orbX = 560;
+    const orbY = minY + 118;
+    ctx.fillStyle = 'rgba(45, 212, 191, 0.22)';
+    ctx.beginPath();
+    ctx.arc(orbX, orbY, 74, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.34)';
+    ctx.beginPath();
+    ctx.arc(orbX, orbY, 50, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(orbX - 28, orbY - 28, 56, 56);
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fillRect(orbX - 18, orbY - 18, 36, 36);
+
+    // 2. Rolling Singer's Meadow Voxel Hills (Pink & Coral-Orange Grass over Dark Siftslate)
+    const meadowHills = [
+      { x: -1060, w: 460, h: 165, coral: false },
+      { x: -640, w: 380, h: 215, coral: true },
+      { x: 260, w: 390, h: 205, coral: false },
+      { x: 610, w: 470, h: 170, coral: true }
+    ];
+    for (let hi = 0; hi < meadowHills.length; hi++) {
+      const hill = meadowHills[hi];
+      const top = groundY - hill.h;
+      ctx.fillStyle = hi % 2 === 0 ? '#2e2438' : '#251c30';
+      ctx.fillRect(hill.x, top, hill.w, hill.h);
+      ctx.fillStyle = hill.coral ? '#fb923c' : '#ec4899';
+      ctx.fillRect(hill.x, top, hill.w, 22);
+      ctx.fillStyle = hill.coral ? '#fdba74' : '#f472b6';
+      ctx.fillRect(hill.x, top, hill.w, 8);
+      // Glowing Charoite mineral veins inside Siftslate slope
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.38)';
+      ctx.fillRect(hill.x + 36, top + 58, 52, 6);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+      ctx.fillRect(hill.x + hill.w - 110, top + 96, 62, 6);
+    }
+
+    // 3. Towering Iconic White-Barked Sift Trees with Pink & Coral Blossom Canopies + Hanging Lantern Vines
+    const siftTrees = [
+      { x: -860, baseY: groundY - 165, h: 160, coral: false },
+      { x: -490, baseY: groundY - 215, h: 185, coral: true },
+      { x: -290, baseY: groundY, h: 225, coral: false },
+      { x: 295, baseY: groundY, h: 220, coral: true },
+      { x: 470, baseY: groundY - 205, h: 175, coral: false },
+      { x: 845, baseY: groundY - 170, h: 165, coral: true }
+    ];
+    for (let ti = 0; ti < siftTrees.length; ti++) {
+      const tr = siftTrees[ti];
+      // Pale white Sift tree trunk
+      ctx.fillStyle = '#e8edf5';
+      ctx.fillRect(tr.x - 16, tr.baseY - tr.h, 32, tr.h);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(tr.x + 4, tr.baseY - tr.h, 12, tr.h);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(tr.x - 12, tr.baseY - tr.h * 0.6, 14, 4);
+      // Layered pastel-pink & coral-orange infrared canopy
+      ctx.fillStyle = tr.coral ? '#fb923c' : '#ec4899';
+      ctx.fillRect(tr.x - 76, tr.baseY - tr.h - 46, 152, 54);
+      ctx.fillStyle = tr.coral ? '#f472b6' : '#f9a8d4';
+      ctx.fillRect(tr.x - 52, tr.baseY - tr.h - 78, 104, 38);
+      // Hanging glowing sculk-floral tendril vine
+      const sway = Math.sin(t * 2.4 + ti) * 4;
+      ctx.fillStyle = ti % 2 === 0 ? '#2dd4bf' : '#f472b6';
+      ctx.fillRect(tr.x + (ti % 2 === 0 ? 42 : -48) + sway, tr.baseY - tr.h + 8, 6, 46);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(tr.x + (ti % 2 === 0 ? 40 : -50) + sway, tr.baseY - tr.h + 52, 10, 10);
+    }
+
+    // 4. Carapace Ancient Fossil Ribcage on Right Meadow + Siftite Crystal Spires
+    for (let r = 0; r < 4; r++) {
+      const rx = 560 + r * 54;
+      const rh = 112 + (r === 1 || r === 2 ? 32 : 0);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(rx, groundY - rh, 16, rh);
+      ctx.fillRect(rx - 22, groundY - rh, 38, 14);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(rx + 10, groundY - rh + 14, 6, rh - 14);
+    }
+    for (const spire of [{ x: -720, h: 118, col: '#2dd4bf' }, { x: 740, h: 126, col: '#f472b6' }]) {
+      ctx.fillStyle = spire.col;
+      ctx.fillRect(spire.x - 14, groundY - spire.h, 28, spire.h);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(spire.x - 6, groundY - spire.h + 8, 8, spire.h - 24);
+    }
+
+    // 5. Centerpiece: Ancient Sonorous Portal Arch + Pulsing Tuned Note Blocks!
+    const portalW = 246;
+    const portalH = 264;
+    const portalTop = groundY - portalH;
+    // Swirling teal & rose-magenta portal energy interior
+    const riftGrad = ctx.createLinearGradient(0, portalTop + 26, 0, groundY);
+    riftGrad.addColorStop(0, 'rgba(45, 212, 191, 0.72)');
+    riftGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.56)');
+    riftGrad.addColorStop(1, 'rgba(20, 184, 166, 0.78)');
+    ctx.fillStyle = riftGrad;
+    ctx.fillRect(-portalW * 0.5 + 24, portalTop + 26, portalW - 48, portalH - 26);
+    // Shimmering vertical rift bands
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    for (let b = 0; b < 5; b++) {
+      const bx = -72 + b * 36 + Math.sin(t * 3 + b) * 6;
+      ctx.fillRect(bx, portalTop + 34, 8, portalH - 42);
+    }
+    // Reinforced Deepslate / Siftslate Portal Frame
+    ctx.fillStyle = '#1e2432';
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 3;
+    ctx.fillRect(-portalW * 0.5, portalTop, 28, portalH);
+    ctx.strokeRect(-portalW * 0.5, portalTop, 28, portalH);
+    ctx.fillRect(portalW * 0.5 - 28, portalTop, 28, portalH);
+    ctx.strokeRect(portalW * 0.5 - 28, portalTop, 28, portalH);
+    ctx.fillRect(-portalW * 0.5 - 12, portalTop, portalW + 24, 30);
+    ctx.strokeRect(-portalW * 0.5 - 12, portalTop, portalW + 24, 30);
+
+    // 4 Flanking Tuned Note Blocks emitting floating music glyphs
+    const noteXs = [-166, -118, 118, 166];
+    for (let ni = 0; ni < noteXs.length; ni++) {
+      const nx = noteXs[ni];
+      ctx.fillStyle = '#5b21b6';
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 2;
+      ctx.fillRect(nx - 16, groundY - 34, 32, 34);
+      ctx.strokeRect(nx - 16, groundY - 34, 32, 34);
+      const floatY = groundY - 52 - ((t * 28 + ni * 16) % 44);
+      ctx.fillStyle = ni % 2 === 0 ? '#5eead4' : '#f9a8d4';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(ni % 2 === 0 ? '♪' : '♫', nx, floatY);
+    }
+
+    // 6. Stacked Bouncing Blub Critter Tower on Left Meadow
+    const blubBaseX = -650;
+    for (let bt = 0; bt < 3; bt++) {
+      const bSz = 36 - bt * 5;
+      const bounce = Math.abs(Math.sin(t * 3.4 + bt * 0.7)) * 7;
+      const by = groundY - bSz - bt * 30 - bounce;
+      ctx.fillStyle = '#f9a8d4';
+      ctx.strokeStyle = '#be185d';
+      ctx.lineWidth = 2;
+      ctx.fillRect(blubBaseX - bSz * 0.5, by, bSz, bSz * 0.85);
+      ctx.strokeRect(blubBaseX - bSz * 0.5, by, bSz, bSz * 0.85);
+      ctx.fillStyle = '#042f2e';
+      ctx.fillRect(blubBaseX - 7, by + 9, 4, 4);
+      ctx.fillRect(blubBaseX + 3, by + 9, 4, 4);
+    }
+
+    // 7. Drifting Luminous Tides Spores
+    for (let sp = 0; sp < 14; sp++) {
+      const sx = minX + 90 + ((sp * 167 + Math.floor(t * 26)) % (maxX - minX - 180));
+      const sy = minY + 140 + ((sp * 97) % 390) + Math.sin(t * 2.2 + sp) * 14;
+      ctx.fillStyle = sp % 3 === 0 ? '#5eead4' : (sp % 3 === 1 ? '#f9a8d4' : '#fdba74');
+      ctx.fillRect(sx, sy, 5, 5);
+    }
+
+    // 8. Combat Ground Floor (Pink/Coral Singer's Meadow Turf over Siftslate) + Luminous Glowing Ichor Pools!
+    ctx.fillStyle = '#1b1326';
+    ctx.fillRect(minX - 400, groundY + 14, maxX - minX + 800, 400);
+    ctx.fillStyle = '#2e2438';
+    ctx.fillRect(minX, groundY, maxX - minX, 26);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(minX, groundY, maxX - minX, 7);
+    ctx.fillStyle = '#fb923c';
+    for (let gx = minX + 24; gx < maxX - 40; gx += 92) {
+      ctx.fillRect(gx, groundY, 34, 5);
+    }
+
+    // Glowing Ichor Pools (rendered directly from stageManager.lavaHazards!)
+    const ichorHazards = stageManager.lavaHazards || [];
+    for (let hi = 0; hi < ichorHazards.length; hi++) {
+      const h = ichorHazards[hi];
+      const hw = (h.width || 136) * 0.5;
+      const ix = h.x - hw;
+      const iy = (h.y || groundY) - 6;
+
+      // Siftslate basin rim
+      ctx.fillStyle = '#1a1224';
+      ctx.fillRect(ix - 6, iy - 2, (h.width || 136) + 12, 22);
+      // Glowing iridescent Ichor liquid body
+      ctx.shadowColor = '#f472b6';
+      ctx.shadowBlur = stageManager.crowdedRender ? 0 : 16;
+      ctx.fillStyle = '#d946ef';
+      ctx.fillRect(ix, iy + 1, h.width || 136, 15);
+      // Swirling golden-coral & seafoam-teal luminescence bands
+      const shift = Math.sin(t * 4.5 + hi * 2.1) * 14;
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(ix + 12 + shift, iy + 3, 44, 6);
+      ctx.fillStyle = '#5eead4';
+      ctx.fillRect(ix + (h.width || 136) - 56 - shift * 0.7, iy + 6, 36, 5);
+      // Rising luminous Ichor bubble
+      const pop = (t * 2.2 + hi * 0.45) % 1;
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(h.x + Math.sin(t * 3 + hi) * 26, iy + 3 - pop * 22, 4.5 * (1 - pop * 0.45), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#5eead4';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('DIMENSION://THE_SIFT — SINGER\'S MEADOW · TIDES: FLOW · WATCH GLOWING ICHOR POOLS', minX + 60, minY + 58);
+    ctx.restore();
+    return true;
+  }
+
   if (theme === 'stronghold') {
     ctx.save();
     paintFullVoid('#070a10');
@@ -3614,6 +3907,7 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
     theme !== 'desert_pyramid' &&
     theme !== 'overworld' &&
     theme !== 'far_lands' &&
+    theme !== 'the_sift' &&
     theme !== 'youtube' &&
     theme !== 'chrome' &&
     theme !== 'spotify' &&
@@ -3803,6 +4097,36 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
         ctx.fillStyle = '#22d3ee';
         ctx.fillRect(p.x + 4, p.y - 3, p.width * 0.42, 2);
       }
+    } else if (theme === 'the_sift') {
+      const isFerry = Boolean(p.axis);
+      if (isFerry) {
+        // Moving White-Barked Sift Timber Ferry with glowing teal Tides under-glow
+        ctx.fillStyle = '#e8edf5';
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 2;
+        ctx.fillRect(p.x - halfW, topY, p.width, p.height);
+        ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
+        ctx.fillStyle = '#5eead4';
+        ctx.fillRect(p.x - halfW + 4, topY + 2, p.width - 8, 4);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(p.x - halfW + 14, p.y - 4, p.width - 28, 3);
+      } else {
+        // Static Siftslate Ledge capped with Pink/Coral Singer's Meadow Turf & Charoite flecks
+        ctx.fillStyle = '#282035';
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 2;
+        ctx.fillRect(p.x - halfW, topY, p.width, p.height);
+        ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
+        ctx.fillStyle = '#ec4899';
+        ctx.fillRect(p.x - halfW + 1, topY + 1, p.width - 2, 7);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(p.x - halfW + 12, topY + 1, p.width * 0.32, 4);
+        ctx.fillRect(p.x + 14, topY + 1, p.width * 0.28, 4);
+        ctx.fillStyle = '#5eead4';
+        for (let cx = p.x - halfW + 20; cx < p.x + halfW - 18; cx += 42) {
+          ctx.fillRect(cx, topY + 12, 10, 4);
+        }
+      }
     } else if (theme === 'youtube') {
       ctx.fillStyle = '#18181b';
       ctx.strokeStyle = '#3f3f46';
@@ -3988,6 +4312,13 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#64707d';
     strataMid = '#312e81';
     strataDeep = '#090b10';
+  } else if (theme === 'the_sift') {
+    voidTop = '#06262d';
+    voidDeep = '#041218';
+    lipCol = '#f472b6';
+    strataUpper = '#2e2438';
+    strataMid = '#134e4a';
+    strataDeep = '#130e1c';
   } else if (theme === 'minecraft') {
     voidTop = '#2a080c';
     voidDeep = '#120307';

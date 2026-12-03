@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.0';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.1';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -8,7 +8,7 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D
-} from './models3d.js?v=10.8';
+} from './models3d.js?v=10.9';
 
 export const WORLD_TO_3D = 1 / 34;
 export const ARENA_HALF_X = 980;
@@ -310,7 +310,9 @@ export class Arena3DBuilder {
           ? 0x38bdf8
           : (theme === 'desert_pyramid'
             ? 0xc9a66b
-            : (theme === 'far_lands' ? 0xa855f7 : 0x1e293b))),
+            : (theme === 'far_lands'
+              ? 0xa855f7
+              : (theme === 'the_sift' ? 0xf472b6 : 0x1e293b)))),
       roughness: 0.85
     });
     const abyssMat = (!isFloating && !isLava)
@@ -385,6 +387,10 @@ export class Arena3DBuilder {
     this.farLandsJitterChunks = [];
     this.farLandsCascades = [];
     this.farLandsBeacon = null;
+    this.siftPortalShrine = null;
+    this.siftBlubStack = [];
+    this.siftTideSpores = [];
+    this.siftIchorCascades = [];
     this.youtubePlayMonument = null;
     this.chromeLogoGroup = null;
     this.spotifyEqualizerBars = [];
@@ -411,6 +417,7 @@ export class Arena3DBuilder {
         theme !== 'ice_caves' &&
         theme !== 'desert_pyramid' &&
         theme !== 'far_lands' &&
+        theme !== 'the_sift' &&
         theme !== 'overworld' &&
         theme !== 'dark_core';
     }
@@ -422,11 +429,12 @@ export class Arena3DBuilder {
       : (theme === 'ice_caves' ? 'blue_ice'
       : (theme === 'desert_pyramid' ? 'chiseled_sandstone'
       : (theme === 'far_lands' ? 'glitch_bedrock'
+      : (theme === 'the_sift' ? 'siftite_ore'
       : (theme === 'overworld' ? 'cobblestone'
       : (theme === 'ancient_city' || theme === 'dark_core' ? 'deepslate_tiles'
       : (theme === 'pale_garden' ? 'pale_oak_log'
       : (theme === 'aether' ? 'holystone'
-      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron')))))))));
+      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron'))))))))));
     this.currentTheme = theme;
     this.currentFloorKey = floorKey;
     this.currentSubTexKey = subTexKey;
@@ -494,7 +502,8 @@ export class Arena3DBuilder {
       : (theme === 'rocket_corp_exterior' ? 'PLAZA GATE'
       : (theme === 'ice_caves' ? 'CAVE ENTRY'
       : (theme === 'desert_pyramid' ? 'TOMB ENTRY'
-      : (theme === 'far_lands' ? 'WORLD EDGE' : 'START')))));
+      : (theme === 'far_lands' ? 'WORLD EDGE'
+      : (theme === 'the_sift' ? 'TIDES ENTRY' : 'START'))))));
     const exitLabel = sm.isTrophyRoom
       ? 'RESULTS'
       : (theme === 'rocket_corp' ? 'SECTOR EXIT'
@@ -502,7 +511,8 @@ export class Arena3DBuilder {
       : (theme === 'stronghold' ? 'END PORTAL'
       : (theme === 'ice_caves' ? 'PYRAMID GATE'
       : (theme === 'desert_pyramid' ? 'VILLAGE EXIT'
-      : (theme === 'far_lands' ? 'APP RIFT' : 'EXIT'))))));
+      : (theme === 'far_lands' ? 'SIFT PORTAL'
+      : (theme === 'the_sift' ? 'APP RIFT' : 'EXIT')))))));
     this.buildPortal(to3DX(sm.entranceDoor.x), -2.2, false, startLabel);
     this.buildPortal(to3DX(sm.exitDoor.x), -2.2, true, exitLabel);
 
@@ -598,6 +608,7 @@ export class Arena3DBuilder {
       desert_pyramid: 0xf59e0b,
       overworld: 0x4ade80,
       far_lands: 0xe879f9,
+      the_sift: 0x2dd4bf,
       youtube: 0xff0033,
       chrome: 0x4285f4,
       spotify: 0x1db954,
@@ -639,28 +650,29 @@ export class Arena3DBuilder {
 
     const repX = Math.max(1, Math.round((hazard.width || 160) / 34));
     const repZ = Math.max(1, Math.round((hazard.depth3d || 220) / 34));
-    const lavaTex = getVoxelTexture('lava', repX, repZ);
+    const isIchor = hazard?.hazardKind === 'ichor' || this.currentTheme === 'the_sift';
+    const lavaTex = getVoxelTexture(isIchor ? 'sift_ichor' : 'lava', repX, repZ);
 
     const slabMat = new THREE.MeshStandardMaterial({
       map: lavaTex,
-      color: 0xff3300,
-      emissive: new THREE.Color(0xff4400),
-      emissiveIntensity: 0.85,
-      roughness: 0.35,
-      metalness: 0.1
+      color: isIchor ? 0xf9a8d4 : 0xff3300,
+      emissive: new THREE.Color(isIchor ? 0xfb923c : 0xff4400),
+      emissiveIntensity: isIchor ? 0.72 : 0.85,
+      roughness: isIchor ? 0.22 : 0.35,
+      metalness: isIchor ? 0.18 : 0.1
     });
 
     const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(w3d, h3d, d3d), slabMat);
-    slabMesh.name = 'lavaHazardSlab';
+    slabMesh.name = isIchor ? 'ichorHazardSlab' : 'lavaHazardSlab';
     slabMesh.position.set(x3d, y3d, z3d);
     slabMesh.receiveShadow = true;
 
     const curbMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('obsidian', 1, 1),
-      roughness: 0.8
+      map: getVoxelTexture(isIchor ? 'siftite_ore' : 'obsidian', 1, 1),
+      roughness: isIchor ? 0.55 : 0.8
     });
     const curbMesh = new THREE.Mesh(new THREE.BoxGeometry(w3d + 0.35, h3d * 0.85, d3d + 0.35), curbMat);
-    curbMesh.name = 'lavaHazardCurb';
+    curbMesh.name = isIchor ? 'ichorHazardCurb' : 'lavaHazardCurb';
     curbMesh.position.set(x3d, y3d - 0.02, z3d);
 
     root.add(curbMesh, slabMesh);
@@ -2446,6 +2458,259 @@ export class Arena3DBuilder {
     });
   }
 
+  buildTheSiftDimension() {
+    const siftGrassTex = getVoxelTexture('sift_grass', 2, 2);
+    siftGrassTex.isShared = true;
+    const siftWoodTex = getVoxelTexture('sift_wood', 1, 3);
+    siftWoodTex.isShared = true;
+    const siftiteTex = getVoxelTexture('siftite_ore', 2, 2);
+    siftiteTex.isShared = true;
+    const deepslateTex = getVoxelTexture('reinforced_deepslate', 2, 2);
+    deepslateTex.isShared = true;
+
+    const grassMat = new THREE.MeshStandardMaterial({ map: siftGrassTex, roughness: 0.62 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: siftWoodTex, roughness: 0.58 });
+    const siftiteMat = new THREE.MeshStandardMaterial({
+      map: siftiteTex,
+      roughness: 0.5,
+      emissive: new THREE.Color(0x0f766e),
+      emissiveIntensity: 0.24
+    });
+    const portalFrameMat = new THREE.MeshStandardMaterial({
+      map: deepslateTex,
+      roughness: 0.45,
+      metalness: 0.25
+    });
+    const pinkCanopyMat = new THREE.MeshStandardMaterial({
+      color: 0xf472b6,
+      emissive: new THREE.Color(0xdb2777),
+      emissiveIntensity: 0.24,
+      roughness: 0.62
+    });
+    const coralCanopyMat = new THREE.MeshStandardMaterial({
+      color: 0xfb923c,
+      emissive: new THREE.Color(0xea580c),
+      emissiveIntensity: 0.2,
+      roughness: 0.62
+    });
+    const tealGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x2dd4bf,
+      emissive: new THREE.Color(0x14b8a6),
+      emissiveIntensity: 0.92,
+      roughness: 0.2
+    });
+    const pinkGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xf472b6,
+      emissive: new THREE.Color(0xec4899),
+      emissiveIntensity: 0.85,
+      roughness: 0.22
+    });
+    const fossilMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const noteBlockMat = new THREE.MeshStandardMaterial({
+      color: 0x7c3aed,
+      emissive: new THREE.Color(0x2dd4bf),
+      emissiveIntensity: 0.32,
+      roughness: 0.45
+    });
+
+    // 1. Singer's Meadow Terraced Pink/Coral Hills & Carapace Siftslate Ridges along the Horizon
+    const meadowGroup = new THREE.Group();
+    meadowGroup.name = 'siftSingersMeadow';
+    const hills = [
+      { x: -24.5, w: 9.5, h: 3.4, z: -12.6 },
+      { x: -15.5, w: 8.6, h: 4.8, z: -12.4 },
+      { x: 15.5, w: 8.6, h: 4.6, z: -12.4 },
+      { x: 24.5, w: 9.5, h: 3.6, z: -12.6 }
+    ];
+    hills.forEach((hill) => {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(hill.w, hill.h, 3.0), siftiteMat);
+      base.position.set(hill.x, hill.h * 0.5, hill.z);
+      base.receiveShadow = true;
+      const turf = new THREE.Mesh(new THREE.BoxGeometry(hill.w + 0.35, 0.85, 3.3), grassMat);
+      turf.position.set(hill.x, hill.h + 0.35, hill.z);
+      turf.castShadow = true;
+      meadowGroup.add(base, turf);
+    });
+
+    // 2. Giant White-Barked Sift Trees with Infrared Pink/Coral Canopies & Glowing Hanging Vines
+    const treeSpecs = [
+      { x: -25.8, baseY: 4.1, h: 6.4, z: -11.9, coral: false },
+      { x: -17.4, baseY: 5.4, h: 7.4, z: -11.6, coral: true },
+      { x: -9.8, baseY: 0, h: 8.6, z: -11.2, coral: false },
+      { x: 9.8, baseY: 0, h: 8.4, z: -11.2, coral: true },
+      { x: 17.6, baseY: 5.2, h: 7.2, z: -11.6, coral: false },
+      { x: 25.8, baseY: 4.3, h: 6.2, z: -11.9, coral: true }
+    ];
+    treeSpecs.forEach((ts, idx) => {
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.05, ts.h, 1.05), woodMat);
+      trunk.position.set(ts.x, ts.baseY + ts.h * 0.5, ts.z);
+      trunk.castShadow = true;
+      const lowerCanopy = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 1.7, 3.4),
+        ts.coral ? coralCanopyMat : pinkCanopyMat
+      );
+      lowerCanopy.position.set(ts.x, ts.baseY + ts.h + 0.7, ts.z);
+      const upperCanopy = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, 1.35, 2.5),
+        ts.coral ? pinkCanopyMat : coralCanopyMat
+      );
+      upperCanopy.position.set(ts.x, ts.baseY + ts.h + 2.1, ts.z);
+      // Glowing hanging vine lantern
+      const vine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 1.65, 0.24),
+        idx % 2 === 0 ? tealGlowMat : pinkGlowMat
+      );
+      vine.position.set(ts.x + (idx % 2 === 0 ? 1.55 : -1.55), ts.baseY + ts.h - 0.8, ts.z + 0.75);
+      meadowGroup.add(trunk, lowerCanopy, upperCanopy, vine);
+    });
+
+    // 3. Carapace Ancient Fossil Ribcage curving out of the right hillside + Charoite Crystal Spires
+    const fossilGroup = new THREE.Group();
+    fossilGroup.name = 'siftCarapaceFossils';
+    for (let r = 0; r < 4; r++) {
+      const rx = 12.6 + r * 2.1;
+      const ribH = 3.2 + (r === 1 || r === 2 ? 1.1 : 0);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.55, ribH, 0.65), fossilMat);
+      rib.position.set(rx, ribH * 0.48, -9.8 + (r % 2) * 0.35);
+      rib.rotation.z = -0.26;
+      const ribCap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 0.6), fossilMat);
+      ribCap.position.set(rx - 0.6, ribH - 0.1, -9.8 + (r % 2) * 0.35);
+      fossilGroup.add(rib, ribCap);
+    }
+    // Flanking Charoite & Siftite Crystal Spires
+    [-21.2, -13.2, 21.4].forEach((sx, sIdx) => {
+      const spireH = 3.6 + (sIdx % 2) * 1.4;
+      const spire = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, spireH, 1.1),
+        sIdx % 2 === 0 ? tealGlowMat : pinkGlowMat
+      );
+      spire.position.set(sx, spireH * 0.5, -10.2);
+      spire.rotation.z = sIdx === 0 ? 0.12 : -0.1;
+      fossilGroup.add(spire);
+    });
+    meadowGroup.add(fossilGroup);
+    this.group.add(meadowGroup);
+
+    // 4. Glowing Ichor Waterfall Cascades spilling from Siftslate cliffs
+    const ichorGroup = new THREE.Group();
+    ichorGroup.name = 'siftIchorCascades';
+    this.siftIchorCascades = [
+      { x: -19.8, y: 2.8, h: 5.6 },
+      { x: 19.8, y: 2.8, h: 5.6 }
+    ].map((spec) => {
+      const tex = getVoxelTexture('sift_ichor', 1, 4).clone();
+      tex.needsUpdate = true;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 4);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        color: 0xf9a8d4,
+        emissive: new THREE.Color(0xfb923c),
+        emissiveIntensity: 0.72,
+        roughness: 0.22
+      });
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, spec.h, 0.45), mat);
+      strip.position.set(spec.x, spec.y, -10.9);
+      ichorGroup.add(strip);
+      return { mesh: strip, mat, speed: 0.45 };
+    });
+    this.group.add(ichorGroup);
+
+    // 5. Centerpiece: Ancient Sonorous Portal Shrine + Tuned Musical Note Blocks
+    const shrineGroup = new THREE.Group();
+    shrineGroup.name = 'siftSonorousPortal';
+    shrineGroup.position.set(0, 0, -10.4);
+
+    const dais = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.9, 3.4), siftiteMat);
+    dais.position.y = 0.45;
+    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 8.2, 1.5), portalFrameMat);
+    pillarL.position.set(-3.3, 4.5, 0);
+    pillarL.castShadow = true;
+    const pillarR = pillarL.clone();
+    pillarR.position.set(3.3, 4.5, 0);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.45, 1.65), portalFrameMat);
+    lintel.position.set(0, 8.9, 0);
+
+    const riftMat = new THREE.MeshBasicMaterial({
+      color: 0x2dd4bf,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide
+    });
+    const riftPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 7.2), riftMat);
+    riftPlane.position.set(0, 4.6, 0);
+
+    const portalRing = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.16, 8, 24), pinkGlowMat);
+    portalRing.position.set(0, 4.7, 0.85);
+
+    const noteCubes = [-3.9, -2.1, 2.1, 3.9].map((nx, nIdx) => {
+      const nb = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), noteBlockMat);
+      nb.position.set(nx, 1.36, 1.25);
+      shrineGroup.add(nb);
+      const note = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.38, 0.38),
+        nIdx % 2 === 0 ? tealGlowMat : pinkGlowMat
+      );
+      note.position.set(nx, 2.55, 1.25);
+      shrineGroup.add(note);
+      return { mesh: note, baseY: 2.55, phase: nIdx * 1.4 };
+    });
+
+    const signTex = makeTextSignTexture('THE SIFT', 'SONOROUS PORTAL // TIDES', '#06262d', '#2dd4bf', '#f9a8d4');
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6, 1.25),
+      new THREE.MeshBasicMaterial({ map: signTex })
+    );
+    signBoard.position.set(0, 10.6, 0.4);
+
+    shrineGroup.add(dais, pillarL, pillarR, lintel, riftPlane, portalRing, signBoard);
+    this.siftPortalShrine = { group: shrineGroup, portalRing, riftMat, tealGlowMat, pinkGlowMat, noteCubes };
+    this.group.add(shrineGroup);
+
+    // 6. Stacked Bouncing Blub Critter Tower on Left Meadow + Floating Tides Spores
+    const blubMat = new THREE.MeshStandardMaterial({
+      color: 0xf9a8d4,
+      emissive: new THREE.Color(0xf472b6),
+      emissiveIntensity: 0.32,
+      roughness: 0.38
+    });
+    const blubEyeMat = new THREE.MeshBasicMaterial({ color: 0x042f2e });
+    this.siftBlubStack = [0, 1, 2].map((tier) => {
+      const sz = 1.05 - tier * 0.16;
+      const blub = new THREE.Group();
+      blub.name = 'siftBlubCritter';
+      const body = new THREE.Mesh(new THREE.BoxGeometry(sz, sz * 0.82, sz), blubMat);
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.08), blubEyeMat);
+      eyeL.position.set(-sz * 0.22, sz * 0.06, sz * 0.51);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = sz * 0.22;
+      blub.add(body, eyeL, eyeR);
+      const baseY = 0.45 + tier * 0.88;
+      blub.position.set(-14.6, baseY, -8.8);
+      this.group.add(blub);
+      return { mesh: blub, baseY, phase: tier * 0.85 };
+    });
+
+    this.siftTideSpores = Array.from({ length: 14 }, (_, idx) => {
+      const spore = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.32, 0.32),
+        idx % 3 === 0 ? tealGlowMat : (idx % 3 === 1 ? pinkGlowMat : coralCanopyMat)
+      );
+      spore.name = 'siftTideSpore';
+      const baseX = -25 + idx * 3.85;
+      const baseY = 2.8 + ((idx * 2.7) % 8.2);
+      const baseZ = -9.4 + (idx % 3) * 1.4;
+      spore.position.set(baseX, baseY, baseZ);
+      this.group.add(spore);
+      return { mesh: spore, baseX, baseY, phase: idx * 1.15 };
+    });
+  }
+
   buildBiomeColumns(theme, accentHex) {
     if (theme === 'stronghold') {
       this.buildStrongholdSanctum();
@@ -2461,6 +2726,10 @@ export class Arena3DBuilder {
     }
     if (theme === 'far_lands') {
       this.buildFarLandsWall();
+      return;
+    }
+    if (theme === 'the_sift') {
+      this.buildTheSiftDimension();
       return;
     }
     if (theme === 'rocket_corp_exterior') {
@@ -2962,6 +3231,7 @@ export class Arena3DBuilder {
     const isIceCaves = theme === 'ice_caves';
     const isDesertPyramid = theme === 'desert_pyramid';
     const isFarLands = theme === 'far_lands';
+    const isTheSift = theme === 'the_sift';
     const isOverworld = theme === 'overworld';
     const frameMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(
@@ -2973,7 +3243,8 @@ export class Arena3DBuilder {
           : (isIceCaves ? 'blue_ice'
           : (isDesertPyramid ? 'chiseled_sandstone'
           : (isFarLands ? 'glitch_bedrock'
-          : (isOverworld ? 'oak_log' : 'obsidian'))))))),
+          : (isTheSift ? 'sift_wood'
+          : (isOverworld ? 'oak_log' : 'obsidian')))))))),
         1,
         2
       ),
@@ -3017,7 +3288,8 @@ export class Arena3DBuilder {
         : (isIceCaves ? 'ICE CAVES'
         : (isDesertPyramid ? 'DESERT PYRAMID'
         : (isFarLands ? 'FAR LANDS'
-        : (isOverworld ? 'OVERWORLD' : (isExit ? 'PORTAL' : 'SPAWN'))))))))),
+        : (isTheSift ? 'THE SIFT'
+        : (isOverworld ? 'OVERWORLD' : (isExit ? 'PORTAL' : 'SPAWN')))))))))),
       '#0f172a',
       isRocketCorp
         ? '#ff6b00'
@@ -3027,7 +3299,8 @@ export class Arena3DBuilder {
         : (isIceCaves ? '#38bdf8'
         : (isDesertPyramid ? '#f59e0b'
         : (isFarLands ? '#e879f9'
-        : (isOverworld ? '#4ade80' : (isExit ? '#10b981' : '#38bdf8'))))))))
+        : (isTheSift ? '#2dd4bf'
+        : (isOverworld ? '#4ade80' : (isExit ? '#10b981' : '#38bdf8')))))))))
     );
     const signMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.9),
@@ -3057,6 +3330,7 @@ export class Arena3DBuilder {
       : (theme === 'ice_caves' ? (isMoving ? 'blue_ice' : 'packed_ice')
       : (theme === 'desert_pyramid' ? (isMoving ? 'chiseled_sandstone' : 'sandstone')
       : (theme === 'far_lands' ? (isMoving ? 'glitch_bedrock' : 'far_lands_stone')
+      : (theme === 'the_sift' ? (isMoving ? 'sift_wood' : 'siftite_ore')
       : (theme === 'overworld' ? (isMoving ? 'cobblestone' : 'oak_planks')
       : (theme === 'the_end' ? 'purpur_block'
       : (theme === 'aether' ? 'holystone'
@@ -3068,7 +3342,7 @@ export class Arena3DBuilder {
       : (theme === 'slides' ? 'slides_floor'
       : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
       : (theme === 'lucky_orb' ? 'lucky_block'
-      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron')))))))))))))))));
+      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron'))))))))))))))))));
 
     const bodyMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, Math.max(2, Math.round(w / 2)), 2),
@@ -3112,11 +3386,16 @@ export class Arena3DBuilder {
                 map: getVoxelTexture('terracotta_orange', Math.max(2, Math.round(w / 2)), 2),
                 roughness: 0.6
               })
-            : new THREE.MeshStandardMaterial({
-                color: accentHex,
-                emissive: accentHex,
-                emissiveIntensity: 0.38
-              }))));
+            : (theme === 'the_sift' && !isMoving
+              ? new THREE.MeshStandardMaterial({
+                  map: getVoxelTexture('sift_grass', Math.max(2, Math.round(w / 2)), 2),
+                  roughness: 0.55
+                })
+              : new THREE.MeshStandardMaterial({
+                  color: accentHex,
+                  emissive: accentHex,
+                  emissiveIntensity: 0.38
+                })))));
     const headerBar = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.04, barH, d + 0.04),
       headerMat
@@ -3911,6 +4190,8 @@ export class Arena3DBuilder {
       this.drawDesertPyramidMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'far_lands') {
       this.drawFarLandsMonitorBackdrop(ctx, w, h, sm);
+    } else if (sm.theme === 'the_sift') {
+      this.drawTheSiftMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'overworld') {
       this.drawOverworldMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'dark_core') {
@@ -4528,14 +4809,14 @@ export class Arena3DBuilder {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
     ctx.fillText(
-      sm.isObjectiveComplete ? '✓ WORLD EDGE BREACHED — APP RIFT OPEN!' : '🌀 SURVIVE THE GLITCHED FAR LANDS MONOLITHS!',
+      sm.isObjectiveComplete ? '✓ WORLD EDGE BREACHED — SIFT PORTAL OPEN!' : '🌀 SURVIVE THE GLITCHED FAR LANDS MONOLITHS!',
       w / 2,
       94
     );
 
     ctx.fillStyle = '#f0abfc';
     ctx.font = 'bold 18px monospace';
-    ctx.fillText('NOISE GENERATOR OVERFLOW  •  JITTERING CHUNKS & SWISS-CHEESE CLIFFS  •  NEXT: YOUTUBE', w / 2, 128);
+    ctx.fillText('NOISE GENERATOR OVERFLOW  •  JITTERING CHUNKS & SWISS-CHEESE CLIFFS  •  NEXT: THE SIFT', w / 2, 128);
 
     // 4. Corrupted Bedrock Footer Bar
     ctx.fillStyle = '#090b10';
@@ -4549,6 +4830,77 @@ export class Arena3DBuilder {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#67e8f9';
     ctx.fillText(sm.isObjectiveComplete ? 'WORLD BOUNDARY: BROKEN' : 'GLITCH SWARM: ACTIVE', w - 28, h - 22);
+  }
+
+  drawTheSiftMonitorBackdrop(ctx, w, h, sm) {
+    // 1. Surreal Teal-Turquoise Tides Sky Gradient
+    const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(0, 0, 0, h) : null;
+    if (grad && typeof grad.addColorStop === 'function') {
+      grad.addColorStop(0, '#041f27');
+      grad.addColorStop(0.45, '#0d4f5c');
+      grad.addColorStop(0.78, '#136f75');
+      grad.addColorStop(1, '#2a1d35');
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = '#0d4f5c';
+    }
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Singer's Meadow Pink/Coral Hills & White-Barked Sift Tree Silhouettes
+    ctx.fillStyle = '#2e2438';
+    ctx.fillRect(0, h - 190, w, 130);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(0, h - 200, w, 18);
+    ctx.fillStyle = '#fb923c';
+    for (let hx = 0; hx < w; hx += 120) {
+      ctx.fillRect(hx + 18, h - 200, 56, 12);
+    }
+    // White Sift Trees with Pink/Coral Canopies
+    for (const tx of [120, 290, w - 290, w - 120]) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(tx - 10, h - 320, 20, 125);
+      ctx.fillStyle = tx % 20 === 0 ? '#f472b6' : '#fb923c';
+      ctx.fillRect(tx - 54, h - 365, 108, 48);
+      ctx.fillStyle = '#f9a8d4';
+      ctx.fillRect(tx - 34, h - 392, 68, 30);
+    }
+
+    // 3. The Sift Telemetry Banner
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#06262d';
+    ctx.fillRect(w / 2 - 446, 18, 892, 130);
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(w / 2 - 446, 18, 892, 130);
+
+    ctx.fillStyle = '#5eead4';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText('ACT VI // STAGE 27: THE SIFT — FOURTH DIMENSION', w / 2, 52);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 31px monospace';
+    ctx.fillText(
+      sm.isObjectiveComplete ? '✓ THE SIFT CONQUERED — APP RIFT OPEN!' : '✨ TRAVERSE SINGER\'S MEADOW & GLOWING ICHOR!',
+      w / 2,
+      94
+    );
+
+    ctx.fillStyle = '#f9a8d4';
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText('SONOROUS NOTE BLOCK PORTAL  •  WHITE SIFT TREES & ICHOR POOLS  •  NEXT: YOUTUBE', w / 2, 128);
+
+    // 4. Siftslate Footer Bar
+    ctx.fillStyle = '#1b1326';
+    ctx.fillRect(0, h - 60, w, 60);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(0, h - 60, w, 5);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#5eead4';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('✨ THE SIFT // TIDES CYCLE: FLOW  •  SIFTITE & CHAROITE VEINS', 28, h - 22);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fillText(sm.isObjectiveComplete ? 'TIDES HARMONIZED' : 'FOURTH DIMENSION: ACTIVE', w - 28, h - 22);
   }
 
   drawStrongholdMonitorBackdrop(ctx, w, h, sm) {
@@ -4906,6 +5258,45 @@ export class Arena3DBuilder {
       }
       if (this.farLandsBeacon.magentaGlowMat) {
         this.farLandsBeacon.magentaGlowMat.emissiveIntensity = 0.78 + Math.sin(t * 5.2) * 0.25;
+      }
+    }
+
+    // Animate The Sift Sonorous Portal, Glowing Ichor Cascades, Bouncing Blubs & Tides Spores
+    if (this.siftPortalShrine) {
+      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
+      if (this.siftPortalShrine.portalRing) {
+        this.siftPortalShrine.portalRing.rotation.z -= dt * 1.15;
+        this.siftPortalShrine.portalRing.rotation.y = Math.sin(t * 1.4) * 0.32;
+      }
+      if (this.siftPortalShrine.riftMat) {
+        this.siftPortalShrine.riftMat.opacity = 0.52 + Math.sin(t * 3.8) * 0.16;
+      }
+      if (this.siftPortalShrine.noteCubes) {
+        for (const nc of this.siftPortalShrine.noteCubes) {
+          nc.mesh.position.y = nc.baseY + Math.sin(t * 4.2 + nc.phase) * 0.34;
+          nc.mesh.rotation.y += dt * 2.0;
+        }
+      }
+    }
+    if (this.siftIchorCascades && this.siftIchorCascades.length > 0) {
+      for (const ic of this.siftIchorCascades) {
+        if (ic.mat?.map?.offset) {
+          ic.mat.map.offset.y = (ic.mat.map.offset.y + dt * ic.speed) % 1;
+        }
+      }
+    }
+    if (this.siftBlubStack && this.siftBlubStack.length > 0) {
+      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
+      for (const blub of this.siftBlubStack) {
+        blub.mesh.position.y = blub.baseY + Math.abs(Math.sin(t * 3.2 + blub.phase)) * 0.22;
+      }
+    }
+    if (this.siftTideSpores && this.siftTideSpores.length > 0) {
+      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
+      for (const spore of this.siftTideSpores) {
+        spore.mesh.position.x = spore.baseX + Math.sin(t * 1.1 + spore.phase) * 0.45;
+        spore.mesh.position.y = spore.baseY + Math.cos(t * 1.7 + spore.phase) * 0.38;
+        spore.mesh.rotation.y += dt * 1.2;
       }
     }
 

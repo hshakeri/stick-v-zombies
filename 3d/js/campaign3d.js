@@ -1576,7 +1576,7 @@ export class CreakingBoss {
 }
 
 // ============================================================================
-// 5. 3D CAMPAIGN EXTENSION (18: Stronghold, 19: The End .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Far Lands .. 31: Outside Rocket Corp, 32: Rocket Corp, 33: H4C3R)
+// 5. 3D CAMPAIGN EXTENSION (18: Stronghold, 19: The End .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Far Lands, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
 // ============================================================================
 export const CAMPAIGN_BEATS_3D = Object.freeze({
   ...CAMPAIGN_BEATS,
@@ -1664,11 +1664,19 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     act: 'VI - MINECRAFT EXPANSION',
     mission: 'BREACH THE GLITCHED FAR LANDS',
     clearText: 'WORLD EDGE CROSSED!',
-    clue: 'APP GAUNTLET: YOUTUBE.COM',
+    clue: 'SONOROUS PORTAL: THE SIFT',
     bossLabel: null,
     allyReaction: Object.freeze({ ally: 'yellow', line: 'X = 12,550,821?! THE CHUNKS ARE MELTING!' })
   }),
   27: Object.freeze({
+    act: 'VI - MINECRAFT EXPANSION',
+    mission: 'TRAVERSE THE SIFT DIMENSION',
+    clearText: 'THE SIFT CONQUERED!',
+    clue: 'APP GAUNTLET: YOUTUBE.COM',
+    bossLabel: null,
+    allyReaction: Object.freeze({ ally: 'green', line: 'NOTE BLOCKS TUNED THE SIFT PORTAL!' })
+  }),
+  28: Object.freeze({
     act: 'VII - DESKTOP APP GAUNTLET',
     mission: 'SURVIVE THE VIRAL STREAM',
     clearText: 'STREAM MONETIZED!',
@@ -1676,7 +1684,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     bossLabel: null,
     allyReaction: Object.freeze({ ally: 'green', line: 'SMASH THAT SUBSCRIBE BUTTON!' })
   }),
-  28: Object.freeze({
+  29: Object.freeze({
     act: 'VII - DESKTOP APP GAUNTLET',
     mission: 'CLEAR THE BROWSER TABS',
     clearText: 'CACHE PURGED!',
@@ -1684,7 +1692,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     bossLabel: null,
     allyReaction: Object.freeze({ ally: 'yellow', line: 'WATCH THE RAM USAGE!' })
   }),
-  29: Object.freeze({
+  30: Object.freeze({
     act: 'VII - DESKTOP APP GAUNTLET',
     mission: 'RIDE THE BASS DROP',
     clearText: 'PLAYLIST MASTERED!',
@@ -1692,7 +1700,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     bossLabel: null,
     allyReaction: Object.freeze({ ally: 'green', line: 'THIS BEAT DROPS HARD!' })
   }),
-  30: Object.freeze({
+  31: Object.freeze({
     act: 'VII - DESKTOP APP GAUNTLET',
     mission: 'CRASH THE PRESENTATION',
     clearText: 'SLIDE DECK PRESENTED!',
@@ -1700,7 +1708,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     bossLabel: null,
     allyReaction: Object.freeze({ ally: 'blue', line: 'NEXT SLIDE, PLEASE!' })
   }),
-  31: Object.freeze({
+  32: Object.freeze({
     act: 'VIII - ROCKET CORP CONTAINMENT',
     mission: 'BREACH THE ROCKET CORP GATES',
     clearText: 'PERIMETER BREACHED!',
@@ -1708,7 +1716,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     bossLabel: null,
     allyReaction: Object.freeze({ ally: 'chosen', line: 'THAT TOWER... THEY ARE INSIDE.' })
   }),
-  32: Object.freeze({
+  33: Object.freeze({
     act: 'VIII - ROCKET CORP CONTAINMENT',
     mission: 'DEFEAT THE MERCENARIES',
     clearText: 'THE BOX BREACHED!',
@@ -1716,7 +1724,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     bossLabel: 'AGENT · BALLISTA · PRIMAL · HAZARD',
     allyReaction: Object.freeze({ ally: 'chosen', line: 'NOT GOING BACK IN THE BOX.' })
   }),
-  33: Object.freeze({
+  34: Object.freeze({
     act: 'IX - ZERO-DAY FINALE',
     mission: 'LOG OUT H4C3R',
     clearText: 'SYSTEM RESTORED!',
@@ -1748,6 +1756,14 @@ export const FAR_LANDS_GLITCH_BLOCKS = Object.freeze([
   Object.freeze({ x: 340, y: 0, z: 0, texKey: 'tnt_block', armedOnHit: true }),
   Object.freeze({ x: 408, y: 0, z: 0, texKey: 'glitch_bedrock', armedOnHit: false }),
   Object.freeze({ x: 408, y: -68, z: 0, texKey: 'lucky_block', armedOnHit: true })
+]);
+
+export const THE_SIFT_SANCTUM_BLOCKS = Object.freeze([
+  Object.freeze({ x: 170, y: 0, z: 0, texKey: 'sift_grass', armedOnHit: false }),
+  Object.freeze({ x: 170, y: -68, z: 0, texKey: 'sift_wood', armedOnHit: false }),
+  Object.freeze({ x: 238, y: 0, z: 0, texKey: 'tnt_block', armedOnHit: true }),
+  Object.freeze({ x: 306, y: 0, z: 0, texKey: 'siftite_ore', armedOnHit: false }),
+  Object.freeze({ x: 306, y: -68, z: 0, texKey: 'lucky_block', armedOnHit: true })
 ]);
 
 export function formatAttackerDeathMessage(attacker) {
@@ -1926,7 +1942,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
   const origEnterTrophy = stageManager.enterTrophyRoom ? stageManager.enterTrophyRoom.bind(stageManager) : () => {};
   const origGetBeat = stageManager.getCampaignBeat ? stageManager.getCampaignBeat.bind(stageManager) : (s) => CAMPAIGN_BEATS_3D[s] || {};
 
-  stageManager.maxStage = 33;
+  stageManager.maxStage = 34;
   stageManager.lavaHazards = stageManager.currentStage === 7 ? [
     { x: -360, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 },
     { x: 360, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 }
@@ -1944,17 +1960,17 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
   }
 
   stageManager.getCampaignBeat = (stageNum = stageManager.currentStage) => {
-    const stage = Math.max(1, Math.min(33, Math.trunc(Number(stageNum)) || 1));
+    const stage = Math.max(1, Math.min(34, Math.trunc(Number(stageNum)) || 1));
     return CAMPAIGN_BEATS_3D[stage] || origGetBeat(stage);
   };
 
   stageManager.loadStage = (stageNum) => {
     const numericStage = Number.isFinite(stageNum) ? Math.trunc(stageNum) : 1;
-    const stage = Math.max(1, Math.min(33, numericStage));
+    const stage = Math.max(1, Math.min(34, numericStage));
 
     if (stage <= 17) {
       origLoadStage(stage);
-      stageManager.maxStage = 33;
+      stageManager.maxStage = 34;
       stageManager.campaignBeat = CAMPAIGN_BEATS_3D[stage];
       if (stage === 7) {
         stageManager.lavaHazards = [
@@ -1975,20 +1991,20 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       return;
     }
 
-    if (stage === 33) {
-      // Stage 33 is Zero-Day Mainframe (H4C3R), built from original stage 18
+    if (stage === 34) {
+      // Stage 34 is Zero-Day Mainframe (H4C3R), built from original stage 18
       origLoadStage(18);
-      stageManager.currentStage = 33;
-      stageManager.maxStage = 33;
-      stageManager.campaignBeat = CAMPAIGN_BEATS_3D[33];
+      stageManager.currentStage = 34;
+      stageManager.maxStage = 34;
+      stageManager.campaignBeat = CAMPAIGN_BEATS_3D[34];
       stageManager.lavaHazards = [];
       return;
     }
 
-    // Reset common state via stage 1 then customize for Stages 18..32
+    // Reset common state via stage 1 then customize for Stages 18..33
     origLoadStage(1);
     stageManager.currentStage = stage;
-    stageManager.maxStage = 33;
+    stageManager.maxStage = 34;
     stageManager.campaignBeat = CAMPAIGN_BEATS_3D[stage];
     stageManager.platforms = [];
     stageManager.movingPlatforms = [];
@@ -2270,7 +2286,41 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 810, y: -125, label: 'World_Edge', icon: '👾', color: '#c084fc' }
       ];
     } else if (stage === 27) {
-      // STAGE 27: YOUTUBE STUDIO (Animation vs. YouTube — Viral Player Arena)
+      // STAGE 27: THE SIFT (Minecraft's Surreal Fourth Dimension — Teal Tides Sky, Pink/Coral Singer's Meadow, White Trees & Glowing Ichor Pools!)
+      stageManager.stageName = 'The Sift';
+      stageManager.theme = 'the_sift';
+      stageManager.platforms = [
+        { x: -620, y: -165, width: 245, height: 22, title: 'Singers_Meadow_West', appType: 'the_sift' },
+        { x: 0, y: -280, width: 320, height: 24, title: 'Sonorous_Portal_Arch', appType: 'the_sift' },
+        { x: 620, y: -165, width: 245, height: 22, title: 'Carapace_Fossil_Ridge', appType: 'the_sift' }
+      ];
+      stageManager.movingPlatforms = [
+        {
+          x: 0,
+          y: -155,
+          width: 200,
+          height: 20,
+          title: 'Tides_Ichor_Ferry',
+          appType: 'the_sift',
+          minX: -320,
+          maxX: 320,
+          speed: 130,
+          dir: 1,
+          axis: 'x'
+        }
+      ];
+      stageManager.lavaHazards = [
+        { x: -500, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' },
+        { x: 500, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' }
+      ];
+      stageManager.desktopIcons = [
+        { x: -805, y: -125, label: 'Sonorous_Portal', icon: '🌀', color: '#2dd4bf' },
+        { x: -325, y: -345, label: 'Siftite_Ore', icon: '💎', color: '#f472b6' },
+        { x: 325, y: -345, label: 'Ichor_Tide', icon: '✨', color: '#fb923c' },
+        { x: 805, y: -125, label: 'Blub_Grove', icon: '🫧', color: '#f9a8d4' }
+      ];
+    } else if (stage === 28) {
+      // STAGE 28: YOUTUBE STUDIO (Animation vs. YouTube — Viral Player Arena)
       stageManager.stageName = 'YouTube Studio';
       stageManager.theme = 'youtube';
       stageManager.platforms = [
@@ -2302,8 +2352,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 320, y: -340, label: 'Live_Chat', icon: '💬', color: '#f8fafc' },
         { x: 800, y: -125, label: 'Skip_Ad_5s', icon: '⏭', color: '#facc15' }
       ];
-    } else if (stage === 28) {
-      // STAGE 28: GOOGLE CHROME (Multi-Tab Browser & Offline Dino Arena)
+    } else if (stage === 29) {
+      // STAGE 29: GOOGLE CHROME (Multi-Tab Browser & Offline Dino Arena)
       stageManager.stageName = 'Google Chrome';
       stageManager.theme = 'chrome';
       stageManager.platforms = [
@@ -2334,8 +2384,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 330, y: -345, label: 'Extensions', icon: '🧩', color: '#34a853' },
         { x: 810, y: -125, label: 'New_Tab (+)', icon: '🌐', color: '#4285f4' }
       ];
-    } else if (stage === 29) {
-      // STAGE 29: SPOTIFY PLAYER (Equalizer Spectrum & Vinyl Turntable Arena)
+    } else if (stage === 30) {
+      // STAGE 30: SPOTIFY PLAYER (Equalizer Spectrum & Vinyl Turntable Arena)
       stageManager.stageName = 'Spotify Player';
       stageManager.theme = 'spotify';
       stageManager.platforms = [
@@ -2377,8 +2427,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 330, y: -350, label: 'Audio_Spectrum', icon: 'ılı', color: '#1db954' },
         { x: 810, y: -125, label: 'Loop_Track', icon: '🔁', color: '#86efac' }
       ];
-    } else if (stage === 30) {
-      // STAGE 30: GOOGLE SLIDES (Presentation Deck & Live Chart Arena)
+    } else if (stage === 31) {
+      // STAGE 31: GOOGLE SLIDES (Presentation Deck & Live Chart Arena)
       stageManager.stageName = 'Google Slides';
       stageManager.theme = 'slides';
       stageManager.platforms = [
@@ -2408,8 +2458,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 330, y: -345, label: 'Shape_Insert', icon: '◇', color: '#4285f4' },
         { x: 810, y: -125, label: 'Laser_Pointer', icon: '✦', color: '#34a853' }
       ];
-    } else if (stage === 31) {
-      // STAGE 31: OUTSIDE ROCKET CORP (Outernet Perimeter Plaza & Towering Rocket Corp HQ Exterior!)
+    } else if (stage === 32) {
+      // STAGE 32: OUTSIDE ROCKET CORP (Outernet Perimeter Plaza & Towering Rocket Corp HQ Exterior!)
       stageManager.stageName = 'Outside Rocket Corp';
       stageManager.theme = 'rocket_corp_exterior';
       stageManager.platforms = [
@@ -2441,8 +2491,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 330, y: -345, label: 'Searchlight', icon: '🔦', color: '#38bdf8' },
         { x: 810, y: -125, label: 'Mercenary_Van', icon: '🚐', color: '#94a3b8' }
       ];
-    } else if (stage === 32) {
-      // STAGE 32: ROCKET CORP HQ (Mercenaries Boss Squad: Agent, Ballista, Primal, Hazard)
+    } else if (stage === 33) {
+      // STAGE 33: ROCKET CORP HQ (Mercenaries Boss Squad: Agent, Ballista, Primal, Hazard)
       stageManager.stageName = 'Rocket Corp HQ';
       stageManager.theme = 'rocket_corp';
       stageManager.platforms = [
@@ -2464,8 +2514,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
 
   stageManager.enterTrophyRoom = () => {
     origEnterTrophy();
-    stageManager.maxStage = 33;
-    stageManager.currentStage = 33;
+    stageManager.maxStage = 34;
+    stageManager.currentStage = 34;
     stageManager.lavaHazards = [];
     stageManager.desktopIcons = [
       { x: -900, y: -105, label: 'TITAN', icon: 'T', color: '#8cff66' },
@@ -2554,6 +2604,17 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     ])
   });
 
+  const THE_SIFT_RECIPE = Object.freeze({
+    total: 17,
+    bossHelpers: 0,
+    packs: Object.freeze([
+      Object.freeze({ gap: 0.9, enemies: Object.freeze(['stalker', 'spitter', 'crawler', 'runner']) }),
+      Object.freeze({ gap: 1.0, enemies: Object.freeze(['shieldbearer', 'stalker', 'boom_bug', 'spitter']) }),
+      Object.freeze({ gap: 1.08, enemies: Object.freeze(['warden', 'stalker', 'runner', 'boom_bug']) }),
+      Object.freeze({ gap: 1.16, enemies: Object.freeze(['brute', 'warden', 'spitter', 'stalker', 'boom_bug']) })
+    ])
+  });
+
   const YOUTUBE_RECIPE = Object.freeze({
     total: 16,
     bossHelpers: 0,
@@ -2610,7 +2671,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
   });
 
   waveDirector.generateWaveQueue = (wave) => {
-    const stage = Math.max(1, Math.min(33, Math.trunc(Number(wave)) || 1));
+    const stage = Math.max(1, Math.min(34, Math.trunc(Number(wave)) || 1));
     if (stage <= 17) {
       origGenerateWaveQueue(stage);
       return;
@@ -2664,32 +2725,37 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       return;
     }
     if (stage === 27) {
-      // Stage 27: YouTube Studio — Viral Stream Wave
-      waveDirector.queueWaveRecipe(YOUTUBE_RECIPE);
+      // Stage 27: The Sift — Fourth Dimension Sculk-Tides & Echo Sentinels Wave
+      waveDirector.queueWaveRecipe(THE_SIFT_RECIPE);
       return;
     }
     if (stage === 28) {
-      // Stage 28: Google Chrome — Multi-Tab Browser Wave
-      waveDirector.queueWaveRecipe(CHROME_RECIPE);
+      // Stage 28: YouTube Studio — Viral Stream Wave
+      waveDirector.queueWaveRecipe(YOUTUBE_RECIPE);
       return;
     }
     if (stage === 29) {
-      // Stage 29: Spotify Player — Bass Drop Wave
-      waveDirector.queueWaveRecipe(SPOTIFY_RECIPE);
+      // Stage 29: Google Chrome — Multi-Tab Browser Wave
+      waveDirector.queueWaveRecipe(CHROME_RECIPE);
       return;
     }
     if (stage === 30) {
-      // Stage 30: Google Slides — Presentation Deck Wave
-      waveDirector.queueWaveRecipe(SLIDES_RECIPE);
+      // Stage 30: Spotify Player — Bass Drop Wave
+      waveDirector.queueWaveRecipe(SPOTIFY_RECIPE);
       return;
     }
     if (stage === 31) {
-      // Stage 31: Outside Rocket Corp — Perimeter Security Checkpoint Wave
-      waveDirector.queueWaveRecipe(ROCKET_EXTERIOR_RECIPE);
+      // Stage 31: Google Slides — Presentation Deck Wave
+      waveDirector.queueWaveRecipe(SLIDES_RECIPE);
       return;
     }
     if (stage === 32) {
-      // Stage 32: Rocket Corp HQ — All 4 Mercenaries from AvA Season 3!
+      // Stage 32: Outside Rocket Corp — Perimeter Security Checkpoint Wave
+      waveDirector.queueWaveRecipe(ROCKET_EXTERIOR_RECIPE);
+      return;
+    }
+    if (stage === 33) {
+      // Stage 33: Rocket Corp HQ — All 4 Mercenaries from AvA Season 3!
       waveDirector.usesAuthoredRecipe = true;
       const mercs = ['mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard'];
       mercs.forEach((type, idx) => {
@@ -2702,8 +2768,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       });
       return;
     }
-    if (stage === 33) {
-      // Stage 33: Zero-Day Mainframe — H4C3R
+    if (stage === 34) {
+      // Stage 34: Zero-Day Mainframe — H4C3R
       waveDirector.queueWaveRecipe(WAVE_RECIPES[18]);
     }
   };
