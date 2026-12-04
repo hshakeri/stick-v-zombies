@@ -19,10 +19,61 @@ import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { speech3d } from './speech3d.js?v=10.5';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
 import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.1';
-import { getComboCam } from './combo_cam.js?v=1.0';
+import { getComboCam } from './combo_cam.js?v=1.1';
+import {
+  toySfx,
+  playToyTriggerSfx,
+  markToyPressed,
+  tickToyFeel,
+  getToyPressScale,
+  getToyCooldownFraction,
+  getCooldownLabel,
+  getTideChimeRoot,
+  kickToySpring,
+  stepToySpring,
+  TOY_READY_PULSE_TIME,
+  TOY_FLASH_TIME,
+  PAD_BOUNCE_KICK
+} from './stage_toy_fx.js?v=1.0';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
+
+// --- Stage toy tuning (see section 5 of MegaFeaturesController) -------------
+const NO_TARGETS = Object.freeze([]);
+const TWO_PI = Math.PI * 2;
+export const TOY_PULSE_SPEED = 2080;       // px/s, matches the 520 px shockwave ring (520 / 0.25 s)
+export const TOY_PULSE_MAX_R = 1100;       // the chime / skip pulse stops growing here
+export const TOY_PULSE_FULL_R = 520;       // full damage inside this radius
+export const TOY_PULSE_CRIT_R = 160;       // crit text only this close to the console
+const TOY_PULSE_MIN_FALLOFF = 0.5;         // damage at TOY_PULSE_MAX_R
+export const TOY_CONSOLE_DEPTH = 130;      // 3D: |dz| a console strike may come from (= PLAYER_HIT_DEPTH)
+export const TOY_PAD_DEPTH_3D = 140;       // 3D: slime pad footprint depth (world units)
+const TOY_PAD_DEPTH_2D = 140;              // 2D draws no depth; kept for parity, never gated
+export const CART_HIT_DEPTH = 60;          // 3D: |dz| a rolling cart rams an enemy
+export const CART_HIT_DEPTH_BOSS = 110;
+const CART_KICK_DEPTH = 90;                // 3D: |dz| from which a fighter can kick the cart
+const CART_KICK_SPEED = 640;
+const CART_STOP_SPEED = 20;                // coast until |vx| falls below this
+export const CART_CLACK_SPACING = 72;      // px of travel per rail "clack-clack"
+const CART_WHEEL_RADIUS = 7;
+const SLIDE_WIPE_SPEED = 1950;
+const SLIDE_WIPE_PUNCH_GAP = 0.06;
+export const VIDEO_PAUSE_WARN_TIME = 0.6;  // the Pause console blinks for the last 0.6 s
+const VIDEO_PAUSE_THAW = 1.0;              // short post-pause slow (was a hidden 3.5 s)
+const TOY_FACING_SLACK = 24;               // px behind the fighter that still counts as "facing"
+const LOOT_ICONS_2D = Object.freeze({
+  golden_apple: Object.freeze({ icon: '🍎', color: '#facc15' }),
+  firework_rocket: Object.freeze({ icon: '🎆', color: '#f43f5e' }),
+  lucky_dice: Object.freeze({ icon: '🎲', color: '#c084fc' }),
+  glitch_bomb: Object.freeze({ icon: '⚡', color: '#38bdf8' })
+});
+const TOY_ACCENT_2D = Object.freeze({
+  app_pause_btn: '#ef4444',
+  app_skip_btn: '#22c55e',
+  app_sift_chime: '#2dd4bf',
+  app_present_btn: '#facc15'
+});
 
 // ============================================================================
 // 1. UNLOCKABLE BOSS WEAPONS & HOT-SWAP ARSENAL
@@ -251,6 +302,47 @@ export const TROPHY_MONUMENT_BOSSES = Object.freeze([
   { x: 890, stage: 34, bossType: 'h4c3r', label: 'H4C3R' }
 ]);
 
+// Built once so the rematch prompt never allocates a string per frame.
+// Index-parallel with TROPHY_MONUMENT_BOSSES.
+export const TROPHY_REMATCH_PROMPTS = Object.freeze(
+  TROPHY_MONUMENT_BOSSES.map((m) => '[E] REMATCH: ' + m.label.toUpperCase())
+);
+
+/** The precomputed rematch prompt for a monument (no allocation). */
+export function getTrophyRematchPrompt(monument) {
+  const i = TROPHY_MONUMENT_BOSSES.indexOf(monument);
+  return i >= 0 ? TROPHY_REMATCH_PROMPTS[i] : '[E] REMATCH';
+}
+
+// Stage toy records. Every field the update/draw paths touch exists up front so
+// the objects keep one shape (and nothing is added per frame).
+function createSlimePadToy(id, x, y, depth) {
+  return {
+    id, kind: 'slime_pad', x, y, z: 0, width: 88, height: 22, depth,
+    bounceCooldown: 0, bounceCooldownP2: 0, zBoingCooldown: 0,
+    padSquash: 0, padSquashV: 0,
+    pitch: x < 0 ? 0.94 : 1.06,
+    pressTimer: 0, flashTimer: 0
+  };
+}
+
+function createMinecartToy(x, y) {
+  return {
+    id: 'minecart', kind: 'minecart', x, y, z: 0, vx: 0, width: 66, height: 42,
+    activeTimer: 0, kickId: 0, dir: 1, wheelAngle: 0, railDist: 0,
+    pressTimer: 0, flashTimer: 0, readyTimer: 0, cooldownMax: 0, _lastMove: null
+  };
+}
+
+function createAppConsoleToy(id, kind, y, width, label) {
+  return {
+    id, kind, x: 0, y, z: 0, width, height: 54, label,
+    cooldown: 0, cooldownMax: 0, pressTimer: 0, flashTimer: 0, readyTimer: 0,
+    pulseId: 0, pulseR: 0, pulseLive: false, pulseDamage: 0, pulseKnockback: 0, pulseStun: 0,
+    _lastMove: null
+  };
+}
+
 export function computeStageRank(elapsedSeconds = 30, damageTaken = 0, maxCombo = 0) {
   let score = 100;
   if (damageTaken > 0) score -= Math.min(55, damageTaken * 0.55);
@@ -367,7 +459,16 @@ export class MegaFeaturesController {
     this.stageToys = [];
     this.videoPauseTimer = 0;
     this.slideWipeX = null;
+    this.slideWipeId = 0;
     this.nearbyTrophyBoss = null;
+    this.nearbyTrophyPrompt = null;
+    this._toySerial = 0;            // unique id source for cart kicks, pulses and wipes
+    this._toyStageTime = 0;
+    this._toyQuality2D = 0;
+    this._slideWipePrev = -Infinity;
+    this._slideWipePunchCd = 0;
+    this._videoPauseToy = null;
+    this._p2ToyStrikePrev = false;
 
     // 5. Combat Depth: Perfect Dodge, Loot Drops, Roguelike Perks
     this.lootDrops = [];
@@ -773,15 +874,16 @@ export class MegaFeaturesController {
   // 4. TAG-TEAM ALLY COMBO SYNERGIES
   // --------------------------------------------------------------------------
   updateAllySynergies(dt, allies, player, zombies, camera, groundY) {
-    for (const k of Object.keys(this.synergyCooldowns)) {
-      if (this.synergyCooldowns[k] > 0) this.synergyCooldowns[k] = Math.max(0, this.synergyCooldowns[k] - dt);
-    }
-    const active = allies?.activeAllies || [];
-    const hasType = (t) => active.find((a) => a && a.type === t && !a.isDead && !a.retreating);
+    const cds = this.synergyCooldowns;
+    if (cds.purple_king > 0) cds.purple_king = Math.max(0, cds.purple_king - dt);
+    if (cds.blue_yellow > 0) cds.blue_yellow = Math.max(0, cds.blue_yellow - dt);
+    if (cds.red_green > 0) cds.red_green = Math.max(0, cds.red_green - dt);
+    if (cds.tco_orange > 0) cds.tco_orange = Math.max(0, cds.tco_orange - dt);
+    const active = allies?.activeAllies || NO_TARGETS;
 
     // 1. Purple + King Orange -> SKY COMMAND DIVE!
-    const purple = hasType('purple');
-    const king = hasType('king');
+    const purple = findActiveAlly(active, 'purple');
+    const king = findActiveAlly(active, 'king');
     if (purple && king && purple.hasActed && this.synergyCooldowns.purple_king <= 0) {
       this.synergyCooldowns.purple_king = 6.0;
       this.triggeredSynergies.push('purple_king');
@@ -798,7 +900,7 @@ export class MegaFeaturesController {
     }
 
     // 2. Blue + Yellow Turret -> FROST TURRET OVERCLOCK!
-    const blue = hasType('blue');
+    const blue = findActiveAlly(active, 'blue');
     const turrets = allies?.turrets || [];
     if (blue && turrets.length > 0 && this.synergyCooldowns.blue_yellow <= 0) {
       this.synergyCooldowns.blue_yellow = 7.0;
@@ -816,8 +918,8 @@ export class MegaFeaturesController {
     }
 
     // 3. Red + Green -> BASS METEOR DUNK!
-    const red = hasType('red');
-    const green = hasType('green');
+    const red = findActiveAlly(active, 'red');
+    const green = findActiveAlly(active, 'green');
     if (red && green && this.synergyCooldowns.red_green <= 0) {
       this.synergyCooldowns.red_green = 6.5;
       this.triggeredSynergies.push('red_green');
@@ -835,7 +937,7 @@ export class MegaFeaturesController {
     }
 
     // 4. The Chosen One + Awakened Orange -> TWIN HOLLOW BEAM!
-    const chosen = hasType('chosen');
+    const chosen = findActiveAlly(active, 'chosen');
     if (chosen && player?.isAwakened && this.synergyCooldowns.tco_orange <= 0) {
       this.synergyCooldowns.tco_orange = 7.5;
       this.triggeredSynergies.push('tco_orange');
@@ -855,229 +957,440 @@ export class MegaFeaturesController {
   // --------------------------------------------------------------------------
   // 5. INTERACTIVE STAGE TOYS & LIVE APP MECHANICS + TROPHY ROOM REMATCH
   // --------------------------------------------------------------------------
+  // Toy fields read by the renderers (2D drawStageToys2D, 3D syncMega3DEntities):
+  //   all:      x, y, z (3D lane, 0 in 2D), pressTimer, flashTimer
+  //   consoles: cooldown, cooldownMax, readyTimer, pulseR / pulseLive (chime, skip)
+  //   pads:     depth (world units), padSquash (0 rest, + squashed), padSquashV
+  //   minecart: vx, dir (+-1, direction of travel), wheelAngle (rad), railDist
+  //   mega:     slideWipeX (null when idle), videoPauseTimer, nearbyTrophyPrompt
   spawnStageToys(stageManager, groundY = 0) {
     this.stageToys.length = 0;
     this.videoPauseTimer = 0;
     this.slideWipeX = null;
+    this._slideWipePrev = -Infinity;
+    this._videoPauseToy = null;
     this.nearbyTrophyBoss = null;
+    this.nearbyTrophyPrompt = null;
     if (!stageManager) return;
 
     const theme = stageManager.theme;
+    const padDepth = this.is3D ? TOY_PAD_DEPTH_3D : TOY_PAD_DEPTH_2D;
     if (theme === 'overworld') {
       this.stageToys.push(
-        { id: 'slime_l', kind: 'slime_pad', x: -520, y: groundY, width: 88, height: 22, bounceCooldown: 0 },
-        { id: 'slime_r', kind: 'slime_pad', x: 520, y: groundY, width: 88, height: 22, bounceCooldown: 0 },
-        { id: 'minecart', kind: 'minecart', x: -160, y: groundY, vx: 0, width: 66, height: 42, activeTimer: 0, hitCooldown: 0 }
+        createSlimePadToy('slime_l', -520, groundY, padDepth),
+        createSlimePadToy('slime_r', 520, groundY, padDepth),
+        createMinecartToy(-160, groundY)
       );
     } else if (theme === 'lucky_orb') {
       this.stageToys.push(
-        { id: 'slime_lucky_l', kind: 'slime_pad', x: -420, y: groundY, width: 88, height: 22, bounceCooldown: 0 },
-        { id: 'slime_lucky_r', kind: 'slime_pad', x: 420, y: groundY, width: 88, height: 22, bounceCooldown: 0 }
+        createSlimePadToy('slime_lucky_l', -420, groundY, padDepth),
+        createSlimePadToy('slime_lucky_r', 420, groundY, padDepth)
       );
     } else if (theme === 'the_sift') {
-      this.stageToys.push({
-        id: 'sift_chime',
-        kind: 'app_sift_chime',
-        x: 0,
-        y: groundY,
-        width: 88,
-        height: 54,
-        cooldown: 0,
-        label: '🎵 TIDE CHIME'
-      });
+      // 100 wide so the 'TIDE CHIME' label clears the 3 px frame.
+      this.stageToys.push(createAppConsoleToy('sift_chime', 'app_sift_chime', groundY, 100, '🎵 TIDE CHIME'));
     } else if (theme === 'youtube') {
-      this.stageToys.push({
-        id: 'yt_pause',
-        kind: 'app_pause_btn',
-        x: 0,
-        y: groundY,
-        width: 78,
-        height: 54,
-        cooldown: 0,
-        label: '⏸️ PAUSE'
-      });
+      this.stageToys.push(createAppConsoleToy('yt_pause', 'app_pause_btn', groundY, 78, '⏸️ PAUSE'));
     } else if (theme === 'spotify') {
-      this.stageToys.push({
-        id: 'sp_skip',
-        kind: 'app_skip_btn',
-        x: 0,
-        y: groundY,
-        width: 78,
-        height: 54,
-        cooldown: 0,
-        label: '⏭️ SKIP'
-      });
+      this.stageToys.push(createAppConsoleToy('sp_skip', 'app_skip_btn', groundY, 78, '⏭️ SKIP'));
     } else if (theme === 'slides') {
-      this.stageToys.push({
-        id: 'sl_present',
-        kind: 'app_present_btn',
-        x: 0,
-        y: groundY,
-        width: 96,
-        height: 54,
-        cooldown: 0,
-        label: '▶ PRESENT'
-      });
+      this.stageToys.push(createAppConsoleToy('sl_present', 'app_present_btn', groundY, 96, '▶ PRESENT'));
     }
+  }
+
+  nextToySerial() {
+    this._toySerial += 1;
+    return this._toySerial;
   }
 
   triggerStageToy(toy, actor, zombies, camera, groundY = 0) {
     if (!toy || (toy.cooldown || 0) > 0) return false;
+    const list = zombies || NO_TARGETS;
 
     if (toy.kind === 'minecart') {
       const dir = (actor?.facing || 1) >= 0 ? 1 : -1;
-      toy.vx = dir * 640;
+      // A fresh kick id: every enemy can be rammed once per pass (re-armed at each wall bounce).
+      toy.kickId = this.nextToySerial();
+      toy.vx = dir * CART_KICK_SPEED;
+      toy.dir = dir;
       toy.activeTimer = 2.4;
-      audio.playBlockPlace?.();
+      if (this.is3D) toy.z = actor?.z || 0;
+      markToyPressed(toy);
+      playToyTriggerSfx('minecart');
       particles.addComicPopup(toy.x, toy.y - 54, 'CHOO CHOO!', '#facc15', '#111827');
       return true;
     }
 
     if (toy.kind === 'app_pause_btn') {
       toy.cooldown = 9.0;
+      markToyPressed(toy);
       this.videoPauseTimer = 3.5;
-      audio.playMouseClick?.();
+      this._videoPauseToy = toy;
+      playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.28);
-      particles.addTextBanner(toy.x, groundY - 120, '⏸️ VIDEO PAUSED — ENEMIES FROZEN! ⏸️', '#ef4444');
-      for (const z of zombies || []) {
-        if (z && !z.isDead) z.applyFreeze?.(3.5);
+      particles.addTextBanner(toy.x, groundY - 120, '⏸️ VIDEO PAUSED!', '#ef4444');
+      // The pause itself halts the wave director; this is only the brief thaw after it.
+      for (let i = 0; i < list.length; i++) {
+        const z = list[i];
+        if (z && !z.isDead) z.applyFreeze?.(VIDEO_PAUSE_THAW);
       }
       return true;
     }
 
     if (toy.kind === 'app_skip_btn') {
       toy.cooldown = 8.0;
-      audio.playWaveStart?.();
+      markToyPressed(toy);
+      this.startToyPulse(toy, 55, 680, 2.5);
+      playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.5);
-      particles.addShockwave(toy.x, groundY - 30, 520, '#22c55e', 14);
-      particles.addTextBanner(toy.x, groundY - 120, '⏭️ NEXT TRACK — BASS DROP! ⏭️', '#4ade80');
-      for (const z of zombies || []) {
-        if (!z || z.isDead) continue;
-        z.takeDamage?.(55, z.x >= toy.x ? 1 : -1, 680, true);
-        z.applyStun?.(2.5);
-      }
+      particles.addShockwave(toy.x, groundY - 30, TOY_PULSE_FULL_R, '#22c55e', 14);
+      this.addWideToyRing(toy.x, groundY - 30, '#4ade80');
+      particles.addTextBanner(toy.x, groundY - 120, '⏭️ BASS DROP!', '#4ade80');
       return true;
     }
 
     if (toy.kind === 'app_sift_chime') {
       toy.cooldown = 8.0;
-      audio.playWaveStart?.();
+      markToyPressed(toy);
+      this.startToyPulse(toy, 60, 640, 2.2);
+      playToyTriggerSfx(toy.kind, getTideChimeRoot(this._toyStageTime));
       camera?.addShake?.(0.45);
-      particles.addShockwave(toy.x, groundY - 34, 520, '#2dd4bf', 14);
+      particles.addShockwave(toy.x, groundY - 34, TOY_PULSE_FULL_R, '#2dd4bf', 14);
       particles.addShockwave(toy.x, groundY - 34, 340, '#f472b6', 10);
-      particles.addTextBanner(toy.x, groundY - 120, '🎵 SONOROUS TIDE CHIME — PORTAL RESONANCE! 🎵', '#5eead4');
-      for (const z of zombies || []) {
-        if (!z || z.isDead) continue;
-        z.takeDamage?.(60, z.x >= toy.x ? 1 : -1, 640, true);
-        z.applyStun?.(2.2);
-      }
+      this.addWideToyRing(toy.x, groundY - 34, '#5eead4');
+      particles.addTextBanner(toy.x, groundY - 120, '🎵 TIDE CHIME!', '#5eead4');
       return true;
     }
 
     if (toy.kind === 'app_present_btn') {
       toy.cooldown = 9.0;
+      markToyPressed(toy);
+      // Damage lands as the curtain passes each enemy (updateSlideWipe).
       this.slideWipeX = -960;
-      audio.playSlash?.();
+      this.slideWipeId = this.nextToySerial();
+      this._slideWipePrev = -Infinity;
+      this._slideWipePunchCd = 0;
+      playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.45);
-      particles.addTextBanner(toy.x, groundY - 120, '📊 SLIDE TRANSITION WIPE! 📊', '#facc15');
-      for (const z of zombies || []) {
-        if (!z || z.isDead) continue;
-        z.takeDamage?.(75, 1, 780, true);
-      }
+      particles.addTextBanner(toy.x, groundY - 120, '📊 SLIDE WIPE!', '#facc15');
       return true;
     }
     return false;
   }
 
-  updateStageToys(dt, player, zombies, camera, stageManager, groundY, onTrophyRematch = null) {
-    if (this.videoPauseTimer > 0) this.videoPauseTimer = Math.max(0, this.videoPauseTimer - dt);
-    if (this.slideWipeX !== null) {
-      this.slideWipeX += 1950 * dt;
-      if (this.slideWipeX > 1050) this.slideWipeX = null;
+  /** Arm an expanding chime / skip pulse; advanceToyPulse grows it and hits each enemy once. */
+  startToyPulse(toy, damage, knockback, stun) {
+    toy.pulseId = this.nextToySerial();
+    toy.pulseR = 0;
+    toy.pulseLive = true;
+    toy.pulseDamage = damage;
+    toy.pulseKnockback = knockback;
+    toy.pulseStun = stun;
+  }
+
+  /** A faint wide ring that grows with the damage pulse, so the far edge of the hit is visible. */
+  addWideToyRing(x, y, color) {
+    particles.addShockwave(x, y, TOY_PULSE_MAX_R, color, 5);
+    const rings = particles.shockwaves;
+    const ring = rings && rings.length ? rings[rings.length - 1] : null;
+    if (!ring) return;
+    ring.growSpeed = TOY_PULSE_SPEED;
+    ring.life = (TOY_PULSE_MAX_R - (ring.radius || 0)) / TOY_PULSE_SPEED;
+    ring.maxLife = ring.life;
+    ring.maxAlpha = 0.32;
+  }
+
+  advanceToyPulse(toy, dt, list) {
+    toy.pulseR = Math.min(TOY_PULSE_MAX_R, (toy.pulseR || 0) + TOY_PULSE_SPEED * dt);
+    const r = toy.pulseR;
+    const id = toy.pulseId;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (!z || z.isDead || z._toyPulse === id) continue;
+      const dx = z.x - toy.x;
+      let d;
+      if (this.is3D) {
+        const dz = (z.z || 0) - (toy.z || 0);
+        d = Math.sqrt(dx * dx + dz * dz);
+      } else {
+        d = Math.abs(dx);
+      }
+      if (d > r) continue;
+      z._toyPulse = id;
+      const falloff = d <= TOY_PULSE_FULL_R
+        ? 1
+        : Math.max(TOY_PULSE_MIN_FALLOFF,
+          1 - (1 - TOY_PULSE_MIN_FALLOFF) * (d - TOY_PULSE_FULL_R) / (TOY_PULSE_MAX_R - TOY_PULSE_FULL_R));
+      z.takeDamage?.(Math.round(toy.pulseDamage * falloff), dx >= 0 ? 1 : -1, toy.pulseKnockback, d <= TOY_PULSE_CRIT_R);
+      z.applyStun?.(toy.pulseStun);
     }
+    if (r >= TOY_PULSE_MAX_R) toy.pulseLive = false;
+  }
+
+  /**
+   * True once per real swing reaching contact: the rising edge of
+   * actor.activeMove.hitApplied, tracked per toy. Anticipation frames, the
+   * grapple (no activeMove) and stale attack timers never count.
+   */
+  consumeToyStrike(toy, actor) {
+    const move = actor ? actor.activeMove : null;
+    if (!move) {
+      toy._lastMove = null;
+      return false;
+    }
+    if (!move.hitApplied || toy._lastMove === move) return false;
+    toy._lastMove = move;
+    return true;
+  }
+
+  /** In range, facing the toy, and (3D) in its depth lane. */
+  isToyInReach(toy, actor, rangeX, rangeY, depth) {
+    if (!actor) return false;
+    const dx = toy.x - actor.x;
+    if (Math.abs(dx) >= rangeX || Math.abs(toy.y - actor.y) >= rangeY) return false;
+    if (dx * (actor.facing || 1) < -TOY_FACING_SLACK) return false;
+    if (this.is3D && Math.abs((actor.z || 0) - (toy.z || 0)) > depth) return false;
+    return true;
+  }
+
+  isOnSlimePad(toy, e, halfW, halfH, halfDepth) {
+    if (Math.abs(e.x - toy.x) >= halfW || Math.abs(e.y - toy.y) >= halfH) return false;
+    return !this.is3D || Math.abs((e.z || 0) - (toy.z || 0)) < halfDepth;
+  }
+
+  onToyReady(toy) {
+    toySfx.toyReady(toy.kind, toy.kind === 'app_sift_chime' ? getTideChimeRoot(this._toyStageTime) : 0);
+  }
+
+  onVideoPauseEnded(groundY = 0) {
+    const src = this._videoPauseToy;
+    this._videoPauseToy = null;
+    toySfx.videoResume();
+    if (src) src.flashTimer = TOY_FLASH_TIME;
+    particles.addComicPopup(src ? src.x : 0, (src ? src.y : groundY) - 62, 'PLAY ▶', '#ef4444', '#ffffff');
+  }
+
+  updateSlideWipe(dt, list) {
+    const prev = this._slideWipePrev;
+    this.slideWipeX += SLIDE_WIPE_SPEED * dt;
+    const edge = this.slideWipeX;
+    const id = this.slideWipeId;
+    let hits = 0;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (!z || z.isDead || z._slideWipeId === id) continue;
+      // Hit as the curtain edge sweeps past (a small margin catches enemies drifting left).
+      if (z.x > prev - TOY_FACING_SLACK && z.x <= edge) {
+        z._slideWipeId = id;
+        z.takeDamage?.(75, 1, 780, true);
+        hits++;
+      }
+    }
+    if (hits > 0 && this._slideWipePunchCd <= 0) {
+      audio.playPunch?.('light');
+      this._slideWipePunchCd = SLIDE_WIPE_PUNCH_GAP;
+    }
+    this._slideWipePrev = edge;
+    if (edge > 1050) {
+      this.slideWipeX = null;
+      this._slideWipePrev = -Infinity;
+    }
+  }
+
+  bounceOnSlimePad(toy, actor) {
+    actor.vy = -780;
+    actor.isGrounded = false;
+    actor.canDoubleJump = true;
+    kickToySpring(toy, PAD_BOUNCE_KICK);
+    playToyTriggerSfx('slime_pad', toy.pitch || 1);
+    particles.addComicPopup(toy.x, toy.y - 44, 'BOING!', '#4ade80', '#052e16');
+    particles.createHitSparks(toy.x, toy.y - 12, 8, '#86efac');
+  }
+
+  updateSlimePad(toy, dt, p1, p2, list) {
+    if (toy.bounceCooldown > 0) toy.bounceCooldown = Math.max(0, toy.bounceCooldown - dt);
+    if (toy.bounceCooldownP2 > 0) toy.bounceCooldownP2 = Math.max(0, toy.bounceCooldownP2 - dt);
+    if (toy.zBoingCooldown > 0) toy.zBoingCooldown = Math.max(0, toy.zBoingCooldown - dt);
+
+    const halfW = toy.width * 0.56;
+    const halfDepth = (toy.depth || TOY_PAD_DEPTH_3D) * 0.5;
+    if (p1 && toy.bounceCooldown <= 0 && (p1.vy || 0) >= -30 && this.isOnSlimePad(toy, p1, halfW, 28, halfDepth)) {
+      this.bounceOnSlimePad(toy, p1);
+      toy.bounceCooldown = 0.25;
+    }
+    if (p2 && !(toy.bounceCooldownP2 > 0) && (p2.vy || 0) >= -30 && this.isOnSlimePad(toy, p2, halfW, 28, halfDepth)) {
+      this.bounceOnSlimePad(toy, p2);
+      toy.bounceCooldownP2 = 0.25;
+    }
+
+    // Bounce zombies too (quieter boing, throttled per pad).
+    const zHalfW = toy.width * 0.5;
+    let zombieBounced = false;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (!z || z.isDead || z.isBoss) continue;
+      if ((z.vy || 0) >= 0 && this.isOnSlimePad(toy, z, zHalfW, 24, halfDepth)) {
+        z.vy = -620;
+        z.isGrounded = false;
+        zombieBounced = true;
+      }
+    }
+    if (zombieBounced) {
+      kickToySpring(toy, PAD_BOUNCE_KICK * 0.6);
+      if (!(toy.zBoingCooldown > 0)) {
+        toySfx.slimeBoing(toy.pitch || 1, true);
+        toy.zBoingCooldown = 0.2;
+      }
+    }
+    // Stepped after this frame's kicks so the squash shows on the bounce frame.
+    stepToySpring(toy, dt);
+  }
+
+  updateMinecart(toy, dt, p1, p2, p2Strike, list, camera, groundY) {
+    if (toy.activeTimer > 0) toy.activeTimer = Math.max(0, toy.activeTimer - dt);
+    // Keep rolling while kicked or still above the stop speed, so it coasts to a halt.
+    if (toy.activeTimer > 0 || Math.abs(toy.vx || 0) > CART_STOP_SPEED) {
+      const speed = Math.abs(toy.vx);
+      const step = toy.vx * dt;
+      toy.x += step;
+      toy.wheelAngle = ((toy.wheelAngle || 0) + step / CART_WHEEL_RADIUS) % TWO_PI;
+      toy.railDist = (toy.railDist || 0) + Math.abs(step);
+      if (toy.railDist >= CART_CLACK_SPACING) {
+        toy.railDist %= CART_CLACK_SPACING;
+        toySfx.railClack(speed / CART_KICK_SPEED);
+      }
+      if (toy.x > 780) {
+        toy.x = 780;
+        toy.vx = -Math.abs(toy.vx) * 0.85;
+        this.onMinecartWall(toy, camera);
+      } else if (toy.x < -780) {
+        toy.x = -780;
+        toy.vx = Math.abs(toy.vx) * 0.85;
+        this.onMinecartWall(toy, camera);
+      }
+      toy.vx *= Math.pow(0.985, dt * 60);
+      if (toy.activeTimer <= 0 && Math.abs(toy.vx) <= CART_STOP_SPEED) toy.vx = 0;
+      if (toy.vx !== 0) toy.dir = toy.vx > 0 ? 1 : -1;
+      if (Math.abs(toy.vx) > 90) this.ramWithMinecart(toy, list, camera);
+    }
+
+    // Kick it with a landed swing or a roll; walking, awakened sprinting and hurt knockback do not count.
+    const p1Strike = this.consumeToyStrike(toy, p1);
+    if (Math.abs(toy.vx || 0) < 180) {
+      if (p1 && (p1Strike || p1.isRolling) && this.isToyInReach(toy, p1, 66, 56, CART_KICK_DEPTH)) {
+        this.triggerStageToy(toy, p1, list, camera, groundY);
+      } else if (p2 && (p2Strike || (p2.rollTimer || 0) > 0) && this.isToyInReach(toy, p2, 66, 56, CART_KICK_DEPTH)) {
+        this.triggerStageToy(toy, p2, list, camera, groundY);
+      }
+    }
+  }
+
+  onMinecartWall(toy, camera) {
+    toy.kickId = this.nextToySerial(); // the returning cart may ram each enemy once more
+    if (Math.abs(toy.vx) > 90) {
+      toySfx.wallClunk();
+      camera?.addShake?.(0.2);
+    }
+  }
+
+  ramWithMinecart(toy, list, camera) {
+    const kickId = toy.kickId;
+    const dir = toy.vx > 0 ? 1 : -1;
+    let hits = 0;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (!z || z.isDead || z._cartKick === kickId) continue;
+      if (Math.abs(z.x - toy.x) >= 52 || Math.abs(z.y - toy.y) >= 62) continue;
+      if (this.is3D && Math.abs((z.z || 0) - (toy.z || 0)) >= (z.isBoss ? CART_HIT_DEPTH_BOSS : CART_HIT_DEPTH)) continue;
+      z._cartKick = kickId;
+      z.takeDamage?.(120, dir, 680, true);
+      particles.createHitSparks(z.x, z.y - 30, 8, '#facc15');
+      hits++;
+    }
+    if (hits > 0) {
+      toySfx.minecartHit();
+      camera?.addShake?.(0.25);
+    }
+  }
+
+  updateStageToys(dt, player, zombies, camera, stageManager, groundY, onTrophyRematch = null) {
+    const list = zombies || NO_TARGETS;
+    this._toyStageTime = stageManager?.stageTime || 0;
+    this._toyQuality2D = (stageManager?.qualityTier2D | 0);
+    if (this._slideWipePunchCd > 0) this._slideWipePunchCd = Math.max(0, this._slideWipePunchCd - dt);
+
+    // YouTube Pause: count down, then one play cue on the frame it runs out.
+    if (this.videoPauseTimer > 0) {
+      this.videoPauseTimer = Math.max(0, this.videoPauseTimer - dt);
+      if (this.videoPauseTimer <= 0) this.onVideoPauseEnded(groundY);
+    }
+    if (this.slideWipeX !== null) this.updateSlideWipe(dt, list);
 
     // Interactive Trophy Room Boss Rematch Detection
     if (stageManager?.isTrophyRoom && player) {
-      let nearest = null;
+      let nearestIndex = -1;
       let bestDist = 85;
-      for (const m of TROPHY_MONUMENT_BOSSES) {
-        const d = Math.abs(player.x - m.x);
+      for (let i = 0; i < TROPHY_MONUMENT_BOSSES.length; i++) {
+        const d = Math.abs(player.x - TROPHY_MONUMENT_BOSSES[i].x);
         if (d < bestDist) {
           bestDist = d;
-          nearest = m;
+          nearestIndex = i;
         }
       }
+      const nearest = nearestIndex >= 0 ? TROPHY_MONUMENT_BOSSES[nearestIndex] : null;
       this.nearbyTrophyBoss = nearest;
+      this.nearbyTrophyPrompt = nearest ? TROPHY_REMATCH_PROMPTS[nearestIndex] : null;
       if (nearest && player._trophyRematchTriggered && typeof onTrophyRematch === 'function') {
         player._trophyRematchTriggered = false;
         onTrophyRematch(nearest);
       }
     } else {
       this.nearbyTrophyBoss = null;
+      this.nearbyTrophyPrompt = null;
     }
 
-    for (const toy of this.stageToys) {
-      if (toy.cooldown > 0) toy.cooldown = Math.max(0, toy.cooldown - dt);
-      if (toy.bounceCooldown > 0) toy.bounceCooldown = Math.max(0, toy.bounceCooldown - dt);
+    // Co-op P2 has no activeMove and its strikes land on the press frame, so the
+    // rising edge of its attack/weapon timer is its contact.
+    const p2 = this.p2;
+    const p2Live = Boolean(p2 && p2.active && p2.mode === 'coop' && !p2.isDead);
+    const p2Busy = p2Live && ((p2.attackTimer || 0) > 0 || (p2.weaponTimer || 0) > 0);
+    const p2Strike = p2Busy && !this._p2ToyStrikePrev;
+    this._p2ToyStrikePrev = p2Busy;
+    const coopP2 = p2Live ? p2 : null;
+    const p1 = player && !player.isDead ? player : null;
+
+    const toys = this.stageToys;
+    for (let i = 0; i < toys.length; i++) {
+      const toy = toys[i];
+      const prevCooldown = toy.cooldown || 0;
+      if (prevCooldown > 0) toy.cooldown = Math.max(0, prevCooldown - dt);
+      if (tickToyFeel(toy, dt, prevCooldown)) this.onToyReady(toy);
 
       if (toy.kind === 'slime_pad') {
-        // Bounce Player
-        if (player && !player.isDead && toy.bounceCooldown <= 0 &&
-            Math.abs(player.x - toy.x) < toy.width * 0.56 &&
-            Math.abs(player.y - toy.y) < 28 && (player.vy || 0) >= -30) {
-          player.vy = -780;
-          player.isGrounded = false;
-          player.canDoubleJump = true;
-          toy.bounceCooldown = 0.25;
-          audio.playWhoosh?.();
-          particles.addComicPopup(toy.x, toy.y - 44, 'BOING!', '#4ade80', '#052e16');
-          particles.createHitSparks(toy.x, toy.y - 12, 8, '#86efac');
-        }
-        // Bounce Zombies too!
-        for (const z of zombies || []) {
-          if (!z || z.isDead || z.isBoss) continue;
-          if (Math.abs(z.x - toy.x) < toy.width * 0.5 && Math.abs(z.y - toy.y) < 24 && (z.vy || 0) >= 0) {
-            z.vy = -620;
-            z.isGrounded = false;
-          }
-        }
+        this.updateSlimePad(toy, dt, p1, coopP2, list);
       } else if (toy.kind === 'minecart') {
-        if (toy.activeTimer > 0) {
-          toy.activeTimer = Math.max(0, toy.activeTimer - dt);
-          toy.x += toy.vx * dt;
-          if (toy.x > 780) { toy.x = 780; toy.vx = -Math.abs(toy.vx) * 0.85; }
-          if (toy.x < -780) { toy.x = -780; toy.vx = Math.abs(toy.vx) * 0.85; }
-          toy.vx *= Math.pow(0.985, dt * 60);
-          if (Math.abs(toy.vx) > 90) {
-            for (const z of zombies || []) {
-              if (!z || z.isDead) continue;
-              if (Math.abs(z.x - toy.x) < 52 && Math.abs(z.y - toy.y) < 62) {
-                z.takeDamage?.(120, Math.sign(toy.vx) || 1, 680, true);
-                particles.createHitSparks(z.x, z.y - 30, 8, '#facc15');
-              }
-            }
-          }
-        }
-        // Launch minecart if player attacks near it or runs into it hard
-        if (player && !player.isDead && Math.abs(player.x - toy.x) < 66 && Math.abs(player.y - toy.y) < 56) {
-          if (player.attackTimer > 0 || player.weaponTimer > 0 || Math.abs(player.vx) > 260) {
-            if (Math.abs(toy.vx) < 180) {
-              this.triggerStageToy(toy, player, zombies, camera, groundY);
-            }
-          }
-        }
+        this.updateMinecart(toy, dt, p1, coopP2, p2Strike, list, camera, groundY);
       } else if (toy.kind.startsWith('app_')) {
-        // Trigger App Interactive Button when struck!
-        if (player && !player.isDead && toy.cooldown <= 0 &&
-            (player.attackTimer > 0 || player.weaponTimer > 0) &&
-            Math.abs(player.x - toy.x) < 92 && Math.abs(player.y - toy.y) < 88) {
-          this.triggerStageToy(toy, player, zombies, camera, groundY);
+        if (toy.pulseLive) this.advanceToyPulse(toy, dt, list);
+        // Fire on a real swing reaching contact, facing the console, in range (and lane in 3D).
+        const p1Strike = this.consumeToyStrike(toy, p1);
+        if ((toy.cooldown || 0) <= 0) {
+          if (p1Strike && this.isToyInReach(toy, p1, 92, 88, TOY_CONSOLE_DEPTH)) {
+            this.triggerStageToy(toy, p1, list, camera, groundY);
+          } else if (p2Strike && this.isToyInReach(toy, coopP2, 92, 88, TOY_CONSOLE_DEPTH)) {
+            this.triggerStageToy(toy, coopP2, list, camera, groundY);
+          }
         }
       }
     }
   }
 
+  // 2D drawing. Balanced save/restore, no per-frame allocation, no shadowBlur.
+  // Purely decorative pulses are skipped under reducedEffects or 2D quality tier 2;
+  // state colours, the cooldown bar and the countdown always draw.
   drawStageToys2D(ctx, stageTime = 0, groundY = 0) {
+    const lowFx = Boolean(particles.reducedEffects) || this._toyQuality2D >= 2;
+
     // Slide Wipe Curtain
     if (this.slideWipeX !== null) {
       ctx.save();
@@ -1104,58 +1417,138 @@ export class MegaFeaturesController {
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(`[E] REMATCH: ${m.label.toUpperCase()}`, m.x, groundY - 159);
+      ctx.fillText(this.nearbyTrophyPrompt || getTrophyRematchPrompt(m), m.x, groundY - 159);
       ctx.restore();
     }
 
-    for (const toy of this.stageToys) {
+    const toys = this.stageToys;
+    for (let i = 0; i < toys.length; i++) {
+      const toy = toys[i];
       ctx.save();
-      if (toy.kind === 'slime_pad') {
-        const squash = toy.bounceCooldown > 0 ? 1.2 : 1.0 + Math.sin(stageTime * 5) * 0.05;
-        ctx.translate(toy.x, toy.y);
-        ctx.scale(squash, 1 / squash);
-        ctx.fillStyle = 'rgba(74, 222, 128, 0.82)';
-        ctx.strokeStyle = '#15803d';
-        ctx.lineWidth = 3;
-        ctx.fillRect(-toy.width / 2, -toy.height, toy.width, toy.height);
-        ctx.strokeRect(-toy.width / 2, -toy.height, toy.width, toy.height);
-        ctx.fillStyle = 'rgba(187, 247, 208, 0.7)';
-        ctx.fillRect(-toy.width * 0.3, -toy.height + 5, toy.width * 0.6, 6);
-      } else if (toy.kind === 'minecart') {
-        ctx.translate(toy.x, toy.y);
-        ctx.fillStyle = '#64748b';
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.fillRect(-30, -34, 60, 26);
-        ctx.strokeRect(-30, -34, 60, 26);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(-24, -28, 48, 12);
-        // Wheels
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(-18, -6, 7, 0, Math.PI * 2);
-        ctx.arc(18, -6, 7, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (toy.kind.startsWith('app_')) {
-        const ready = (toy.cooldown || 0) <= 0;
-        const accent = toy.kind === 'app_pause_btn'
-          ? '#ef4444'
-          : (toy.kind === 'app_skip_btn'
-            ? '#22c55e'
-            : (toy.kind === 'app_sift_chime' ? '#2dd4bf' : '#facc15'));
-        ctx.translate(toy.x, toy.y);
-        ctx.fillStyle = ready ? '#0f172a' : '#1e293b';
-        ctx.strokeStyle = ready ? accent : '#475569';
-        ctx.lineWidth = 3;
-        ctx.fillRect(-toy.width / 2, -toy.height, toy.width, toy.height);
-        ctx.strokeRect(-toy.width / 2, -toy.height, toy.width, toy.height);
-        ctx.fillStyle = ready ? '#ffffff' : '#94a3b8';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(ready ? toy.label : `${Math.ceil(toy.cooldown)}s`, 0, -toy.height / 2 + 4);
-      }
+      if (toy.kind === 'slime_pad') this.drawSlimePad2D(ctx, toy, stageTime, lowFx);
+      else if (toy.kind === 'minecart') this.drawMinecart2D(ctx, toy);
+      else if (toy.kind.startsWith('app_')) this.drawAppConsole2D(ctx, toy, stageTime, lowFx);
       ctx.restore();
     }
+  }
+
+  drawSlimePad2D(ctx, toy, stageTime, lowFx) {
+    // Damped spring squash, anchored at the ground; a slow idle wobble when effects allow.
+    const sq = toy.padSquash || 0;
+    const wob = lowFx ? 0 : Math.sin(stageTime * 5) * 0.03;
+    ctx.translate(toy.x, toy.y);
+    ctx.scale(1 + 0.5 * sq + wob, Math.max(0.25, 1 - sq - wob));
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.82)';
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 3;
+    ctx.fillRect(-toy.width / 2, -toy.height, toy.width, toy.height);
+    ctx.strokeRect(-toy.width / 2, -toy.height, toy.width, toy.height);
+    ctx.fillStyle = 'rgba(187, 247, 208, 0.7)';
+    ctx.fillRect(-toy.width * 0.3, -toy.height + 5, toy.width * 0.6, 6);
+  }
+
+  drawMinecart2D(ctx, toy) {
+    const dir = toy.dir < 0 ? -1 : 1;
+    ctx.translate(toy.x, toy.y);
+    // The tub faces its direction of travel.
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#64748b';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 3;
+    ctx.fillRect(-30, -34, 60, 26);
+    ctx.strokeRect(-30, -34, 60, 26);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-24, -28, 48, 12);
+    // Front bumper and lamp (lit while it is rolling fast or was just kicked).
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(28, -22, 6, 10);
+    ctx.fillStyle = ((toy.flashTimer || 0) > 0 || Math.abs(toy.vx || 0) > 90) ? '#fde047' : '#a16207';
+    ctx.fillRect(25, -33, 5, 6);
+    ctx.scale(dir, 1); // undo the flip (dir is +-1) so the wheels spin the right way round
+    // Wheels
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-18, -6, 7, 0, TWO_PI);
+    ctx.moveTo(25, -6);
+    ctx.arc(18, -6, 7, 0, TWO_PI);
+    ctx.fill();
+    // Two spokes per wheel, turned by the distance rolled.
+    const a = toy.wheelAngle || 0;
+    const c = Math.cos(a) * 5.5;
+    const s = Math.sin(a) * 5.5;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-18 + c, -6 + s);
+    ctx.lineTo(-18 - c, -6 - s);
+    ctx.moveTo(-18 - s, -6 + c);
+    ctx.lineTo(-18 + s, -6 - c);
+    ctx.moveTo(18 + c, -6 + s);
+    ctx.lineTo(18 - c, -6 - s);
+    ctx.moveTo(18 - s, -6 + c);
+    ctx.lineTo(18 + s, -6 - c);
+    ctx.stroke();
+  }
+
+  drawAppConsole2D(ctx, toy, stageTime, lowFx) {
+    const w = toy.width;
+    const h = toy.height;
+    const ready = (toy.cooldown || 0) <= 0;
+    const accent = TOY_ACCENT_2D[toy.kind] || '#facc15';
+    ctx.translate(toy.x, toy.y);
+    // Press-in squash, anchored at the ground.
+    const press = getToyPressScale(toy);
+    if (press !== 1) ctx.scale(1 + (1 - press) * 0.45, press);
+
+    // Expanding ready ring for the moment the cooldown runs out.
+    const readyT = toy.readyTimer || 0;
+    if (ready && readyT > 0 && !lowFx) {
+      const f = readyT / TOY_READY_PULSE_TIME;
+      const grow = 14 * (1 - f);
+      ctx.globalAlpha = f;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-w / 2 - grow, -h - grow, w + grow * 2, h + grow * 2);
+      ctx.globalAlpha = 1;
+    }
+
+    // The Pause console blinks in the last 0.6 s of the pause.
+    const pauseT = this.videoPauseTimer;
+    const blinkOn = toy.kind === 'app_pause_btn' && pauseT > 0 && pauseT <= VIDEO_PAUSE_WARN_TIME &&
+      Math.floor(pauseT * 16) % 2 === 0;
+
+    ctx.fillStyle = ready ? '#0f172a' : '#1e293b';
+    ctx.fillRect(-w / 2, -h, w, h);
+    const flash = toy.flashTimer || 0;
+    if (flash > 0) {
+      ctx.globalAlpha = 0.6 * Math.min(1, flash / TOY_FLASH_TIME);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-w / 2, -h, w, h);
+      ctx.globalAlpha = 1;
+    }
+    if (blinkOn) {
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-w / 2, -h, w, h);
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = blinkOn ? '#ffffff' : (ready ? accent : '#475569');
+    ctx.lineWidth = ready && !lowFx ? 3 + 1.5 * (0.5 + 0.5 * Math.sin(stageTime * 6)) : 3;
+    ctx.strokeRect(-w / 2, -h, w, h);
+
+    // Cooldown fill bar: refills toward ready.
+    if (!ready) {
+      const fill = 1 - getToyCooldownFraction(toy);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-w / 2 + 4, -9, w - 8, 4);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-w / 2 + 4, -9, (w - 8) * fill, 4);
+    }
+
+    ctx.fillStyle = ready ? '#ffffff' : '#94a3b8';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(ready ? toy.label : getCooldownLabel(toy.cooldown), 0, -h / 2 + 4);
   }
 
   // --------------------------------------------------------------------------
@@ -1261,7 +1654,9 @@ export class MegaFeaturesController {
 
   updateLootDrops(dt, player, zombies, allies, groundY, camera) {
     // Check newly defeated enemies to trigger loot drops + Boss Weapon Unlocks
-    for (const z of zombies || []) {
+    const list = zombies || NO_TARGETS;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
       if (z && z.isDead) {
         this.handleEnemyDefeated(z, groundY);
       }
@@ -1331,14 +1726,10 @@ export class MegaFeaturesController {
   }
 
   drawLootDrops2D(ctx) {
-    const iconMap = {
-      golden_apple: { icon: '🍎', color: '#facc15' },
-      firework_rocket: { icon: '🎆', color: '#f43f5e' },
-      lucky_dice: { icon: '🎲', color: '#c084fc' },
-      glitch_bomb: { icon: '⚡', color: '#38bdf8' }
-    };
-    for (const d of this.lootDrops) {
-      const meta = iconMap[d.kind] || iconMap.golden_apple;
+    const drops = this.lootDrops;
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i];
+      const meta = LOOT_ICONS_2D[d.kind] || LOOT_ICONS_2D.golden_apple;
       const bob = Math.sin(d.bobPhase) * 5;
       ctx.save();
       ctx.translate(d.x, d.y + bob);
@@ -1456,7 +1847,8 @@ export class MegaFeaturesController {
   }
 
   endP2Frame() {
-    for (const k of Object.keys(this.p2KeysPressed)) this.p2KeysPressed[k] = false;
+    const pressed = this.p2KeysPressed;
+    for (const k in pressed) pressed[k] = false;
   }
 
   // Decouple Arrow keys from P1 when P2 is active so 2 players share 1 keyboard seamlessly!
@@ -1619,8 +2011,9 @@ export class MegaFeaturesController {
     }
 
     // Simple platform landing for P2
-    if (p2.vy >= 0) {
-      for (const plat of platforms || []) {
+    if (p2.vy >= 0 && platforms) {
+      for (let pi = 0; pi < platforms.length; pi++) {
+        const plat = platforms[pi];
         const hw = (plat.width || 60) * 0.5;
         const pTop = plat.y - (plat.height || 20);
         if (p2.x >= plat.x - hw && p2.x <= plat.x + hw && p2.y >= pTop && p2.y <= pTop + 20) {
@@ -1862,7 +2255,7 @@ export class MegaFeaturesController {
     const comboShotRunning = getComboCam()?.isActive === true;
     if (this.mode === 'boss_rush' && this.bossRushActive && !this.bossRushComplete) {
       this.bossRushTimer += dt;
-      if (!comboShotRunning && waves.spawnQueue.length === 0 && waves.zombies.every((z) => !z || z.isDead)) {
+      if (!comboShotRunning && waves.spawnQueue.length === 0 && allEnemiesDown(waves.zombies)) {
         if (this.bossRushIndex + 1 < BOSS_RUSH_ROSTER.length) {
           player?.heal?.(Math.round((player.maxHp || 100) * 0.5));
           combat.ink += 120;
@@ -1892,8 +2285,10 @@ export class MegaFeaturesController {
       if (this.endlessMutator?.id === 'low_gravity' && player && !player.isGrounded && player.vy > 0) {
         player.vy -= 480 * dt;
       } else if (this.endlessMutator?.id === 'turbo_horde') {
-        for (const z of zombiesSpeedTargets(waves.zombies)) {
-          z.x = clamp(z.x + (z.vx || 0) * dt * 0.35, -ARENA_BOUND, ARENA_BOUND);
+        const horde = waves.zombies || NO_TARGETS;
+        for (let i = 0; i < horde.length; i++) {
+          const z = horde[i];
+          if (z && !z.isDead) z.x = clamp(z.x + (z.vx || 0) * dt * 0.35, -ARENA_BOUND, ARENA_BOUND);
         }
       } else if (this.endlessMutator?.id === 'tnt_rain') {
         this.endlessTntTimer -= dt;
@@ -1903,7 +2298,7 @@ export class MegaFeaturesController {
         }
       }
 
-      if (!comboShotRunning && waves.spawnQueue.length === 0 && waves.zombies.every((z) => !z || z.isDead)) {
+      if (!comboShotRunning && waves.spawnQueue.length === 0 && allEnemiesDown(waves.zombies)) {
         const nextWave = this.endlessWave + 1;
         player?.heal?.(25);
         if (nextWave % 3 === 1 && callbacks.jumpToStage) {
@@ -1919,8 +2314,21 @@ export class MegaFeaturesController {
   }
 }
 
-function zombiesSpeedTargets(list) {
-  return (list || []).filter((z) => z && !z.isDead);
+function allEnemiesDown(list) {
+  if (!list) return true;
+  for (let i = 0; i < list.length; i++) {
+    const z = list[i];
+    if (z && !z.isDead) return false;
+  }
+  return true;
+}
+
+function findActiveAlly(active, type) {
+  for (let i = 0; i < active.length; i++) {
+    const a = active[i];
+    if (a && a.type === type && !a.isDead && !a.retreating) return a;
+  }
+  return undefined;
 }
 
 // ============================================================================

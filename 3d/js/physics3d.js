@@ -388,9 +388,78 @@ export function clampEnclosedWalls(entity, isEnclosedStage = true) {
   }
 }
 
+// =============================================================================
+// Floor hazard footprint (lava / ichor pools and creative lava blocks).
+// One source of truth for both editions: checkLavaHazard, the 3D inline checks,
+// enemy avoidance (hazard_ai.js) and the edge cues all read these helpers.
+// All of them are allocation-free.
+// =============================================================================
+
+/** Feet may float this far above a hazard's top surface and still burn. */
+export const HAZARD_BURN_TOP_PAD = 6;
+/** Feet may sink this far below a hazard's base (y) and still burn. */
+export const HAZARD_BURN_BELOW = 30;
+
+/** Half the X extent: stage pools default to 160 wide, creative blocks (texKey) to 68. */
+export function getHazardHalfWidth(hazard) {
+  return (hazard.width || (hazard.texKey ? 68 : 160)) * 0.5;
+}
+
+/** Half the Z extent: stage pools default to 220 deep, creative blocks (texKey) to 68. */
+export function getHazardHalfDepth(hazard) {
+  return (hazard.depth3d || (hazard.texKey ? 68 : 220)) * 0.5;
+}
+
+/** Depth centre of a hazard (z, falling back to z3d, then 0). */
+export function getHazardCenterZ(hazard) {
+  return hazard.z !== undefined ? hazard.z : (hazard.z3d || 0);
+}
+
+/**
+ * The most negative (highest) feet y that still burns: the hazard's top surface
+ * ((y || 0) - (height || 0)) plus a 6-unit pad. A height-10 pool on the floor burns
+ * from y = -16 down; a creative lava block (y = its bottom, height 68) from y = -74,
+ * so a fighter standing on top of the block (y = -68) still burns.
+ */
+export function getHazardBurnTopY(hazard) {
+  return (hazard.y || 0) - (hazard.height || 0) - HAZARD_BURN_TOP_PAD;
+}
+
+/** The most positive (lowest) feet y that still burns: (y || 0) + 30. */
+export function getHazardBurnBottomY(hazard) {
+  return (hazard.y || 0) + HAZARD_BURN_BELOW;
+}
+
+/**
+ * True when an entity's feet are inside a hazard's burn volume:
+ *   X: |x - hazard.x| <= width / 2
+ *   Z: |z - hazardZ| <= depth3d / 2 (2D entities have no z and count as z = 0,
+ *      which every stage pool and 2D block contains)
+ *   Y: getHazardBurnTopY(hazard) <= y <= (hazard.y || 0) + 30
+ * @param {Object} entity - Player, P2 or enemy (feet at entity.y).
+ * @param {Object} hazard - Stage pool or creative lava block.
+ * @param {number} [entityZ] - Depth to test; defaults to entity.z, then entity.z3d, then 0.
+ * @returns {boolean}
+ */
+export function isInHazardFootprint(entity, hazard, entityZ) {
+  if (!entity || !hazard) return false;
+  const halfW = getHazardHalfWidth(hazard);
+  const ex = entity.x;
+  if (!(ex >= hazard.x - halfW && ex <= hazard.x + halfW)) return false;
+  const ez = entityZ !== undefined
+    ? entityZ
+    : (entity.z !== undefined ? entity.z : (entity.z3d || 0));
+  const hz = getHazardCenterZ(hazard);
+  const halfD = getHazardHalfDepth(hazard);
+  if (!(ez >= hz - halfD && ez <= hz + halfD)) return false;
+  const ey = entity.y;
+  return ey >= getHazardBurnTopY(hazard) && ey <= getHazardBurnBottomY(hazard);
+}
+
 /**
  * Evaluates 3D bounding box overlap and applies contact burn damage & recoil
  * to a player or enemy entity according to the Lava Hazard Contract.
+ * The burn volume is isInHazardFootprint (shared with the 3D inline checks).
  * @param {Object} entity - Player or zombie entity.
  * @param {Object} hazard - Floor lava hazard slab or placed creative lava block.
  * @param {number} dt - Frame delta time in seconds.
@@ -400,21 +469,8 @@ export function checkLavaHazard(entity, hazard, dt = 0.016) {
   if (!entity || typeof entity !== 'object' || !hazard || typeof hazard !== 'object') {
     return false;
   }
-  const hz = hazard.z !== undefined ? hazard.z : (hazard.z3d || 0);
-  const halfW = (hazard.width || (hazard.texKey ? 68 : 160)) * 0.5;
-  const halfD = (hazard.depth3d || (hazard.texKey ? 68 : 220)) * 0.5;
-  const minX = hazard.x - halfW;
-  const maxX = hazard.x + halfW;
-  const minZ = hz - halfD;
-  const maxZ = hz + halfD;
-  const ez = entity.z !== undefined ? entity.z : (entity.z3d || 0);
 
-  const overlapsX = entity.x >= minX && entity.x <= maxX;
-  const overlapsZ = ez >= minZ && ez <= maxZ;
-  const topY = hazard.height ? (hazard.y || 0) - hazard.height : (hazard.y || 0);
-  const overlapsY = Math.abs(entity.y - (hazard.y || 0)) <= 30 || Math.abs(entity.y - topY) <= 30;
-
-  if (!overlapsX || !overlapsZ || !overlapsY) {
+  if (!isInHazardFootprint(entity, hazard)) {
     if (entity.lavaTickCooldown > 0) {
       entity.lavaTickCooldown = Math.max(0, entity.lavaTickCooldown - dt);
     }

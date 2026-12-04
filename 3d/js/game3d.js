@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.3';
+} from './arena3d.js?v=11.4';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -38,8 +38,24 @@ import {
   mergeOrAppendGroundCrater,
   findContainingGroundHole,
   isPointInGroundHole,
-  findSafeGroundPoint
-} from './physics3d.js?v=10.6';
+  findSafeGroundPoint,
+  isInHazardFootprint
+} from './physics3d.js?v=10.7';
+import {
+  applyHazardAvoidance,
+  applyHazardDepthAvoidance,
+  getHazardBurnStyle,
+  getHazardEdgeProximity
+} from './hazard_ai.js?v=1.0';
+import {
+  getCooldownLabel,
+  getSiftTide,
+  getToyCooldownFraction,
+  getToyPressScale,
+  getToyReadyGlow,
+  TOY_READY_PULSE_TIME
+} from './stage_toy_fx.js?v=1.0';
+import { installTouchDpadSlide } from './touch_dpad.js?v=1.0';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -51,8 +67,8 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=10.9';
-import { getVoxelTexture } from './textures3d.js?v=11.1';
+} from './models3d.js?v=11.0';
+import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -84,7 +100,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.6';
+} from './gameplay_features.js?v=11.7';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -100,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from './game_feel.js?v=1.1';
+} from './game_feel.js?v=1.2';
 import { QualityGovernor } from './quality.js?v=1.1';
 import {
   ComboCam,
@@ -109,14 +125,28 @@ import {
   wrapComboFinisher,
   wrapComboCamShield,
   getComboCamPose3D,
-  getComboCamLift3D,
+  getComboCamSubjectLift3D,
+  comboCamInput3D,
   easeComboCamPose,
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.0';
+} from './combo_cam.js?v=1.1';
+
+// Fighters within this many world units of a pool edge light up its warning cue.
+const HAZARD_CUE_MARGIN = 90;
+const OVERLAY_BANNER_FONT = "900 22px 'Bungee', Impact, sans-serif";
+// Phones: long banners would run off a 375 px screen at 22 px.
+const OVERLAY_BANNER_FONT_SMALL = "900 15px 'Bungee', Impact, sans-serif";
+const TOY_LABEL_FONT = "900 13px 'Bungee', Impact, sans-serif";
+const TROPHY_PROMPT_FALLBACK = '[E] REMATCH';
 
 const CAMERA_MODES = ['CHASE_3D', 'ISOMETRIC_3D', 'SIDE_25D'];
+const PAUSE_CAMERA_LABELS = Object.freeze({
+  CHASE_3D: '🎥 Camera: 3D Chase',
+  ISOMETRIC_3D: '🎥 Camera: Isometric',
+  SIDE_25D: '🎥 Camera: 2.5D Side'
+});
 const CAMERA_LABELS = {
   CHASE_3D: '🎥 3D Chase Cam (Tab)',
   ISOMETRIC_3D: '🎥 Isometric 3D (Tab)',
@@ -131,12 +161,14 @@ const _camDesiredPos = new THREE.Vector3();
 const _camFinalPos = new THREE.Vector3();
 const _camFinalLook = new THREE.Vector3();
 const CAMERA_BASE_FOV = 48;
-const _comboChest = { x: 0, y: 0, z: 0 };
 const _comboOccluders = [];
 // Inside the side walls (x ±29.4, 1.1 tall). The front is open: the follow camera
 // itself sits well past the front rail, which is too low to block a camera at 0.6+.
 const COMBO_CAM_BOUNDS_3D = Object.freeze({ minX: -28.2, maxX: 28.2, floorY: 0 });
 const _holePlatformScratch = [];
+// Lane probe and platform list handed to waves.update each frame (reused, never reallocated).
+const _waveLaneProbe = { z: 0 };
+const _waveLanePlatforms = [];
 // Per-theme sky/fog colour and fog density (denser fog in caves gives the arena depth).
 const THEME_BG_HEX = {
   bsod: 0x002b7a,
@@ -277,24 +309,337 @@ function applySquash3D(root, entity) {
   root.scale.set(base * sx, base * sy, base * sx);
 }
 
+// Is the entity standing on (or just above) any platform in the list? A plain loop, so the
+// per-enemy, per-frame check allocates no closure.
+function isEntityOnAnyPlatform(entity, list) {
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    const halfW = (p.width || 60) * 0.5;
+    const pTop = p.y - (p.height || 60);
+    if (entity.x >= p.x - halfW && entity.x <= p.x + halfW && entity.y >= pTop - 10 && entity.y <= pTop + 24) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Stage toys in 3D: built once per toy, then driven by the toy's scalar state
+// (press, cooldown, ready pulse) without per-frame allocation.
+// ---------------------------------------------------------------------------
+const LOOT_COLORS_3D = Object.freeze({
+  golden_apple: 0xfacc15,
+  firework_rocket: 0xf43f5e,
+  lucky_dice: 0xc084fc,
+  glitch_bomb: 0x38bdf8
+});
+const TOY_ACCENT_3D = Object.freeze({
+  app_pause_btn: 0xef4444,
+  app_skip_btn: 0x22c55e,
+  app_sift_chime: 0x2dd4bf,
+  app_present_btn: 0xfacc15
+});
+// Flat rings lying on the floor (rotated once at load); shared, so disposeHierarchy skips them.
+const SHARED_TOY_RING_GEO = new THREE.RingGeometry(1.05, 1.3, 32);
+SHARED_TOY_RING_GEO.rotateX(-Math.PI / 2);
+SHARED_TOY_RING_GEO.isShared = true;
+const SHARED_SHOCK_RING_GEO = new THREE.RingGeometry(0.93, 1.0, 40);
+SHARED_SHOCK_RING_GEO.rotateX(-Math.PI / 2);
+SHARED_SHOCK_RING_GEO.isShared = true;
+const _toyColor = new THREE.Color();
+const _tideColorA = new THREE.Color();
+const _tideColorB = new THREE.Color();
+const AMBIENT_BASE_HEX = 0xdbeafe;
+const AMBIENT_BASE_INTENSITY = 0.85;
+const HEMI_SKY_BASE_HEX = 0x93c5fd;
+const HEMI_BASE_INTENSITY = 0.65;
+
+function scaleHex(hex, k) {
+  const r = Math.round(((hex >> 16) & 255) * k);
+  const g = Math.round(((hex >> 8) & 255) * k);
+  const b = Math.round((hex & 255) * k);
+  return (r << 16) | (g << 8) | b;
+}
+
+/** '#rgb' / '#rrggbb' to a number; other CSS strings go through THREE.Color once. */
+function cssColorToHex(css, fallback = 0xffffff) {
+  if (typeof css !== 'string') return fallback;
+  if (css.charCodeAt(0) === 35) {
+    const hex = css.length === 4
+      ? css[1] + css[1] + css[2] + css[2] + css[3] + css[3]
+      : css.slice(1, 7);
+    const n = parseInt(hex, 16);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  try {
+    return _toyColor.setStyle(css.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, 'rgb($1,$2,$3)')).getHex();
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function buildStageToyMesh3D(toy) {
+  if (toy.kind === 'slime_pad') {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x4ade80,
+      emissive: 0x16a34a,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.85,
+      roughness: 0.2
+    });
+    const depth = (toy.depth || 75) * WORLD_TO_3D;
+    return new THREE.Mesh(new THREE.BoxGeometry(toy.width * WORLD_TO_3D, toy.height * WORLD_TO_3D, depth), mat);
+  }
+  if (toy.kind === 'minecart') {
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.35 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+    const spokeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
+    const tub = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 1.3), bodyMat);
+    tub.position.y = 0.6;
+    group.add(tub);
+    const wheelGeo = new THREE.CylinderGeometry(0.24, 0.24, 1.4, 8);
+    const spokeGeo = new THREE.BoxGeometry(0.42, 1.44, 0.07);
+    const wheels = [];
+    for (let i = 0; i < 2; i++) {
+      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.set(i === 0 ? -0.55 : 0.55, 0.24, 0);
+      // The spoke turns with the wheel so the roll reads (a plain cylinder looks still).
+      wheel.add(new THREE.Mesh(spokeGeo, spokeMat));
+      group.add(wheel);
+      wheels.push(wheel);
+    }
+    group.userData.wheels = wheels;
+    return group;
+  }
+  const accent = TOY_ACCENT_3D[toy.kind] ?? 0xfacc15;
+  const group = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 1.5, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 })
+  );
+  base.position.y = 0.75;
+  const beaconMat = new THREE.MeshBasicMaterial({ color: accent });
+  const beacon = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.3), beaconMat);
+  beacon.position.y = 0.85;
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: accent,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const ring = new THREE.Mesh(SHARED_TOY_RING_GEO, ringMat);
+  ring.position.y = 0.05;
+  ring.visible = false;
+  group.add(base, beacon, ring);
+  let bell = null;
+  if (toy.kind === 'app_sift_chime') {
+    // A hanging bell on the Tide Chime console that swings when it is rung.
+    bell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.7, 1.0, 8, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0x5eead4,
+        emissive: 0x2dd4bf,
+        emissiveIntensity: 0.55,
+        metalness: 0.5,
+        roughness: 0.3,
+        side: THREE.DoubleSide
+      })
+    );
+    bell.position.y = 2.05;
+    group.add(bell);
+  }
+  group.userData.beacon = beacon;
+  group.userData.beaconMat = beaconMat;
+  group.userData.ring = ring;
+  group.userData.ringMat = ringMat;
+  group.userData.bell = bell;
+  group.userData.accent = accent;
+  group.userData.dimAccent = scaleHex(accent, 0.32);
+  group.userData.visualState = -1;
+  return group;
+}
+
+/**
+ * Dispose meshes whose entity left `live`. The Map is only walked (one iterator) on the
+ * rare frame something actually went stale, so the usual frame allocates nothing.
+ */
+function pruneStaleEntityMeshes(game, meshes, live) {
+  let present = 0;
+  for (let i = 0; i < live.length; i++) if (meshes.has(live[i])) present++;
+  if (meshes.size <= present) return;
+  const liveSet = game._scratchEntitySet;
+  liveSet.clear();
+  for (let i = 0; i < live.length; i++) liveSet.add(live[i]);
+  for (const entity of meshes.keys()) {
+    if (liveSet.has(entity)) continue;
+    const stale = meshes.get(entity);
+    game.dynamicGroup.remove(stale);
+    disposeHierarchy(stale, true);
+    meshes.delete(entity);
+  }
+}
+
+function syncStageToyMesh3D(toy, mesh, time, reduced, videoPauseTimer) {
+  const x3 = to3DX(toy.x);
+  const z3 = to3DZ(toy.z || 0);
+  if (toy.kind === 'slime_pad') {
+    const h3 = toy.height * WORLD_TO_3D;
+    let sq = Number.isFinite(toy.padSquash)
+      ? toy.padSquash
+      : (toy.bounceCooldown > 0 ? 0.15 : 0);
+    if (!reduced && Math.abs(sq) < 0.01) sq = Math.sin(time * 5) * 0.03;
+    sq = Math.max(-0.3, Math.min(0.45, sq));
+    mesh.scale.set(1 + 0.5 * sq, 1 - sq, 1 + 0.5 * sq);
+    // Anchored on the floor: the squashed pad sinks instead of floating.
+    mesh.position.set(x3, h3 * (1 - sq) * 0.5, z3);
+    return;
+  }
+  if (toy.kind === 'minecart') {
+    mesh.position.set(x3, to3DY(toy.y), z3);
+    const wheels = mesh.userData.wheels;
+    const angle = toy.wheelAngle || 0;
+    for (let i = 0; i < wheels.length; i++) wheels[i].rotation.y = -angle;
+    return;
+  }
+
+  const ud = mesh.userData;
+  // Press-in: squash down and spread out, anchored at the floor.
+  const press = getToyPressScale(toy);
+  const spread = 1 + (1 - press) * 0.45;
+  mesh.scale.set(spread, press, spread);
+  mesh.position.set(x3, to3DY(toy.y), z3);
+
+  // The accent band refills from the bottom as the cooldown runs out.
+  const cd = toy.cooldown || 0;
+  const fill = cd > 0 ? 0.12 + 0.88 * (1 - getToyCooldownFraction(toy)) : 1;
+  ud.beacon.scale.y = fill;
+  ud.beacon.position.y = 0.4 + 0.45 * fill;
+
+  // Colour only changes on a state flip: 0 ready, 1 cooling, 2 struck flash, 3 pause ending.
+  let state = cd > 0 ? 1 : 0;
+  if ((toy.flashTimer || 0) > 0) state = 2;
+  if (toy.kind === 'app_pause_btn' && videoPauseTimer > 0 && videoPauseTimer <= 0.6 &&
+      Math.floor(videoPauseTimer * 16) % 2 === 0) {
+    state = 3;
+  }
+  if (state !== ud.visualState) {
+    ud.visualState = state;
+    ud.beaconMat.color.setHex(state === 0 ? ud.accent : (state === 1 ? ud.dimAccent : 0xffffff));
+  }
+
+  // Floor ring: an expanding pulse when the toy becomes ready, then a soft breathing halo.
+  const ring = ud.ring;
+  const readyT = toy.readyTimer || 0;
+  if (cd > 0) {
+    ring.visible = false;
+  } else if (readyT > 0 && !reduced) {
+    const u = 1 - readyT / TOY_READY_PULSE_TIME;
+    ring.visible = true;
+    ring.scale.set(1 + 1.8 * u, 1, 1 + 1.8 * u);
+    ud.ringMat.opacity = 0.7 * (1 - u);
+  } else {
+    ring.visible = true;
+    ring.scale.set(1, 1, 1);
+    ud.ringMat.opacity = reduced ? 0.25 : 0.12 + 0.22 * getToyReadyGlow(toy, time);
+  }
+
+  // The Tide Chime's bell swings for a moment after it is rung.
+  if (ud.bell) {
+    const max = toy.cooldownMax || 0;
+    const elapsed = max > 0 && cd > 0 ? max - cd : 99;
+    ud.bell.rotation.z = elapsed < 1.6 ? 0.38 * Math.sin(elapsed * 17) * Math.exp(-elapsed * 2.8) : 0;
+  }
+}
+
+/** Slides "Present" wipe: a translucent wall sweeping along x across every depth lane. */
+function syncSlideWipe3D(game) {
+  const wipeX = game.mega?.slideWipeX;
+  let wall = game.slideWipeMesh3D;
+  if (wipeX === null || wipeX === undefined || !Number.isFinite(wipeX)) {
+    if (wall) wall.visible = false;
+    return;
+  }
+  if (!wall) {
+    wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    wall.rotation.y = Math.PI / 2;
+    wall.name = 'slideWipeWall3D';
+    game.slideWipeMesh3D = wall;
+    game.dynamicGroup.add(wall);
+  }
+  wall.visible = true;
+  wall.position.set(to3DX(wipeX), 6, 0);
+}
+
+/**
+ * Every 2D shockwave (toys, slams, explosions) as a flat expanding ring, so the 3D
+ * edition shows the same impact rings. A small pool (particles caps shockwaves at 8),
+ * shared geometry, colours parsed once per shockwave.
+ */
+function syncShockwaves3D(game) {
+  const list = particles.shockwaves;
+  const count = list ? list.length : 0;
+  let pool = game.shockRings3D;
+  if (!pool) {
+    if (count === 0) return;
+    pool = game.shockRings3D = [];
+  }
+  for (let i = 0; i < count; i++) {
+    const sw = list[i];
+    let ring = pool[i];
+    if (!ring) {
+      ring = new THREE.Mesh(
+        SHARED_SHOCK_RING_GEO,
+        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })
+      );
+      ring.name = 'shockRing3D';
+      ring.userData.hex = -1;
+      ring.renderOrder = 2;
+      pool.push(ring);
+      game.dynamicGroup.add(ring);
+    }
+    if (sw._hex3d === undefined) sw._hex3d = cssColorToHex(sw.color, 0xff7700);
+    if (ring.userData.hex !== sw._hex3d) {
+      ring.material.color.setHex(sw._hex3d);
+      ring.userData.hex = sw._hex3d;
+    }
+    const r = Math.max(0.2, (sw.radius || 0) * WORLD_TO_3D);
+    ring.scale.set(r, 1, r);
+    const nearFloor = (sw.y || 0) >= game.groundY - 90;
+    ring.position.set(to3DX(sw.x || 0), nearFloor ? 0.07 : Math.max(0.07, to3DY(sw.y || 0)), to3DZ(sw.z || 0));
+    const life = sw.maxLife > 0 ? Math.max(0, sw.life / sw.maxLife) : 0;
+    ring.material.opacity = (sw.maxAlpha ?? 0.9) * life;
+    ring.visible = true;
+  }
+  for (let i = count; i < pool.length; i++) pool[i].visible = false;
+}
+
 function wrapEnemyUpdate3D(e, game) {
   if (!e || e._origUpdate3D) return;
   e._origUpdate3D = e.update;
   e.update = function(dt, groundY, player, sketchBlocks, camera, platforms, zombies, friendlyTargets) {
     const currentPlatforms = game.getAllActivePlatforms();
-    const zFiltered = filterPlatformsForEntity(this, currentPlatforms, 0);
+    // Each enemy keeps its own lane-filtered platform list (the core keeps a reference to it).
+    const zFiltered = filterPlatformsForEntity(this, currentPlatforms, 0, this._zPlatScratch || (this._zPlatScratch = []));
     const prevY = this.y;
+    const prevX = this.x;
 
     let effectiveGroundY = groundY;
     const isOpenStage = isOpenEdgeTheme(game.stageManager?.theme);
     const isFlyingBoss = this.type === 'ender_dragon' || Boolean(this.isFlying);
 
     if (!isFlyingBoss) {
-      const isOnPlatform = zFiltered.some(p => {
-        const halfW = (p.width || 60) * 0.5;
-        const pTop = p.y - (p.height || 60);
-        return this.x >= p.x - halfW && this.x <= p.x + halfW && this.y >= pTop - 10 && this.y <= pTop + 24;
-      });
+      const isOnPlatform = isEntityOnAnyPlatform(this, zFiltered);
       const offIsland = isOpenStage && !isEntityOverIsland(this);
       const hole = !isOnPlatform
         ? (game.getContainingGroundHole3D?.(this.x, this.z || 0, 12) || (this.y > groundY + 18 ? this._fallingHole3D : null))
@@ -317,6 +662,9 @@ function wrapEnemyUpdate3D(e, game) {
       if (player) player._activeAttacker = prevAttacker;
     }
     enforceWindupCap(this, zombies || waves.zombies, wasWindingUp);
+    // Walkers hop over or wait at Ichor / lava pools instead of strolling in.
+    const pools = game.stageManager?.lavaHazards;
+    if (pools && pools.length && effectiveGroundY !== 99999) applyHazardAvoidance(this, pools, prevX, dt);
     if (effectiveGroundY === 99999 && this.y > prevY + 120) {
       const safeDt = Math.max(0, Number(dt) || 0.016);
       this.vy = (this.vy || 0) + 1200 * safeDt;
@@ -373,6 +721,13 @@ export class Game3D {
     cancelComboCamOnSnap(this.camera2D);
     this.comboLetterbox = createComboLetterbox(document);
     mountComboCamToggle(this.comboCam, save);
+    // Touch players have no Tab key and the HUD camera button is hidden on coarse pointers,
+    // so the pause menu carries a camera switch too.
+    this.mountPauseCameraButton();
+    if (typeof document !== 'undefined') {
+      // A sliding thumb changes direction without lifting; in 3D one thumb can move diagonally.
+      installTouchDpadSlide({ input, root: document, mode: '3d' });
+    }
     this.stageManager = stages;
     extendCampaignFor3D(this.stageManager, waves);
     installSecretBossesOnWaves(waves);
@@ -491,10 +846,10 @@ export class Game3D {
     this.camera3D.position.set(0, 12, 26);
 
     // Lighting
-    this.ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+    this.ambientLight = new THREE.AmbientLight(AMBIENT_BASE_HEX, AMBIENT_BASE_INTENSITY);
     this.scene.add(this.ambientLight);
 
-    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.65);
+    this.hemiLight = new THREE.HemisphereLight(HEMI_SKY_BASE_HEX, 0x1e293b, HEMI_BASE_INTENSITY);
     this.scene.add(this.hemiLight);
 
     this.dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
@@ -769,6 +1124,24 @@ export class Game3D {
       if (label) label.textContent = CAMERA_LABELS[mode];
       else btn.textContent = CAMERA_LABELS[mode];
     }
+    if (this.pauseCameraBtn) this.pauseCameraBtn.textContent = PAUSE_CAMERA_LABELS[mode];
+  }
+
+  mountPauseCameraButton() {
+    if (typeof document === 'undefined' || !document.getElementById || !document.createElement) return null;
+    if (document.getElementById('btn-pause-camera-mode')) return null;
+    const anchor = document.getElementById('btn-combo-cam-toggle') || document.getElementById('btn-effects-toggle');
+    if (!anchor?.after) return null;
+    const btn = document.createElement('button');
+    btn.id = 'btn-pause-camera-mode';
+    btn.type = 'button';
+    btn.className = anchor.className || 'secondary-btn';
+    btn.title = 'Switch between the 3D chase, isometric and 2.5D side cameras (Tab)';
+    btn.textContent = PAUSE_CAMERA_LABELS[CAMERA_MODES[this.cameraModeIndex || 0]];
+    anchor.after(btn);
+    btn.addEventListener('click', () => this.cycleCameraMode());
+    this.pauseCameraBtn = btn;
+    return btn;
   }
 
   updateDeathBannerDOM(reason) {
@@ -1104,6 +1477,8 @@ export class Game3D {
   // Adaptive quality tiers: 1 = 1x pixel ratio, 2 = 512 shadow map, 3 = no shadow map.
   applyQualityTier(tier) {
     this.qualityTier = tier;
+    // The arena thins its own decoration (Sift spores, backdrop shadow casters) from tier 2.
+    this.arena3D?.applyQualityTier?.(tier);
     if (!this.renderer) return;
     const width = this.viewportWidth || window.innerWidth;
     const height = this.viewportHeight || window.innerHeight;
@@ -1609,7 +1984,7 @@ export class Game3D {
       sift_grass: '#f472b6',
       sift_wood: '#e2e8f0',
       siftite_ore: '#2dd4bf',
-      sift_ichor: '#fb923c',
+      sift_ichor: '#d946ef',
       oak_planks: '#b8945f',
       crafting_table: '#9c6b3b',
       command_block: '#d67e56',
@@ -2330,6 +2705,9 @@ export class Game3D {
     this.inkMeshes.clear();
     this.stageToyMeshes3D?.clear();
     this.lootDropMeshes3D?.clear();
+    // Pooled shockwave rings and the slide-wipe wall lived in dynamicGroup: rebuild lazily.
+    this.shockRings3D = null;
+    this.slideWipeMesh3D = null;
     this.p2Rig3D = null;
     this.p2RigCharId = null;
     if (this.groundHoles) this.groundHoles.length = 0;
@@ -3132,7 +3510,8 @@ export class Game3D {
       const waveTargetZ = waves.bossZombie?.z !== undefined
         ? waves.bossZombie.z
         : (enemies.length > 0 ? (enemies[0]?.z || 0) : (this.player.z || 0));
-      const waveAlignedPlatforms = filterPlatformsForEntity({ z: waveTargetZ }, allPlatforms, 0);
+      _waveLaneProbe.z = waveTargetZ;
+      const waveAlignedPlatforms = filterPlatformsForEntity(_waveLaneProbe, allPlatforms, 0, _waveLanePlatforms);
 
       this.activeDamagePhase = 'enemies';
       try {
@@ -3306,6 +3685,19 @@ export class Game3D {
       }
     }
 
+    // Pool edge cue (0..1): the arena brightens a pool's lip as a living fighter walks up to it.
+    if (stageHazards) {
+      const cueP = this.player && !this.player.isDead ? this.player : null;
+      const cueP2 = this.mega?.p2?.active && this.mega.p2.mode === 'coop' && !this.mega.p2.isDead ? this.mega.p2 : null;
+      for (let i = 0; i < stageHazards.length; i++) {
+        const sh = stageHazards[i];
+        if (!sh) continue;
+        let cue = cueP ? getHazardEdgeProximity(cueP, sh, HAZARD_CUE_MARGIN, cueP.z || 0) : 0;
+        if (cueP2) cue = Math.max(cue, getHazardEdgeProximity(cueP2, sh, HAZARD_CUE_MARGIN, cueP2.z || 0));
+        sh.cue = cue;
+      }
+    }
+
     // 3. Player Lava Hazard Check & Burn Recoil
     const p = this.player;
     if (p && !p.isDead) {
@@ -3315,16 +3707,8 @@ export class Game3D {
         const pz = p.z !== undefined ? p.z : 0;
         for (let i = 0; i < hazards.length; i++) {
           const h = hazards[i];
-          const hz = h.z !== undefined ? h.z : (h.z3d || 0);
-          const halfW = (h.width || (h.texKey ? 68 : 160)) * 0.5;
-          const halfD = (h.depth3d || (h.texKey ? 68 : 220)) * 0.5;
-
-          const inX = p.x >= h.x - halfW && p.x <= h.x + halfW;
-          const inZ = pz >= hz - halfD && pz <= hz + halfD;
-          const topY = h.height ? (h.y || 0) - h.height : (h.y || 0);
-          const inY = Math.abs(p.y - (h.y || 0)) <= 30 || Math.abs(p.y - topY) <= 30;
-
-          if (inX && inZ && inY) {
+          // One footprint shared with 2D: the burn band ends just above the visible liquid.
+          if (isInHazardFootprint(p, h, pz)) {
             const dmg = h.damage !== undefined ? h.damage : 20;
             const isIchor = h.texKey !== 'lava' && (h.hazardKind === 'ichor' || this.stageManager?.theme === 'the_sift');
             const lavaCause = h.texKey === 'lava'
@@ -3362,9 +3746,13 @@ export class Game3D {
       }
     }
 
-    // 4. Enemy Waves Lava Hazard Check & Burn Recoil
+    // 4. Enemy Waves Lava Hazard Check & Burn Recoil. Frozen enemies (Creative Freeze AI,
+    // YouTube Pause) are not physics-stepped, so they would sit in the band and burn: skip
+    // them like 2D does.
     const enemies = waves?.zombies;
-    if (enemies && Array.isArray(enemies)) {
+    const enemiesFrozen = Boolean(this.creativeMode && this.creativeFreezeAI) || (this.mega?.videoPauseTimer || 0) > 0;
+    if (enemies && Array.isArray(enemies) && !enemiesFrozen) {
+      let sizzledThisFrame = false;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
         if (!e || e.isDead || e.pendingRemoval) continue;
@@ -3388,16 +3776,7 @@ export class Game3D {
 
         for (let j = 0; j < hazards.length; j++) {
           const h = hazards[j];
-          const hz = h.z !== undefined ? h.z : (h.z3d || 0);
-          const halfW = (h.width || (h.texKey ? 68 : 160)) * 0.5;
-          const halfD = (h.depth3d || (h.texKey ? 68 : 220)) * 0.5;
-
-          const inX = e.x >= h.x - halfW && e.x <= h.x + halfW;
-          const inZ = ez >= hz - halfD && ez <= hz + halfD;
-          const topY = h.height ? (h.y || 0) - h.height : (h.y || 0);
-          const inY = Math.abs(e.y - (h.y || 0)) <= 30 || Math.abs(e.y - topY) <= 30;
-
-          if (inX && inZ && inY) {
+          if (isInHazardFootprint(e, h, ez)) {
             const dmg = h.damage !== undefined ? h.damage : 20;
             e.hp = Math.max(0, (e.hp || 100) - dmg);
             e.vy = -260;
@@ -3406,22 +3785,28 @@ export class Game3D {
             e.lavaTickCooldown = 0.45;
             e.lavaBurnCooldown = 0.45;
 
-            audio.playAcidSizzle?.();
-            particles.addDamageText?.(e.x, e.y - 30, dmg, false, '#ff6600');
-            particles.createHitSparks?.(e.x, e.y - 20, 6, '#ff6600');
-            this.spawnVoxelBurst(e.x, e.y - 10, ez, '#ff6600', 12);
+            const style = getHazardBurnStyle(h, this.stageManager?.theme);
+            if (!sizzledThisFrame) {
+              sizzledThisFrame = true;
+              audio.playAcidSizzle?.();
+            }
+            particles.addDamageText?.(e.x, e.y - 30, dmg, false, style.textColor);
+            particles.createHitSparks?.(e.x, e.y - 20, 6, style.sparkColor);
+            this.spawnVoxelBurst(e.x, e.y - 10, ez, style.burstColor, 12);
+            // The burn already burst; keep the hp-drop detector from bursting a second time.
+            e.lastHp3D = e.hp;
 
             if (e.hp <= 0) {
-              // die() sets isDead itself and registers the kill (score, ink, boss shot);
-              // setting isDead first made every die() return early.
+              // die() sets isDead itself, registers the kill (score, ink, boss shot) and
+              // plays the death sound; setting isDead first made every die() return early.
               if (typeof e.die === 'function') {
                 e.die(1, 0);
               } else {
                 e.isDead = true;
                 combat.registerKill(e);
+                audio.playZombieDeath?.();
               }
               e.isDead = true;
-              audio.playZombieDeath?.();
               this.spawnVoxelBurst(e.x, e.y, ez, e.color || '#4ade80', 16);
             }
             break;
@@ -3539,7 +3924,10 @@ export class Game3D {
         }
       }
 
+      const prevEnemyZ = e.z;
       e.z = e.z + vz * dt;
+      // A grounded walker's depth step never carries it into an Ichor / lava pool.
+      if (this.stageManager?.lavaHazards?.length) applyHazardDepthAvoidance(e, this.stageManager.lavaHazards, prevEnemyZ, dt);
       if (isEnclosed) {
         clampEnclosedWalls(e, true);
       }
@@ -3561,11 +3949,7 @@ export class Game3D {
           const offIsland = isOpenStage && !isEntityOverIsland(e);
           const inGroundHole = Boolean(e._fallingHole3D) || this.isPointInGroundHole3D(e.x, e.z || 0, 12);
           const zPlatforms = filterPlatformsForEntity(e, allPlatforms, 0, _holePlatformScratch);
-          const isOnPlatform = zPlatforms.some(p => {
-            const halfW = (p.width || 60) * 0.5;
-            const pTop = p.y - (p.height || 60);
-            return e.x >= p.x - halfW && e.x <= p.x + halfW && e.y >= pTop - 10 && e.y <= pTop + 24;
-          });
+          const isOnPlatform = isEntityOnAnyPlatform(e, zPlatforms);
 
           if ((offIsland || inGroundHole) && !isOnPlatform) {
             e.isGrounded = false;
@@ -3577,7 +3961,8 @@ export class Game3D {
               particles.addDamageText?.(e.x, this.groundY - 24, 'VOID KO!', true, '#38bdf8');
               this.spawnVoxelBurst(e.x, e.y, e.z || 0, e.color || '#4ade80', 16);
               audio.playZombieDeath?.();
-              enemies.splice(i, 1);
+              // Left in the list (dead): the next waves.update removes it, which also gives a
+              // boss its death focus and the last kill its wave-clear hitstop.
             }
           }
         }
@@ -3802,6 +4187,43 @@ export class Game3D {
     }
   }
 
+  /**
+   * The Sift's Tides (Flow -> Thrive -> Endure): sky, fog and fill light drift with the tide.
+   * Uniform-only changes with module scratch colours, so the cost is the same at every tier.
+   */
+  applySiftTideAtmosphere3D() {
+    const tide = getSiftTide(this.stageManager.stageTime || 0);
+    _tideColorA.setHex(tide.tide.fogHex);
+    _tideColorB.setHex(tide.nextTide.fogHex);
+    this.scene.background.lerpColors(_tideColorA, _tideColorB, tide.blend);
+    this.scene.fog.color.copy(this.scene.background);
+    // Mixed inline: a keyed helper call here measurably allocated every frame.
+    const light = tide.tide.light + (tide.nextTide.light - tide.tide.light) * tide.blend;
+    // Darker tides thicken the fog a little so the glowing Ichor and portal carry the scene.
+    this.scene.fog.density = (THEME_FOG_DENSITY.the_sift ?? DEFAULT_FOG_DENSITY) * (1 + (1 - light) * 1.5);
+    if (this.ambientLight && this.hemiLight) {
+      _tideColorA.setHex(tide.tide.tintHex);
+      _tideColorB.setHex(tide.nextTide.tintHex);
+      _tideColorA.lerp(_tideColorB, tide.blend);
+      this.ambientLight.intensity = AMBIENT_BASE_INTENSITY * light;
+      this.hemiLight.color.setHex(HEMI_SKY_BASE_HEX).lerp(_tideColorA, 0.3);
+      this.hemiLight.intensity = HEMI_BASE_INTENSITY * light;
+      this._tideLit = true;
+    }
+  }
+
+  resetTideLighting3D() {
+    this._tideLit = false;
+    if (this.ambientLight) {
+      this.ambientLight.color.setHex(AMBIENT_BASE_HEX);
+      this.ambientLight.intensity = AMBIENT_BASE_INTENSITY;
+    }
+    if (this.hemiLight) {
+      this.hemiLight.color.setHex(HEMI_SKY_BASE_HEX);
+      this.hemiLight.intensity = HEMI_BASE_INTENSITY;
+    }
+  }
+
   sync3DScene(dt) {
     // 1. Background & White Void blend
     const voidBlend = this.stageManager.whiteVoidProgress || 0;
@@ -3811,11 +4233,16 @@ export class Game3D {
       this.scene.fog.density = 0.008;
     } else {
       const theme = this.stageManager.theme;
-      const bgHex = THEME_BG_HEX[theme] || 0x0b1528;
-      this.scene.background.setHex(bgHex);
-      this.scene.fog.color.setHex(bgHex);
-      this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? DEFAULT_FOG_DENSITY;
+      if (theme === 'the_sift') {
+        this.applySiftTideAtmosphere3D();
+      } else {
+        const bgHex = THEME_BG_HEX[theme] || 0x0b1528;
+        this.scene.background.setHex(bgHex);
+        this.scene.fog.color.setHex(bgHex);
+        this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? DEFAULT_FOG_DENSITY;
+      }
     }
+    if (this._tideLit && (this.stageManager.theme !== 'the_sift' || voidBlend > 0.2)) this.resetTideLighting3D();
 
     // 2. Sync Player 3D Rig
     const px = to3DX(this.player.x);
@@ -4013,93 +4440,36 @@ export class Game3D {
       this.p2RigCharId = null;
     }
 
-    // 2. Interactive 3D Stage Toys (Slime Pads, Minecart, App Pause/Skip/Present Consoles)
+    // 2. Interactive 3D Stage Toys (Slime Pads, Minecart, App Pause/Skip/Present/Chime Consoles).
+    // Meshes are built once per toy; each frame only positions, scales and (on state flips)
+    // colours change, so this allocates nothing.
     const toys = this.mega.stageToys || [];
-    const toySet = this._scratchEntitySet;
-    toySet.clear();
-    for (let i = 0; i < toys.length; i++) toySet.add(toys[i]);
-    for (const [toy, mesh] of this.stageToyMeshes3D.entries()) {
-      if (!toySet.has(toy)) {
-        this.dynamicGroup.remove(mesh);
-        disposeHierarchy(mesh, true);
-        this.stageToyMeshes3D.delete(toy);
-      }
-    }
+    pruneStaleEntityMeshes(this, this.stageToyMeshes3D, toys);
+    const toyTime = this.stageManager?.stageTime || 0;
+    const toyReduced = particles.reducedEffects === true;
     for (let i = 0; i < toys.length; i++) {
       const toy = toys[i];
       let mesh = this.stageToyMeshes3D.get(toy);
       if (!mesh) {
-        if (toy.kind === 'slime_pad') {
-          const mat = new THREE.MeshStandardMaterial({
-            color: 0x4ade80,
-            emissive: 0x16a34a,
-            emissiveIntensity: 0.35,
-            transparent: true,
-            opacity: 0.85,
-            roughness: 0.2
-          });
-          mesh = new THREE.Mesh(new THREE.BoxGeometry(toy.width * WORLD_TO_3D, toy.height * WORLD_TO_3D, 2.2), mat);
-        } else if (toy.kind === 'minecart') {
-          mesh = new THREE.Group();
-          const bodyMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.35 });
-          const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-          const tub = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 1.3), bodyMat);
-          tub.position.y = 0.6;
-          const wheelL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.4, 8), wheelMat);
-          wheelL.rotation.x = Math.PI / 2;
-          wheelL.position.set(-0.55, 0.24, 0);
-          const wheelR = wheelL.clone();
-          wheelR.position.x = 0.55;
-          mesh.add(tub, wheelL, wheelR);
-        } else {
-          const accent = toy.kind === 'app_pause_btn'
-            ? 0xef4444
-            : (toy.kind === 'app_skip_btn'
-              ? 0x22c55e
-              : (toy.kind === 'app_sift_chime' ? 0x2dd4bf : 0xfacc15));
-          mesh = new THREE.Group();
-          const base = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 1.5, 1.2),
-            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 })
-          );
-          base.position.y = 0.75;
-          const beacon = new THREE.Mesh(
-            new THREE.BoxGeometry(1.6, 0.9, 1.3),
-            new THREE.MeshBasicMaterial({ color: accent })
-          );
-          beacon.position.y = 0.85;
-          mesh.add(base, beacon);
-        }
+        mesh = buildStageToyMesh3D(toy);
         this.dynamicGroup.add(mesh);
         this.stageToyMeshes3D.set(toy, mesh);
       }
-      if (toy.kind === 'slime_pad') {
-        mesh.position.set(to3DX(toy.x), (toy.height * WORLD_TO_3D) * 0.5, 0);
-        const sq = toy.bounceCooldown > 0 ? 1.18 : 1.0 + Math.sin((this.stageManager?.stageTime || 0) * 5) * 0.04;
-        mesh.scale.set(sq, 1 / sq, sq);
-      } else {
-        mesh.position.set(to3DX(toy.x), to3DY(toy.y), 0);
+      syncStageToyMesh3D(toy, mesh, toyTime, toyReduced, this.mega.videoPauseTimer || 0);
+      // Ringing the Tide Chime makes the Sonorous Portal answer (rising edge of the press).
+      const press = toy.pressTimer || 0;
+      if (toy.kind === 'app_sift_chime' && press > (mesh.userData.prevPress || 0) + 0.01) {
+        this.arena3D?.pulseSiftPortal?.(1);
       }
+      mesh.userData.prevPress = press;
     }
+    syncSlideWipe3D(this);
+    syncShockwaves3D(this);
 
     // 3. 3D Rare Loot Drops (Golden Apple, Firework Rocket, Lucky Dice, Glitch Bomb)
     const drops = this.mega.lootDrops || [];
-    const dropSet = this._scratchEntitySet;
-    dropSet.clear();
-    for (let i = 0; i < drops.length; i++) dropSet.add(drops[i]);
-    for (const [d, mesh] of this.lootDropMeshes3D.entries()) {
-      if (!dropSet.has(d)) {
-        this.dynamicGroup.remove(mesh);
-        disposeHierarchy(mesh, true);
-        this.lootDropMeshes3D.delete(d);
-      }
-    }
-    const lootColors = {
-      golden_apple: 0xfacc15,
-      firework_rocket: 0xf43f5e,
-      lucky_dice: 0xc084fc,
-      glitch_bomb: 0x38bdf8
-    };
+    pruneStaleEntityMeshes(this, this.lootDropMeshes3D, drops);
+    const lootColors = LOOT_COLORS_3D;
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i];
       let mesh = this.lootDropMeshes3D.get(d);
@@ -4580,21 +4950,19 @@ export class Game3D {
       const shot = this.comboCam.shot;
       const hero = shot.player || this.player;
       const foe = shot.target || null; // a defeated enemy's rig is gone, but its last position still frames the shot
-      const pose = getComboCamPose3D(this.comboCam, {
-        px: to3DX(hero.x),
-        py: to3DY(hero.y),
-        pz: to3DZ(hero.z || 0),
-        tx: foe ? to3DX(foe.x) : null,
-        ty: foe ? to3DY(foe.y) : null,
-        tz: foe ? to3DZ(foe.z || 0) : null,
-        th: foe?.height ? to3DX(foe.height) : null, // world units to 3D (same scale on every axis)
-        aspect: this.camera3D.aspect
-      }, COMBO_CAM_BOUNDS_3D);
-      // Rise over any platform between the low camera and the player.
-      _comboChest.x = to3DX(hero.x);
-      _comboChest.y = to3DY(hero.y) + 1.2;
-      _comboChest.z = to3DZ(hero.z || 0);
-      pose.y += getComboCamLift3D(pose, _comboChest, this.collectComboCamOccluders());
+      // One reusable input object, refilled each frame (no per-frame literal).
+      const camInput = comboCamInput3D;
+      camInput.px = to3DX(hero.x);
+      camInput.py = to3DY(hero.y);
+      camInput.pz = to3DZ(hero.z || 0);
+      camInput.tx = foe ? to3DX(foe.x) : null;
+      camInput.ty = foe ? to3DY(foe.y) : null;
+      camInput.tz = foe ? to3DZ(foe.z || 0) : null;
+      camInput.th = foe?.height ? to3DX(foe.height) : null; // world units to 3D (same scale on every axis)
+      camInput.aspect = this.camera3D.aspect;
+      const pose = getComboCamPose3D(this.comboCam, camInput, COMBO_CAM_BOUNDS_3D);
+      // Rise over any platform or stage toy between the low camera and whoever the shot frames.
+      pose.y += getComboCamSubjectLift3D(pose, camInput, this.collectComboCamOccluders());
       // Glide between framings (a target leaving range, a lift) instead of cutting.
       const eased = easeComboCamPose(shot, pose, dt);
       pose.x = eased.x;
@@ -4641,6 +5009,37 @@ export class Game3D {
       box.minZ = to3DZ(z - halfD);
       box.maxZ = to3DZ(z + halfD);
       n++;
+    }
+    // Stage toys stand in the fighters' lane (the Tide Chime sits at centre stage), so the
+    // low shot rises over them too.
+    const toys = this.mega?.stageToys;
+    if (toys) {
+      for (let i = 0; i < toys.length; i++) {
+        const toy = toys[i];
+        if (!toy || !Number.isFinite(toy.x)) continue;
+        const box = out[n] || (out[n] = { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 });
+        const cx = to3DX(toy.x);
+        const cz = to3DZ(toy.z || 0);
+        let halfX = 1.1;
+        let height = toy.kind === 'app_sift_chime' ? 2.6 : 1.5;
+        let halfZ = 0.65;
+        if (toy.kind === 'slime_pad') {
+          halfX = (toy.width || 88) * WORLD_TO_3D * 0.5;
+          height = (toy.height || 22) * WORLD_TO_3D;
+          halfZ = (toy.depth || 75) * WORLD_TO_3D * 0.5;
+        } else if (toy.kind === 'minecart') {
+          halfX = 0.95;
+          height = 1.05;
+        }
+        const baseY = to3DY(toy.y || 0);
+        box.minX = cx - halfX;
+        box.maxX = cx + halfX;
+        box.minY = baseY;
+        box.maxY = baseY + height;
+        box.minZ = cz - halfZ;
+        box.maxZ = cz + halfZ;
+        n++;
+      }
     }
     out.length = n;
     return out;
@@ -4715,7 +5114,7 @@ export class Game3D {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife || 1)));
         ctx.font = ft.isBanner
-          ? "900 22px 'Bungee', Impact, sans-serif"
+          ? (width < 480 ? OVERLAY_BANNER_FONT_SMALL : OVERLAY_BANNER_FONT)
           : (ft.isCrit ? "900 18px 'Bungee', Impact, sans-serif" : "bold 15px 'Trebuchet MS', sans-serif");
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#000000';
@@ -4745,6 +5144,28 @@ export class Game3D {
     }
     ctx.restore();
 
+    // Stage toy consoles: their name while ready, a countdown while cooling (cached strings).
+    const overlayToys = this.mega?.stageToys;
+    if (overlayToys && overlayToys.length && !((this.comboCam?.blend || 0) > 0.05)) {
+      ctx.save();
+      ctx.font = TOY_LABEL_FONT;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#020617';
+      for (let i = 0; i < overlayToys.length; i++) {
+        const toy = overlayToys[i];
+        if (!toy || !toy.label || !toy.kind || !toy.kind.startsWith('app_')) continue;
+        const scr = this.projectWorldToOverlay(toy.x, (toy.y || 0) - 112, toy.z || 0);
+        if (!scr.visible) continue;
+        const cooling = (toy.cooldown || 0) > 0;
+        const text = cooling ? getCooldownLabel(toy.cooldown) : toy.label;
+        ctx.fillStyle = cooling ? '#94a3b8' : '#f8fafc';
+        ctx.strokeText(text, scr.x, scr.y);
+        ctx.fillText(text, scr.x, scr.y);
+      }
+      ctx.restore();
+    }
+
     // Trophy Room Rematch Prompt & Player 2 Overhead Tag in 3D Overlay
     if (this.mega?.nearbyTrophyBoss) {
       const m = this.mega.nearbyTrophyBoss;
@@ -4759,7 +5180,7 @@ export class Game3D {
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`[E] REMATCH: ${m.label.toUpperCase()}`, scr.x, scr.y + 3);
+        ctx.fillText(this.mega.nearbyTrophyPrompt || TROPHY_PROMPT_FALLBACK, scr.x, scr.y + 3);
         ctx.restore();
       }
     }

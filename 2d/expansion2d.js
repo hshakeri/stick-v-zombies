@@ -54,7 +54,7 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from '../3d/js/physics3d.js?v=10.6';
+} from '../3d/js/physics3d.js?v=10.7';
 import { speech3d } from '../3d/js/speech3d.js?v=10.5';
 import {
   OLD_UPDATES_ARCHIVE,
@@ -76,7 +76,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.6';
+} from '../3d/js/gameplay_features.js?v=11.7';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -90,7 +90,7 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.1';
+} from './arenas2d.js?v=11.2';
 import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.8';
 import {
   HITSTOP_TIME_SCALE,
@@ -105,7 +105,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.1';
+} from '../3d/js/game_feel.js?v=1.2';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -118,8 +118,17 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.0';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.1';
+} from '../3d/js/combo_cam.js?v=1.1';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.2';
+import {
+  applyHazardAvoidance,
+  getHazardBurnStyle,
+  getHazardEdgeProximity
+} from '../3d/js/hazard_ai.js?v=1.0';
+import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.0';
+
+// Fighters within this many px of a pool edge light up its warning cue.
+const HAZARD_CUE_MARGIN = 90;
 
 export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 1, label: '1: Main Desktop' },
@@ -673,17 +682,24 @@ export function install2DExpansion(game) {
   };
 
   const origDrawDesktopBackground = stageManager.drawDesktopBackground.bind(stageManager);
+  // One depth-plane callback for the whole session (it reads the current frame's ctx and
+  // groundY), so drawing the background allocates no closure per frame. The mid plane is
+  // skipped from quality tier 1, like Effects: REDUCED.
+  let depthPlaneCtx = null;
+  let depthPlaneGroundY = 0;
+  const renderDepthPlanes = () => {
+    if (!depthPlaneCtx || (stageManager.whiteVoidProgress || 0) >= 0.85) return;
+    depth2d.drawBackgroundDepthPlanes(
+      depthPlaneCtx,
+      stageManager,
+      game.camera,
+      depthPlaneGroundY,
+      particles.reducedEffects === true || qualityTier >= 1
+    );
+  };
   stageManager.drawDesktopBackground = (ctx, groundY) => {
-    const renderDepthPlanes = () => {
-      if ((stageManager.whiteVoidProgress || 0) >= 0.85) return;
-      depth2d.drawBackgroundDepthPlanes(
-        ctx,
-        stageManager,
-        game.camera,
-        groundY,
-        particles.reducedEffects === true
-      );
-    };
+    depthPlaneCtx = ctx;
+    depthPlaneGroundY = groundY;
 
     const handledCustom = drawExpandedStageBackground2D(stageManager, ctx, groundY, renderDepthPlanes);
     if (handledCustom) {
@@ -1804,11 +1820,13 @@ export function install2DExpansion(game) {
 
     if (typeof z.update === 'function') {
       const origZUpdate = z.update.bind(z);
-      z.update = (zDt, zGroundY, ...rest) => {
+      // Explicit parameters (Zombie.update takes 8) so the per-frame call allocates no rest array.
+      z.update = (zDt, zGroundY, a3, a4, a5, a6, a7, a8) => {
         const p = game.player;
         const prevAttacker = p ? p._activeAttacker : null;
         if (p) p._activeAttacker = z;
         const prevZY = z.y;
+        const prevZX = z.x;
         const wasWindingUp = isWindingUp(z);
         try {
           const isFlyingEnemy = Boolean(z.isFlying) || z.type === 'ender_dragon';
@@ -1822,7 +1840,10 @@ export function install2DExpansion(game) {
           if (hole) z._fallingHole2D = hole;
           else if (z.y <= zGroundY + 18) z._fallingHole2D = null;
 
-          const res = origZUpdate(zDt, offFloor ? 99999 : zGroundY, ...rest);
+          const res = origZUpdate(zDt, offFloor ? 99999 : zGroundY, a3, a4, a5, a6, a7, a8);
+          // Walkers hop over or wait at Ichor / lava pools instead of strolling in.
+          const pools = stageManager.lavaHazards;
+          if (pools && pools.length && !offFloor) applyHazardAvoidance(z, pools, prevZX, zDt);
 
           if (offFloor && z.y > prevZY + 120) {
             const safeDt = Math.max(0, Number(zDt) || 0.016);
@@ -2093,10 +2114,21 @@ export function install2DExpansion(game) {
     }
 
     // 4. Stage Floor Lava / Ichor Hazard Pools & Creative Lava Blocks vs Player
+    // Each pool's edge cue (0..1) brightens as a living fighter walks up to it; arenas2d draws it.
+    const p2Cue = mega.p2?.active && mega.p2.mode === 'coop' && !mega.p2.isDead ? mega.p2 : null;
     for (let i = 0; i < activeLavaHazards.length; i++) {
+      const lh = activeLavaHazards[i];
+      if (!lh) continue;
+      let cue = player && !player.isDead ? getHazardEdgeProximity(player, lh, HAZARD_CUE_MARGIN) : 0;
+      if (p2Cue) cue = Math.max(cue, getHazardEdgeProximity(p2Cue, lh, HAZARD_CUE_MARGIN));
+      lh.cue = cue;
+    }
+    for (let i = 0; i < activeLavaHazards.length && !player.isDead; i++) {
       const lh = activeLavaHazards[i];
       if (checkLavaHazard(player, lh, simDt)) {
         const isIchor = lh?.hazardKind === 'ichor' || stageManager.theme === 'the_sift';
+        player.stageDamageTaken = (player.stageDamageTaken || 0) + (lh?.damage !== undefined ? lh.damage : 20);
+        audio.playAcidSizzle?.();
         const lavaCause = isIchor
           ? 'The Second Coming dissolved in glowing Ichor in The Sift'
           : 'The Second Coming tried to swim in lava';
@@ -2119,10 +2151,12 @@ export function install2DExpansion(game) {
         else player._pendingDamageCause = null;
       }
     }
-    for (let i = 0; i < sandbox.blocks.length; i++) {
+    for (let i = 0; i < sandbox.blocks.length && !player.isDead; i++) {
       const b = sandbox.blocks[i];
       if (b && !b.broken && b.texKey === 'lava') {
         if (checkLavaHazard(player, b, simDt)) {
+          player.stageDamageTaken = (player.stageDamageTaken || 0) + (b.damage !== undefined ? b.damage : 20);
+          audio.playAcidSizzle?.();
           const lavaBlockCause = 'The Second Coming stepped onto a molten Lava Block';
           player._pendingDamageCause = lavaBlockCause;
           player.lastDamageCause = lavaBlockCause;
@@ -2147,7 +2181,8 @@ export function install2DExpansion(game) {
     // 5. Enemy Waves Update (with Freeze AI, YouTube Pause Freeze, Attacker Death Tracking, Void Fall & Lava Burn)
     try {
       if (!sandbox.freezeAI && mega.videoPauseTimer <= 0) {
-        for (const z of waves.zombies) {
+        for (let i = 0; i < waves.zombies.length; i++) {
+          const z = waves.zombies[i];
           if (z && !z.isDead) {
             sandbox.prevEnemyYs.set(z, z.y);
             wrapEnemyFor2D(z);
@@ -2170,10 +2205,15 @@ export function install2DExpansion(game) {
           sandbox.activeDamagePhase = null;
         }
 
-        // Post-step Enemy Swept Platform Contact, Void/Crater Elimination & Lava Burn
+        // Post-step Enemy Swept Platform Contact, Void/Crater Elimination & Lava Burn.
+        // Hazard and void kills stay in the list marked dead; the next waves.update removes them,
+        // so a boss still gets its death focus and the last kill still gets the wave-clear hitstop.
+        let sizzledThisFrame = false;
         for (let i = waves.zombies.length - 1; i >= 0; i--) {
           const z = waves.zombies[i];
           if (!z || z.isDead) continue;
+          // Burn cooldowns tick once per enemy per frame, however many pools and lava blocks it touches.
+          let hazardDt = simDt;
 
           const prevZY = sandbox.prevEnemyYs.get(z);
           const zOffIsland = openEdge && Math.abs(z.x) > ISLAND_FLOOR_BOUNDS.halfX;
@@ -2188,19 +2228,25 @@ export function install2DExpansion(game) {
               z.isDead = true;
               combat.registerKill(z);
             }
-            waves.zombies.splice(i, 1);
             continue;
           }
 
-          // Enemy Lava Burn
+          // Enemy Lava / Ichor Burn
           for (let h = 0; h < activeLavaHazards.length; h++) {
-            if (checkLavaHazard(z, activeLavaHazards[h], simDt)) {
-              particles.createHitSparks(z.x, z.y - 20, 8, '#f97316');
-              particles.addDamageText(z.x, z.y - 50, 20, false, '#fb923c');
+            const lh = activeLavaHazards[h];
+            const burned = checkLavaHazard(z, lh, hazardDt);
+            hazardDt = 0;
+            if (burned) {
+              const style = getHazardBurnStyle(lh, theme);
+              particles.createHitSparks(z.x, z.y - 20, 8, style.sparkColor);
+              particles.addDamageText(z.x, z.y - 50, lh.damage !== undefined ? lh.damage : 20, false, style.textColor);
+              if (!sizzledThisFrame) {
+                sizzledThisFrame = true;
+                audio.playAcidSizzle?.();
+              }
               if (z.hp <= 0) {
                 if (typeof z.die === 'function') z.die(true);
                 else z.isDead = true;
-                if (z.isDead) waves.zombies.splice(i, 1);
                 break;
               }
             }
@@ -2208,13 +2254,19 @@ export function install2DExpansion(game) {
           if (z.isDead) continue;
           for (let bIdx = 0; bIdx < sandbox.blocks.length; bIdx++) {
             const b = sandbox.blocks[bIdx];
-            if (b && !b.broken && b.texKey === 'lava' && checkLavaHazard(z, b, simDt)) {
+            if (!b || b.broken || b.texKey !== 'lava') continue;
+            const burned = checkLavaHazard(z, b, hazardDt);
+            hazardDt = 0;
+            if (burned) {
               particles.createHitSparks(z.x, z.y - 20, 8, '#f97316');
-              particles.addDamageText(z.x, z.y - 50, 20, false, '#fb923c');
+              particles.addDamageText(z.x, z.y - 50, b.damage !== undefined ? b.damage : 20, false, '#fb923c');
+              if (!sizzledThisFrame) {
+                sizzledThisFrame = true;
+                audio.playAcidSizzle?.();
+              }
               if (z.hp <= 0) {
                 if (typeof z.die === 'function') z.die(true);
                 else z.isDead = true;
-                if (z.isDead) waves.zombies.splice(i, 1);
                 break;
               }
             }
@@ -2411,6 +2463,8 @@ export function install2DExpansion(game) {
     ctx.fillRect(0, 0, width, height);
 
     game.camera.apply(ctx);
+    // Arena painters thin decoration by the governor's tier (steady, unlike the crowded flag).
+    stageManager.qualityTier2D = qualityTier;
     try {
       const crowded = waves.zombies.length >= 8 || qualityTier >= 1;
       game.renderLayer('background', (layerCtx) => stageManager.draw(layerCtx, game.groundY, crowded));
@@ -2483,8 +2537,12 @@ export function install2DExpansion(game) {
       game.camera.restore(ctx);
     }
 
-    game.renderLayer('enemy-guides', (layerCtx) => waves.drawScreenIndicators?.(layerCtx, game.camera, width, height));
-    game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
+    // Edge arrows sit out the combo cam's zoomed beat, as in 3D (they would pop in for 1 s
+    // as enemies leave the tighter frame).
+    if (!((comboCam.blend || 0) > 0.05)) {
+      game.renderLayer('enemy-guides', (layerCtx) => waves.drawScreenIndicators?.(layerCtx, game.camera, width, height));
+      game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
+    }
     game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));
   };
 
@@ -2506,6 +2564,8 @@ export function install2DExpansion(game) {
   // Bind DOM Controls & Keyboard Shortcuts (C, V, N, Double-Tap Space)
   // --------------------------------------------------------------------------
   if (typeof document !== 'undefined') {
+    // A sliding thumb changes the d-pad direction without lifting.
+    installTouchDpadSlide({ input, root: document, mode: '2d' });
     megaUI = mountMegaFeaturesUI(mega, {
       getPlayer: () => game.player,
       onCharacterChanged: () => {

@@ -771,12 +771,146 @@
   transition: transform 0.16s ease-out;
 }
 
-/* Short landscape screens: the pause menu scrolls so every setting stays reachable. */
+/* Short landscape screens: every menu (pause, game over, victory, upgrades, perks)
+   scrolls inside the screen so its buttons stay reachable on a phone held sideways. */
 @media (max-height: 520px) {
-  #pause-modal .modal-box {
+  .modal-overlay .modal-box {
     max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* Game over: Retry sits right under the cause of death; the stats scroll below it. */
+  #gameover-modal .modal-box > :has(> #btn-try-again) { order: 1; margin: 4px 0 12px; }
+  #gameover-modal .modal-box > :has(#gameover-wave) { order: 2; margin-bottom: 0; }
+}
+
+/* ==========================================================================
+   Phone HUD layout and the Combo Cam HUD dim. The same block is in
+   2d/style2d.css and 3d/css/style3d.css (keep them in step); both load after
+   the core css/style.css, so these rules win ties with it.
+   ========================================================================== */
+
+/* Combo cam: while the letterbox bars are in, the secondary HUD fades so the
+   fighters behind it stay visible; HP and score stay fully visible.
+   combo_cam.js toggles .combo-cam-on on the game container only when the bars flip. */
+#game-container .hud-center,
+#game-container .hud-bottom {
+  transition: opacity 0.16s ease;
+}
+#game-container.combo-cam-on .hud-center,
+#game-container.combo-cam-on .hud-bottom,
+#game-container.combo-cam-on .creative-dock {
+  opacity: 0.15;
+}
+#game-container.combo-cam-on .mission-strip.active {
+  opacity: 0.15;
+  transition: opacity 0.16s ease, transform 120ms;
+}
+#game-container.combo-cam-on #hud-combo.active {
+  opacity: 0.15;
+  transition: opacity 0.16s ease, transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-container.combo-cam-on .mission-strip.active {
+    transition: opacity 80ms linear;
+  }
+}
+
+/* Touch screens: 44px targets and a d-pad that follows a sliding thumb (touch_dpad.js). */
+@media (hover: none) and (pointer: coarse) {
+  /* The ally slots are the only touch control for summoning allies: grow the hit
+     area without moving the layout (the slots are position: relative in the core). */
+  .hud-bottom .ally-slot::before {
+    content: '';
+    position: absolute;
+    inset: -7px -2px;
+  }
+  .touch-utility-btn {
+    width: 44px;
+    height: 44px;
+  }
+  /* No browser pan or zoom from the pad, so touchmove keeps arriving while a thumb slides. */
+  .d-pad {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+/* 44px pads on 351-420px wide phones. At 350px and below the core's 38px pads stay:
+   3x44 + 4x44 pads plus their gaps and margins would not fit side by side. */
+@media (hover: none) and (pointer: coarse) and (min-width: 351px) and (max-width: 420px) {
+  .d-pad {
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 44px);
+  }
+  .action-pad {
+    grid-template-columns: repeat(4, 44px);
+    grid-template-rows: repeat(2, 44px);
+    gap: 4px;
+  }
+}
+
+/* Phones held sideways: keep the two HUD rows, but stop the allies bar covering the
+   second row (wave badge, zombie count). The in-HUD stage pickers are hidden: they
+   stay in the pause and title menus. */
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) {
+  #hud-stage-select,
+  #stage-select-dropdown {
+    display: none;
+  }
+  /* The wave row stays left of the allies bar (7 slots, about 257px wide)... */
+  .hud-center {
+    max-width: calc(100% - 270px);
+    align-items: flex-start;
+  }
+  /* ...which sits right-aligned under the score box. */
+  .hud-bottom {
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
+    top: max(70px, calc(54px + env(safe-area-inset-top)));
+    width: auto;
+  }
+  /* Clear of both the HUD rows and the touch pads at 320-375px tall. */
+  .hud-combo-container {
+    top: 48%;
+  }
+}
+
+/* Narrow screens (portrait phones): the wave title stays on one line and on screen,
+   the stage pickers move out of the HUD (pause and title menus keep them), and the
+   stage-start mission strip stacks into one column instead of a tall, thin text column. */
+@media (max-width: 600px) {
+  #hud-stage-select,
+  #stage-select-dropdown {
+    display: none;
+  }
+  .wave-badge {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .wave-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .mission-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 6px 12px;
+  }
+  .mission-strip-lesson {
+    grid-column: 1;
+  }
+  .mission-strip-act {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

@@ -1221,20 +1221,31 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'sift_ichor': {
-      // Luminous supernatural Ichor fluid: swirling amber-coral, rose-magenta & bright turquoise-gold veins
-      fillNoisyPixels(ctx, '#d946ef', 0.14, 575);
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(0, 2, 16, 4);
-      ctx.fillRect(0, 10, 16, 3);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(2, 3, 5, 2);
-      ctx.fillRect(10, 11, 4, 2);
+      // Luminous supernatural Ichor fluid: deep fuchsia liquid with bright magenta swirl
+      // bands and glowing turquoise Siftite veins. It is also the pools' emissiveMap, so it
+      // stays cool magenta/teal (only a fleck of coral) to read apart from the pink/coral
+      // meadow floor, matching the 2D #d946ef pool.
+      fillNoisyPixels(ctx, '#c026d3', 0.12, 575);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(0, 2, 16, 3);
+      ctx.fillRect(0, 11, 16, 2);
+      ctx.fillStyle = '#f5d0fe';
+      ctx.fillRect(2, 3, 5, 1);
+      ctx.fillRect(10, 11, 4, 1);
       ctx.fillStyle = '#2dd4bf';
-      ctx.fillRect(8, 1, 5, 2);
+      ctx.fillRect(8, 0, 5, 2);
       ctx.fillRect(1, 7, 6, 2);
       ctx.fillRect(10, 7, 4, 2);
-      ctx.fillStyle = '#f9a8d4';
-      ctx.fillRect(4, 13, 6, 2);
+      ctx.fillRect(5, 14, 4, 1);
+      ctx.fillStyle = '#99f6e4';
+      ctx.fillRect(9, 0, 3, 1);
+      ctx.fillRect(2, 7, 3, 1);
+      ctx.fillRect(11, 7, 2, 1);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(13, 3, 1, 1);
+      ctx.fillRect(3, 12, 1, 1);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(12, 13, 2, 1);
       break;
     }
     case 'rocket_plaza_asphalt': {

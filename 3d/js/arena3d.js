@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.1';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.2';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -8,7 +8,41 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D
-} from './models3d.js?v=10.9';
+} from './models3d.js?v=11.0';
+// getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
+// tide fields by name itself rather than calling mixTideValue every frame: that
+// helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.0';
+
+// Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
+const EMPTY_MONITOR_BEAT = Object.freeze({});
+
+// The Sift Tides, arena side. Flow is the authored baseline (the values the
+// arena had before the tides existed); the other tides shift the backdrop.
+// spore = spore drift speed multiplier, rift = portal rift base opacity,
+// riftRate = rift shimmer speed (rad/s), teal / pink = portal glow intensities.
+const SIFT_TIDE_ARENA_FX = Object.freeze({
+  flow: Object.freeze({ spore: 1.0, rift: 0.52, riftRate: 3.8, teal: 0.92, pink: 0.85 }),
+  thrive: Object.freeze({ spore: 1.3, rift: 0.62, riftRate: 2.6, teal: 0.76, pink: 1.12 }),
+  endure: Object.freeze({ spore: 0.6, rift: 0.4, riftRate: 5.4, teal: 0.6, pink: 0.66 })
+});
+// The same table indexed like SIFT_TIDES (built once at load), so the per-frame
+// lookup is an array index, not a dynamic-key property read.
+const SIFT_TIDE_ARENA_FX_BY_INDEX = Object.freeze(
+  SIFT_TIDES.map((tide) => SIFT_TIDE_ARENA_FX[tide.id] || SIFT_TIDE_ARENA_FX.flow)
+);
+// Ichor pulse rate and glow are scaled relative to the Flow tide (the authored look).
+const SIFT_FLOW_ICHOR_PULSE = SIFT_TIDES[0].ichorPulse > 0 ? SIFT_TIDES[0].ichorPulse : 1;
+const SIFT_FLOW_ICHOR_GLOW = SIFT_TIDES[0].ichorGlow > 0 ? SIFT_TIDES[0].ichorGlow : 1;
+const POOL_PHASE_WRAP = Math.PI * 2000; // keeps accumulated pulse phases small (a 2*pi multiple: no jump)
+
+// Floor-pool looks. Ichor keeps its authored 0.72 base glow and slower pulse;
+// lava keeps the original 0.85 + sin(4t) * 0.15 look. The cue gains apply the
+// per-frame hazard proximity cue (hazard.cue, 0..1) set by the game loop.
+const POOL_LOOK_LAVA = Object.freeze({ base: 0.85, rate: 4.0, slabCue: 0.25, lipBase: 0, lipCue: 0.8 });
+const POOL_LOOK_ICHOR = Object.freeze({ base: 0.72, rate: 2.2, slabCue: 0.45, lipBase: 0.32, lipCue: 1.05 });
+
+const TIDE_DT_MAX = 0.25; // clamp for accumulated animation phases (no jumps after a hitch)
 
 export const WORLD_TO_3D = 1 / 34;
 export const ARENA_HALF_X = 980;
@@ -125,6 +159,32 @@ export class Arena3DBuilder {
     this.monitorTexture.colorSpace = THREE.SRGBColorSpace;
     this.lastMonitorRedraw = -1;
     this.lastMonitorStateKey = '';
+    // Scalar monitor state, compared with === every frame so the redraw check never allocates.
+    this._monTheme = undefined;
+    this._monStage = undefined;
+    this._monStageName = undefined;
+    this._monObjective = undefined;
+    this._monTrophy = undefined;
+    this._monWhiteVoid = undefined;
+    this._monBeat = undefined;
+    this._monAct = undefined;
+    this._monMission = undefined;
+    this._monBoss = undefined;
+    this._monClue = undefined;
+    this._monKeyPieces = undefined;
+    this._monTideIndex = -1;
+
+    // Adaptive quality (Game3D calls applyQualityTier): 2+ hides Sift spores and backdrop shadows.
+    this.qualityTier = 0;
+    this.siftShadowCasters = [];
+    // The Sift Tides: private scratch for getSiftTide plus accumulated phases (no jumps when rates change).
+    // siftTideIndex is the current tide (index into SIFT_TIDES); the monitor footer follows it.
+    this._siftTide = { index: 0, next: 1, blend: 0, tide: SIFT_TIDES[0], nextTide: SIFT_TIDES[1] };
+    this.siftTideIndex = 0;
+    this._siftSporeClock = 0;
+    this._siftRiftPhase = 0;
+    this._siftPortalFlash = 0;
+    this.resetSiftTideFx();
 
     this.buildPersistentMonitor();
   }
@@ -391,6 +451,10 @@ export class Arena3DBuilder {
     this.siftBlubStack = [];
     this.siftTideSpores = [];
     this.siftIchorCascades = [];
+    this.siftShadowCasters = [];
+    this._siftSporeClock = 0;
+    this._siftRiftPhase = 0;
+    this._siftPortalFlash = 0;
     this.youtubePlayMonument = null;
     this.chromeLogoGroup = null;
     this.spotifyEqualizerBars = [];
@@ -574,7 +638,47 @@ export class Arena3DBuilder {
       });
     }
 
+    // Tide scalars for the new stage (neutral Flow values off The Sift), set before the
+    // forced monitor redraw so its footer shows the current tide.
+    if (theme === 'the_sift') this.syncSiftTideFx(typeof sm?.stageTime === 'number' ? sm.stageTime : 0);
+    else this.resetSiftTideFx();
+
     this.redrawMonitorScreen(true);
+    // The governor's tier outlives stage rebuilds: re-apply it to the fresh meshes.
+    this.applyQualityTier(this.qualityTier || 0);
+  }
+
+  /**
+   * Adaptive quality for the arena (Game3D.applyQualityTier forwards its tier here).
+   * Tier 0-1: full detail. Tier 2+: The Sift's Tides spores are hidden (and their
+   * update is skipped) and its backdrop shadow casters stop casting. Safe on any theme.
+   */
+  applyQualityTier(tier) {
+    const t = Number.isFinite(tier) ? Math.max(0, Math.min(3, Math.floor(tier))) : 0;
+    this.qualityTier = t;
+    const full = t < 2;
+    const spores = this.siftTideSpores;
+    if (spores) {
+      for (let i = 0; i < spores.length; i++) {
+        if (spores[i] && spores[i].mesh) spores[i].mesh.visible = full;
+      }
+    }
+    const casters = this.siftShadowCasters;
+    if (casters) {
+      for (let i = 0; i < casters.length; i++) {
+        if (casters[i]) casters[i].castShadow = full;
+      }
+    }
+    return t;
+  }
+
+  /**
+   * Flash the Sift's Sonorous Portal (rift, ring and glow crystals), e.g. when the
+   * Tide Chime rings. strength is 0..1; the flash decays over ~0.6 s in update().
+   */
+  pulseSiftPortal(strength = 1) {
+    const s = Number.isFinite(strength) ? Math.max(0, Math.min(1, strength)) : 1;
+    if (s > this._siftPortalFlash) this._siftPortalFlash = s;
   }
 
   getPlatformZ() {
@@ -651,32 +755,79 @@ export class Arena3DBuilder {
     const repX = Math.max(1, Math.round((hazard.width || 160) / 34));
     const repZ = Math.max(1, Math.round((hazard.depth3d || 220) / 34));
     const isIchor = hazard?.hazardKind === 'ichor' || this.currentTheme === 'the_sift';
+    // The game loop writes hazard.cue (0..1) every frame; give it its resting value now so
+    // update() never reads a pool without the field (a missing field there boxes a double).
+    if (hazard && typeof hazard.cue !== 'number' && Object.isExtensible(hazard)) hazard.cue = 0;
+    // Cached + isShared: every pool of this size shares it, so update() sets its scroll
+    // from stage time (idempotent) rather than adding to it once per pool.
     const lavaTex = getVoxelTexture(isIchor ? 'sift_ichor' : 'lava', repX, repZ);
+    const look = isIchor ? POOL_LOOK_ICHOR : POOL_LOOK_LAVA;
 
-    const slabMat = new THREE.MeshStandardMaterial({
-      map: lavaTex,
-      color: isIchor ? 0xf9a8d4 : 0xff3300,
-      emissive: new THREE.Color(isIchor ? 0xfb923c : 0xff4400),
-      emissiveIntensity: isIchor ? 0.72 : 0.85,
-      roughness: isIchor ? 0.22 : 0.35,
-      metalness: isIchor ? 0.18 : 0.1
-    });
+    // Ichor glows through its own texture (emissiveMap = the same shared map, so the
+    // magenta liquid and teal veins light up instead of a flat coral wash) over a
+    // muted lilac base that keeps the colours saturated under ACES tone mapping.
+    const slabMat = isIchor
+      ? new THREE.MeshStandardMaterial({
+          map: lavaTex,
+          emissiveMap: lavaTex,
+          color: 0x8f7ca8,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: look.base,
+          roughness: 0.22,
+          metalness: 0.18
+        })
+      : new THREE.MeshStandardMaterial({
+          map: lavaTex,
+          color: 0xff3300,
+          emissive: new THREE.Color(0xff4400),
+          emissiveIntensity: look.base,
+          roughness: 0.35,
+          metalness: 0.1
+        });
 
     const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(w3d, h3d, d3d), slabMat);
     slabMesh.name = isIchor ? 'ichorHazardSlab' : 'lavaHazardSlab';
     slabMesh.position.set(x3d, y3d, z3d);
     slabMesh.receiveShadow = true;
 
-    const curbMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture(isIchor ? 'siftite_ore' : 'obsidian', 1, 1),
-      roughness: isIchor ? 0.55 : 0.8
-    });
+    // Ichor: a dark Siftslate curb whose teal lip glows (brighter as a fighter nears).
+    // Lava: the original obsidian curb; its orange emissive stays 0 until the cue rises.
+    const curbMat = isIchor
+      ? new THREE.MeshStandardMaterial({
+          map: getVoxelTexture('siftite_ore', 1, 1),
+          color: 0x5a4a6a,
+          emissive: new THREE.Color(0x2dd4bf),
+          emissiveIntensity: look.lipBase,
+          roughness: 0.55
+        })
+      : new THREE.MeshStandardMaterial({
+          map: getVoxelTexture('obsidian', 1, 1),
+          emissive: new THREE.Color(0xff5a1f),
+          emissiveIntensity: 0,
+          roughness: 0.8
+        });
     const curbMesh = new THREE.Mesh(new THREE.BoxGeometry(w3d + 0.35, h3d * 0.85, d3d + 0.35), curbMat);
     curbMesh.name = isIchor ? 'ichorHazardCurb' : 'lavaHazardCurb';
     curbMesh.position.set(x3d, y3d - 0.02, z3d);
 
     root.add(curbMesh, slabMesh);
-    return { root, slabMesh, slabMat, curbMesh, curbMat, data: hazard };
+    return {
+      root,
+      slabMesh,
+      slabMat,
+      curbMesh,
+      curbMat,
+      data: hazard,
+      isIchor,
+      // On The Sift the ichor pulse rate and glow follow the Tides (accumulated phase).
+      tideDriven: isIchor && this.currentTheme === 'the_sift',
+      baseEmissive: look.base,
+      pulseRate: look.rate,
+      pulsePhase: 0, // accumulated only when tideDriven
+      slabCueGain: look.slabCue,
+      lipBase: look.lipBase,
+      lipCueGain: look.lipCue
+    };
   }
 
   buildAncientCityRuins() {
@@ -2517,38 +2668,53 @@ export class Arena3DBuilder {
       roughness: 0.45
     });
 
+    // Layout note: fighters reach z = -PLAYER_CLAMP_Z / 34 = -10.59, so everything below
+    // fighter height (y < 2.4) keeps its front face behind z = -10.84. The hills sit far
+    // enough back (fronts at -11.85 / -11.95, turf backs in front of the monitor at -14.8)
+    // to leave a free-standing strip for the ribs, spires, Blubs and the portal dais.
+    // Shadow casters are tracked in siftShadowCasters for applyQualityTier.
+    const shadowCasters = this.siftShadowCasters;
+
     // 1. Singer's Meadow Terraced Pink/Coral Hills & Carapace Siftslate Ridges along the Horizon
     const meadowGroup = new THREE.Group();
     meadowGroup.name = 'siftSingersMeadow';
     const hills = [
-      { x: -24.5, w: 9.5, h: 3.4, z: -12.6 },
-      { x: -15.5, w: 8.6, h: 4.8, z: -12.4 },
-      { x: 15.5, w: 8.6, h: 4.6, z: -12.4 },
-      { x: 24.5, w: 9.5, h: 3.6, z: -12.6 }
+      { x: -24.5, w: 9.5, h: 3.4, z: -13.25 },
+      { x: -15.5, w: 8.6, h: 4.8, z: -13.15 },
+      { x: 15.5, w: 8.6, h: 4.6, z: -13.15 },
+      { x: 24.5, w: 9.5, h: 3.6, z: -13.25 }
     ];
     hills.forEach((hill) => {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(hill.w, hill.h, 3.0), siftiteMat);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(hill.w, hill.h, 2.6), siftiteMat);
+      base.name = 'siftHillBase';
       base.position.set(hill.x, hill.h * 0.5, hill.z);
       base.receiveShadow = true;
-      const turf = new THREE.Mesh(new THREE.BoxGeometry(hill.w + 0.35, 0.85, 3.3), grassMat);
+      const turf = new THREE.Mesh(new THREE.BoxGeometry(hill.w + 0.35, 0.85, 2.9), grassMat);
+      turf.name = 'siftHillTurf';
       turf.position.set(hill.x, hill.h + 0.35, hill.z);
+      // The turf overhang drops a thin contact shadow on the hill face below it.
       turf.castShadow = true;
+      shadowCasters.push(turf);
       meadowGroup.add(base, turf);
     });
 
     // 2. Giant White-Barked Sift Trees with Infrared Pink/Coral Canopies & Glowing Hanging Vines
     const treeSpecs = [
-      { x: -25.8, baseY: 4.1, h: 6.4, z: -11.9, coral: false },
-      { x: -17.4, baseY: 5.4, h: 7.4, z: -11.6, coral: true },
-      { x: -9.8, baseY: 0, h: 8.6, z: -11.2, coral: false },
-      { x: 9.8, baseY: 0, h: 8.4, z: -11.2, coral: true },
-      { x: 17.6, baseY: 5.2, h: 7.2, z: -11.6, coral: false },
-      { x: 25.8, baseY: 4.3, h: 6.2, z: -11.9, coral: true }
+      { x: -25.8, baseY: 4.1, h: 6.4, z: -12.55, coral: false },
+      { x: -17.4, baseY: 5.4, h: 7.4, z: -12.4, coral: true },
+      { x: -9.8, baseY: 0, h: 8.6, z: -11.6, coral: false },
+      { x: 9.8, baseY: 0, h: 8.4, z: -11.6, coral: true },
+      { x: 17.6, baseY: 5.2, h: 7.2, z: -12.4, coral: false },
+      { x: 25.8, baseY: 4.3, h: 6.2, z: -12.55, coral: true }
     ];
     treeSpecs.forEach((ts, idx) => {
       const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.05, ts.h, 1.05), woodMat);
+      trunk.name = 'siftTreeTrunk';
       trunk.position.set(ts.x, ts.baseY + ts.h * 0.5, ts.z);
-      trunk.castShadow = true;
+      // Only the two ground-level trunks cast onto a receiver (the floor); hill-top
+      // trunks would only shadow the turf top, which receives no shadows.
+      trunk.castShadow = ts.baseY === 0;
+      if (trunk.castShadow) shadowCasters.push(trunk);
       const lowerCanopy = new THREE.Mesh(
         new THREE.BoxGeometry(4.4, 1.7, 3.4),
         ts.coral ? coralCanopyMat : pinkCanopyMat
@@ -2571,24 +2737,30 @@ export class Arena3DBuilder {
     // 3. Carapace Ancient Fossil Ribcage curving out of the right hillside + Charoite Crystal Spires
     const fossilGroup = new THREE.Group();
     fossilGroup.name = 'siftCarapaceFossils';
+    // Ribs stand free in front of the right hill (front face -11.85), clear of the
+    // ichor cascade at x 19.05+ and below the turf overhang (y < 4.5).
     for (let r = 0; r < 4; r++) {
-      const rx = 12.6 + r * 2.1;
+      const rx = 12.3 + r * 1.95;
       const ribH = 3.2 + (r === 1 || r === 2 ? 1.1 : 0);
+      const ribZ = -11.2 - (r % 2) * 0.25;
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.55, ribH, 0.65), fossilMat);
-      rib.position.set(rx, ribH * 0.48, -9.8 + (r % 2) * 0.35);
+      rib.name = 'siftCarapaceRib';
+      rib.position.set(rx, ribH * 0.48, ribZ);
       rib.rotation.z = -0.26;
       const ribCap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 0.6), fossilMat);
-      ribCap.position.set(rx - 0.6, ribH - 0.1, -9.8 + (r % 2) * 0.35);
+      ribCap.name = 'siftCarapaceRib';
+      ribCap.position.set(rx - 0.6, ribH - 0.1, ribZ);
       fossilGroup.add(rib, ribCap);
     }
-    // Flanking Charoite & Siftite Crystal Spires
-    [-21.2, -13.2, 21.4].forEach((sx, sIdx) => {
+    // Flanking Charoite & Siftite Crystal Spires (in front of the hill faces, under the turf lip)
+    [-21.5, -13.2, 21.4].forEach((sx, sIdx) => {
       const spireH = 3.6 + (sIdx % 2) * 1.4;
       const spire = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, spireH, 1.1),
+        new THREE.BoxGeometry(1.1, spireH, 0.8),
         sIdx % 2 === 0 ? tealGlowMat : pinkGlowMat
       );
-      spire.position.set(sx, spireH * 0.5, -10.2);
+      spire.name = 'siftCrystalSpire';
+      spire.position.set(sx, spireH * 0.5, -11.28);
       spire.rotation.z = sIdx === 0 ? 0.12 : -0.1;
       fossilGroup.add(spire);
     });
@@ -2607,32 +2779,41 @@ export class Arena3DBuilder {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(1, 4);
+      // Same luminous look as the floor pools: the (per-cascade, disposable) clone is
+      // both map and emissiveMap, so disposeHierarchy frees it once through .map.
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
-        color: 0xf9a8d4,
-        emissive: new THREE.Color(0xfb923c),
+        emissiveMap: tex,
+        color: 0x8f7ca8,
+        emissive: new THREE.Color(0xffffff),
         emissiveIntensity: 0.72,
         roughness: 0.22
       });
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, spec.h, 0.45), mat);
-      strip.position.set(spec.x, spec.y, -10.9);
+      // Pours from under the turf lip, flush in front of the hill faces (-11.85 / -11.95).
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, spec.h, 0.3), mat);
+      strip.name = 'siftIchorCascade';
+      strip.position.set(spec.x, spec.y, -11.65);
       ichorGroup.add(strip);
       return { mesh: strip, mat, speed: 0.45 };
     });
     this.group.add(ichorGroup);
 
     // 5. Centerpiece: Ancient Sonorous Portal Shrine + Tuned Musical Note Blocks
+    // Set back so the dais and note blocks (front faces -10.9 / -10.89) stay behind
+    // the walkable depth; the dais overhangs the floor's back edge like the hills do.
     const shrineGroup = new THREE.Group();
     shrineGroup.name = 'siftSonorousPortal';
-    shrineGroup.position.set(0, 0, -10.4);
+    shrineGroup.position.set(0, 0, -12.6);
 
     const dais = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.9, 3.4), siftiteMat);
+    dais.name = 'siftPortalDais';
     dais.position.y = 0.45;
     const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 8.2, 1.5), portalFrameMat);
     pillarL.position.set(-3.3, 4.5, 0);
     pillarL.castShadow = true;
     const pillarR = pillarL.clone();
     pillarR.position.set(3.3, 4.5, 0);
+    shadowCasters.push(pillarL, pillarR);
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.45, 1.65), portalFrameMat);
     lintel.position.set(0, 8.9, 0);
 
@@ -2650,6 +2831,7 @@ export class Arena3DBuilder {
 
     const noteCubes = [-3.9, -2.1, 2.1, 3.9].map((nx, nIdx) => {
       const nb = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), noteBlockMat);
+      nb.name = 'siftNoteBlock';
       nb.position.set(nx, 1.36, 1.25);
       shrineGroup.add(nb);
       const note = new THREE.Mesh(
@@ -2691,11 +2873,13 @@ export class Arena3DBuilder {
       eyeR.position.x = sz * 0.22;
       blub.add(body, eyeL, eyeR);
       const baseY = 0.45 + tier * 0.88;
-      blub.position.set(-14.6, baseY, -8.8);
+      // Between the portal dais (x -4.4) and the west ground tree (x -9.8), behind the lane.
+      blub.position.set(-7.0, baseY, -11.55);
       this.group.add(blub);
       return { mesh: blub, baseY, phase: tier * 0.85 };
     });
 
+    // Spores drift over the lane but always above fighter height (lowest bob 2.46).
     this.siftTideSpores = Array.from({ length: 14 }, (_, idx) => {
       const spore = new THREE.Mesh(
         new THREE.BoxGeometry(0.32, 0.32, 0.32),
@@ -2703,7 +2887,7 @@ export class Arena3DBuilder {
       );
       spore.name = 'siftTideSpore';
       const baseX = -25 + idx * 3.85;
-      const baseY = 2.8 + ((idx * 2.7) % 8.2);
+      const baseY = 3.0 + ((idx * 2.7) % 8.2);
       const baseZ = -9.4 + (idx % 3) * 1.4;
       spore.position.set(baseX, baseY, baseZ);
       this.group.add(spore);
@@ -4152,13 +4336,46 @@ export class Arena3DBuilder {
 
   redrawMonitorScreen(force = false) {
     const sm = this.stageManager;
-    const beat = sm.campaignBeat || {};
+    const beat = sm.campaignBeat || EMPTY_MONITOR_BEAT;
     const clearedThrough = sm.currentStage - (sm.isObjectiveComplete ? 0 : 1);
     const keyPieces = sm.isTrophyRoom ? 3 : (clearedThrough < 5 ? 0 : (clearedThrough < 10 ? 1 : (clearedThrough < 11 ? 2 : 3)));
-    const stateKey = `${sm.theme}|${sm.currentStage}|${sm.stageName}|${sm.isObjectiveComplete}|${sm.isTrophyRoom}|${sm.whiteVoidProgress > 0.5}|${beat.act || ''}|${beat.mission || ''}|${beat.bossLabel || ''}|${beat.clue || ''}|${keyPieces}`;
+    const whiteVoid = sm.whiteVoidProgress > 0.5;
+    // The Sift's tide index comes from syncSiftTideFx (run by update() before this call
+    // and by rebuildForStage before its forced redraw), so the footer flips with the tide.
+    const tideIndex = sm.theme === 'the_sift' ? this.siftTideIndex : -1;
 
-    if (!force && this.lastMonitorStateKey === stateKey) return;
-    this.lastMonitorStateKey = stateKey;
+    // Called every frame: compare cached scalars first (no allocation) and only
+    // rebuild the debug key and repaint the canvas when something changed.
+    if (!force &&
+      this._monTheme === sm.theme &&
+      this._monStage === sm.currentStage &&
+      this._monStageName === sm.stageName &&
+      this._monObjective === sm.isObjectiveComplete &&
+      this._monTrophy === sm.isTrophyRoom &&
+      this._monWhiteVoid === whiteVoid &&
+      this._monBeat === beat &&
+      this._monAct === beat.act &&
+      this._monMission === beat.mission &&
+      this._monBoss === beat.bossLabel &&
+      this._monClue === beat.clue &&
+      this._monKeyPieces === keyPieces &&
+      this._monTideIndex === tideIndex) {
+      return;
+    }
+    this._monTheme = sm.theme;
+    this._monStage = sm.currentStage;
+    this._monStageName = sm.stageName;
+    this._monObjective = sm.isObjectiveComplete;
+    this._monTrophy = sm.isTrophyRoom;
+    this._monWhiteVoid = whiteVoid;
+    this._monBeat = beat;
+    this._monAct = beat.act;
+    this._monMission = beat.mission;
+    this._monBoss = beat.bossLabel;
+    this._monClue = beat.clue;
+    this._monKeyPieces = keyPieces;
+    this._monTideIndex = tideIndex;
+    this.lastMonitorStateKey = `${sm.theme}|${sm.currentStage}|${sm.stageName}|${sm.isObjectiveComplete}|${sm.isTrophyRoom}|${whiteVoid}|${beat.act || ''}|${beat.mission || ''}|${beat.bossLabel || ''}|${beat.clue || ''}|${keyPieces}|${tideIndex}`;
     this.lastMonitorRedraw = sm.stageTime;
 
     const ctx = this.monitorCtx;
@@ -4897,7 +5114,9 @@ export class Arena3DBuilder {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#5eead4';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText('✨ THE SIFT // TIDES CYCLE: FLOW  •  SIFTITE & CHAROITE VEINS', 28, h - 22);
+    // Repainted only when the tide index changes (it is part of the monitor state).
+    const tideName = SIFT_TIDES[this._monTideIndex]?.name || SIFT_TIDES[0].name;
+    ctx.fillText('✨ THE SIFT // TIDES CYCLE: ' + tideName + '  •  SIFTITE & CHAROITE VEINS', 28, h - 22);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#f9a8d4';
     ctx.fillText(sm.isObjectiveComplete ? 'TIDES HARMONIZED' : 'FOURTH DIMENSION: ACTIVE', w - 28, h - 22);
@@ -5106,17 +5325,156 @@ export class Arena3DBuilder {
     ctx.fillText(sm.isObjectiveComplete ? 'BLAST DOORS: UNLOCKED' : 'PERIMETER LOCKDOWN: ACTIVE', w - 28, h - 22);
   }
 
+  /**
+   * The Sift Tides, arena side: ichor pulse-rate and glow scales (relative to the
+   * authored Flow look, so ichor keeps its 0.72 base during Flow), spore drift speed,
+   * rift opacity/shimmer and the portal's teal/pink glow, all cross-faded with the
+   * tide blend. Writes scalar fields only. Same lerp as mixTideValue, done on named
+   * fields so nothing is boxed per frame.
+   */
+  syncSiftTideFx(stageT) {
+    const tide = getSiftTide(stageT, this._siftTide);
+    this.siftTideIndex = tide.index;
+    const k = tide.blend > 0 ? (tide.blend < 1 ? tide.blend : 1) : 0;
+    const tideA = tide.tide;
+    const tideB = tide.nextTide;
+    const pulse = tideA.ichorPulse + (tideB.ichorPulse - tideA.ichorPulse) * k;
+    const glow = tideA.ichorGlow + (tideB.ichorGlow - tideA.ichorGlow) * k;
+    this.tideIchorRateScale = pulse > 0 ? pulse / SIFT_FLOW_ICHOR_PULSE : 1.0;
+    this.tideIchorGlowScale = glow > 0 ? glow / SIFT_FLOW_ICHOR_GLOW : 1.0;
+    const fxA = SIFT_TIDE_ARENA_FX_BY_INDEX[tide.index] || SIFT_TIDE_ARENA_FX.flow;
+    const fxB = SIFT_TIDE_ARENA_FX_BY_INDEX[tide.next] || SIFT_TIDE_ARENA_FX.flow;
+    this.tideSporeSpeed = fxA.spore + (fxB.spore - fxA.spore) * k;
+    this.tideRiftBase = fxA.rift + (fxB.rift - fxA.rift) * k;
+    this.tideRiftRate = fxA.riftRate + (fxB.riftRate - fxA.riftRate) * k;
+    this.tideTealGlow = fxA.teal + (fxB.teal - fxA.teal) * k;
+    this.tidePinkGlow = fxA.pink + (fxB.pink - fxA.pink) * k;
+  }
+
+  /** Neutral (authored Flow) tide values for every theme other than The Sift. */
+  resetSiftTideFx() {
+    const flowFx = SIFT_TIDE_ARENA_FX.flow;
+    this.tideIchorRateScale = 1.0;
+    this.tideIchorGlowScale = 1.0;
+    this.tideSporeSpeed = flowFx.spore;
+    this.tideRiftBase = flowFx.rift;
+    this.tideRiftRate = flowFx.riftRate;
+    this.tideTealGlow = flowFx.teal;
+    this.tidePinkGlow = flowFx.pink;
+  }
+
+  /**
+   * The Sift's per-frame arena work: the Tides sync, the Sonorous Portal (ring, rift,
+   * glow crystals, note blocks), the ichor cascades, the Blub stack and the Tides
+   * spores (skipped at quality tier 2+). Called from update() on the_sift only.
+   * Kept out of update() on purpose: V8 optimizes it on its own inlining budget, so
+   * none of its doubles are boxed (measured 0 B/frame). Indexed loops, scalar math.
+   */
+  updateSiftArena(dt) {
+    const sm = this.stageManager;
+    const stageT = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime || 0);
+    // Clamped step for the accumulated (rate-varying) phases, so a hitch never jumps them.
+    const pdt = dt > 0 ? (dt < TIDE_DT_MAX ? dt : TIDE_DT_MAX) : 0;
+
+    this.syncSiftTideFx(stageT);
+    const ichorGlowScale = this.tideIchorGlowScale;
+    const sporeSpeed = this.tideSporeSpeed;
+    const riftBase = this.tideRiftBase;
+    const riftRate = this.tideRiftRate;
+    const tealGlow = this.tideTealGlow;
+    const pinkGlow = this.tidePinkGlow;
+
+    const shrine = this.siftPortalShrine;
+    if (shrine) {
+      if (this._siftPortalFlash > 0) {
+        const decayed = this._siftPortalFlash - pdt * 1.6;
+        this._siftPortalFlash = decayed > 0 ? decayed : 0;
+      }
+      const flash = this._siftPortalFlash;
+      if (shrine.portalRing) {
+        shrine.portalRing.rotation.z -= dt * (1.15 + flash * 2.5);
+        shrine.portalRing.rotation.y = Math.sin(stageT * 1.4) * 0.32;
+      }
+      if (shrine.riftMat) {
+        this._siftRiftPhase += pdt * riftRate;
+        if (this._siftRiftPhase > POOL_PHASE_WRAP) this._siftRiftPhase -= POOL_PHASE_WRAP;
+        const op = riftBase + Math.sin(this._siftRiftPhase) * 0.16 + flash * 0.25;
+        shrine.riftMat.opacity = op < 0.05 ? 0.05 : (op > 0.95 ? 0.95 : op);
+      }
+      if (shrine.tealGlowMat) shrine.tealGlowMat.emissiveIntensity = tealGlow + flash * 0.8;
+      if (shrine.pinkGlowMat) shrine.pinkGlowMat.emissiveIntensity = pinkGlow + flash * 0.9;
+      const noteCubes = shrine.noteCubes;
+      if (noteCubes) {
+        for (let i = 0; i < noteCubes.length; i++) {
+          const nc = noteCubes[i];
+          nc.mesh.position.y = nc.baseY + Math.sin(stageT * 4.2 + nc.phase) * 0.34;
+          nc.mesh.rotation.y += dt * 2.0;
+        }
+      }
+    }
+    const cascades = this.siftIchorCascades;
+    for (let i = 0; i < cascades.length; i++) {
+      const ic = cascades[i];
+      const mat = ic.mat;
+      if (!mat) continue;
+      // Each cascade owns a cloned (unshared) texture, so incrementing is safe here.
+      const tex = mat.map;
+      if (tex && tex.offset) tex.offset.y = (tex.offset.y + dt * ic.speed) % 1;
+      mat.emissiveIntensity = 0.72 * ichorGlowScale;
+    }
+    const blubs = this.siftBlubStack;
+    for (let i = 0; i < blubs.length; i++) {
+      const blub = blubs[i];
+      blub.mesh.position.y = blub.baseY + Math.abs(Math.sin(stageT * 3.2 + blub.phase)) * 0.22;
+    }
+    const spores = this.siftTideSpores;
+    if (spores.length > 0 && (this.qualityTier || 0) < 2) {
+      // Tide-scaled drift on an accumulated clock (speed changes never jump the spores).
+      this._siftSporeClock += pdt * sporeSpeed;
+      const clock = this._siftSporeClock;
+      const spin = pdt * 1.2 * sporeSpeed;
+      for (let i = 0; i < spores.length; i++) {
+        const spore = spores[i];
+        spore.mesh.position.x = spore.baseX + Math.sin(clock * 1.1 + spore.phase) * 0.45;
+        spore.mesh.position.y = spore.baseY + Math.cos(clock * 1.7 + spore.phase) * 0.38;
+        spore.mesh.rotation.y += spin;
+      }
+    }
+  }
+
+  // Runs every frame: indexed loops and scalar math only (no allocation).
   update(dt) {
     const sm = this.stageManager;
+    // One stage clock for every animation below (falls back to a private clock).
+    let stageT;
+    if (sm && typeof sm.stageTime === 'number') {
+      stageT = sm.stageTime;
+    } else {
+      this._portalTime = (this._portalTime || 0) + (dt || 0);
+      stageT = this._portalTime;
+    }
+    // Clamped step for the accumulated (rate-varying) phases, so a hitch never jumps them.
+    const pdt = dt > 0 ? (dt < TIDE_DT_MAX ? dt : TIDE_DT_MAX) : 0;
+
+    // The Sift: Tides sync + backdrop animation first, so the pools below read this
+    // frame's tide scales. Off The Sift the scales stay neutral (set on rebuild).
+    const isSift = this.currentTheme === 'the_sift';
+    if (isSift) this.updateSiftArena(dt);
+    const ichorRateScale = this.tideIchorRateScale;
+    const ichorGlowScale = this.tideIchorGlowScale;
 
     // Sync moving platforms
-    for (const item of this.movingPlatformMeshes) {
+    const movers = this.movingPlatformMeshes;
+    for (let i = 0; i < movers.length; i++) {
+      const item = movers[i];
       item.mesh.position.x = to3DX(item.data.x);
       item.mesh.position.y = to3DY(item.data.y - item.data.height / 2);
     }
 
     // Sync lasers
-    for (const l of this.laserMeshes) {
+    const lasers = this.laserMeshes;
+    for (let i = 0; i < lasers.length; i++) {
+      const l = lasers[i];
       const isActive = l.data.timer < l.data.activeDuration;
       l.beam.visible = isActive;
       l.crossBeam.visible = isActive;
@@ -5129,19 +5487,40 @@ export class Arena3DBuilder {
         tex.offset.x = (tex.offset.x + dt * 0.05) % 1;
         tex.offset.y = (tex.offset.y + dt * 0.03) % 1;
       }
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._lavaTime = (this._lavaTime || 0) + dt);
-      this.lavaSeaMat.emissiveIntensity = 0.8 + Math.sin(t * 3.0) * 0.15;
+      this.lavaSeaMat.emissiveIntensity = 0.8 + Math.sin(stageT * 3.0) * 0.15;
     }
 
-    // Sync Floor Lava Hazard Pools
-    for (const item of this.lavaHazardMeshes) {
-      if (item.slabMat) {
-        const tex = item.slabMat.map;
-        if (tex && tex.offset) {
-          tex.offset.x = (tex.offset.x + dt * 0.08) % 1;
+    // Sync Floor Lava / Ichor Hazard Pools
+    const pools = this.lavaHazardMeshes;
+    if (pools.length > 0) {
+      // Same-size pools share one cached texture: derive the scroll from time so
+      // it is idempotent (1x speed however many pools use it).
+      const scrollX = (stageT * 0.08) % 1;
+      const lipFlicker = 0.85 + Math.sin(stageT * 9.0) * 0.15;
+      for (let i = 0; i < pools.length; i++) {
+        const item = pools[i];
+        const slabMat = item.slabMat;
+        if (!slabMat) continue;
+        const tex = slabMat.map;
+        if (tex && tex.offset) tex.offset.x = scrollX;
+        const rawCue = item.data ? item.data.cue : 0;
+        const cue = rawCue > 0 ? (rawCue < 1 ? rawCue : 1) : 0;
+        const base = item.baseEmissive !== undefined ? item.baseEmissive : 0.85;
+        const rate = item.pulseRate || 4.0;
+        let phase;
+        let glow = 1;
+        if (item.tideDriven && isSift) {
+          phase = item.pulsePhase + pdt * rate * ichorRateScale;
+          if (phase > POOL_PHASE_WRAP) phase -= POOL_PHASE_WRAP;
+          item.pulsePhase = phase;
+          glow = ichorGlowScale;
+        } else {
+          phase = stageT * rate;
         }
-        const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._lavaTime || 0);
-        item.slabMat.emissiveIntensity = 0.85 + Math.sin(t * 4.0) * 0.15;
+        slabMat.emissiveIntensity = (base + Math.sin(phase) * 0.15) * glow + cue * (item.slabCueGain || 0);
+        if (item.curbMat && item.lipCueGain !== undefined) {
+          item.curbMat.emissiveIntensity = (item.lipBase || 0) * glow + cue * item.lipCueGain * lipFlicker;
+        }
       }
     }
 
@@ -5149,65 +5528,63 @@ export class Arena3DBuilder {
     if (this.exitPortalMat && this.exitPortalCore) {
       const isOpen = sm.exitDoor.isOpen;
       this.exitPortalMat.color.setHex(isOpen ? 0x10b981 : 0xef4444);
-      this.exitPortalMat.opacity = isOpen ? 0.65 + Math.sin(sm.stageTime * 8) * 0.2 : 0.45;
+      this.exitPortalMat.opacity = isOpen ? 0.65 + Math.sin(stageT * 8) * 0.2 : 0.45;
       if (this.exitSignMesh) {
-        this.exitSignMesh.position.y = 4.7 + (isOpen ? Math.sin(sm.stageTime * 6) * 0.22 : 0);
+        this.exitSignMesh.position.y = 4.7 + (isOpen ? Math.sin(stageT * 6) * 0.22 : 0);
       }
     }
 
     // Pulse Stronghold End Portal Eyes of Ender & Starry Void Rift
     if (this.strongholdEndPortal) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
       if (this.strongholdEndPortal.eyeMat) {
-        this.strongholdEndPortal.eyeMat.emissiveIntensity = 0.85 + Math.sin(t * 4.2) * 0.25;
+        this.strongholdEndPortal.eyeMat.emissiveIntensity = 0.85 + Math.sin(stageT * 4.2) * 0.25;
       }
       if (this.strongholdEndPortal.riftMat) {
-        this.strongholdEndPortal.riftMat.opacity = 0.86 + Math.sin(t * 3.4) * 0.1;
+        this.strongholdEndPortal.riftMat.opacity = 0.86 + Math.sin(stageT * 3.4) * 0.1;
       }
     }
 
     // Sweep Outside Rocket Corp Perimeter Searchlights
-    if (this.rocketExteriorSearchlights && this.rocketExteriorSearchlights.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      for (const beam of this.rocketExteriorSearchlights) {
+    const searchlights = this.rocketExteriorSearchlights;
+    if (searchlights && searchlights.length > 0) {
+      for (let i = 0; i < searchlights.length; i++) {
+        const beam = searchlights[i];
         if (beam.pivot) {
-          beam.pivot.rotation.z = beam.baseAngle + Math.sin(t * beam.speed + beam.phase) * 0.34;
+          beam.pivot.rotation.z = beam.baseAngle + Math.sin(stageT * beam.speed + beam.phase) * 0.34;
         }
       }
     }
 
     // Pulse Ancient City Center Portal soul veil
     if (this.ancientCityCenterPortal?.veilMat) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      this.ancientCityCenterPortal.veilMat.opacity = 0.28 + Math.sin(t * 3.2) * 0.07;
+      this.ancientCityCenterPortal.veilMat.opacity = 0.28 + Math.sin(stageT * 3.2) * 0.07;
     }
 
     // Pulse Pale Garden Creaking Heart Shrine & Resin Halo
     if (this.paleGardenHeartShrine) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
       if (this.paleGardenHeartShrine.heartMat) {
-        this.paleGardenHeartShrine.heartMat.emissiveIntensity = 0.75 + Math.sin(t * 4.2) * 0.25;
+        this.paleGardenHeartShrine.heartMat.emissiveIntensity = 0.75 + Math.sin(stageT * 4.2) * 0.25;
       }
       if (this.paleGardenHeartShrine.resinRing) {
-        this.paleGardenHeartShrine.resinRing.rotation.z = t * 0.9;
+        this.paleGardenHeartShrine.resinRing.rotation.z = stageT * 0.9;
       }
     }
 
     // Pulse Ice Caves Blue Ice Crystal Spire & Drift Falling Frost Motes
     if (this.iceCavesCrystalShrine) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
       if (this.iceCavesCrystalShrine.crystalGlowMat) {
-        this.iceCavesCrystalShrine.crystalGlowMat.emissiveIntensity = 0.78 + Math.sin(t * 3.6) * 0.24;
+        this.iceCavesCrystalShrine.crystalGlowMat.emissiveIntensity = 0.78 + Math.sin(stageT * 3.6) * 0.24;
       }
       if (this.iceCavesCrystalShrine.coreSpire) {
         this.iceCavesCrystalShrine.coreSpire.rotation.y += dt * 0.65;
       }
     }
-    if (this.iceCavesFrostMotes && this.iceCavesFrostMotes.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      for (const mote of this.iceCavesFrostMotes) {
+    const motes = this.iceCavesFrostMotes;
+    if (motes && motes.length > 0) {
+      for (let i = 0; i < motes.length; i++) {
+        const mote = motes[i];
         mote.mesh.position.y -= dt * mote.speedY;
-        mote.mesh.position.x = mote.baseX + Math.sin(t * 1.4 + mote.phase) * 0.65;
+        mote.mesh.position.x = mote.baseX + Math.sin(stageT * 1.4 + mote.phase) * 0.65;
         if (mote.mesh.position.y < 0.6) {
           mote.mesh.position.y = 11.8;
         }
@@ -5215,94 +5592,61 @@ export class Arena3DBuilder {
     }
 
     // Shimmer Desert Pyramid Golden Sunbeams & Flicker Temple Torch/Brazier Flames
-    if (this.desertPyramidSunbeams && this.desertPyramidSunbeams.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      for (const beam of this.desertPyramidSunbeams) {
+    const sunbeams = this.desertPyramidSunbeams;
+    if (sunbeams && sunbeams.length > 0) {
+      for (let i = 0; i < sunbeams.length; i++) {
+        const beam = sunbeams[i];
         if (beam.mat) {
-          beam.mat.opacity = beam.baseOpacity + Math.sin(t * 2.2 + beam.phase) * 0.045;
+          beam.mat.opacity = beam.baseOpacity + Math.sin(stageT * 2.2 + beam.phase) * 0.045;
         }
       }
     }
-    if (this.desertPyramidFlames && this.desertPyramidFlames.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      for (const flame of this.desertPyramidFlames) {
-        const s = 0.88 + Math.sin(t * 10.5 + flame.phase) * 0.18;
+    const flames = this.desertPyramidFlames;
+    if (flames && flames.length > 0) {
+      for (let i = 0; i < flames.length; i++) {
+        const flame = flames[i];
+        const s = 0.88 + Math.sin(stageT * 10.5 + flame.phase) * 0.18;
         flame.mesh.scale.set(1, s, 1);
         flame.mesh.position.y = flame.baseY + (s - 1) * 0.14;
       }
     }
 
     // Animate Far Lands Jittering Chunks, Flowing Cascades & Overflow Beacon
-    if (this.farLandsJitterChunks && this.farLandsJitterChunks.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      const stepTick = Math.floor(t * 7);
-      for (const chunk of this.farLandsJitterChunks) {
+    const chunks = this.farLandsJitterChunks;
+    if (chunks && chunks.length > 0) {
+      const stepTick = Math.floor(stageT * 7);
+      for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i];
         // Subtle 32-bit floating-point coordinate stutter + vertical bob
         const jitterX = Math.sin(stepTick * 2.1 + chunk.phase) * 0.16;
         chunk.mesh.position.x = chunk.baseX + jitterX;
-        chunk.mesh.position.y = chunk.baseY + Math.sin(t * 2.3 + chunk.phase) * 0.35;
+        chunk.mesh.position.y = chunk.baseY + Math.sin(stageT * 2.3 + chunk.phase) * 0.35;
       }
     }
-    if (this.farLandsCascades && this.farLandsCascades.length > 0) {
-      for (const cas of this.farLandsCascades) {
+    const farCascades = this.farLandsCascades;
+    if (farCascades && farCascades.length > 0) {
+      for (let i = 0; i < farCascades.length; i++) {
+        const cas = farCascades[i];
         if (cas.mat?.map?.offset) {
           cas.mat.map.offset.y = (cas.mat.map.offset.y + dt * cas.speed) % 1;
         }
       }
     }
     if (this.farLandsBeacon) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
       if (this.farLandsBeacon.glitchRing) {
         this.farLandsBeacon.glitchRing.rotation.z += dt * 1.4;
-        this.farLandsBeacon.glitchRing.rotation.y = Math.sin(t * 1.8) * 0.45;
+        this.farLandsBeacon.glitchRing.rotation.y = Math.sin(stageT * 1.8) * 0.45;
       }
       if (this.farLandsBeacon.magentaGlowMat) {
-        this.farLandsBeacon.magentaGlowMat.emissiveIntensity = 0.78 + Math.sin(t * 5.2) * 0.25;
-      }
-    }
-
-    // Animate The Sift Sonorous Portal, Glowing Ichor Cascades, Bouncing Blubs & Tides Spores
-    if (this.siftPortalShrine) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      if (this.siftPortalShrine.portalRing) {
-        this.siftPortalShrine.portalRing.rotation.z -= dt * 1.15;
-        this.siftPortalShrine.portalRing.rotation.y = Math.sin(t * 1.4) * 0.32;
-      }
-      if (this.siftPortalShrine.riftMat) {
-        this.siftPortalShrine.riftMat.opacity = 0.52 + Math.sin(t * 3.8) * 0.16;
-      }
-      if (this.siftPortalShrine.noteCubes) {
-        for (const nc of this.siftPortalShrine.noteCubes) {
-          nc.mesh.position.y = nc.baseY + Math.sin(t * 4.2 + nc.phase) * 0.34;
-          nc.mesh.rotation.y += dt * 2.0;
-        }
-      }
-    }
-    if (this.siftIchorCascades && this.siftIchorCascades.length > 0) {
-      for (const ic of this.siftIchorCascades) {
-        if (ic.mat?.map?.offset) {
-          ic.mat.map.offset.y = (ic.mat.map.offset.y + dt * ic.speed) % 1;
-        }
-      }
-    }
-    if (this.siftBlubStack && this.siftBlubStack.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      for (const blub of this.siftBlubStack) {
-        blub.mesh.position.y = blub.baseY + Math.abs(Math.sin(t * 3.2 + blub.phase)) * 0.22;
-      }
-    }
-    if (this.siftTideSpores && this.siftTideSpores.length > 0) {
-      const t = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
-      for (const spore of this.siftTideSpores) {
-        spore.mesh.position.x = spore.baseX + Math.sin(t * 1.1 + spore.phase) * 0.45;
-        spore.mesh.position.y = spore.baseY + Math.cos(t * 1.7 + spore.phase) * 0.38;
-        spore.mesh.rotation.y += dt * 1.2;
+        this.farLandsBeacon.magentaGlowMat.emissiveIntensity = 0.78 + Math.sin(stageT * 5.2) * 0.25;
       }
     }
 
     // Animate Overworld Clouds & Flowing River
-    if (this.overworldClouds && this.overworldClouds.length > 0) {
-      for (const cloud of this.overworldClouds) {
+    const clouds = this.overworldClouds;
+    if (clouds && clouds.length > 0) {
+      for (let i = 0; i < clouds.length; i++) {
+        const cloud = clouds[i];
         cloud.mesh.position.x += dt * cloud.speed;
         if (cloud.mesh.position.x > 34) {
           cloud.mesh.position.x = -34;
@@ -5314,7 +5658,7 @@ export class Arena3DBuilder {
     }
 
     // Animate App Gauntlet 3D Props (YouTube, Chrome, Spotify, Slides)
-    const appTime = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime = (this._portalTime || 0) + dt);
+    const appTime = stageT;
     if (this.youtubePlayMonument?.playPrism) {
       const pulse = 1 + Math.sin(appTime * 4.5) * 0.08;
       this.youtubePlayMonument.playPrism.scale.set(pulse, 1, pulse);
@@ -5350,9 +5694,10 @@ export class Arena3DBuilder {
     }
 
     // Floating desktop icons gentle bob
-    this.floatingProps.forEach((prop, i) => {
-      prop.position.y += Math.sin(sm.stageTime * 3 + i) * 0.004;
-    });
+    const props = this.floatingProps;
+    for (let i = 0; i < props.length; i++) {
+      props[i].position.y += Math.sin(stageT * 3 + i) * 0.004;
+    }
 
     this.redrawMonitorScreen(false);
   }

@@ -11,7 +11,7 @@
 //     (ZERO per-frame ctx.filter calls and ZERO per-frame allocations!).
 // ============================================================================
 
-import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=10.6';
+import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=10.7';
 
 export const DEPTH_PARALLAX = Object.freeze({
   FAR: 0.28,
@@ -611,20 +611,33 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
 export class Depth2DRenderer {
   constructor(options = {}) {
     this.createCanvas = options.createCanvas || defaultBufferFactory;
-    this.cachedKey = '';
+    // Baked-plane identity, compared field by field (no per-frame key string)
+    this.hasCachedStage = false;
+    this.cachedStage = 0;
+    this.cachedTheme = '';
+    this.cachedTrophy = false;
     this.farCanvas = null;
     this.midCanvas = null;
     this.bokehCache = new Map();
-    this.hazeGradCache = { ctx: null, theme: '', groundY: NaN, grad: null };
+    this.hazeGradCache = { ctx: null, theme: '', groundY: NaN, minY: NaN, grad: null };
   }
 
   invalidate() {
-    this.cachedKey = '';
+    this.hasCachedStage = false;
   }
 
   ensureStageBuffers(stageManager) {
-    const stageKey = `${stageManager.currentStage}:${stageManager.theme}:${stageManager.isTrophyRoom ? 1 : 0}`;
-    if (this.cachedKey === stageKey && this.farCanvas && this.midCanvas) {
+    const stage = stageManager.currentStage;
+    const theme = stageManager.theme;
+    const trophy = Boolean(stageManager.isTrophyRoom);
+    if (
+      this.hasCachedStage &&
+      Object.is(this.cachedStage, stage) &&
+      this.cachedTheme === theme &&
+      this.cachedTrophy === trophy &&
+      this.farCanvas &&
+      this.midCanvas
+    ) {
       return true;
     }
 
@@ -646,7 +659,10 @@ export class Depth2DRenderer {
 
     this._bakeBlurredPlane(this.farCanvas, farScale, 3.4, profile, seed, false);
     this._bakeBlurredPlane(this.midCanvas, midScale, 1.5, profile, seed + 7, true);
-    this.cachedKey = stageKey;
+    this.cachedStage = stage;
+    this.cachedTheme = theme;
+    this.cachedTrophy = trophy;
+    this.hasCachedStage = true;
     return true;
   }
 
@@ -773,7 +789,8 @@ export class Depth2DRenderer {
     if (
       this.hazeGradCache.ctx !== ctx ||
       this.hazeGradCache.theme !== theme ||
-      this.hazeGradCache.groundY !== groundY
+      this.hazeGradCache.groundY !== groundY ||
+      this.hazeGradCache.minY !== minY
     ) {
       hazeGrad = ctx.createLinearGradient(0, minY, 0, groundY + (openEdge ? 220 : 0));
       hazeGrad.addColorStop(0, profile.hazeTop);
@@ -782,6 +799,7 @@ export class Depth2DRenderer {
       this.hazeGradCache.ctx = ctx;
       this.hazeGradCache.theme = theme;
       this.hazeGradCache.groundY = groundY;
+      this.hazeGradCache.minY = minY;
       this.hazeGradCache.grad = hazeGrad;
     }
     ctx.fillStyle = hazeGrad;
@@ -804,54 +822,55 @@ export class Depth2DRenderer {
     ctx.restore();
   }
 
+  // One contact shadow (a method, so drawing shadows creates no closure per frame).
+  _castContactShadow(ctx, ent, baseRadius, platforms, groundY, openEdge) {
+    if (!ent || ent.isDead) return;
+    if (openEdge && Math.abs(ent.x) > 980 && ent.y > groundY + 4) return;
+
+    // Nearest supporting surface directly beneath the entity (smallest topY >= ent.y - 4)
+    let bestSurfaceY = openEdge && Math.abs(ent.x) > 980 ? Infinity : groundY;
+    if (Array.isArray(platforms)) {
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (!p || p.broken) continue;
+        const halfW = (p.width || 68) * 0.5;
+        const topY = p.y - (p.height || 20);
+        if (ent.x >= p.x - halfW && ent.x <= p.x + halfW && topY >= ent.y - 4 && topY < bestSurfaceY) {
+          bestSurfaceY = topY;
+        }
+      }
+    }
+    if (!Number.isFinite(bestSurfaceY)) return;
+
+    const elevation = Math.max(0, bestSurfaceY - ent.y);
+    if (elevation > 420) return;
+
+    const shrink = Math.max(0.32, 1 - elevation / 440);
+    const rx = baseRadius * shrink;
+    const ry = Math.max(2.5, rx * 0.24);
+    ctx.globalAlpha = 0.36 * shrink;
+    ctx.beginPath();
+    ctx.ellipse(ent.x, bestSurfaceY + 1.5, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   drawEntityContactShadows(ctx, player, allyList, enemyList, platforms, groundY, openEdge = false) {
     ctx.save();
     ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
 
-    const castShadow = (ent, baseRadius) => {
-      if (!ent || ent.isDead) return;
-      if (openEdge && Math.abs(ent.x) > 980 && ent.y > groundY + 4) return;
-
-      // Nearest supporting surface directly beneath the entity (smallest topY >= ent.y - 4)
-      let bestSurfaceY = openEdge && Math.abs(ent.x) > 980 ? Infinity : groundY;
-      if (Array.isArray(platforms)) {
-        for (let i = 0; i < platforms.length; i++) {
-          const p = platforms[i];
-          if (!p || p.broken) continue;
-          const halfW = (p.width || 68) * 0.5;
-          const topY = p.y - (p.height || 20);
-          if (ent.x >= p.x - halfW && ent.x <= p.x + halfW && topY >= ent.y - 4 && topY < bestSurfaceY) {
-            bestSurfaceY = topY;
-          }
-        }
-      }
-      if (!Number.isFinite(bestSurfaceY)) return;
-
-      const elevation = Math.max(0, bestSurfaceY - ent.y);
-      if (elevation > 420) return;
-
-      const shrink = Math.max(0.32, 1 - elevation / 440);
-      const rx = baseRadius * shrink;
-      const ry = Math.max(2.5, rx * 0.24);
-      ctx.globalAlpha = 0.36 * shrink;
-      ctx.beginPath();
-      ctx.ellipse(ent.x, bestSurfaceY + 1.5, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
-
     if (Array.isArray(enemyList)) {
       for (let i = 0; i < enemyList.length; i++) {
         const z = enemyList[i];
-        castShadow(z, z?.isBoss ? 42 : 20);
+        this._castContactShadow(ctx, z, z?.isBoss ? 42 : 20, platforms, groundY, openEdge);
       }
     }
     if (Array.isArray(allyList)) {
       for (let i = 0; i < allyList.length; i++) {
-        castShadow(allyList[i], 18);
+        this._castContactShadow(ctx, allyList[i], 18, platforms, groundY, openEdge);
       }
     }
     if (player) {
-      castShadow(player, 22);
+      this._castContactShadow(ctx, player, 22, platforms, groundY, openEdge);
     }
 
     ctx.restore();

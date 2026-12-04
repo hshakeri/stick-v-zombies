@@ -8,6 +8,7 @@ import { Game } from '../js/main.js?v=9.9';
 import { Camera } from '../js/engine/camera.js?v=9.9';
 import { input } from '../js/engine/input.js?v=9.9';
 import { particles } from '../js/engine/particles.js?v=9.9';
+import { audio } from '../js/engine/audio.js?v=9.9';
 import { speech as speech2d } from '../js/engine/speech.js?v=9.9';
 import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -41,16 +42,16 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.1';
+} from '../2d/arenas2d.js?v=11.2';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.1';
+} from '../2d/depth2d.js?v=11.2';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.4';
+} from '../2d/expansion2d.js?v=11.5';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -69,7 +70,7 @@ import {
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
   computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.6';
+} from '../3d/js/gameplay_features.js?v=11.7';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -86,7 +87,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=1.1';
+} from '../3d/js/game_feel.js?v=1.2';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -111,7 +112,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=1.0';
+} from '../3d/js/combo_cam.js?v=1.1';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -204,7 +205,10 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
     '3d/js/gameplay_features.js',
     '3d/js/game_feel.js',
     '3d/js/quality.js',
-    '3d/js/combo_cam.js'
+    '3d/js/combo_cam.js',
+    '3d/js/stage_toy_fx.js',
+    '3d/js/hazard_ai.js',
+    '3d/js/touch_dpad.js'
   ];
 
   for (const rel of filesToAudit) {
@@ -231,8 +235,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=10\.7"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.4"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=10\.8"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.5"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -1587,7 +1591,11 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   for (let step = 0; step < 30 && !craterZombie.isDead && waves.zombies.includes(craterZombie); step++) {
     game.update(0.05);
   }
-  assert.equal(waves.zombies.includes(craterZombie), false, 'Zombie dropping into a blown-up ground crater must be eliminated at void threshold');
+  assert.equal(craterZombie.isDead, true, 'Zombie dropping into a blown-up ground crater must be eliminated at void threshold');
+  // Void kills stay listed (dead) for one frame so the next waves.update removes them, which
+  // keeps a boss's death focus and the last kill's wave-clear hitstop.
+  game.update(0.05);
+  assert.equal(waves.zombies.includes(craterZombie), false, 'The voided zombie must be removed by the next waves.update');
   assert.ok(combat.totalKills > killsBefore, 'Zombie void elimination in a TNT crater must credit combat kill count');
 
   // 4. Mortal player stepping into the blasted crater plunges, takes 40 HP void damage, and respawns on guaranteed hole-free ground!
@@ -2238,6 +2246,7 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   assert.ok(spSkip, 'Stage 30 Spotify must spawn interactive Skip button');
   const stunnedFoe = controller.spawnCreativeEntity('brute');
   mega.triggerStageToy(spSkip, game.player, [stunnedFoe], game.camera, 0);
+  for (let i = 0; i < 40; i++) mega.updateStageToys(1 / 60, game.player, [stunnedFoe], game.camera, game.stageManager, 0); // the pulse expands
   assert.ok(stunnedFoe.stunTimer > 0, 'Spotify Skip must stun enemies with a bass drop');
 
   controller.jumpToStage(31);
@@ -2656,6 +2665,7 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, 
   assert.ok(tideChime, 'Stage 27 The Sift must spawn interactive Sonorous Tide Chime toy');
   const chimeFoe = new Zombie(110, 0, 'walker', 1);
   controller.mega.triggerStageToy(tideChime, game.player, [chimeFoe], game.camera, 0);
+  for (let i = 0; i < 10; i++) controller.mega.updateStageToys(1 / 60, game.player, [chimeFoe], game.camera, game.stageManager, 0); // the pulse expands
   assert.ok(chimeFoe.stunTimer > 0, 'Sonorous Tide Chime must stun enemies');
 
   // Creative block placement for sift_grass, sift_wood & siftite_ore
@@ -3136,11 +3146,14 @@ test('Combo cam: 3D shot is low, looks up at the fighters, sits in front of them
   const onLedge = getComboCamPose3D(cam, { px: 0, py: 6, pz: 0 }, bounds);
   assert.ok(onLedge.y > 6, 'on a platform the camera rises with the player instead of looking through the floor');
 
+  // Too high above the enemy to fit both between the bars: the airborne player is framed alone.
+  const high = getComboCamPose3D(cam, { px: 0, py: 5.5, pz: 0, tx: 1.5, ty: 0, tz: 0 }, bounds);
+  assert.ok(high.lookY > 5.5, `an airborne player stays in frame (look at ${high.lookY.toFixed(2)})`);
   // Meteor dive over a platform: the enemy is on the floor, the player above a slab.
-  const dive = { ...getComboCamPose3D(cam, { px: 0, py: 5.5, pz: 0, tx: 1.5, ty: 0, tz: 0 }, bounds) };
-  assert.ok(dive.lookY > 3, `an airborne player stays in frame (look at ${dive.lookY.toFixed(2)})`);
-  const slab = { minX: -4, maxX: 4, minY: 4.4, maxY: 5.3, minZ: -3.8, maxZ: 3.8 };
-  const chest = { x: 0, y: 6.7, z: 0 };
+  const dive = { ...getComboCamPose3D(cam, { px: 0, py: 3.2, pz: 0, tx: 1.5, ty: 0, tz: 0 }, bounds) };
+  assert.ok(dive.lookY > 2.5, `both stay in frame (look at ${dive.lookY.toFixed(2)})`);
+  const slab = { minX: -4, maxX: 4, minY: 2.2, maxY: 3.0, minZ: -3.8, maxZ: 3.8 };
+  const chest = { x: 0, y: 4.4, z: 0 };
   const lift = getComboCamLift3D(dive, chest, [slab]);
   assert.ok(lift > 0 && dive.y + lift >= slab.maxY + 0.6 - 1e-9, `the camera rises over the slab (lift ${lift.toFixed(2)})`);
   assert.equal(getComboCamLift3D(dive, chest, [{ ...slab, minX: 10, maxX: 14 }]), 0, 'a platform off to the side changes nothing');
@@ -3346,4 +3359,123 @@ test('Combo cam: 2D keeps both fighters between the bars and zooms relative to t
   assert.ok(base > 1.15, 'wide screens already sit above the old absolute zoom');
   assert.ok(shotZoom > base * 1.2, `but the shot still zooms in (${base.toFixed(2)} -> ${shotZoom.toFixed(2)})`);
   cam.cancel();
+});
+
+test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare corpses, and walkers hop the pools', () => {
+  resetGlobalSystems();
+  const { game, controller } = create2DGameHarness();
+  controller.jumpToStage(27, { freshStart: true, creative: false });
+  game.state = 'PLAYING';
+  const clearWave = () => {
+    waves.stopWave();
+    waves.zombies.length = 0;
+    waves.spawnQueue.length = 0;
+    waves.bossZombie = null;
+  };
+  clearWave();
+  const pools = game.stageManager.lavaHazards;
+  assert.equal(pools.length, 2);
+  const pool = pools[0];
+  const sizzles = { n: 0 };
+  const origSizzle = audio.playAcidSizzle;
+  audio.playAcidSizzle = () => { sizzles.n++; };
+  const shownDamage = [];
+  const origDamageText = particles.addDamageText;
+  particles.addDamageText = function (x, y, amount, isCrit, color) {
+    shownDamage.push({ amount, color });
+    return origDamageText.call(this, x, y, amount, isCrit, color);
+  };
+  try {
+    // 1. A player burn counts toward the stage rank (as in 3D) and sizzles; the pool's edge cue is lit.
+    const player = game.player;
+    player.x = pool.x;
+    player.y = 0;
+    player.vy = 0;
+    player.iFrames = 0;
+    player.stageDamageTaken = 0;
+    game.update(1 / 60);
+    assert.equal(player.stageDamageTaken, pool.damage, 'an Ichor burn must count as stage damage taken');
+    assert.ok(sizzles.n >= 1, 'an Ichor burn must sizzle in 2D too');
+    assert.equal(pool.cue, 1, 'a fighter standing in a pool lights its edge cue fully');
+    assert.equal(pools[1].cue, 0, 'a far pool stays dark');
+
+    // 2. A dead body is not burned again.
+    player.x = pool.x;
+    player.y = 0;
+    player.iFrames = 0;
+    player.isDead = true;
+    player.deathTimer = 5;
+    const deadHp = player.hp;
+    game.update(1 / 60);
+    assert.equal(player.hp, deadHp, 'a dead player must not keep taking Ichor ticks');
+    player.isDead = false;
+    player.hp = player.maxHp;
+    player.x = -860;
+    player.y = 0;
+
+    // 3. Enemy burns tick every 0.45 s however many pools are on the stage, and show the real Ichor number.
+    clearWave();
+    shownDamage.length = 0;
+    const brute = new Zombie(pool.x, 0, 'brute', 1);
+    brute.hp = brute.maxHp = 5000;
+    brute.stunTimer = 99; // stays put in the pool, and is left alone by the hazard AI
+    waves.zombies.push(brute);
+    for (let i = 0; i < 120; i++) {
+      brute.x = pool.x;
+      brute.stunTimer = 99;
+      game.update(1 / 60);
+    }
+    const ichorTicks = shownDamage.filter((d) => d.color === '#f472b6');
+    assert.ok(ichorTicks.length >= 3 && ichorTicks.length <= 5, `2 s in Ichor ticks about every 0.45 s (got ${ichorTicks.length})`);
+    assert.ok(ichorTicks.every((d) => d.amount === pool.damage), 'enemy Ichor numbers show the real damage (18), not 20');
+
+    // 4. A hazard kill stays listed (dead) for one frame, then the next waves.update removes it,
+    //    which gives the last kill its wave-clear hitstop.
+    clearWave();
+    const victim = new Zombie(pool.x, 0, 'walker', 1);
+    victim.hp = 1;
+    victim.stunTimer = 99;
+    waves.zombies.push(victim);
+    waves.isWaveActive = true;
+    game.camera.hitstopTimer = 0;
+    game.camera.hitstopCooldown = 0;
+    game.update(1 / 60);
+    assert.equal(victim.isDead, true, 'the Ichor tick kills the 1 HP walker');
+    assert.ok(waves.zombies.includes(victim), 'the hazard kill is still listed until the next waves.update');
+    game.update(1 / 60);
+    assert.equal(waves.zombies.includes(victim), false, 'the next waves.update removes the dead walker');
+    assert.ok(game.camera.hitstopTimer > 0, 'the last kill by Ichor still gets the wave-clear hitstop');
+
+    // 5. A walker chasing the player across a pool hops it instead of strolling in.
+    clearWave();
+    waves.isWaveActive = true; // waves.update only moves enemies during an active wave
+    player.x = pool.x + 260;
+    player.y = 0;
+    const walker = new Zombie(pool.x - 200, 0, 'walker', 1);
+    walker.hp = walker.maxHp = 5000; // allies may chip at it; only Ichor burns matter here
+    waves.zombies.push(walker);
+    shownDamage.length = 0;
+    let hopped = false;
+    for (let i = 0; i < 240 && !walker.isDead; i++) {
+      player.x = pool.x + 260;
+      player.iFrames = 1;
+      game.update(1 / 60);
+      if (!walker.isGrounded && Math.abs(walker.x - pool.x) <= pool.width / 2) hopped = true;
+    }
+    assert.ok(hopped, 'the walker must hop over the pool');
+    assert.ok(walker.x > pool.x + pool.width / 2, `the walker must end up past the pool (x ${walker.x.toFixed(0)})`);
+    assert.equal(shownDamage.filter((d) => d.color === '#f472b6').length, 0, 'the walker must cross without an Ichor burn');
+
+    // 6. The arena painters read the governor's tier from the stage manager.
+    game.quality2D.setTier(1);
+    game.render();
+    assert.equal(game.stageManager.qualityTier2D, 1, 'render must hand the quality tier to the arena painters');
+    game.quality2D.setTier(0);
+    game.render();
+    assert.equal(game.stageManager.qualityTier2D, 0);
+  } finally {
+    audio.playAcidSizzle = origSizzle;
+    particles.addDamageText = origDamageText;
+    resetGlobalSystems();
+  }
 });

@@ -5,8 +5,10 @@
 
 import {
   ISLAND_FLOOR_BOUNDS,
+  getHazardBurnTopY,
   isOpenEdgeTheme
-} from '../3d/js/physics3d.js?v=10.6';
+} from '../3d/js/physics3d.js?v=10.7';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'command_block',
@@ -1030,13 +1032,97 @@ export function drawFloatingIslandBody2D(ctx, groundY, topFill, bodyFill, trimSt
   ctx.lineTo(halfX, groundY);
   ctx.stroke();
 
-  // Subtle void-drop edge beacons at x = -980 and x = +980
+  // Subtle void-drop edge beacons at x = -980 and x = +980 (constant colour + globalAlpha,
+  // so the pulse builds no colour string per frame)
   const pulse = 0.45 + Math.sin(stageTime * 5) * 0.25;
-  ctx.fillStyle = `rgba(251, 191, 36, ${pulse})`;
+  ctx.globalAlpha *= pulse;
+  ctx.fillStyle = '#fbbf24';
   ctx.fillRect(-halfX - 4, groundY - 22, 8, 22);
   ctx.fillRect(halfX - 4, groundY - 22, 8, 22);
 
   ctx.restore();
+}
+
+// ----------------------------------------------------------------------------
+// Floor hazard pool cues (Stage 7 / Stage 18 lava, Stage 27 Ichor)
+// ----------------------------------------------------------------------------
+// None of these use shadowBlur, so they survive every quality tier and crowded
+// scenes: a translucent vapour column over the real burn band (from
+// getHazardBurnTopY down to the liquid), a faint heat line at that ceiling, a
+// bright 2 px meniscus on the liquid top, and near-black edge posts with bright
+// caps that rise to the burn ceiling. hazard.cue (0..1, written by the edition
+// every frame: 1 = a fighter is at the pool edge) pulses the column and caps.
+// Every colour is a precomputed string, so drawing allocates nothing.
+export const HAZARD_CUE_LEVELS_2D = 8;
+const HAZARD_POST_MIN_RISE = 14;
+const EMPTY_HAZARDS_2D = Object.freeze([]);
+
+function buildHazardColumnRamp(r, g, b, alphaLow, alphaHigh) {
+  const out = [];
+  for (let i = 0; i < HAZARD_CUE_LEVELS_2D; i++) {
+    const a = alphaLow + (alphaHigh - alphaLow) * (i / (HAZARD_CUE_LEVELS_2D - 1));
+    out.push(`rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`);
+  }
+  return Object.freeze(out);
+}
+
+export const HAZARD_POOL_STYLES_2D = Object.freeze({
+  ichor: Object.freeze({
+    defaultWidth: 136,
+    column: buildHazardColumnRamp(217, 70, 239, 0.14, 0.42),
+    ceiling: 'rgba(254, 243, 199, 0.55)',
+    meniscus: '#fef3c7',
+    meniscusBright: '#ffffff',
+    post: '#0b0710',
+    caps: Object.freeze(['#2dd4bf', '#5eead4', '#99f6e4', '#f0fdfa'])
+  }),
+  lava: Object.freeze({
+    defaultWidth: 160,
+    column: buildHazardColumnRamp(249, 115, 22, 0.12, 0.4),
+    ceiling: 'rgba(253, 224, 71, 0.55)',
+    meniscus: '#fde047',
+    meniscusBright: '#fef9c3',
+    post: '#0c0a09',
+    caps: Object.freeze(['#f59e0b', '#fbbf24', '#fde047', '#fef9c3'])
+  })
+});
+
+/**
+ * Blur-free warning cues for one floor hazard pool.
+ * @param {number} baseY  drawn pool surface line (hazard.y, or groundY when hazard.y is 0)
+ * @param {number} liquidTopY  y of the drawn liquid's top edge
+ * @param {number} boost  0..1 extra intensity (the Sift's Endure tide raises it)
+ */
+export function drawHazardPoolCues2D(ctx, hazard, baseY, liquidTopY, style, t = 0, boost = 0) {
+  const w = hazard.width || style.defaultWidth;
+  const ix = hazard.x - w * 0.5;
+  const burnTop = baseY + (getHazardBurnTopY(hazard) - (hazard.y || 0));
+  const cue = hazard.cue > 0 ? Math.min(1, hazard.cue) : 0;
+  const pulse = cue > 0 ? cue * (0.62 + 0.38 * Math.sin(t * 8)) : 0;
+  const intensity = Math.max(0, Math.min(1, boost + pulse));
+
+  // Vapour column = the real burn band, plus a heat line at its ceiling
+  if (liquidTopY > burnTop) {
+    ctx.fillStyle = style.column[Math.round(intensity * (HAZARD_CUE_LEVELS_2D - 1))];
+    ctx.fillRect(ix, burnTop, w, liquidTopY - burnTop);
+    ctx.fillStyle = style.ceiling;
+    ctx.fillRect(ix, burnTop, w, 1);
+  }
+
+  // Bright meniscus on the liquid top
+  ctx.fillStyle = boost >= 0.3 ? style.meniscusBright : style.meniscus;
+  ctx.fillRect(ix, liquidTopY, w, 2);
+
+  // Near-black edge posts at both pool edges, rising above the ground line to the burn ceiling
+  const postTop = Math.min(burnTop, baseY - HAZARD_POST_MIN_RISE);
+  const postH = baseY + 2 - postTop;
+  ctx.fillStyle = style.post;
+  ctx.fillRect(ix - 4, postTop, 4, postH);
+  ctx.fillRect(ix + w, postTop, 4, postH);
+  const caps = style.caps;
+  ctx.fillStyle = caps[Math.round(intensity * (caps.length - 1))];
+  ctx.fillRect(ix - 4, postTop, 4, 3);
+  ctx.fillRect(ix + w, postTop, 4, 3);
 }
 
 // ----------------------------------------------------------------------------
@@ -1073,38 +1159,144 @@ export function drawMinecraftLavaFeatures2D(stageManager, ctx, groundY) {
   drawFloatingIslandBody2D(ctx, groundY, '#581c28', '#2b1019', '#fb923c', t);
 
   // 2. Floor Lava Hazard Pools (x = -360, x = +360)
-  const hazards = stageManager.lavaHazards || [];
+  const hazards = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
+  // Glow follows the governor tier only (not the enemy count), so it never flickers
+  const glowOn = !((stageManager.qualityTier2D || 0) >= 1);
   for (let i = 0; i < hazards.length; i++) {
     const h = hazards[i];
-    const hw = (h.width || 160) * 0.5;
+    if (!h) continue;
+    const width = h.width || 160;
+    const hw = width * 0.5;
     const lx = h.x - hw;
-    const ly = (h.y || groundY) - 6;
+    const baseY = h.y || groundY;
+    const ly = baseY - 6;
 
     // Obsidian basin lip
     ctx.fillStyle = '#18181b';
-    ctx.fillRect(lx - 6, ly - 2, h.width + 12, 22);
+    ctx.fillRect(lx - 6, ly - 2, width + 12, 22);
 
-    // Molten magma fill
+    // Molten magma fill (the only blurred draw per pool, tier 0 only)
     ctx.shadowColor = '#f97316';
-    ctx.shadowBlur = stageManager.crowdedRender ? 0 : 16;
+    ctx.shadowBlur = glowOn ? 16 : 0;
     ctx.fillStyle = '#ea580c';
-    ctx.fillRect(lx, ly + 2, h.width, 14);
+    ctx.fillRect(lx, ly + 2, width, 14);
+    ctx.shadowBlur = 0;
 
     // Bright convection veins
     const shift = Math.sin(t * 5 + i * 2) * 14;
     ctx.fillStyle = '#fde047';
     ctx.fillRect(lx + 16 + shift, ly + 4, 38, 6);
-    ctx.fillRect(lx + h.width - 58 - shift * 0.7, ly + 6, 34, 5);
+    ctx.fillRect(lx + width - 58 - shift * 0.7, ly + 6, 34, 5);
+
+    // Burn-band column, meniscus and edge posts (blur-free, every tier)
+    drawHazardPoolCues2D(ctx, h, baseY, ly + 2, HAZARD_POOL_STYLES_2D.lava, t, 0);
 
     // Rising magma bubble
     const pop = (t * 2.4 + i * 0.5) % 1;
+    ctx.fillStyle = '#fde047';
     ctx.beginPath();
     ctx.arc(h.x + Math.sin(t * 3 + i) * 28, ly + 4 - pop * 18, 4 * (1 - pop * 0.5), 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
   }
 
   ctx.restore();
+}
+
+// ----------------------------------------------------------------------------
+// The Sift (Stage 27) background tables & caches. Module-level and frozen so the
+// draw path allocates nothing per frame; y values are groundY-relative.
+// ----------------------------------------------------------------------------
+// Hill crests (top 22 px of each hill) are kept clear of every real platform top
+// (side ledges at groundY-187, ferry at groundY-175, centre at groundY-304) by more
+// than 10 px, so the crests never read as the ledges you can land on.
+export const SIFT_MEADOW_HILLS_2D = Object.freeze([
+  Object.freeze({ x: -1060, w: 460, h: 165, coral: false }),
+  Object.freeze({ x: -640, w: 380, h: 150, coral: true }),
+  Object.freeze({ x: 260, w: 390, h: 150, coral: false }),
+  Object.freeze({ x: 610, w: 470, h: 170, coral: true })
+]);
+// baseOff: how far above groundY the trunk stands (0 = on the floor, else on a hill top)
+export const SIFT_TREES_2D = Object.freeze([
+  Object.freeze({ x: -860, baseOff: 165, h: 160, coral: false }),
+  Object.freeze({ x: -470, baseOff: 150, h: 185, coral: true }),
+  Object.freeze({ x: -290, baseOff: 0, h: 225, coral: false }),
+  Object.freeze({ x: 295, baseOff: 0, h: 220, coral: true }),
+  Object.freeze({ x: 470, baseOff: 150, h: 175, coral: false }),
+  Object.freeze({ x: 845, baseOff: 170, h: 165, coral: true })
+]);
+const SIFT_SPIRES_2D = Object.freeze([
+  Object.freeze({ x: -720, h: 118, col: '#2dd4bf' }),
+  Object.freeze({ x: 740, h: 126, col: '#f472b6' })
+]);
+// Portal note blocks (32x34 on the floor). The fourth sits right of the pre-placed Sanctum
+// block stack (x 136..340) instead of behind it.
+export const SIFT_NOTE_BLOCK_XS_2D = Object.freeze([-166, -118, 118, 372]);
+
+// Tides (Flow -> Thrive -> Endure, from stage_toy_fx): a tint over the sky only.
+// Flow is the base look (no tint); Thrive warms the sky; Endure darkens it so the
+// Ichor pools stand out (their meniscus and column also brighten).
+const SIFT_TIDE_SKY_TINTS_2D = Object.freeze({
+  flow: null,
+  thrive: Object.freeze({ color: '#fb7185', alpha: 0.2 }),
+  endure: Object.freeze({ color: '#0b1030', alpha: 0.42 })
+});
+const SIFT_HEADER_PREFIX_2D = 'DIMENSION://THE_SIFT — SINGER\'S MEADOW · ';
+const SIFT_HEADER_SUFFIX_2D = ' · WATCH GLOWING ICHOR POOLS';
+const SIFT_HEADERS_2D = Object.freeze(SIFT_TIDES.map((tide) => SIFT_HEADER_PREFIX_2D + tide.label + SIFT_HEADER_SUFFIX_2D));
+const SIFT_FLOW_ICHOR_PULSE = (SIFT_TIDES.find((tide) => tide.id === 'flow') || SIFT_TIDES[0]).ichorPulse || 4;
+
+// Ichor band/bubble phase advances at the tide's ichorPulse rate. It accumulates from the
+// stageTime delta, so a tide change alters the speed without a visible jump.
+const SIFT_ICHOR_ANIM_2D = { lastTime: NaN, phase: 0 };
+function advanceSiftIchorPhase2D(stageTime, pulseRate) {
+  const anim = SIFT_ICHOR_ANIM_2D;
+  let dt = stageTime - anim.lastTime;
+  if (!(dt > 0 && dt <= 0.25)) dt = 0;   // first frame, pause, restart or a long hitch: hold
+  const rate = Number.isFinite(pulseRate) && pulseRate > 0 ? pulseRate / SIFT_FLOW_ICHOR_PULSE : 1;
+  anim.phase += dt * rate;   // never wrapped: any wrap would itself be a visible phase jump
+  anim.lastTime = stageTime;
+  return anim.phase;
+}
+
+// Sky and portal-rift gradients, built once per canvas context in unit space (0..1)
+// and drawn through a translate/scale, so a changing minY or groundY never rebuilds them.
+const SIFT_GRADIENTS_2D = { ctx: null, sky: null, rift: null };
+function getSiftGradients2D(ctx) {
+  const cache = SIFT_GRADIENTS_2D;
+  if (cache.ctx === ctx && cache.sky && cache.rift) return cache;
+  const sky = ctx.createLinearGradient(0, 0, 0, 1);
+  sky.addColorStop(0, '#041f27');
+  sky.addColorStop(0.42, '#0d4f5c');
+  sky.addColorStop(0.76, '#14777d');
+  sky.addColorStop(1, '#2e2139');
+  const rift = ctx.createLinearGradient(0, 0, 0, 1);
+  rift.addColorStop(0, 'rgba(45, 212, 191, 0.72)');
+  rift.addColorStop(0.5, 'rgba(244, 114, 182, 0.56)');
+  rift.addColorStop(1, 'rgba(20, 184, 166, 0.78)');
+  cache.ctx = ctx;
+  cache.sky = sky;
+  cache.rift = rift;
+  return cache;
+}
+
+function paintSiftTideTint2D(ctx, tideDef, weight, x, y, w, h) {
+  if (!tideDef || !(weight > 0.001)) return;
+  const tint = SIFT_TIDE_SKY_TINTS_2D[tideDef.id];
+  if (tint === null) return;
+  const prevAlpha = ctx.globalAlpha;
+  ctx.globalAlpha = (Number.isFinite(prevAlpha) ? prevAlpha : 1) * weight * (tint ? tint.alpha : 0.14);
+  ctx.fillStyle = tint ? tint.color : tideDef.tint;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = prevAlpha;
+}
+
+// Full-backdrop void fill shared by every bespoke theme (module function + per-call rect,
+// so no closure is created per frame).
+const FULL_VOID_RECT_2D = { ctx: null, x: 0, y: 0, w: 0, h: 0 };
+function paintFullVoid(color) {
+  const r = FULL_VOID_RECT_2D;
+  r.ctx.fillStyle = color;
+  r.ctx.fillRect(r.x, r.y, r.w, r.h);
 }
 
 // ----------------------------------------------------------------------------
@@ -1121,10 +1313,11 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
   const backdropMinY = minY - 1000;
   const backdropMaxY = groundY + 1100;
 
-  const paintFullVoid = (color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(backdropMinX, backdropMinY, backdropMaxX - backdropMinX, backdropMaxY - backdropMinY);
-  };
+  FULL_VOID_RECT_2D.ctx = ctx;
+  FULL_VOID_RECT_2D.x = backdropMinX;
+  FULL_VOID_RECT_2D.y = backdropMinY;
+  FULL_VOID_RECT_2D.w = backdropMaxX - backdropMinX;
+  FULL_VOID_RECT_2D.h = backdropMaxY - backdropMinY;
 
   if (theme === 'the_end') {
     ctx.save();
@@ -2219,19 +2412,35 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
   if (theme === 'the_sift') {
     ctx.save();
     paintFullVoid('#06262d');
+    // Quality tier (0..2, written by the edition each frame) thins decoration from tier 1:
+    // aurora 3 -> 1, spores 14 -> 0, note glyphs 4 -> 0, rift bands 5 -> 2, static vines.
+    const thinDecor = (stageManager.qualityTier2D || 0) >= 1;
+    const tideState = getSiftTide(t);
+    const tideBlend = tideState.blend;
+    const tideNow = tideState.tide;
+    const tideNext = tideState.nextTide;
+    const headerIndex = tideBlend < 0.5 ? tideState.index : tideState.next;
+    const ichorPhase = advanceSiftIchorPhase2D(t, mixTideValue(tideState, 'ichorPulse'));
+    const ichorGlow = mixTideValue(tideState, 'ichorGlow');
+    // 0 at Flow (today's look) .. 0.4 at Endure: brighter meniscus & vapour column
+    const ichorBoost = Number.isFinite(ichorGlow) ? Math.max(0, Math.min(1, (ichorGlow - 0.85) / 0.3)) * 0.4 : 0;
+    const grads = getSiftGradients2D(ctx);
 
     // 1. Surreal Teal-Turquoise Tides Sky Gradient (Infrared Afterlife Atmosphere)
-    const siftSky = ctx.createLinearGradient(0, minY, 0, groundY);
-    siftSky.addColorStop(0, '#041f27');
-    siftSky.addColorStop(0.42, '#0d4f5c');
-    siftSky.addColorStop(0.76, '#14777d');
-    siftSky.addColorStop(1, '#2e2139');
-    ctx.fillStyle = siftSky;
-    ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
+    ctx.save();
+    ctx.translate(0, minY);
+    ctx.scale(1, groundY - minY);
+    ctx.fillStyle = grads.sky;
+    ctx.fillRect(minX, 0, maxX - minX, 1);
+    ctx.restore();
     onSkyPainted?.();
+    // Tide tint over the sky only: current tide at (1 - blend), next tide at blend
+    paintSiftTideTint2D(ctx, tideNow, 1 - tideBlend, minX, minY, maxX - minX, groundY - minY);
+    paintSiftTideTint2D(ctx, tideNext, tideBlend, minX, minY, maxX - minX, groundY - minY);
 
     // Shimmering Pastel Tides Aurora Ribbons across the Teal Sky
-    for (let a = 0; a < 3; a++) {
+    const auroraCount = thinDecor ? 1 : 3;
+    for (let a = 0; a < auroraCount; a++) {
       const ay = minY + 95 + a * 68;
       ctx.fillStyle = a === 0
         ? 'rgba(45, 212, 191, 0.16)'
@@ -2265,14 +2474,8 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(orbX - 18, orbY - 18, 36, 36);
 
     // 2. Rolling Singer's Meadow Voxel Hills (Pink & Coral-Orange Grass over Dark Siftslate)
-    const meadowHills = [
-      { x: -1060, w: 460, h: 165, coral: false },
-      { x: -640, w: 380, h: 215, coral: true },
-      { x: 260, w: 390, h: 205, coral: false },
-      { x: 610, w: 470, h: 170, coral: true }
-    ];
-    for (let hi = 0; hi < meadowHills.length; hi++) {
-      const hill = meadowHills[hi];
+    for (let hi = 0; hi < SIFT_MEADOW_HILLS_2D.length; hi++) {
+      const hill = SIFT_MEADOW_HILLS_2D[hi];
       const top = groundY - hill.h;
       ctx.fillStyle = hi % 2 === 0 ? '#2e2438' : '#251c30';
       ctx.fillRect(hill.x, top, hill.w, hill.h);
@@ -2288,34 +2491,27 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     }
 
     // 3. Towering Iconic White-Barked Sift Trees with Pink & Coral Blossom Canopies + Hanging Lantern Vines
-    const siftTrees = [
-      { x: -860, baseY: groundY - 165, h: 160, coral: false },
-      { x: -490, baseY: groundY - 215, h: 185, coral: true },
-      { x: -290, baseY: groundY, h: 225, coral: false },
-      { x: 295, baseY: groundY, h: 220, coral: true },
-      { x: 470, baseY: groundY - 205, h: 175, coral: false },
-      { x: 845, baseY: groundY - 170, h: 165, coral: true }
-    ];
-    for (let ti = 0; ti < siftTrees.length; ti++) {
-      const tr = siftTrees[ti];
+    for (let ti = 0; ti < SIFT_TREES_2D.length; ti++) {
+      const tr = SIFT_TREES_2D[ti];
+      const baseY = groundY - tr.baseOff;
       // Pale white Sift tree trunk
       ctx.fillStyle = '#e8edf5';
-      ctx.fillRect(tr.x - 16, tr.baseY - tr.h, 32, tr.h);
+      ctx.fillRect(tr.x - 16, baseY - tr.h, 32, tr.h);
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(tr.x + 4, tr.baseY - tr.h, 12, tr.h);
+      ctx.fillRect(tr.x + 4, baseY - tr.h, 12, tr.h);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(tr.x - 12, tr.baseY - tr.h * 0.6, 14, 4);
+      ctx.fillRect(tr.x - 12, baseY - tr.h * 0.6, 14, 4);
       // Layered pastel-pink & coral-orange infrared canopy
       ctx.fillStyle = tr.coral ? '#fb923c' : '#ec4899';
-      ctx.fillRect(tr.x - 76, tr.baseY - tr.h - 46, 152, 54);
+      ctx.fillRect(tr.x - 76, baseY - tr.h - 46, 152, 54);
       ctx.fillStyle = tr.coral ? '#f472b6' : '#f9a8d4';
-      ctx.fillRect(tr.x - 52, tr.baseY - tr.h - 78, 104, 38);
-      // Hanging glowing sculk-floral tendril vine
-      const sway = Math.sin(t * 2.4 + ti) * 4;
+      ctx.fillRect(tr.x - 52, baseY - tr.h - 78, 104, 38);
+      // Hanging glowing sculk-floral tendril vine (static from quality tier 1)
+      const sway = thinDecor ? 0 : Math.sin(t * 2.4 + ti) * 4;
       ctx.fillStyle = ti % 2 === 0 ? '#2dd4bf' : '#f472b6';
-      ctx.fillRect(tr.x + (ti % 2 === 0 ? 42 : -48) + sway, tr.baseY - tr.h + 8, 6, 46);
+      ctx.fillRect(tr.x + (ti % 2 === 0 ? 42 : -48) + sway, baseY - tr.h + 8, 6, 46);
       ctx.fillStyle = '#fde68a';
-      ctx.fillRect(tr.x + (ti % 2 === 0 ? 40 : -50) + sway, tr.baseY - tr.h + 52, 10, 10);
+      ctx.fillRect(tr.x + (ti % 2 === 0 ? 40 : -50) + sway, baseY - tr.h + 52, 10, 10);
     }
 
     // 4. Carapace Ancient Fossil Ribcage on Right Meadow + Siftite Crystal Spires
@@ -2328,7 +2524,8 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(rx + 10, groundY - rh + 14, 6, rh - 14);
     }
-    for (const spire of [{ x: -720, h: 118, col: '#2dd4bf' }, { x: 740, h: 126, col: '#f472b6' }]) {
+    for (let si = 0; si < SIFT_SPIRES_2D.length; si++) {
+      const spire = SIFT_SPIRES_2D[si];
       ctx.fillStyle = spire.col;
       ctx.fillRect(spire.x - 14, groundY - spire.h, 28, spire.h);
       ctx.fillStyle = '#ffffff';
@@ -2339,16 +2536,17 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     const portalW = 246;
     const portalH = 264;
     const portalTop = groundY - portalH;
-    // Swirling teal & rose-magenta portal energy interior
-    const riftGrad = ctx.createLinearGradient(0, portalTop + 26, 0, groundY);
-    riftGrad.addColorStop(0, 'rgba(45, 212, 191, 0.72)');
-    riftGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.56)');
-    riftGrad.addColorStop(1, 'rgba(20, 184, 166, 0.78)');
-    ctx.fillStyle = riftGrad;
-    ctx.fillRect(-portalW * 0.5 + 24, portalTop + 26, portalW - 48, portalH - 26);
-    // Shimmering vertical rift bands
+    // Swirling teal & rose-magenta portal energy interior (cached unit-space gradient)
+    ctx.save();
+    ctx.translate(0, portalTop + 26);
+    ctx.scale(1, portalH - 26);
+    ctx.fillStyle = grads.rift;
+    ctx.fillRect(-portalW * 0.5 + 24, 0, portalW - 48, 1);
+    ctx.restore();
+    // Shimmering vertical rift bands (2 of the 5 from quality tier 1)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-    for (let b = 0; b < 5; b++) {
+    const bandStep = thinDecor ? 2 : 1;
+    for (let b = thinDecor ? 1 : 0; b < 5; b += bandStep) {
       const bx = -72 + b * 36 + Math.sin(t * 3 + b) * 6;
       ctx.fillRect(bx, portalTop + 34, 8, portalH - 42);
     }
@@ -2363,20 +2561,23 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(-portalW * 0.5 - 12, portalTop, portalW + 24, 30);
     ctx.strokeRect(-portalW * 0.5 - 12, portalTop, portalW + 24, 30);
 
-    // 4 Flanking Tuned Note Blocks emitting floating music glyphs
-    const noteXs = [-166, -118, 118, 166];
-    for (let ni = 0; ni < noteXs.length; ni++) {
-      const nx = noteXs[ni];
-      ctx.fillStyle = '#5b21b6';
-      ctx.strokeStyle = '#2dd4bf';
-      ctx.lineWidth = 2;
+    // 4 Tuned Note Blocks emitting floating music glyphs (glyphs skipped from quality tier 1)
+    ctx.fillStyle = '#5b21b6';
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 2;
+    for (let ni = 0; ni < SIFT_NOTE_BLOCK_XS_2D.length; ni++) {
+      const nx = SIFT_NOTE_BLOCK_XS_2D[ni];
       ctx.fillRect(nx - 16, groundY - 34, 32, 34);
       ctx.strokeRect(nx - 16, groundY - 34, 32, 34);
-      const floatY = groundY - 52 - ((t * 28 + ni * 16) % 44);
-      ctx.fillStyle = ni % 2 === 0 ? '#5eead4' : '#f9a8d4';
+    }
+    if (!thinDecor) {
       ctx.font = 'bold 16px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(ni % 2 === 0 ? '♪' : '♫', nx, floatY);
+      for (let ni = 0; ni < SIFT_NOTE_BLOCK_XS_2D.length; ni++) {
+        const floatY = groundY - 52 - ((t * 28 + ni * 16) % 44);
+        ctx.fillStyle = ni % 2 === 0 ? '#5eead4' : '#f9a8d4';
+        ctx.fillText(ni % 2 === 0 ? '♪' : '♫', SIFT_NOTE_BLOCK_XS_2D[ni], floatY);
+      }
     }
 
     // 6. Stacked Bouncing Blub Critter Tower on Left Meadow
@@ -2395,8 +2596,9 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       ctx.fillRect(blubBaseX + 3, by + 9, 4, 4);
     }
 
-    // 7. Drifting Luminous Tides Spores
-    for (let sp = 0; sp < 14; sp++) {
+    // 7. Drifting Luminous Tides Spores (none from quality tier 1)
+    const sporeCount = thinDecor ? 0 : 14;
+    for (let sp = 0; sp < sporeCount; sp++) {
       const sx = minX + 90 + ((sp * 167 + Math.floor(t * 26)) % (maxX - minX - 180));
       const sy = minY + 140 + ((sp * 97) % 390) + Math.sin(t * 2.2 + sp) * 14;
       ctx.fillStyle = sp % 3 === 0 ? '#5eead4' : (sp % 3 === 1 ? '#f9a8d4' : '#fdba74');
@@ -2416,40 +2618,46 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     }
 
     // Glowing Ichor Pools (rendered directly from stageManager.lavaHazards!)
-    const ichorHazards = stageManager.lavaHazards || [];
+    const ichorHazards = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
+    // Glow follows the governor tier only (not the enemy count), so it never flickers
+    const ichorGlowOn = !thinDecor;
     for (let hi = 0; hi < ichorHazards.length; hi++) {
       const h = ichorHazards[hi];
-      const hw = (h.width || 136) * 0.5;
-      const ix = h.x - hw;
-      const iy = (h.y || groundY) - 6;
+      if (!h) continue;
+      const width = h.width || 136;
+      const ix = h.x - width * 0.5;
+      const baseY = h.y || groundY;
+      const iy = baseY - 6;
 
       // Siftslate basin rim
       ctx.fillStyle = '#1a1224';
-      ctx.fillRect(ix - 6, iy - 2, (h.width || 136) + 12, 22);
-      // Glowing iridescent Ichor liquid body
+      ctx.fillRect(ix - 6, iy - 2, width + 12, 22);
+      // Glowing iridescent Ichor liquid body (the only blurred draw per pool, tier 0 only)
       ctx.shadowColor = '#f472b6';
-      ctx.shadowBlur = stageManager.crowdedRender ? 0 : 16;
+      ctx.shadowBlur = ichorGlowOn ? 16 : 0;
       ctx.fillStyle = '#d946ef';
-      ctx.fillRect(ix, iy + 1, h.width || 136, 15);
-      // Swirling golden-coral & seafoam-teal luminescence bands
-      const shift = Math.sin(t * 4.5 + hi * 2.1) * 14;
+      ctx.fillRect(ix, iy + 1, width, 15);
+      ctx.shadowBlur = 0;
+      // Swirling golden-coral & seafoam-teal luminescence bands (speed follows the tide)
+      const shift = Math.sin(ichorPhase * 4.5 + hi * 2.1) * 14;
       ctx.fillStyle = '#fb923c';
       ctx.fillRect(ix + 12 + shift, iy + 3, 44, 6);
       ctx.fillStyle = '#5eead4';
-      ctx.fillRect(ix + (h.width || 136) - 56 - shift * 0.7, iy + 6, 36, 5);
+      ctx.fillRect(ix + width - 56 - shift * 0.7, iy + 6, 36, 5);
+      // Burn-band vapour column, meniscus and edge posts (blur-free, every tier)
+      drawHazardPoolCues2D(ctx, h, baseY, iy + 1, HAZARD_POOL_STYLES_2D.ichor, t, ichorBoost);
       // Rising luminous Ichor bubble
-      const pop = (t * 2.2 + hi * 0.45) % 1;
+      const pop = (ichorPhase * 2.2 + hi * 0.45) % 1;
       ctx.fillStyle = '#fde68a';
       ctx.beginPath();
-      ctx.arc(h.x + Math.sin(t * 3 + hi) * 26, iy + 3 - pop * 22, 4.5 * (1 - pop * 0.45), 0, Math.PI * 2);
+      ctx.arc(h.x + Math.sin(ichorPhase * 3 + hi) * 26, iy + 3 - pop * 22, 4.5 * (1 - pop * 0.45), 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
     }
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#5eead4';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('DIMENSION://THE_SIFT — SINGER\'S MEADOW · TIDES: FLOW · WATCH GLOWING ICHOR POOLS', minX + 60, minY + 58);
+    ctx.fillText(SIFT_HEADERS_2D[headerIndex] || SIFT_HEADERS_2D[0], minX + 60, minY + 58);
     ctx.restore();
     return true;
   }
@@ -2605,6 +2813,15 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillStyle = '#2dd4bf';
     ctx.fillRect(minX, groundY, (-lavaW * 0.5) - minX, 4);
     ctx.fillRect(lavaW * 0.5, groundY, maxX - (lavaW * 0.5), 4);
+
+    // Burn-band column, meniscus and edge posts over the real hazard pool (blur-free, every tier)
+    const strongholdHazards = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
+    for (let hi = 0; hi < strongholdHazards.length; hi++) {
+      const h = strongholdHazards[hi];
+      if (!h) continue;
+      const poolBaseY = h.y || groundY;
+      drawHazardPoolCues2D(ctx, h, poolBaseY, poolBaseY - 6, HAZARD_POOL_STYLES_2D.lava, t, 0);
+    }
 
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 4;
@@ -3895,6 +4112,11 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
   }
 }
 
+export const SIFT_LEDGE_HIGHLIGHT_2D = '#fdf2f8';
+export const SIFT_FERRY_BODY_2D = '#c7f0ea';
+export const SIFT_FERRY_FRAME_2D = '#0f3d3e';
+const SIFT_FERRY_UNDERSIDE_2D = '#134e4a';
+
 export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
   const theme = stageManager.theme;
   if (
@@ -4100,14 +4322,18 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
     } else if (theme === 'the_sift') {
       const isFerry = Boolean(p.axis);
       if (isFerry) {
-        // Moving White-Barked Sift Timber Ferry with glowing teal Tides under-glow
-        ctx.fillStyle = '#e8edf5';
-        ctx.strokeStyle = '#2dd4bf';
+        // Moving Sift Timber Ferry with glowing teal Tides under-glow. The mint body, dark
+        // deep-teal frame and underside band keep it apart from the white Sift trunks
+        // (#e8edf5) it passes in front of.
+        ctx.fillStyle = SIFT_FERRY_BODY_2D;
+        ctx.strokeStyle = SIFT_FERRY_FRAME_2D;
         ctx.lineWidth = 2;
         ctx.fillRect(p.x - halfW, topY, p.width, p.height);
         ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
         ctx.fillStyle = '#5eead4';
         ctx.fillRect(p.x - halfW + 4, topY + 2, p.width - 8, 4);
+        ctx.fillStyle = SIFT_FERRY_UNDERSIDE_2D;
+        ctx.fillRect(p.x - halfW + 2, p.y - 9, p.width - 4, 5);
         ctx.fillStyle = '#f472b6';
         ctx.fillRect(p.x - halfW + 14, p.y - 4, p.width - 28, 3);
       } else {
@@ -4126,6 +4352,9 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
         for (let cx = p.x - halfW + 20; cx < p.x + halfW - 18; cx += 42) {
           ctx.fillRect(cx, topY + 12, 10, 4);
         }
+        // 2 px light landing edge so the jump target reads against hills and sky alike
+        ctx.fillStyle = SIFT_LEDGE_HIGHLIGHT_2D;
+        ctx.fillRect(p.x - halfW + 1, topY + 1, p.width - 2, 2);
       }
     } else if (theme === 'youtube') {
       ctx.fillStyle = '#18181b';
@@ -4259,6 +4488,34 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
     ctx.restore();
   }
   return true;
+}
+
+const CRATER_WALL_W_2D = 10;
+
+// One crater rim wall (module function, so drawing craters creates no closure per frame).
+function drawCraterRimWall2D(ctx, wx, inwardSign, holeIndex, groundY, shaftH, lipCol, strataUpper, strataMid, strataDeep) {
+  const wallW = CRATER_WALL_W_2D;
+  // Top surface turf / accent lip
+  ctx.fillStyle = lipCol;
+  ctx.fillRect(wx, groundY - 2, wallW, 8);
+  // Upper dirt / hull layer
+  ctx.fillStyle = strataUpper;
+  ctx.fillRect(wx, groundY + 6, wallW, 42);
+  // Mid cobblestone / slate layer
+  ctx.fillStyle = strataMid;
+  ctx.fillRect(wx, groundY + 48, wallW, 84);
+  // Deep bedrock layer
+  ctx.fillStyle = strataDeep;
+  ctx.fillRect(wx, groundY + 132, wallW, shaftH - 134);
+
+  // Jagged 8px voxel teeth jutting into the crater opening
+  for (let row = 0; row < 7; row++) {
+    const toothY = groundY + 10 + row * 24;
+    const jut = ((row + holeIndex) % 2 === 0) ? 5 : 3;
+    ctx.fillStyle = row < 2 ? strataUpper : (row < 5 ? strataMid : strataDeep);
+    const tx = inwardSign > 0 ? wx + wallW : wx - jut;
+    ctx.fillRect(tx, toothY, jut, 12);
+  }
 }
 
 /**
@@ -4413,33 +4670,8 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     }
 
     // 3. Exposed Voxel Crater Walls on Left & Right Rims
-    const wallW = 10;
-    const drawRimWall = (wx, inwardSign) => {
-      // Top surface turf / accent lip
-      ctx.fillStyle = lipCol;
-      ctx.fillRect(wx, groundY - 2, wallW, 8);
-      // Upper dirt / hull layer
-      ctx.fillStyle = strataUpper;
-      ctx.fillRect(wx, groundY + 6, wallW, 42);
-      // Mid cobblestone / slate layer
-      ctx.fillStyle = strataMid;
-      ctx.fillRect(wx, groundY + 48, wallW, 84);
-      // Deep bedrock layer
-      ctx.fillStyle = strataDeep;
-      ctx.fillRect(wx, groundY + 132, wallW, shaftH - 134);
-
-      // Jagged 8px voxel teeth jutting into the crater opening
-      for (let row = 0; row < 7; row++) {
-        const toothY = groundY + 10 + row * 24;
-        const jut = ((row + i) % 2 === 0) ? 5 : 3;
-        ctx.fillStyle = row < 2 ? strataUpper : (row < 5 ? strataMid : strataDeep);
-        const tx = inwardSign > 0 ? wx + wallW : wx - jut;
-        ctx.fillRect(tx, toothY, jut, 12);
-      }
-    };
-
-    drawRimWall(x0, 1);
-    drawRimWall(x1 - wallW, -1);
+    drawCraterRimWall2D(ctx, x0, 1, i, groundY, shaftH, lipCol, strataUpper, strataMid, strataDeep);
+    drawCraterRimWall2D(ctx, x1 - CRATER_WALL_W_2D, -1, i, groundY, shaftH, lipCol, strataUpper, strataMid, strataDeep);
 
     // 4. Scorched TNT blast lip rubble on the surface edges
     ctx.fillStyle = '#18181b';

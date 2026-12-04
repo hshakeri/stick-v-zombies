@@ -150,13 +150,19 @@ export function createComboLetterbox(doc = globalThis.document) {
   return el;
 }
 
-/** Toggles the bars only when their state flips (no per-frame style writes). */
+/** Class on the letterbox's parent (the game container) while the bars are in: the
+ * edition stylesheets fade the secondary HUD (wave badge, allies, mission strip,
+ * combo counter) so the fighters behind it stay visible; HP and score stay put. */
+export const COMBO_CAM_HUD_CLASS = 'combo-cam-on';
+
+/** Toggles the bars (and the HUD dim) only when their state flips (no per-frame style writes). */
 export function syncComboLetterbox(el, cam) {
   if (!el?.classList) return;
   const on = Boolean(cam?.barsOn);
   if (el._comboBarsOn === on) return;
   el._comboBarsOn = on;
   el.classList.toggle('on', on);
+  el.parentElement?.classList?.toggle?.(COMBO_CAM_HUD_CLASS, on);
 }
 
 const hpOf = (z) => (z && Number.isFinite(z.hp) ? z.hp : 0);
@@ -261,60 +267,144 @@ export function wrapComboCamShield(player, getCam = getComboCam) {
   return player;
 }
 
-const pose3D = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 48 };
+const pose3D = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 48, subjects: 1 };
 const POSE3D_KEYS = Object.freeze(['x', 'y', 'z', 'lookX', 'lookY', 'lookZ', 'fov']);
 const FRAME2D_KEYS = Object.freeze(['x', 'y', 'zoom', 'roll']);
 
 const FIGURE_HEIGHT_3D = 2.4; // a stick figure, feet to head, in 3D units
+const CHEST_3D = 1.2; // where the line of sight must reach (half a figure)
+const NEAR_GAP_X = 9; // fighters closer than this (3D units) are framed together...
+const NEAR_GAP_Z = 6;
+const NEAR_GAP_Y = 6; // ...unless one stands far above the other (the Sift arch, a tall ledge)
+// The letterbox bars take ~9% top and bottom (|NDC y| > 0.82): fit the subject
+// inside 80% of the half-height so heads and feet stay between them.
+const BAR_BAND = 0.8;
+const SIDE_BAND = 0.9; // and inside 90% of the half-width
+const SIDE_MARGIN_3D = 0.8; // half a stick figure's width, plus a little air
+
+/**
+ * Camera distance (from the look point) that keeps one figure, offset (ox, oz)
+ * from the look point, inside the frame when the camera sits in direction yaw.
+ * A figure offset toward the camera is that much nearer, so it looks bigger:
+ * its depth is the distance minus that offset. halfV: the half-height to fit
+ * around the aim point; margin: the figure's half-width. Scalar math only.
+ */
+function subjectFitDist(ox, oz, yaw, halfV, margin, tanV, tanH) {
+  const s = Math.sin(yaw);
+  const c = Math.cos(yaw);
+  const toward = ox * s + oz * c;
+  const lateral = Math.abs(ox * c - oz * s);
+  return toward + Math.max(halfV / (tanV * BAR_BAND), (lateral + margin) / (tanH * SIDE_BAND));
+}
+
+/** subjectFitDist for a hero at (hx, hz) from the pair's midpoint and the target opposite. */
+function pairFitDist(hx, hz, yaw, halfV, targetMargin, tanV, tanH) {
+  return Math.max(
+    subjectFitDist(hx, hz, yaw, halfV, SIDE_MARGIN_3D, tanV, tanH),
+    subjectFitDist(-hx, -hz, yaw, halfV, targetMargin, tanV, tanH)
+  );
+}
+
+/** pose.subjects bits: who the 3D shot keeps in frame (and must see past occluders). */
+export const COMBO_SUBJECT_HERO = 1;
+export const COMBO_SUBJECT_TARGET = 2;
+
+/**
+ * Reusable input for getComboCamPose3D / getComboCamSubjectLift3D, so the 3D
+ * edition need not build an object literal every frame of a shot. Write every
+ * field each frame (tx/ty/tz/th = null when there is no target), then pass it:
+ *   const input = comboCamInput3D;
+ *   input.px = to3DX(hero.x); ... input.aspect = camera.aspect;
+ *   const pose = getComboCamPose3D(cam, input, bounds);
+ *   pose.y += getComboCamSubjectLift3D(pose, input, occluders);
+ */
+export const comboCamInput3D = { px: 0, py: 0, pz: 0, tx: null, ty: null, tz: null, th: null, aspect: 16 / 9 };
+const NO_BOUNDS_3D = Object.freeze({}); // the default bounds (no per-call {} when none are passed)
 
 /**
  * 3D shot: a low camera beside the fighters, looking up at them, sweeping a
  * little around them during the shot. It backs off far enough to fit both
- * figures for the screen's shape (an airborne meteor dive, portrait phones),
- * swings round instead of crowding them when an arena wall is in the way, and
- * frames a boss on its own when it dies far from the player. Inputs and output
- * are in 3D world units; th is the target's height, aspect the screen's.
- * bounds: { minX, maxX, minZ, maxZ, floorY } keeps the camera inside the arena.
+ * figures between the letterbox bars for the screen's shape (an airborne meteor
+ * dive, portrait phones), swings round instead of crowding them when an arena
+ * wall is in the way, and frames a boss on its own when it dies far from the
+ * player. Fighters far apart (including one high above the other, which the
+ * distance cap cannot fit) get the hero-only shot, or the boss-only shot for a
+ * boss kill. Inputs and output are in 3D world units; th is the target's
+ * height, aspect the screen's. bounds: { minX, maxX, minZ, maxZ, floorY } keeps
+ * the camera inside the arena. out.subjects tells who is framed
+ * (COMBO_SUBJECT_HERO | COMBO_SUBJECT_TARGET). Allocation-free.
  */
-export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = null, th = null, aspect = 16 / 9 }, bounds = {}, out = pose3D) {
+export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = null, th = null, aspect = 16 / 9 }, bounds = NO_BOUNDS_3D, out = pose3D) {
   const shot = cam?.shot;
   const facing = shot?.facing || 1;
   const boss = shot?.kind === 'boss';
   const targetKnown = Number.isFinite(tx) && Number.isFinite(ty) && Number.isFinite(tz);
-  const near = targetKnown && Math.abs(tx - px) < 9 && Math.abs(tz - pz) < 6;
   const targetHeight = Number.isFinite(th) && th > 0 ? th : FIGURE_HEIGHT_3D;
-  let cx = px + facing * 1.1;
-  let cz = pz;
-  let low = py;
-  let high = py + FIGURE_HEIGHT_3D;
-  let spread = 0;
-  if (near) {
-    cx = (px + tx) * 0.5;
-    cz = (pz + tz) * 0.5;
-    low = Math.min(py, ty);
-    high = Math.max(high, ty + targetHeight);
-    spread = Math.abs(tx - px);
-  } else if (boss && targetKnown) {
-    // A boss felled from range (laser, javelin, an ally): the boss is the subject.
-    cx = tx;
-    cz = tz;
-    low = ty;
-    high = ty + targetHeight;
-  }
-  const span = high - low;
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
   let fov = boss ? 44 : 40;
   if (ratio < 1) fov = Math.max(fov, 52); // portrait screens get a wider lens
   const tanV = Math.tan((fov * Math.PI) / 360);
   const tanH = tanV * ratio;
-  const floorY = Number.isFinite(bounds.floorY) ? bounds.floorY : 0;
+  const maxDist = ratio < 1 ? 24 : 14;
   // Start behind the player's shoulder and sweep toward the front.
   const sweep = smooth(cam?.progress || 0);
-  const yaw = -facing * lerp(boss ? 0.95 : 0.8, boss ? 0.4 : 0.3, sweep);
+  const yawStart = -facing * (boss ? 0.95 : 0.8);
+  const yawEnd = -facing * (boss ? 0.4 : 0.3);
+  const yaw = lerp(yawStart, yawEnd, sweep);
+  const lookShare = boss ? 0.55 : 0.5; // where the camera aims, up the subject's height
+  const targetMargin = Math.max(SIDE_MARGIN_3D, targetHeight * 0.35); // half a big boss's width
+  let cx = px + facing * 1.1;
+  let cz = pz;
+  let low = py;
+  let high = py + FIGURE_HEIGHT_3D;
+  let spread = 0;
+  let subjects = COMBO_SUBJECT_HERO;
+  let near = targetKnown && Math.abs(tx - px) < NEAR_GAP_X && Math.abs(tz - pz) < NEAR_GAP_Z && Math.abs(ty - py) < NEAR_GAP_Y;
+  if (near) {
+    // Both must fit between the bars, the nearer one included, for the whole
+    // sweep within the distance cap; otherwise the pair shot is dropped (no
+    // mid-shot flip-flop as the camera swings round).
+    const pairLow = Math.min(py, ty);
+    const pairHigh = Math.max(high, ty + targetHeight);
+    const halfV = (pairHigh - pairLow) * lookShare + 0.6;
+    const hx = (px - tx) * 0.5; // the hero's offset from the pair's midpoint (the target's is minus this)
+    const hz = (pz - tz) * 0.5;
+    const pairFit = Math.max(
+      (Math.abs(tx - px) * 0.5 + 1.4) / tanH,
+      pairFitDist(hx, hz, yawStart, halfV, targetMargin, tanV, tanH),
+      pairFitDist(hx, hz, yaw, halfV, targetMargin, tanV, tanH),
+      pairFitDist(hx, hz, yawEnd, halfV, targetMargin, tanV, tanH)
+    );
+    if (pairFit <= maxDist) {
+      cx = (px + tx) * 0.5;
+      cz = (pz + tz) * 0.5;
+      low = pairLow;
+      high = pairHigh;
+      spread = Math.abs(tx - px);
+      subjects = COMBO_SUBJECT_HERO | COMBO_SUBJECT_TARGET;
+    } else {
+      near = false;
+    }
+  }
+  if (!near && boss && targetKnown) {
+    // A boss felled from range (laser, javelin, an ally), or out of reach of a
+    // shot that fits both: the boss is the subject.
+    cx = tx;
+    cz = tz;
+    low = ty;
+    high = ty + targetHeight;
+    subjects = COMBO_SUBJECT_TARGET;
+  }
+  const span = high - low;
+  const halfV = span * lookShare + 0.6;
+  const floorY = Number.isFinite(bounds.floorY) ? bounds.floorY : 0;
   const framing = (boss ? 8.4 : 6.2) + spread * 0.45 + Math.max(0, span - FIGURE_HEIGHT_3D) * 0.9;
   const fitWidth = (spread * 0.5 + 1.4) / tanH;
-  const fitHeight = (span * 0.5 + 0.6) / tanV;
-  const dist = clamp(Math.max(framing, fitWidth, fitHeight), 5.5, ratio < 1 ? 24 : 14);
+  let fit;
+  if (subjects === COMBO_SUBJECT_TARGET) fit = subjectFitDist(0, 0, yaw, halfV, targetMargin, tanV, tanH);
+  else if (subjects === COMBO_SUBJECT_HERO) fit = subjectFitDist(px - cx, pz - cz, yaw, halfV, SIDE_MARGIN_3D, tanV, tanH);
+  else fit = pairFitDist(px - cx, pz - cz, yaw, halfV, targetMargin, tanV, tanH);
+  const dist = clamp(Math.max(framing, fitWidth, fit), 5.5, maxDist);
   const minX = bounds.minX ?? -Infinity;
   const maxX = bounds.maxX ?? Infinity;
   const maxZ = bounds.maxZ ?? Infinity;
@@ -341,6 +431,7 @@ export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = 
   out.lookY = low + span * (boss ? 0.55 : 0.5);
   out.lookZ = cz;
   out.fov = fov;
+  out.subjects = subjects;
   return out;
 }
 
@@ -352,52 +443,105 @@ export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = 
 export function easeComboCamPose(shot, pose, dt, keys = POSE3D_KEYS, slot = 'eased') {
   if (!shot || !pose) return pose;
   let eased = shot[slot];
+  const n = keys.length;
   if (!eased) {
-    eased = shot[slot] = {};
-    for (const key of keys) eased[key] = pose[key];
+    eased = shot[slot] = {}; // once per shot
+    for (let i = 0; i < n; i++) eased[keys[i]] = pose[keys[i]];
     return eased;
   }
   const k = 1 - Math.exp(-POSE_EASE_RATE * clamp(Number(dt) || 0, 0, MAX_STEP));
-  for (const key of keys) eased[key] += (pose[key] - eased[key]) * k;
+  for (let i = 0; i < n; i++) {
+    const key = keys[i];
+    eased[key] += (pose[key] - eased[key]) * k;
+  }
   return eased;
 }
 
-/** Segment (x0,y0,z0)→(x1,y1,z1) against an axis-aligned box (slab test). */
-function segmentHitsBox(x0, y0, z0, x1, y1, z1, b) {
-  let tMin = 0;
-  let tMax = 1;
-  const axes = [[x0, x1 - x0, b.minX, b.maxX], [y0, y1 - y0, b.minY, b.maxY], [z0, z1 - z0, b.minZ, b.maxZ]];
-  for (const [o, d, lo, hi] of axes) {
-    if (Math.abs(d) < 1e-9) {
-      if (o < lo || o > hi) return false;
-      continue;
-    }
-    let t0 = (lo - o) / d;
-    let t1 = (hi - o) / d;
-    if (t0 > t1) [t0, t1] = [t1, t0];
-    tMin = Math.max(tMin, t0);
-    tMax = Math.min(tMax, t1);
-    if (tMin > tMax) return false;
+// Slab test state for the axis being clipped (module scratch: no allocation).
+let slabMin = 0;
+let slabMax = 1;
+
+/** Clips [slabMin, slabMax] to one axis of a box; false once the segment misses it. */
+function clipSlab(o, d, lo, hi) {
+  if (d > -1e-9 && d < 1e-9) return o >= lo && o <= hi;
+  let t0 = (lo - o) / d;
+  let t1 = (hi - o) / d;
+  if (t0 > t1) {
+    const swap = t0;
+    t0 = t1;
+    t1 = swap;
   }
-  return true;
+  if (t0 > slabMin) slabMin = t0;
+  if (t1 < slabMax) slabMax = t1;
+  return slabMin <= slabMax;
+}
+
+/** Segment (x0,y0,z0)→(x1,y1,z1) against an axis-aligned box (slab test, allocation-free). */
+function segmentHitsBox(x0, y0, z0, x1, y1, z1, b) {
+  slabMin = 0;
+  slabMax = 1;
+  return clipSlab(x0, x1 - x0, b.minX, b.maxX)
+    && clipSlab(y0, y1 - y0, b.minY, b.maxY)
+    && clipSlab(z0, z1 - z0, b.minZ, b.maxZ);
 }
 
 /**
- * How far a 3D shot must rise to clear every platform between the camera and
- * the point it must keep in view (the player's chest): a low camera under a
- * slab would otherwise stare into its underside. boxes are 3D-unit AABBs.
+ * How far a 3D shot must rise to clear every box between the camera and the
+ * point(s) it must keep in view (the player's chest, and the foe's when both are
+ * framed): a low camera under a slab or behind a stage toy would otherwise stare
+ * into it. boxes: an array of 3D-unit AABBs {minX, maxX, minY, maxY, minZ, maxZ}
+ * (platforms, blocks and stage toys). point2 is optional. Each pass rises over
+ * whatever still blocks either line, so the result is the larger of the two
+ * lifts. Allocation-free.
  */
-export function getComboCamLift3D(pose, point, boxes, clearance = 0.6) {
+export function getComboCamLift3D(pose, point, boxes, clearance = 0.6, point2 = null) {
   let y = pose.y;
+  const n = boxes?.length || 0;
+  if (!point || !n) return 0;
+  const second = point2 && Number.isFinite(point2.y) ? point2 : null;
   for (let pass = 0; pass < 3; pass++) {
     let top = -Infinity;
-    for (const b of boxes) {
-      if (b && b.maxY > y - 0.01 - clearance && segmentHitsBox(pose.x, y, pose.z, point.x, point.y, point.z, b)) top = Math.max(top, b.maxY);
+    for (let i = 0; i < n; i++) {
+      const b = boxes[i];
+      if (!b || !(b.maxY > y - 0.01 - clearance) || !(b.maxY > top)) continue;
+      if (segmentHitsBox(pose.x, y, pose.z, point.x, point.y, point.z, b)
+        || (second && segmentHitsBox(pose.x, y, pose.z, second.x, second.y, second.z, b))) top = b.maxY;
     }
     if (top === -Infinity || top + clearance <= y) break;
     y = top + clearance;
   }
   return y - pose.y;
+}
+
+const heroChest3D = { x: 0, y: 0, z: 0 };
+const targetChest3D = { x: 0, y: 0, z: 0 };
+
+/**
+ * getComboCamLift3D for whoever the pose frames (pose.subjects): the hero's
+ * chest, the target's chest, or both (the larger lift), so a foe behind a stage
+ * toy or under a slab edge stays visible too. input is the object passed to
+ * getComboCamPose3D (comboCamInput3D). Allocation-free.
+ */
+export function getComboCamSubjectLift3D(pose, input, boxes, clearance = 0.6) {
+  if (!pose || !input) return 0;
+  const subjects = Number.isFinite(pose.subjects) ? pose.subjects : COMBO_SUBJECT_HERO;
+  let first = null;
+  let second = null;
+  if ((subjects & COMBO_SUBJECT_HERO) && Number.isFinite(input.px) && Number.isFinite(input.py)) {
+    heroChest3D.x = input.px;
+    heroChest3D.y = input.py + CHEST_3D;
+    heroChest3D.z = Number.isFinite(input.pz) ? input.pz : 0;
+    first = heroChest3D;
+  }
+  if ((subjects & COMBO_SUBJECT_TARGET) && Number.isFinite(input.tx) && Number.isFinite(input.ty) && Number.isFinite(input.tz)) {
+    const th = Number.isFinite(input.th) && input.th > 0 ? input.th : FIGURE_HEIGHT_3D;
+    targetChest3D.x = input.tx;
+    targetChest3D.y = input.ty + th * 0.5;
+    targetChest3D.z = input.tz;
+    if (first) second = targetChest3D;
+    else first = targetChest3D;
+  }
+  return first ? getComboCamLift3D(pose, first, boxes, clearance, second) : 0;
 }
 
 const frame2D = { x: 0, y: 0, zoom: 1, roll: 0, spanX: 0, spanY: 0 };
@@ -438,6 +582,8 @@ export function getComboCamFrame2D(cam, { px, py, tx = null, ty = null, th = nul
 
 const saved2D = { active: false, x: 0, y: 0, zoom: 1, rotation: 0 };
 const goal2D = { x: 0, y: 0, zoom: 1, roll: 0 };
+const input2D = { px: 0, py: 0, tx: null, ty: null, th: null }; // reused every frame of a shot
+const DEFAULT_VIEW_2D = Object.freeze({ width: 1280, height: 720 });
 
 /**
  * 2D: for the length of one render, moves the camera toward the combo cam frame
@@ -452,8 +598,13 @@ export function beginComboCamFrame2D(camera, cam) {
   const hero = shot.player;
   if (!hero) return false;
   const foe = shot.target || null;
-  const frame = getComboCamFrame2D(cam, { px: hero.x, py: hero.y, tx: foe?.x ?? null, ty: foe?.y ?? null, th: foe?.height ?? null });
-  const view = camera.getViewportSize?.() || { width: 1280, height: 720 };
+  input2D.px = hero.x;
+  input2D.py = hero.y;
+  input2D.tx = foe?.x ?? null;
+  input2D.ty = foe?.y ?? null;
+  input2D.th = foe?.height ?? null;
+  const frame = getComboCamFrame2D(cam, input2D);
+  const view = camera.getViewportSize?.() || DEFAULT_VIEW_2D;
   const base = camera.getEffectiveZoom?.() ?? camera.zoom ?? 1;
   const fitY = (view.height * 0.72) / (frame.spanY + 40); // the bars take ~9% top and bottom
   const fitX = (view.width * 0.85) / (frame.spanX + 140);

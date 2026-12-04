@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=10.9';
+import * as models3d from '../3d/js/models3d.js?v=11.0';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -134,7 +134,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.3';
+} from '../3d/js/arena3d.js?v=11.4';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -150,8 +150,8 @@ import {
   WardenBoss,
   CreakingBoss
 } from '../3d/js/campaign3d.js?v=11.3';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.1';
-import { Game3D } from '../3d/js/game3d.js?v=12.4';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
+import { Game3D } from '../3d/js/game3d.js?v=12.5';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -170,7 +170,7 @@ import {
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.6';
+} from '../3d/js/gameplay_features.js?v=11.7';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -2922,7 +2922,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=10.6');
+  physicsModule = await import('../3d/js/physics3d.js?v=10.7');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -5268,7 +5268,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.4"'), '3d/index.html must load game3d.js?v=12.4');
+  assert.ok(html.includes('src="js/game3d.js?v=12.5"'), '3d/index.html must load game3d.js?v=12.5');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6648,7 +6648,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=12.4');
+  const game3dModule = await import('../3d/js/game3d.js?v=12.5');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6691,7 +6691,7 @@ test('3d/index.html modulepreload links use the exact versions the modules are i
 });
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=1.0');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=1.1');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6722,8 +6722,9 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
   game.camera3D.getWorldDirection(look);
   assert.ok(look.y > 0, 'it looks up at the fighters');
 
-  // A slab between the low camera and the player makes it rise over the slab.
-  game.getAllActivePlatforms = () => [{ x: 40, y: -60, width: 400, height: 20, depth3d: 260, z3d: 0 }];
+  // A slab between the low camera and the player makes it rise over the slab (deep enough
+  // that its front edge hides the player's chest from the camera, which backs off to fit both).
+  game.getAllActivePlatforms = () => [{ x: 40, y: -60, width: 400, height: 20, depth3d: 400, z3d: 0 }];
   player.y = -90;
   frame(12);
   assert.ok(game.comboCam.blend > 0.95, 'still mid-shot');
@@ -6738,7 +6739,7 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=1.0');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=1.1');
   const { combat } = await import('../js/systems/combat.js?v=9.9');
   const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
@@ -6764,3 +6765,167 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
     }
   });
 });
+
+test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
+  const { particles } = await import('../js/engine/particles.js?v=9.9');
+  const { audio } = await import('../js/engine/audio.js?v=9.9');
+  const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
+  const { game } = createHeadlessGame3DHarness('the_sift');
+  const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
+  game.stageManager.lavaHazards = [pool];
+  const shown = [];
+  const origText = particles.addDamageText;
+  const origDeath = audio.playZombieDeath;
+  let deathSounds = 0;
+  particles.addDamageText = (x, y, amount, isCrit, color) => { shown.push({ amount, color }); };
+  audio.playZombieDeath = () => { deathSounds++; };
+  waves.zombies.length = 0;
+  try {
+    // Feet 20 px above the liquid: clear of the burn band now (it used to reach 40 px up).
+    Object.assign(game.player, { x: 0, y: -20, z: 0, hp: 100, iFrames: 0, isRolling: false, isDead: false });
+    game.check3DLavaHazards(0.016);
+    assert.equal(game.player.hp, 100, 'a hop 20 px over the pool must not burn');
+    assert.ok(pool.cue > 0.9, 'the pool lights its edge cue with a fighter right over it');
+    Object.assign(game.player, { y: -10, iFrames: 0 });
+    game.check3DLavaHazards(0.016);
+    assert.equal(game.player.hp, 82, 'wading into the liquid still burns for 18');
+    Object.assign(game.player, { x: 600, y: 0, iFrames: 1 });
+    game.check3DLavaHazards(0.016);
+    assert.equal(pool.cue, 0, 'a fighter far from the pool leaves it dark');
+
+    // Creative Freeze AI: frozen enemies are not physics-stepped, so they must not cook in place.
+    const walker = new Zombie(0, 0, 'walker', 1);
+    walker.z = 0;
+    waves.zombies.push(walker);
+    const hpBefore = walker.hp;
+    game.creativeMode = true;
+    game.creativeFreezeAI = true;
+    game.check3DLavaHazards(0.016);
+    assert.equal(walker.hp, hpBefore, 'a frozen enemy must not burn');
+    game.creativeMode = false;
+    game.creativeFreezeAI = false;
+
+    shown.length = 0;
+    game.check3DLavaHazards(0.016);
+    assert.equal(walker.hp, hpBefore - 18);
+    assert.deepEqual(shown[0], { amount: 18, color: '#f472b6' }, 'enemy Ichor burns show Ichor pink, not lava orange');
+    assert.equal(walker.lastHp3D, walker.hp, 'the burn marks its own hp drop so no second burst fires');
+
+    walker.hp = 1;
+    walker.lavaTickCooldown = 0;
+    walker.lavaBurnCooldown = 0;
+    deathSounds = 0;
+    game.check3DLavaHazards(0.016);
+    assert.equal(walker.isDead, true);
+    assert.equal(deathSounds, 1, 'a pool kill plays the death sound once');
+  } finally {
+    particles.addDamageText = origText;
+    audio.playZombieDeath = origDeath;
+    waves.zombies.length = 0;
+  }
+});
+
+test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
+  const { particles } = await import('../js/engine/particles.js?v=9.9');
+  const scene = new THREE.Scene();
+  const dynamicGroup = new THREE.Group();
+  scene.add(dynamicGroup);
+  const mega = new MegaFeaturesController({ is3D: true });
+  const player = new Player(-60, 0);
+  player.z = 0;
+  const fake = {
+    scene,
+    dynamicGroup,
+    mega,
+    player,
+    groundY: 0,
+    stageManager: { theme: 'the_sift', stageTime: 0.5 },
+    stageToyMeshes3D: new Map(),
+    lootDropMeshes3D: new Map(),
+    p2Rig3D: null,
+    p2RigCharId: null,
+    _scratchEntitySet: new Set()
+  };
+  particles.shockwaves.length = 0;
+  mega.spawnStageToys({ theme: 'the_sift', stageTime: 0.5 }, 0);
+  const chime = mega.stageToys.find((t) => t.kind === 'app_sift_chime');
+  assert.ok(chime);
+  Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
+  const mesh = fake.stageToyMeshes3D.get(chime);
+  const ud = mesh.userData;
+  assert.equal(ud.beacon.scale.y, 1, 'a ready console shows a full accent band');
+  assert.equal(ud.ring.visible, true, 'a ready console breathes a floor ring');
+  assert.equal(ud.beaconMat.color.getHex(), 0x2dd4bf);
+  assert.ok(ud.bell, 'the Tide Chime carries a bell');
+
+  mega.triggerStageToy(chime, player, [], { addShake() {} }, 0);
+  mega.updateStageToys(0.09, null, [], null, fake.stageManager, 0); // mid-press
+  Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
+  assert.ok(mesh.scale.y < 0.95, 'a struck console presses in');
+  assert.ok(ud.beacon.scale.y < 0.2, 'the accent band empties when the cooldown starts');
+  assert.equal(ud.ring.visible, false);
+  assert.ok(particles.shockwaves.length > 0, 'the chime spawns shockwaves');
+  assert.ok(fake.shockRings3D?.length >= particles.shockwaves.length, 'every 2D shockwave gets a 3D ring');
+  assert.ok(fake.shockRings3D.slice(0, particles.shockwaves.length).every((r) => r.visible && r.parent === dynamicGroup));
+
+  for (let i = 0; i < 40; i++) {
+    mega.updateStageToys(1 / 60, null, [], null, fake.stageManager, 0);
+    particles.update(1 / 60);
+  }
+  Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
+  assert.equal(ud.beaconMat.color.getHex(), ud.dimAccent, 'a cooling console dims its accent');
+  assert.equal(mesh.scale.y, 1, 'the press springs back');
+  assert.ok(Math.abs(ud.bell.rotation.z) > 0.001, 'the bell is still swinging');
+  assert.ok(fake.shockRings3D.every((r) => !r.visible), 'spent shockwaves hide their rings');
+
+  chime.cooldown = 0.01;
+  mega.updateStageToys(1 / 60, null, [], null, fake.stageManager, 0);
+  Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
+  assert.equal(ud.beaconMat.color.getHex(), 0x2dd4bf, 'the accent returns when the console is ready again');
+  assert.equal(ud.ring.visible, true);
+  assert.ok(ud.ring.scale.x >= 1, 'the ready pulse ring is showing');
+
+  mega.slideWipeX = 120;
+  Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
+  assert.equal(fake.slideWipeMesh3D?.visible, true, 'the slide wipe sweeps through 3D too');
+  mega.slideWipeX = null;
+  Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
+  assert.equal(fake.slideWipeMesh3D.visible, false);
+  particles.shockwaves.length = 0;
+});
+
+test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=1.0');
+  const fake = {
+    scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
+    ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
+    hemiLight: new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.65),
+    stageManager: { theme: 'the_sift', stageTime: 1 }
+  };
+  Game3D.prototype.applySiftTideAtmosphere3D.call(fake);
+  assert.equal(fake.scene.background.getHex(), SIFT_TIDES[0].fogHex, 'Flow keeps the stage sky');
+  const flowFog = fake.scene.fog.density;
+  fake.stageManager.stageTime = SIFT_TIDE_LENGTH * 2 + 1;
+  Game3D.prototype.applySiftTideAtmosphere3D.call(fake);
+  assert.equal(fake.scene.background.getHex(), SIFT_TIDES[2].fogHex, 'Endure darkens the sky');
+  assert.ok(fake.scene.fog.density > flowFog, 'Endure thickens the fog');
+  assert.ok(fake.ambientLight.intensity < 0.85, 'Endure dims the fill light');
+  Game3D.prototype.resetTideLighting3D.call(fake);
+  assert.equal(fake.ambientLight.intensity, 0.85);
+  assert.equal(fake.hemiLight.color.getHex(), 0x93c5fd, 'leaving The Sift restores the lights');
+
+  const tiers = [];
+  Game3D.prototype.applyQualityTier.call({ arena3D: { applyQualityTier: (t) => tiers.push(t) }, renderer: null }, 2);
+  assert.deepEqual(tiers, [2], 'the quality tier is forwarded to the arena');
+
+  const boxes = Game3D.prototype.collectComboCamOccluders.call({
+    getAllActivePlatforms: () => [],
+    mega: { stageToys: [{ kind: 'app_sift_chime', x: 0, y: 0, z: 0 }] }
+  });
+  assert.equal(boxes.length, 1, 'the Tide Chime console is a combo cam occluder');
+  assert.ok(boxes[0].minX < 0 && boxes[0].maxX > 0 && boxes[0].maxY >= 2.5, 'its box covers the console and bell');
+});
+
+// The Sift 3D arena regressions live in their own file; importing it here keeps
+// `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
+import './sift-3d.test.mjs';

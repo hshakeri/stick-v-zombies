@@ -29,6 +29,7 @@ const PLAYER_HURT_SHAKE = 0.22;
 const PLAYER_HURT_HITSTOP = 0.03;
 const WAVE_CLEAR_HITSTOP = 0.06;
 const WAVE_CLEAR_ZOOM = 0.04;
+const EMPTY_LIST = Object.freeze([]);
 
 const nowMs = () => (globalThis.performance?.now?.() ?? Date.now());
 
@@ -347,7 +348,8 @@ export function installWaveBreather(waves) {
   if (!waves || waves._breatherInstalled || typeof waves.update !== 'function') return waves;
   waves._breatherInstalled = true;
   const origUpdate = waves.update;
-  waves.update = function updateWithBreather(dt, player, groundY, sketchBlocks, camera, ...rest) {
+  // Explicit parameters (waves.update takes 8) so the per-frame wrapper allocates no rest array.
+  waves.update = function updateWithBreather(dt, player, groundY, sketchBlocks, camera, a6, a7, a8) {
     const step = Number.isFinite(dt) ? dt : 0;
     this._packClock = (this._packClock || 0) + step;
     const queue = this.spawnQueue || [];
@@ -357,7 +359,7 @@ export function installWaveBreather(waves) {
     }
     const queuedBefore = queue.length;
     const aliveBefore = this.zombies?.length || 0;
-    const res = origUpdate.call(this, dt, player, groundY, sketchBlocks, camera, ...rest);
+    const res = origUpdate.call(this, dt, player, groundY, sketchBlocks, camera, a6, a7, a8);
     if (head && (this.spawnQueue?.length || 0) < queuedBefore) {
       if (head.packIndex !== this._lastPackIndex) this._packClock = 0;
       this._lastPackIndex = head.packIndex;
@@ -385,7 +387,11 @@ function shouldHoldPack(waves, head) {
   if (waves.bossZombie && !waves.bossZombie.isDead) return false;
   if ((waves._packClock || 0) >= WAVE_BREATHER_MAX_WAIT) return false;
   let alive = 0;
-  for (const z of waves.zombies || []) if (z && !z.isDead && !z.isBoss) alive++;
+  const list = waves.zombies || EMPTY_LIST;
+  for (let i = 0; i < list.length; i++) {
+    const z = list[i];
+    if (z && !z.isDead && !z.isBoss) alive++;
+  }
   return alive > WAVE_BREATHER_ALIVE;
 }
 
