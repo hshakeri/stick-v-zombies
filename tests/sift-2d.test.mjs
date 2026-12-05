@@ -37,7 +37,7 @@ import {
   drawCustomStagePlatforms2D,
   drawExpandedStageBackground2D,
   drawMinecraftLavaFeatures2D
-} from '../2d/arenas2d.js?v=11.2';
+} from '../2d/arenas2d.js?v=11.3';
 import { Depth2DRenderer } from '../2d/depth2d.js?v=11.2';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -695,7 +695,7 @@ test('Sift 2D: depth planes bake once per stage (no per-frame key) and rebake wh
 // 10. Full 2D frame: governor tier 1 + 8 enemies through game.render()
 // ----------------------------------------------------------------------------
 test('Sift 2D: a full 2D frame at governor tier 1 with 8 enemies keeps the Ichor cues and draws no blur', async () => {
-  const { install2DExpansion } = await import('../2d/expansion2d.js?v=11.5');
+  const { install2DExpansion } = await import('../2d/expansion2d.js?v=11.6');
   input.resetHeldInputs();
   waves.stopWave();
   waves.zombies.length = 0;

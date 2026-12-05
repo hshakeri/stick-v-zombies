@@ -46,7 +46,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.0';
+} from './hazard_ai.js?v=1.1';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -55,7 +55,7 @@ import {
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
 } from './stage_toy_fx.js?v=1.0';
-import { installTouchDpadSlide } from './touch_dpad.js?v=1.0';
+import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -100,7 +100,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.7';
+} from './gameplay_features.js?v=11.8';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -131,7 +131,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.1';
+} from './combo_cam.js?v=1.2';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -370,6 +370,9 @@ function cssColorToHex(css, fallback = 0xffffff) {
     return Number.isFinite(n) ? n : fallback;
   }
   try {
+    // setStyle keeps the previous colour (and only warns) on an unknown string,
+    // so seed the fallback first instead of returning the last parsed colour.
+    _toyColor.setHex(fallback);
     return _toyColor.setStyle(css.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, 'rgb($1,$2,$3)')).getHex();
   } catch (e) {
     return fallback;
@@ -581,6 +584,51 @@ function syncSlideWipe3D(game) {
   wall.position.set(to3DX(wipeX), 6, 0);
 }
 
+/** Closeness of a possible shockwave source to (sx, sy): x-led, with height counted less. */
+function shockwaveSourceScore(e, sx, sy) {
+  if (!e || e.isDead) return Infinity;
+  const ey = Number.isFinite(e.y) ? e.y : sy;
+  return Math.abs((e.x || 0) - sx) + Math.abs(ey - sy) * 0.35;
+}
+
+/**
+ * Depth lane for a shockwave. particles.addShockwave only knows x/y, so a ring
+ * takes the lane of whatever made it: the nearest of the hero, co-op P2, stage
+ * toys, creative blocks and enemies (bosses slam where they stand). Run once per
+ * shockwave and cached on it, so the scan is not per frame.
+ */
+function guessShockwaveZ3D(game, sw) {
+  if (Number.isFinite(sw.z)) return sw.z;
+  const sx = sw.x || 0;
+  const sy = sw.y || 0;
+  let best = Infinity;
+  let bestZ = 0;
+  let e = game.player;
+  let d = shockwaveSourceScore(e, sx, sy);
+  if (d < best) { best = d; bestZ = e.z || 0; }
+  e = game.mega?.p2;
+  if (e?.active) {
+    d = shockwaveSourceScore(e, sx, sy);
+    if (d < best) { best = d; bestZ = e.z || 0; }
+  }
+  const toys = game.mega?.stageToys;
+  for (let i = 0, n = toys ? toys.length : 0; i < n; i++) {
+    d = shockwaveSourceScore(toys[i], sx, sy);
+    if (d < best) { best = d; bestZ = toys[i].z || 0; }
+  }
+  const blocks = game.creativeBlocks;
+  for (let i = 0, n = blocks ? blocks.length : 0; i < n; i++) {
+    d = shockwaveSourceScore(blocks[i], sx, sy);
+    if (d < best) { best = d; bestZ = blocks[i].z || 0; }
+  }
+  const foes = waves.zombies;
+  for (let i = 0, n = foes ? foes.length : 0; i < n; i++) {
+    d = shockwaveSourceScore(foes[i], sx, sy);
+    if (d < best) { best = d; bestZ = foes[i].z || 0; }
+  }
+  return Number.isFinite(bestZ) ? bestZ : 0;
+}
+
 /**
  * Every 2D shockwave (toys, slams, explosions) as a flat expanding ring, so the 3D
  * edition shows the same impact rings. A small pool (particles caps shockwaves at 8),
@@ -615,8 +663,9 @@ function syncShockwaves3D(game) {
     }
     const r = Math.max(0.2, (sw.radius || 0) * WORLD_TO_3D);
     ring.scale.set(r, 1, r);
+    if (sw._z3d === undefined) sw._z3d = guessShockwaveZ3D(game, sw);
     const nearFloor = (sw.y || 0) >= game.groundY - 90;
-    ring.position.set(to3DX(sw.x || 0), nearFloor ? 0.07 : Math.max(0.07, to3DY(sw.y || 0)), to3DZ(sw.z || 0));
+    ring.position.set(to3DX(sw.x || 0), nearFloor ? 0.07 : Math.max(0.07, to3DY(sw.y || 0)), to3DZ(sw._z3d));
     const life = sw.maxLife > 0 ? Math.max(0, sw.life / sw.maxLife) : 0;
     ring.material.opacity = (sw.maxAlpha ?? 0.9) * life;
     ring.visible = true;
@@ -3685,18 +3734,18 @@ export class Game3D {
       }
     }
 
-    // Pool edge cue (0..1): the arena brightens a pool's lip as a living fighter walks up to it.
+    // Pool edge cue (0..1): the arena brightens a pool's lip as the hero walks up to it.
+    // Co-op P2 is left out: nothing burns P2, so lighting a warning for it would mislead.
     if (stageHazards) {
       const cueP = this.player && !this.player.isDead ? this.player : null;
-      const cueP2 = this.mega?.p2?.active && this.mega.p2.mode === 'coop' && !this.mega.p2.isDead ? this.mega.p2 : null;
       for (let i = 0; i < stageHazards.length; i++) {
         const sh = stageHazards[i];
         if (!sh) continue;
-        let cue = cueP ? getHazardEdgeProximity(cueP, sh, HAZARD_CUE_MARGIN, cueP.z || 0) : 0;
-        if (cueP2) cue = Math.max(cue, getHazardEdgeProximity(cueP2, sh, HAZARD_CUE_MARGIN, cueP2.z || 0));
-        sh.cue = cue;
+        sh.cue = cueP ? getHazardEdgeProximity(cueP, sh, HAZARD_CUE_MARGIN, cueP.z || 0) : 0;
       }
     }
+    // One sizzle per frame across the hero and every enemy burn.
+    let sizzledThisFrame = false;
 
     // 3. Player Lava Hazard Check & Burn Recoil
     const p = this.player;
@@ -3719,8 +3768,10 @@ export class Game3D {
             p._pendingDamageCause = lavaCause;
             p.lastDamageCause = lavaCause;
             this.lastDamageCause = lavaCause;
-            p.hp = Math.max(0, (p.hp || 100) - dmg);
-            p.stageDamageTaken = (p.stageDamageTaken || 0) + dmg;
+            const hpBeforeBurn = p.hp || 100;
+            p.hp = Math.max(0, hpBeforeBurn - dmg);
+            // Count the HP actually lost (a 20-point burn at 6 HP costs 6).
+            p.stageDamageTaken = (p.stageDamageTaken || 0) + (hpBeforeBurn - p.hp);
             p.vy = -340;
             p.isGrounded = false;
             p.standingPlatform = null;
@@ -3728,7 +3779,10 @@ export class Game3D {
             p.isHurt = true;
             p.hurtTimer = 0.25;
 
-            audio.playAcidSizzle?.();
+            if (!sizzledThisFrame) {
+              sizzledThisFrame = true;
+              audio.playAcidSizzle?.();
+            }
             audio.playPlayerHurt?.();
             const burnColor = isIchor ? '#f472b6' : '#ff6600';
             particles.addDamageText?.(p.x, p.y - 40, dmg, false, burnColor);
@@ -3752,7 +3806,6 @@ export class Game3D {
     const enemies = waves?.zombies;
     const enemiesFrozen = Boolean(this.creativeMode && this.creativeFreezeAI) || (this.mega?.videoPauseTimer || 0) > 0;
     if (enemies && Array.isArray(enemies) && !enemiesFrozen) {
-      let sizzledThisFrame = false;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
         if (!e || e.isDead || e.pendingRemoval) continue;

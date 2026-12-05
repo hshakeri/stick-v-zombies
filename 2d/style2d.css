@@ -780,6 +780,12 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Lists (upgrades, codex) grow with the box so the box scrolls as one, instead of
+     squeezing an inner list to a sliver between the header and footer. */
+  .modal-overlay .modal-box > .modal-content {
+    flex: none;
+    overflow: visible;
+  }
   /* Game over: Retry sits right under the cause of death; the stats scroll below it. */
   #gameover-modal .modal-box > :has(> #btn-try-again) { order: 1; margin: 4px 0 12px; }
   #gameover-modal .modal-box > :has(#gameover-wave) { order: 2; margin-bottom: 0; }
@@ -792,13 +798,13 @@
    ========================================================================== */
 
 /* Combo cam: while the letterbox bars are in, the secondary HUD fades so the
-   fighters behind it stay visible; HP and score stay fully visible.
+   fighters behind it stay visible; HP, score and the boss bar stay fully visible.
    combo_cam.js toggles .combo-cam-on on the game container only when the bars flip. */
-#game-container .hud-center,
+#game-container .hud-center > *,
 #game-container .hud-bottom {
   transition: opacity 0.16s ease;
 }
-#game-container.combo-cam-on .hud-center,
+#game-container.combo-cam-on .hud-center > :not(#boss-health-box),
 #game-container.combo-cam-on .hud-bottom,
 #game-container.combo-cam-on .creative-dock {
   opacity: 0.15;
@@ -838,9 +844,9 @@
     -webkit-touch-callout: none;
   }
 }
-/* 44px pads on 351-420px wide phones. At 350px and below the core's 38px pads stay:
-   3x44 + 4x44 pads plus their gaps and margins would not fit side by side. */
-@media (hover: none) and (pointer: coarse) and (min-width: 351px) and (max-width: 420px) {
+/* 44px pads on 360-420px wide phones. Below 360px the core's 38px pads stay:
+   3x44 + 4x44 pads plus their gaps and margins would sit under 10px apart. */
+@media (hover: none) and (pointer: coarse) and (min-width: 360px) and (max-width: 420px) {
   .d-pad {
     grid-template-columns: repeat(3, 44px);
     grid-template-rows: repeat(2, 44px);

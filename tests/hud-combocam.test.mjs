@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as comboCamModule from '../3d/js/combo_cam.js?v=1.1';
-import * as touchDpadModule from '../3d/js/touch_dpad.js?v=1.0';
+import * as comboCamModule from '../3d/js/combo_cam.js?v=1.2';
+import * as touchDpadModule from '../3d/js/touch_dpad.js?v=1.1';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -234,6 +234,19 @@ test('Combo cam 3D: a 1.5-tall stage console at x=0 lifts the low camera over it
   assert.equal(getComboCamSubjectLift3D(pose, input, []), 0, 'no boxes, no lift');
 });
 
+test('Combo cam 3D: a hero standing inside a walk-through console keeps the low angle (regression: +2.6 lift)', () => {
+  const { getComboCamLift3D } = comboCamModule;
+  const pose = { x: 0.4, y: 0.6, z: 6 };
+  const heroInside = { x: 0.3, y: 1.2, z: 0 }; // chest inside CONSOLE_BOX
+  assert.equal(getComboCamLift3D(pose, heroInside, [CONSOLE_BOX]), 0, 'no height can see past a box the hero is in');
+  // A second box between camera and hero still lifts the shot.
+  const wall = { minX: -2, maxX: 2, minY: 0, maxY: 2.2, minZ: 2.5, maxZ: 3 };
+  assert.ok(pose.y + getComboCamLift3D(pose, heroInside, [CONSOLE_BOX, wall]) >= wall.maxY + 0.6 - 1e-9, 'other blockers still count');
+  // A foe inside the console with the hero in the clear: still no pointless rise.
+  const heroClear = { x: -5, y: 1.2, z: 0 };
+  assert.equal(getComboCamLift3D(pose, heroClear, [CONSOLE_BOX], 0.6, heroInside), 0);
+});
+
 test('Combo cam 3D: the lift clears the foe too (the larger of the two lifts)', () => {
   const { getComboCamLift3D, getComboCamSubjectLift3D } = comboCamModule;
   const pose = { x: 0, y: 0.6, z: 6, subjects: HERO | TARGET };
@@ -335,7 +348,7 @@ const SHEETS = Object.freeze({ '2D': '2d/style2d.css', '3D': '3d/css/style3d.css
 const COARSE = '(hover:none)and(pointer:coarse)';
 const SHORT_TOUCH = '(hover:none)and(pointer:coarse)and(max-height:500px)and(min-width:501px)';
 const PORTRAIT = '(max-width:600px)';
-const MID_PHONE = '(hover:none)and(pointer:coarse)and(min-width:351px)and(max-width:420px)';
+const MID_PHONE = '(hover:none)and(pointer:coarse)and(min-width:360px)and(max-width:420px)';
 
 test('CSS: both editions dim the secondary HUD during the combo cam shot, never HP or score', () => {
   for (const [edition, file] of Object.entries(SHEETS)) {
@@ -347,9 +360,14 @@ test('CSS: both editions dim the secondary HUD during the combo cam shot, never 
       const opacity = Number(decl(rule, 'opacity'));
       assert.ok(opacity >= 0.1 && opacity <= 0.2, `${edition}: ${target} fades to about 0.15 (${opacity})`);
     }
-    for (const target of ['.hud-center', '.hud-bottom']) {
+    for (const target of ['.hud-center > *', '.hud-bottom']) {
       const transition = valueFor(rules, '', `#game-container ${target}`, 'transition') || '';
       assert.match(transition, /opacity 0?\.16s/, `${edition}: ${target} fades over 0.16 s`);
+    }
+    // The boss bar lives inside .hud-center but stays readable during a finisher (regression).
+    const centerDim = dimRules.find((r) => r.selectors.some((s) => s.includes(' .hud-center')));
+    for (const s of centerDim.selectors.filter((x) => x.includes(' .hud-center'))) {
+      assert.match(s, /:not\(#boss-health-box\)/, `${edition}: the boss HP bar is not dimmed (${s})`);
     }
     for (const target of ['.mission-strip', '#hud-combo']) {
       const rule = dimRules.find((r) => r.selectors.some((s) => s.includes(` ${target}`)));
@@ -400,7 +418,7 @@ test('CSS: portrait phones keep the wave title on screen and stack the mission s
   assert.equal(valueFor(rules2d, '', '.hud-stage-select', 'max-width'), '230px', '2D cap unchanged');
 });
 
-test('CSS: touch targets reach 44 px, with the pad sizes scoped to 351-420 px wide screens', () => {
+test('CSS: touch targets reach 44 px, with the pad sizes scoped to 360-420 px wide screens (regression: 1 px gap at 351 px)', () => {
   for (const [edition, file] of Object.entries(SHEETS)) {
     const rules = parseCss(read(file));
     const hit = rulesFor(rules, COARSE, '.hud-bottom .ally-slot::before')[0];
@@ -416,7 +434,7 @@ test('CSS: touch targets reach 44 px, with the pad sizes scoped to 351-420 px wi
     for (const r of rules) {
       if (!r.selectors.some((s) => s === '.d-pad' || s === '.action-pad' || s === '.virtual-btn')) continue;
       if (!/44px/.test(r.body)) continue;
-      assert.equal(r.media, MID_PHONE, `${edition}: 44 px pads only between 351 and 420 px (the core's 38 px stay at 350 and below)`);
+      assert.equal(r.media, MID_PHONE, `${edition}: 44 px pads only between 360 and 420 px (the core's 38 px stay below 360)`);
     }
   }
 });
@@ -578,6 +596,62 @@ test('Touch d-pad 2D: a thumb sliding from left to right switches direction once
 
   endTouch(dom, touch, t, live);
   assert.equal(touch.left || touch.right || touch.up || touch.down, false, 'lifting clears every direction it set');
+  uninstall();
+});
+
+test('Touch d-pad 2D: sliding from left to right across the middle button never crouches (regression)', () => {
+  const { installTouchDpadSlide, DOWN_DWELL_MS } = touchDpadModule;
+  const dom = makePadDom();
+  let clock = 1000;
+  const timers = [];
+  dom.win.performance = { now: () => clock };
+  dom.win.setTimeout = (fn, ms) => { timers.push({ fn, at: clock + ms }); return timers.length; };
+  dom.win.clearTimeout = (id) => { if (timers[id - 1]) timers[id - 1].fn = null; };
+  const runTimers = () => {
+    for (const t of timers.splice(0)) if (t.fn && t.at <= clock) t.fn(); else if (t.fn) timers.push(t);
+  };
+  const { touch, log } = makeTouchState();
+  const uninstall = installTouchDpadSlide({ input: { touch }, root: dom.doc, mode: '2d', win: dom.win });
+  const live = [];
+  const t = startTouch(dom, touch, 3, 1, 0, live); // on ⬅
+  log.length = 0;
+  // Ten small steps from ⬅ across ⬇ to ➡, 16 ms apart (the reviewer's repro).
+  for (let i = 1; i <= 10; i++) {
+    clock += 16;
+    Object.assign(t, { clientX: at(1, 0).clientX + i * 10, clientY: at(1, 0).clientY });
+    fire(dom.pad, 'touchmove', [t], live);
+    runTimers();
+    assert.equal(touch.down, false, `step ${i}: crossing the middle button must not crouch`);
+    assert.ok(touch.left || touch.right, `step ${i}: a walking direction stays held`);
+  }
+  assert.equal(touch.right, true);
+  assert.equal(touch.left, false);
+  assert.ok(!log.some((e) => e.startsWith('down')), 'down never turned on during the slide');
+
+  // Resting on ⬇ is a real crouch, after the dwell.
+  moveTouch(dom, t, 1, 1, live);
+  assert.equal(touch.down, false, 'not at once');
+  clock += DOWN_DWELL_MS + 5;
+  runTimers();
+  assert.equal(touch.down, true, 'resting on the middle button crouches');
+  assert.equal(touch.right, false);
+
+  // A clear downward slide onto ⬇ crouches without waiting.
+  moveTouch(dom, t, 1, 0, live);
+  assert.equal(touch.left, true);
+  assert.equal(touch.down, false);
+  moveTouch(dom, t, 1, 1, live, 0, -18);
+  moveTouch(dom, t, 1, 1, live, 2, 4);
+  assert.equal(touch.down, true, 'a thumb pressed down onto ⬇ crouches at once');
+  assert.equal(touch.left, false);
+
+  // Lifting during a pending dwell leaves nothing behind.
+  moveTouch(dom, t, 1, 2, live);
+  moveTouch(dom, t, 1, 1, live);
+  endTouch(dom, touch, t, live);
+  clock += DOWN_DWELL_MS * 2;
+  runTimers();
+  assert.equal(touch.down, false, 'a lifted finger never crouches later');
   uninstall();
 });
 

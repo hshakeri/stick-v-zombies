@@ -76,7 +76,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.7';
+} from '../3d/js/gameplay_features.js?v=11.8';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -90,7 +90,7 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.2';
+} from './arenas2d.js?v=11.3';
 import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.8';
 import {
   HITSTOP_TIME_SCALE,
@@ -118,14 +118,14 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.1';
+} from '../3d/js/combo_cam.js?v=1.2';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.2';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.0';
-import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.0';
+} from '../3d/js/hazard_ai.js?v=1.1';
+import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 
 // Fighters within this many px of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -2114,21 +2114,26 @@ export function install2DExpansion(game) {
     }
 
     // 4. Stage Floor Lava / Ichor Hazard Pools & Creative Lava Blocks vs Player
-    // Each pool's edge cue (0..1) brightens as a living fighter walks up to it; arenas2d draws it.
-    const p2Cue = mega.p2?.active && mega.p2.mode === 'coop' && !mega.p2.isDead ? mega.p2 : null;
+    // Each pool's edge cue (0..1) brightens as the hero walks up to it; arenas2d draws it.
+    // Co-op P2 is left out: nothing burns P2, so lighting a warning for it would mislead.
     for (let i = 0; i < activeLavaHazards.length; i++) {
       const lh = activeLavaHazards[i];
       if (!lh) continue;
-      let cue = player && !player.isDead ? getHazardEdgeProximity(player, lh, HAZARD_CUE_MARGIN) : 0;
-      if (p2Cue) cue = Math.max(cue, getHazardEdgeProximity(p2Cue, lh, HAZARD_CUE_MARGIN));
-      lh.cue = cue;
+      lh.cue = player && !player.isDead ? getHazardEdgeProximity(player, lh, HAZARD_CUE_MARGIN) : 0;
     }
+    // One sizzle per frame across the hero and every enemy burn.
+    let sizzledThisFrame = false;
     for (let i = 0; i < activeLavaHazards.length && !player.isDead; i++) {
       const lh = activeLavaHazards[i];
+      const hpBeforeBurn = player.hp;
       if (checkLavaHazard(player, lh, simDt)) {
         const isIchor = lh?.hazardKind === 'ichor' || stageManager.theme === 'the_sift';
-        player.stageDamageTaken = (player.stageDamageTaken || 0) + (lh?.damage !== undefined ? lh.damage : 20);
-        audio.playAcidSizzle?.();
+        // Count the HP actually lost (a 20-point burn at 6 HP costs 6).
+        player.stageDamageTaken = (player.stageDamageTaken || 0) + Math.max(0, hpBeforeBurn - player.hp);
+        if (!sizzledThisFrame) {
+          sizzledThisFrame = true;
+          audio.playAcidSizzle?.();
+        }
         const lavaCause = isIchor
           ? 'The Second Coming dissolved in glowing Ichor in The Sift'
           : 'The Second Coming tried to swim in lava';
@@ -2143,7 +2148,7 @@ export function install2DExpansion(game) {
         particles.addComicPopup(
           player.x,
           player.y - 54,
-          isIchor ? `ICHOR! -${lh?.damage ?? 18}` : `HOT! -${lh?.damage ?? 20}`,
+          isIchor ? `ICHOR! -${lh?.damage ?? 20}` : `HOT! -${lh?.damage ?? 20}`,
           isIchor ? '#d946ef' : '#ea580c',
           isIchor ? '#5eead4' : '#fde047'
         );
@@ -2154,9 +2159,13 @@ export function install2DExpansion(game) {
     for (let i = 0; i < sandbox.blocks.length && !player.isDead; i++) {
       const b = sandbox.blocks[i];
       if (b && !b.broken && b.texKey === 'lava') {
+        const hpBeforeBlockBurn = player.hp;
         if (checkLavaHazard(player, b, simDt)) {
-          player.stageDamageTaken = (player.stageDamageTaken || 0) + (b.damage !== undefined ? b.damage : 20);
-          audio.playAcidSizzle?.();
+          player.stageDamageTaken = (player.stageDamageTaken || 0) + Math.max(0, hpBeforeBlockBurn - player.hp);
+          if (!sizzledThisFrame) {
+            sizzledThisFrame = true;
+            audio.playAcidSizzle?.();
+          }
           const lavaBlockCause = 'The Second Coming stepped onto a molten Lava Block';
           player._pendingDamageCause = lavaBlockCause;
           player.lastDamageCause = lavaBlockCause;
@@ -2208,7 +2217,6 @@ export function install2DExpansion(game) {
         // Post-step Enemy Swept Platform Contact, Void/Crater Elimination & Lava Burn.
         // Hazard and void kills stay in the list marked dead; the next waves.update removes them,
         // so a boss still gets its death focus and the last kill still gets the wave-clear hitstop.
-        let sizzledThisFrame = false;
         for (let i = waves.zombies.length - 1; i >= 0; i--) {
           const z = waves.zombies[i];
           if (!z || z.isDead) continue;

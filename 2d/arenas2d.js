@@ -1258,6 +1258,40 @@ function advanceSiftIchorPhase2D(stageTime, pulseRate) {
   return anim.phase;
 }
 
+// Constant vertical backdrop gradients, cached per canvas context and span: the
+// arena themes used to rebuild one (or two) every frame. Each stop table is a frozen
+// [offset, colour, ...] list and doubles as the cache key, so a hit allocates nothing.
+const VGRAD_CACHE_2D = new Map();
+function cachedVGradient2D(ctx, stops, y0, y1, fallback = stops[1]) {
+  let entry = VGRAD_CACHE_2D.get(stops);
+  if (entry && entry.ctx === ctx && entry.y0 === y0 && entry.y1 === y1) return entry.grad;
+  if (typeof ctx.createLinearGradient !== 'function') return fallback;
+  const grad = ctx.createLinearGradient(0, y0, 0, y1);
+  if (!grad || typeof grad.addColorStop !== 'function') return fallback;
+  for (let i = 0; i < stops.length; i += 2) grad.addColorStop(stops[i], stops[i + 1]);
+  if (!entry) {
+    entry = { ctx, y0, y1, grad };
+    VGRAD_CACHE_2D.set(stops, entry);
+  } else {
+    entry.ctx = ctx;
+    entry.y0 = y0;
+    entry.y1 = y1;
+    entry.grad = grad;
+  }
+  return grad;
+}
+const VGRAD_AETHER_SKY = Object.freeze([0, '#0284c7', 0.55, '#7dd3fc', 1, '#fef3c7']);
+const VGRAD_PALE_GARDEN_SKY = Object.freeze([0, '#12161c', 0.65, '#1f252e', 1, '#2c333d']);
+const VGRAD_ICE_CAVES_WALL = Object.freeze([0, '#041224', 0.45, '#0b2b4a', 1, '#164e63']);
+const VGRAD_PYRAMID_WALL = Object.freeze([0, '#1c1006', 0.5, '#3e230d', 1, '#6b3e18']);
+const VGRAD_FAR_LANDS_SKY = Object.freeze([0, '#0b071a', 0.38, '#1e1b4b', 0.72, '#3b0764', 1, '#164e63']);
+const VGRAD_STRONGHOLD_VAULT = Object.freeze([0, '#0a0f18', 0.5, '#161e29', 1, '#1f2937']);
+const VGRAD_ROCKET_CORP_DUSK = Object.freeze([0, '#090d1e', 0.38, '#1e1b4b', 0.74, '#4c1d95', 1, '#c2410c']);
+const VGRAD_DARK_CORE_SKY = Object.freeze([0, '#082f49', 0.32, '#0284c7', 0.72, '#38bdf8', 1, '#bae6fd']);
+const VGRAD_DARK_CORE_LAKE = Object.freeze([0, '#0284c7', 0.28, '#0ea5e9', 0.55, '#0369a1', 1, '#082f49']);
+const VGRAD_SPOTIFY_BACKDROP = Object.freeze([0, '#07361a', 0.45, '#121212', 1, '#09090b']);
+const VGRAD_OVERWORLD_SKY = Object.freeze([0, '#1d4ed8', 0.45, '#38bdf8', 0.82, '#bae6fd', 1, '#dcfce7']);
+
 // Sky and portal-rift gradients, built once per canvas context in unit space (0..1)
 // and drawn through a translate/scale, so a changing minY or groundY never rebuilds them.
 const SIFT_GRADIENTS_2D = { ctx: null, sky: null, rift: null };
@@ -1412,10 +1446,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
   if (theme === 'aether') {
     ctx.save();
-    const grad = ctx.createLinearGradient(0, minY - 300, 0, groundY + 600);
-    grad.addColorStop(0, '#0284c7');
-    grad.addColorStop(0.55, '#7dd3fc');
-    grad.addColorStop(1, '#fef3c7');
+    const grad = cachedVGradient2D(ctx, VGRAD_AETHER_SKY, minY - 300, groundY + 600);
     paintFullVoid(grad);
     onSkyPainted?.();
 
@@ -1581,10 +1612,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
   if (theme === 'pale_garden') {
     ctx.save();
-    const grad = ctx.createLinearGradient(0, minY - 200, 0, groundY + 200);
-    grad.addColorStop(0, '#12161c');
-    grad.addColorStop(0.65, '#1f252e');
-    grad.addColorStop(1, '#2c333d');
+    const grad = cachedVGradient2D(ctx, VGRAD_PALE_GARDEN_SKY, minY - 200, groundY + 200);
     paintFullVoid(grad);
     onSkyPainted?.();
 
@@ -1713,10 +1741,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     paintFullVoid('#04101f');
 
     // 1. Subterranean Glacial Cavern Gradient Backdrop
-    const caveGrad = ctx.createLinearGradient(0, minY, 0, groundY);
-    caveGrad.addColorStop(0, '#041224');
-    caveGrad.addColorStop(0.45, '#0b2b4a');
-    caveGrad.addColorStop(1, '#164e63');
+    const caveGrad = cachedVGradient2D(ctx, VGRAD_ICE_CAVES_WALL, minY, groundY);
     ctx.fillStyle = caveGrad;
     ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
     onSkyPainted?.();
@@ -1852,10 +1877,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     paintFullVoid('#180d04');
 
     // 1. Warm Torchlit Sandstone Desert Pyramid Interior Backdrop
-    const pyrGrad = ctx.createLinearGradient(0, minY, 0, groundY);
-    pyrGrad.addColorStop(0, '#1c1006');
-    pyrGrad.addColorStop(0.5, '#3e230d');
-    pyrGrad.addColorStop(1, '#6b3e18');
+    const pyrGrad = cachedVGradient2D(ctx, VGRAD_PYRAMID_WALL, minY, groundY);
     ctx.fillStyle = pyrGrad;
     ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
     onSkyPainted?.();
@@ -1997,18 +2019,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
   if (theme === 'overworld') {
     ctx.save();
-    const skyGrad = typeof ctx.createLinearGradient === 'function'
-      ? ctx.createLinearGradient(0, minY - 300, 0, groundY + 120)
-      : null;
-    if (skyGrad && typeof skyGrad.addColorStop === 'function') {
-      skyGrad.addColorStop(0, '#1d4ed8');
-      skyGrad.addColorStop(0.45, '#38bdf8');
-      skyGrad.addColorStop(0.82, '#bae6fd');
-      skyGrad.addColorStop(1, '#dcfce7');
-      paintFullVoid(skyGrad);
-    } else {
-      paintFullVoid('#38bdf8');
-    }
+    paintFullVoid(cachedVGradient2D(ctx, VGRAD_OVERWORLD_SKY, minY - 300, groundY + 120, '#38bdf8'));
 
     // Classic Square Minecraft Sun & Golden Halo
     const sunX = 590;
@@ -2210,11 +2221,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     paintFullVoid('#0b071a');
 
     // 1. World-Edge Glitch Twilight Sky Gradient (X: 12,550,821)
-    const flSky = ctx.createLinearGradient(0, minY, 0, groundY);
-    flSky.addColorStop(0, '#0b071a');
-    flSky.addColorStop(0.38, '#1e1b4b');
-    flSky.addColorStop(0.72, '#3b0764');
-    flSky.addColorStop(1, '#164e63');
+    const flSky = cachedVGradient2D(ctx, VGRAD_FAR_LANDS_SKY, minY, groundY);
     ctx.fillStyle = flSky;
     ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
     onSkyPainted?.();
@@ -2667,10 +2674,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     paintFullVoid('#070a10');
 
     // 1. Subterranean Mossy Stone-Brick Vault Backdrop
-    const vaultGrad = ctx.createLinearGradient(0, minY, 0, groundY);
-    vaultGrad.addColorStop(0, '#0a0f18');
-    vaultGrad.addColorStop(0.5, '#161e29');
-    vaultGrad.addColorStop(1, '#1f2937');
+    const vaultGrad = cachedVGradient2D(ctx, VGRAD_STRONGHOLD_VAULT, minY, groundY);
     ctx.fillStyle = vaultGrad;
     ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
     onSkyPainted?.();
@@ -2844,11 +2848,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     paintFullVoid('#090d1c');
 
     // 1. AvA Season 3 Outernet Twilight / Dusk Sky Gradient
-    const duskGrad = ctx.createLinearGradient(0, minY, 0, groundY);
-    duskGrad.addColorStop(0, '#090d1e');
-    duskGrad.addColorStop(0.38, '#1e1b4b');
-    duskGrad.addColorStop(0.74, '#4c1d95');
-    duskGrad.addColorStop(1, '#c2410c');
+    const duskGrad = cachedVGradient2D(ctx, VGRAD_ROCKET_CORP_DUSK, minY, groundY);
     ctx.fillStyle = duskGrad;
     ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
     onSkyPainted?.();
@@ -3131,11 +3131,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.save();
 
     // 1. AvA 8 Outernet Sky Gradient (Cerulean Daylight -> Sunlit Horizon Mist)
-    const skyGrad = ctx.createLinearGradient(0, backdropMinY, 0, groundY - 105);
-    skyGrad.addColorStop(0, '#082f49');
-    skyGrad.addColorStop(0.32, '#0284c7');
-    skyGrad.addColorStop(0.72, '#38bdf8');
-    skyGrad.addColorStop(1, '#bae6fd');
+    const skyGrad = cachedVGradient2D(ctx, VGRAD_DARK_CORE_SKY, backdropMinY, groundY - 105);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(backdropMinX, backdropMinY, backdropMaxX - backdropMinX, (groundY - 100) - backdropMinY);
 
@@ -3289,11 +3285,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     // 4. Shimmering Outernet Lake Cove (groundY - 102 down to foreground)
     const lakeTop = groundY - 102;
-    const lakeGrad = ctx.createLinearGradient(0, lakeTop, 0, groundY + 260);
-    lakeGrad.addColorStop(0, '#0284c7');
-    lakeGrad.addColorStop(0.28, '#0ea5e9');
-    lakeGrad.addColorStop(0.55, '#0369a1');
-    lakeGrad.addColorStop(1, '#082f49');
+    const lakeGrad = cachedVGradient2D(ctx, VGRAD_DARK_CORE_LAKE, lakeTop, groundY + 260);
     ctx.fillStyle = lakeGrad;
     ctx.fillRect(backdropMinX, lakeTop, backdropMaxX - backdropMinX, backdropMaxY - lakeTop);
 
@@ -3695,10 +3687,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
   if (theme === 'spotify') {
     ctx.save();
-    const bgGrad = ctx.createLinearGradient(0, minY, 0, groundY);
-    bgGrad.addColorStop(0, '#07361a');
-    bgGrad.addColorStop(0.45, '#121212');
-    bgGrad.addColorStop(1, '#09090b');
+    const bgGrad = cachedVGradient2D(ctx, VGRAD_SPOTIFY_BACKDROP, minY, groundY);
     paintFullVoid(bgGrad);
     onSkyPainted?.();
 

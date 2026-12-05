@@ -8,6 +8,10 @@
 //   mode '2d': the direction button under the finger (document.elementFromPoint)
 //              becomes the held direction. Over a gap, an empty cell or off the
 //              pad, the last direction stays held (no flicker between buttons).
+//              A thumb crossing ⬇ on its way from ⬅ to ➡ (or back) keeps its
+//              walking direction: down (crouch, drop through a platform, ↓ moves)
+//              only takes over after resting on ⬇ for DOWN_DWELL_MS or sliding
+//              clearly downward onto it.
 //   mode '3d': 8-way. Left/right and up/down (depth) come from the finger's
 //              position relative to the d-pad centre, so one thumb resting across
 //              two buttons (or on an empty top corner cell) moves diagonally.
@@ -38,6 +42,11 @@ const CHORD_BAND = 0.18; // a thumb this close to a column boundary presses both
 const DEAD_ZONE_MIN_PX = 6; // vertical dead zone around the centre line (keeps the last up/down)
 const DEAD_ZONE_FRACTION = 0.12;
 const HYSTERESIS_PX = 3; // a held direction lets go a few px later than it turned on
+
+// 2D: a walking thumb must rest this long (ms) on ⬇, or slide this many px more
+// down than across onto it, before down replaces left / right.
+export const DOWN_DWELL_MS = 120;
+const DOWN_SLIDE_PX = 6;
 
 /**
  * 8-way d-pad mask for a finger at (x, y) in client pixels. rect is the d-pad's
@@ -101,7 +110,13 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
 
   // Fixed pool of finger slots (identifier -> directions this module set for it).
   const slots = [];
-  for (let i = 0; i < MAX_FINGERS; i++) slots.push({ active: false, id: 0, mask: 0 });
+  for (let i = 0; i < MAX_FINGERS; i++) {
+    slots.push({ active: false, id: 0, mask: 0, pending: 0, pendingAt: 0, pendingX: 0, pendingY: 0 });
+  }
+  const timerHost = typeof win?.setTimeout === 'function' ? win : globalThis;
+  const clock = win?.performance?.now ? win.performance : globalThis.performance;
+  const now = () => (clock?.now ? clock.now() : Date.now());
+  let dwellTimer = null;
   const rect = { left: 0, top: 0, width: 0, height: 0 };
   let rectDirty = true;
 
@@ -123,6 +138,7 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
         s.active = true;
         s.id = id;
         s.mask = 0;
+        s.pending = 0;
         return s;
       }
     }
@@ -177,18 +193,56 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
     rect.height = r.height;
     rectDirty = !(r.width > 0);
   };
+  // A finger resting on ⬇ with a walking direction still held: once DOWN_DWELL_MS
+  // has passed, down takes over (one shared timer, no per-event closures).
+  const commitDwell = () => {
+    dwellTimer = null;
+    const t = now();
+    let wait = Infinity;
+    for (let i = 0; i < MAX_FINGERS; i++) {
+      const slot = slots[i];
+      if (!slot.active || !slot.pending) continue;
+      const left = DOWN_DWELL_MS - (t - slot.pendingAt);
+      if (left <= 1) {
+        const bit = slot.pending;
+        slot.pending = 0;
+        apply(slot, bit);
+      } else if (left < wait) wait = left;
+    }
+    if (wait < Infinity) dwellTimer = timerHost.setTimeout(commitDwell, wait);
+  };
   const wanted = (slot, x, y) => {
     if (eightWay) {
       measure(x, y, true);
       return getDpadMask3D(x, y, rect, slot.mask);
     }
     const bit = bitOf(typeof doc.elementFromPoint === 'function' ? doc.elementFromPoint(x, y) : null);
-    return bit || slot.mask; // gaps, empty cells and off-pad keep the last direction
+    if (!bit) return slot.mask; // gaps, empty cells and off-pad keep the last direction
+    if (bit === DPAD_DOWN && (slot.mask & (DPAD_LEFT | DPAD_RIGHT))) {
+      if (!slot.pending) {
+        slot.pending = DPAD_DOWN;
+        slot.pendingAt = now();
+        slot.pendingX = x;
+        slot.pendingY = y;
+        if (dwellTimer === null) dwellTimer = timerHost.setTimeout(commitDwell, DOWN_DWELL_MS);
+        return slot.mask;
+      }
+      const downBy = y - slot.pendingY;
+      const across = x > slot.pendingX ? x - slot.pendingX : slot.pendingX - x;
+      if (downBy >= DOWN_SLIDE_PX && downBy > across) {
+        slot.pending = 0;
+        return DPAD_DOWN;
+      }
+      return slot.mask;
+    }
+    slot.pending = 0;
+    return bit;
   };
 
   const releaseAll = () => {
     for (let i = 0; i < MAX_FINGERS; i++) {
       const slot = slots[i];
+      slot.pending = 0;
       if (!slot.active) continue;
       apply(slot, 0);
       slot.active = false;
@@ -214,6 +268,7 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
       if (!alive) {
         apply(slot, 0);
         slot.active = false;
+        slot.pending = 0;
         dropped = true;
       }
     }
@@ -265,6 +320,7 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
       if (!slot) continue;
       apply(slot, 0);
       slot.active = false;
+      slot.pending = 0;
       released = true;
     }
     if (released) reassert();
@@ -275,7 +331,10 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
   // The core clears every touch flag on window blur; forget the fingers too, so a
   // later slide sets its direction again instead of assuming it is still held.
   const onBlur = () => {
-    for (let i = 0; i < MAX_FINGERS; i++) slots[i].active = false;
+    for (let i = 0; i < MAX_FINGERS; i++) {
+      slots[i].active = false;
+      slots[i].pending = 0;
+    }
   };
 
   const opts = { passive: false };
@@ -297,6 +356,10 @@ export function installTouchDpadSlide({ input, root = globalThis.document, mode 
     win?.removeEventListener?.('resize', onResize);
     win?.removeEventListener?.('orientationchange', onResize);
     win?.removeEventListener?.('blur', onBlur);
+    if (dwellTimer !== null) {
+      timerHost.clearTimeout?.(dwellTimer);
+      dwellTimer = null;
+    }
     releaseAll();
   };
   pad._touchDpadSlide = uninstall;

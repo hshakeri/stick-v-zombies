@@ -13,6 +13,8 @@ import {
 } from '../3d/js/physics3d.js?v=10.7';
 import {
   HAZARD_AVOID_AIRBORNE,
+  HAZARD_AVOID_BLOCK,
+  HAZARD_AVOID_ESCAPE,
   HAZARD_AVOID_HOLD,
   HAZARD_AVOID_HOP,
   HAZARD_AVOID_LAUNCH,
@@ -34,7 +36,7 @@ import {
   getHazardBurnStyle,
   getHazardDamage,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.0';
+} from '../3d/js/hazard_ai.js?v=1.1';
 
 const DT = 1 / 60;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -430,7 +432,7 @@ test('without an explicit target, hop-or-hold follows the target the core would 
     'an explicit target wins over the inference');
 });
 
-test('bosses, flyers, spitters, dead and disrupted (knocked back, stunned, frozen, hooked) enemies are not steered', () => {
+test('bosses, flyers, dead and disrupted (knocked back, stunned, frozen, hooked) enemies are not steered', () => {
   const pool = siftPools()[0]; // near edge -568
   const base = () => ({ x: -580, y: 0, vx: 110, vy: 0, facing: 1, isGrounded: true, type: 'walker', behavior: 'walker', actionPhase: 'idle' });
   const control = base();
@@ -440,7 +442,6 @@ test('bosses, flyers, spitters, dead and disrupted (knocked back, stunned, froze
     boss: { isBoss: true },
     flyer: { isFlying: true },
     dragon: { type: 'ender_dragon' },
-    spitter: { behavior: 'spitter' },
     dead: { isDead: true },
     knockedBack: { hurtTimer: 0.2 },
     stunned: { stunTimer: 1.5 },
@@ -460,15 +461,21 @@ test('bosses, flyers, spitters, dead and disrupted (knocked back, stunned, froze
     assert.equal(e.vy, JSON.parse(before).vy, `${name}: vy untouched`);
   }
 
-  // Real core enemies: a titan and a spitter walking at the edge are left alone.
-  for (const type of ['titan_boss', 'spitter']) {
-    const e = new Zombie(-580, 0, type, 1);
-    e.isGrounded = true;
-    e.vx = 90;
-    e.facing = 1;
-    assert.equal(applyHazardAvoidance(e, [pool], -582, DT), HAZARD_AVOID_NONE, type);
-    assert.equal(e.x, -580);
-  }
+  // Real core enemies: a titan walking at the edge is left alone.
+  const titan = new Zombie(-580, 0, 'titan_boss', 1);
+  titan.isGrounded = true;
+  titan.vx = 90;
+  titan.facing = 1;
+  assert.equal(applyHazardAvoidance(titan, [pool], -582, DT), HAZARD_AVOID_NONE, 'titan_boss');
+  assert.equal(titan.x, -580);
+
+  // Regression: spitters were exempt, so one backing away from the player walked into the pool.
+  const behind = { ...siftPools()[0], x: -700 }; // span -768..-632, right behind the spitter
+  const spitter = new Zombie(-620, 0, 'spitter', 1);
+  Object.assign(spitter, { isGrounded: true, vx: -90, facing: 1 }); // faces the player, walks back
+  assert.equal(applyHazardAvoidance(spitter, [behind], -617, DT), HAZARD_AVOID_HOLD,
+    'a spitter backing toward a pool is held at the brink');
+  assert.equal(spitter.x, -617, 'it stays where it stood, outside the pool');
 });
 
 test('the Tide Chime knockback still throws a held walker into the ichor', () => {
@@ -500,7 +507,11 @@ test('3D depth: a walker beside the pool in depth is not steered; one in its lan
   const walker = (z) => ({ x: -580, y: 0, z, vx: 110, vy: 0, facing: 1, isGrounded: true, type: 'walker', actionPhase: 'idle' });
   assert.equal(applyHazardAvoidance(walker(150), [pool], -582, DT), HAZARD_AVOID_NONE, 'passes beside the pool');
   assert.equal(applyHazardAvoidance(walker(-150), [pool], -582, DT), HAZARD_AVOID_NONE);
-  assert.equal(applyHazardAvoidance(walker(100), [pool], -582, DT), HAZARD_AVOID_HOP, 'inside the 12-unit depth pad');
+  // Regression: the walking look-ahead used a 12-unit depth pad, so a walker at z 100 (just
+  // outside the 92.5 span, where nothing burns) held at the edge for good and a player standing
+  // there was untouchable. Walking uses the exact span now.
+  assert.equal(applyHazardAvoidance(walker(100), [pool], -582, DT), HAZARD_AVOID_NONE, 'just beside the pool in depth: walks on');
+  assert.equal(applyHazardAvoidance(walker(92), [pool], -582, DT), HAZARD_AVOID_HOP, 'inside the depth span: hops');
   assert.equal(applyHazardAvoidance(walker(0), [pool], -582, DT), HAZARD_AVOID_HOP);
 
   assert.equal(findHazardAhead(-582, 0, 0, 1, [pool]), 0);
@@ -804,3 +815,113 @@ function runDepthDetour() {
   assert.equal(burns, 0);
   assert.ok(Math.abs(z.z - player.z) < 30, `it reaches the player's lane (z ${z.z.toFixed(0)})`);
 }
+
+
+// -----------------------------------------------------------------------------
+// Review regressions (pool pathing)
+// -----------------------------------------------------------------------------
+
+test('3D: a player standing just beside a pool in depth is reachable (regression: walkers waited 84 px away forever)', () => {
+  const pool = siftPools()[1]; // x 432..568, z span +/-92.5
+  const z = makeWalker(800);
+  z.z = 100;
+  const player = { ...makeTarget(500), z: 100 };
+  let burns = 0;
+  let reachedAt = null;
+  for (let f = 0; f < 60 * 8; f++) {
+    if (stepEnemy(z, player, [pool]).burned) burns++;
+    if (reachedAt === null && Math.abs(z.x - player.x) < 60) reachedAt = f / 60;
+  }
+  assert.equal(burns, 0, 'walking along the pool side in depth never burns');
+  assert.ok(reachedAt !== null && reachedAt < 5, `the walker reaches the player (${reachedAt ?? 'never'} s)`);
+});
+
+test('a runner or stalker leaping from the waiting spot clears the pool or lands short, never burning on takeoff (regression)', () => {
+  const pool = siftPools()[1]; // near edge 432
+  for (const type of ['runner', 'stalker']) {
+    for (const wave of [1, 6, 12]) {
+      for (const startX of [416, 420, 426]) {
+        for (const targetX of [580, 590, 600]) {
+          const z = new Zombie(startX, 0, type, wave);
+          z.gaitScale = 1;
+          z._hzGrounded = true;
+          z._hzHopCd = 0.5; // its own hop is cooling down, so only the core leap can carry it
+          z._hzHoldT = 0.2;
+          z.attackCooldown = 0;
+          z.facing = 1;
+          const target = makeTarget(targetX);
+          let burns = 0;
+          for (let f = 0; f < 120; f++) if (stepEnemy(z, target, [pool]).burned) burns++;
+          assert.equal(burns, 0, `${type} wave ${wave} from ${startX} toward ${targetX}: no Ichor on takeoff`);
+        }
+      }
+    }
+  }
+});
+
+test('a crowd push on a windup frame, or mid-air, never carries an enemy into a pool (regression)', () => {
+  const pool = siftPools()[1]; // near edge 432 from the left; 568 from the right
+  // Windup frame: a walker 6 px from the edge with a brute overlapping it.
+  const a = new Zombie(574, 0, 'walker', 1);
+  const b = new Zombie(584, 0, 'brute', 1);
+  for (const e of [a, b]) { e.gaitScale = 1; e.facing = 1; }
+  a.attackCooldown = 0;
+  b.attackCooldown = 5;
+  const target = makeTarget(610);
+  const crowd = [a, b];
+  let burns = 0;
+  let blocked = 0;
+  for (let f = 0; f < 60; f++) {
+    for (const e of [b, a]) {
+      const r = stepEnemy(e, target, [pool], [], crowd);
+      if (e === a && r.burned) burns++;
+      if (e === a && r.code === HAZARD_AVOID_BLOCK) blocked++;
+    }
+  }
+  assert.equal(burns, 0, 'the walker winding up at the brink is not shoved in');
+  assert.ok(blocked >= 1, 'the shove was caught');
+
+  // Mid-air: the core rewrites vx every frame; a drift over the pool is undone.
+  const flyer = { x: 420, y: -20, z: 0, vx: 0, vy: 100, facing: 1, isGrounded: false, _hzGrounded: false, type: 'runner' };
+  flyer.x = 436; // drifted 16 px over the near edge this frame
+  assert.equal(applyHazardAvoidance(flyer, [pool], 420, DT), HAZARD_AVOID_BLOCK);
+  assert.equal(flyer.x, 420, 'put back where it was');
+  // Knockback still throws it in (stage toys and hits keep their bite).
+  const thrown = { x: 436, y: -20, z: 0, vx: 600, vy: 100, isGrounded: false, type: 'walker', hurtTimer: 0.2 };
+  assert.equal(applyHazardAvoidance(thrown, [pool], 420, DT), HAZARD_AVOID_NONE);
+  assert.equal(thrown.x, 436);
+});
+
+test('an enemy knocked into a pool walks out at the nearer edge instead of across it (regression: 3 burns, dead)', () => {
+  const pool = siftPools()[1]; // 432..568
+  for (const [type, startX, side] of [['walker', 440, -1], ['brute', 440, -1], ['walker', 560, 1]]) {
+    const z = makeWalker(startX, type);
+    const target = makeTarget(900);
+    let burns = 0;
+    let firstOut = null;
+    for (let f = 0; f < 60 * 3 && !z.isDead; f++) {
+      if (stepEnemy(z, target, [pool]).burned) burns++;
+      if (firstOut === null && (z.x < 432 || z.x > 568)) firstOut = z.x;
+    }
+    assert.ok(burns <= 1, `${type} from ${startX}: at most one burn (${burns})`);
+    assert.equal(z.isDead, false, `${type} from ${startX} survives`);
+    assert.equal(Math.sign(firstOut - 500), side, `${type} from ${startX} leaves by the nearer edge (${firstOut?.toFixed(0)})`);
+  }
+  const standing = { x: 450, y: 0, z: 0, vx: 90, vy: 0, facing: 1, isGrounded: true, type: 'walker', speed: 90 };
+  assert.equal(applyHazardAvoidance(standing, [pool], 448, DT), HAZARD_AVOID_ESCAPE);
+  assert.ok(standing.x < 448 && standing.facing === -1, 'steps back toward the near edge');
+});
+
+test('3D detour goes around on the target side and at the slowed walking pace (regression)', () => {
+  const pool = { x: -360, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 }; // x -440..-280
+  // Enemy behind the pool near its left end; target across in depth but clear to the right.
+  const e = { x: -420, y: 0, z: 0, vz: 0, isGrounded: true, type: 'walker', speed: 100,
+    combatTargets: [{ x: -200, y: 0, z: -220, isDead: false }] };
+  assert.equal(applyHazardDepthAvoidance(e, [pool], 130), true);
+  assert.ok(e._hzDetourX > -280, `detours to the target's (right) side (${e._hzDetourX})`);
+  // Slowed (freezeTimer): the detour walks at 45%.
+  e.freezeTimer = 1;
+  const fromX = e.x;
+  applyHazardAvoidance(e, [pool], fromX, DT);
+  assert.ok(Math.abs((e.x - fromX) - 100 * 0.45 * DT) < 1e-6, `slowed detour step ${(e.x - fromX).toFixed(3)}`);
+});

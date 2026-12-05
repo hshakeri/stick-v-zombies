@@ -485,6 +485,13 @@ function segmentHitsBox(x0, y0, z0, x1, y1, z1, b) {
     && clipSlab(z0, z1 - z0, b.minZ, b.maxZ);
 }
 
+/** True when p sits inside box b (a subject standing in a walk-through stage toy). */
+function boxContainsPoint(b, p) {
+  return p.x >= b.minX && p.x <= b.maxX
+    && p.y >= b.minY && p.y <= b.maxY
+    && p.z >= b.minZ && p.z <= b.maxZ;
+}
+
 /**
  * How far a 3D shot must rise to clear every box between the camera and the
  * point(s) it must keep in view (the player's chest, and the foe's when both are
@@ -492,7 +499,9 @@ function segmentHitsBox(x0, y0, z0, x1, y1, z1, b) {
  * into it. boxes: an array of 3D-unit AABBs {minX, maxX, minY, maxY, minZ, maxZ}
  * (platforms, blocks and stage toys). point2 is optional. Each pass rises over
  * whatever still blocks either line, so the result is the larger of the two
- * lifts. Allocation-free.
+ * lifts. A box that already contains a subject (a hero standing inside a
+ * walk-through console) is skipped: no height can see past it, so rising would
+ * only lose the low heroic angle. Allocation-free.
  */
 export function getComboCamLift3D(pose, point, boxes, clearance = 0.6, point2 = null) {
   let y = pose.y;
@@ -504,6 +513,7 @@ export function getComboCamLift3D(pose, point, boxes, clearance = 0.6, point2 = 
     for (let i = 0; i < n; i++) {
       const b = boxes[i];
       if (!b || !(b.maxY > y - 0.01 - clearance) || !(b.maxY > top)) continue;
+      if (boxContainsPoint(b, point) || (second && boxContainsPoint(b, second))) continue;
       if (segmentHitsBox(pose.x, y, pose.z, point.x, point.y, point.z, b)
         || (second && segmentHitsBox(pose.x, y, pose.z, second.x, second.y, second.z, b))) top = b.maxY;
     }

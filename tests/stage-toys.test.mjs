@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=11.7';
+} from '../3d/js/gameplay_features.js?v=11.8';
 import {
   toySfx,
   playToyTriggerSfx,

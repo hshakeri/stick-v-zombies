@@ -19,7 +19,7 @@ import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { speech3d } from './speech3d.js?v=10.5';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
 import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.1';
-import { getComboCam } from './combo_cam.js?v=1.1';
+import { getComboCam } from './combo_cam.js?v=1.2';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -1129,8 +1129,9 @@ export class MegaFeaturesController {
 
   /**
    * True once per real swing reaching contact: the rising edge of
-   * actor.activeMove.hitApplied, tracked per toy. Anticipation frames, the
-   * grapple (no activeMove) and stale attack timers never count.
+   * actor.activeMove.hitApplied, tracked per toy. Anticipation frames and stale
+   * attack timers never count. Any move that reaches contact does, the grab and
+   * the EX javelin included (both run as normal moves in js/entities/player.js).
    */
   consumeToyStrike(toy, actor) {
     const move = actor ? actor.activeMove : null;

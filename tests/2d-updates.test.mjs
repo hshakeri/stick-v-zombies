@@ -42,7 +42,7 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.2';
+} from '../2d/arenas2d.js?v=11.3';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -51,7 +51,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.5';
+} from '../2d/expansion2d.js?v=11.6';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -70,7 +70,7 @@ import {
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
   computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.7';
+} from '../3d/js/gameplay_features.js?v=11.8';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -112,7 +112,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=1.1';
+} from '../3d/js/combo_cam.js?v=1.2';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -235,8 +235,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=10\.8"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.5"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=10\.9"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.6"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -3473,6 +3473,40 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
     game.quality2D.setTier(0);
     game.render();
     assert.equal(game.stageManager.qualityTier2D, 0);
+
+    // 7. Regressions: co-op P2 (whom nothing burns) does not light a pool's warning; a burn
+    //    at low HP counts only the HP actually lost; hero and enemy burns share one sizzle.
+    clearWave();
+    const { mega } = controller;
+    player.x = -860;
+    player.y = 0;
+    mega.startP2Mode('coop', player, 0);
+    mega.p2.x = pool.x;
+    mega.p2.y = 0;
+    game.update(1 / 60);
+    assert.equal(pool.cue, 0, 'co-op P2 standing in Ichor must not light the warning');
+    mega.stopP2Mode();
+
+    const sizzlesBefore = sizzles.n;
+    const lowHp = Math.max(1, pool.damage - 12);
+    player.x = pool.x;
+    player.y = 0;
+    player.vy = 0;
+    player.iFrames = 0;
+    player.isDead = false;
+    player.hp = lowHp;
+    player.stageDamageTaken = 0;
+    const burner = new Zombie(pool.x, 0, 'brute', 1);
+    burner.hp = burner.maxHp = 5000;
+    burner.stunTimer = 99;
+    burner.lavaTickCooldown = 0;
+    burner.lavaBurnCooldown = 0;
+    waves.zombies.push(burner);
+    shownDamage.length = 0;
+    game.update(1 / 60);
+    assert.equal(player.stageDamageTaken, lowHp, `a ${pool.damage}-point burn at ${lowHp} HP counts ${lowHp}`);
+    assert.ok(shownDamage.some((d) => d.color === '#f472b6'), 'the enemy burned in the same frame');
+    assert.equal(sizzles.n - sizzlesBefore, 1, 'hero and enemy burns in one frame play one sizzle');
   } finally {
     audio.playAcidSizzle = origSizzle;
     particles.addDamageText = origDamageText;
