@@ -731,21 +731,25 @@ export class StickRig3D {
       this.chest.add(this.victimReticle);
     }
 
-    // Warm up V8 inline caches and polymorphic feedback vectors across poses and float fields
-    const _warmupState = {
-      pose: 'idle',
-      animTimer: 0.016,
-      dt: 0.016,
-      isGrounded: true,
-      isHurt: false,
-      actionKind: null,
-      actionPhase: 0.5
-    };
-    for (let j = 0; j < 60; j++) {
-      _warmupState.pose = (j % 2 === 0) ? 'idle' : 'run';
-      _warmupState.animTimer = j * 0.016;
-      _warmupState.actionPhase = (j % 60) / 60;
-      this.update(_warmupState);
+    // Warm up V8 inline caches and polymorphic feedback vectors across poses and float fields.
+    // Once per page is enough: doing it for every spawned enemy cost a frame hitch per pack.
+    if (!StickRig3D._jitWarmed) {
+      StickRig3D._jitWarmed = true;
+      const _warmupState = {
+        pose: 'idle',
+        animTimer: 0.016,
+        dt: 0.016,
+        isGrounded: true,
+        isHurt: false,
+        actionKind: null,
+        actionPhase: 0.5
+      };
+      for (let j = 0; j < 60; j++) {
+        _warmupState.pose = (j % 2 === 0) ? 'idle' : 'run';
+        _warmupState.animTimer = j * 0.016;
+        _warmupState.actionPhase = (j % 60) / 60;
+        this.update(_warmupState);
+      }
     }
     this.shoulderY = SHOULDER_Y;
     this.lastPose = null;

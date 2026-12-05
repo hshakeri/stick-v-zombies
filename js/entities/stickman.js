@@ -640,7 +640,7 @@ function boilHash(seed) {
 }
 function applyLineBoil(bones, animTimer, worldX) {
   const tick = Math.floor((Number(animTimer) || 0) * 11);
-  const seed = tick * 31 + (((Number(worldX) || 0) * 7) | 0);
+  const seed = tick * 31 + ((Number(worldX) || 0) >> 7);
   for (let i = 0; i < BOIL_BONE_KEYS.length; i++) {
 	const bone = bones[BOIL_BONE_KEYS[i]];
 	bone.x += boilHash(seed + i * 131) * BOIL_AMPLITUDE;

@@ -5,9 +5,14 @@
 // which has to stay inside its 500 KB source budget. Each installer is
 // idempotent, so calling it twice (or from both editions in a test run) is safe.
 // ============================================================================
-import { IMPACT_PROFILES } from '../../js/engine/particles.js?v=9.9';
+import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=9.9';
 import { Zombie } from '../../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../../js/entities/dark_lord.js?v=9.9';
+import { KingOrange } from '../../js/entities/king_orange.js?v=9.9';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.0';
+import { installHitBudget } from './hit_budget.js?v=1.0';
 
 // Fairness tuning
 export const MAX_CONCURRENT_WINDUPS = 2;      // ordinary enemies winding up an attack at once
@@ -29,6 +34,12 @@ const PLAYER_HURT_SHAKE = 0.22;
 const PLAYER_HURT_HITSTOP = 0.03;
 const WAVE_CLEAR_HITSTOP = 0.06;
 const WAVE_CLEAR_ZOOM = 0.04;
+export const MAX_HITSTOP = 0.06;
+export const MIN_VISIBLE_HITSTOP = 1 / 60;   // shorter stops freeze no frame at 60 Hz, so they must not burn the cooldown
+const DARK_LORD_SLIDE_DAMP = 10;             // 1/s: knockback fades during the Dark Lord's energy waves
+export const ENEMY_SHAKE_FULL_DIST = 320;     // enemy blows this close to the player shake in full...
+export const ENEMY_SHAKE_ZERO_DIST = 900;     // ...fading to ENEMY_SHAKE_MIN by this distance
+export const ENEMY_SHAKE_MIN = 0.3;
 const EMPTY_LIST = Object.freeze([]);
 
 const nowMs = () => (globalThis.performance?.now?.() ?? Date.now());
@@ -36,8 +47,48 @@ const nowMs = () => (globalThis.performance?.now?.() ?? Date.now());
 /** One-call setup used by both editions. */
 export function installGameFeel({ waves = null, camera = null } = {}) {
   installEnemyFeel(Zombie, DarkLord);
+  installCrowdMotion(Zombie, waves);
+  for (const BossClass of [DarkLord, KingOrange, H4C3R]) installFacingDeadzone(BossClass?.prototype);
   installWaveBreather(waves);
   allowHeavierHitstop(camera);
+  guardBossDeathFocus(camera, waves);
+  installHitBudget({ audio, particles, camera });
+  scaleEnemyShakeByDistance(camera);
+}
+
+// True while waves.update runs the enemies (see installWaveBreather).
+let enemyPhase = false;
+let playerHurtInEnemyPhase = false;
+let deferredEnemyHitstop = 0;
+let enemyPhasePlayer = null;
+
+/** Shake share for an enemy's own blow at this distance from the player (3D depth counts half). */
+export function enemyShakeFactor(enemy, player) {
+  if (!enemy || !player) return 1;
+  const d = Math.abs((enemy.x || 0) - (player.x || 0)) + Math.abs((enemy.z || 0) - (player.z || 0)) * 0.5;
+  if (d <= ENEMY_SHAKE_FULL_DIST) return 1;
+  if (d >= ENEMY_SHAKE_ZERO_DIST) return ENEMY_SHAKE_MIN;
+  return 1 - (1 - ENEMY_SHAKE_MIN) * (d - ENEMY_SHAKE_FULL_DIST) / (ENEMY_SHAKE_ZERO_DIST - ENEMY_SHAKE_FULL_DIST);
+}
+
+/**
+ * Shake an enemy causes during its own update fades with its distance from the
+ * player, so bosses slamming across the arena no longer keep the camera at full shake.
+ */
+export function scaleEnemyShakeByDistance(camera) {
+  if (!camera || camera._enemyShakeScaled || typeof camera.addShake !== 'function') return camera;
+  camera._enemyShakeScaled = true;
+  const origAddShake = camera.addShake;
+  camera.addShake = function addShakeByDistance(amount = 0.3, ...rest) {
+    const enemy = enemyPhase ? getUpdatingEnemy() : null;
+    const scaled = enemy && Number.isFinite(amount) ? amount * enemyShakeFactor(enemy, enemyPhasePlayer) : amount;
+    return origAddShake.call(this, scaled, ...rest);
+  };
+  return camera;
+}
+
+export function isEnemyPhase() {
+  return enemyPhase;
 }
 
 export function isWindingUp(z) {
@@ -75,12 +126,37 @@ export function enforceWindupCap(enemy, zombies, wasWindingUp) {
   if (others < MAX_CONCURRENT_WINDUPS) return false;
   enemy.windupTimer = 0;
   enemy.windupTarget = null;
-  if (enemy.actionPhase === 'windup') enemy.cancelHeavyAction?.(WINDUP_OVERFLOW_DELAY);
-  enemy.attackCooldown = Math.max(enemy.attackCooldown || 0, WINDUP_OVERFLOW_DELAY);
+  const delay = windupRetryDelay(enemy);
+  if (enemy.actionPhase === 'windup') enemy.cancelHeavyAction?.(delay);
+  enemy.attackCooldown = Math.max(enemy.attackCooldown || 0, delay);
+  settleRefusedAttacker(enemy);
   return true;
 }
 
-/** Real-time white flash for a short moment after a hit (survives hitstop). */
+/** Spread retries so a refused crowd doesn't try again on the same frame. */
+export function windupRetryDelay(enemy) {
+  const id = Number.isFinite(enemy?._crowdId) ? enemy._crowdId : Math.round(Math.abs(enemy?.x || 0));
+  return WINDUP_OVERFLOW_DELAY + (id % 5) * 0.04;
+}
+
+/** The core already posed and squashed a refused attacker this frame: undo it. */
+function settleRefusedAttacker(enemy) {
+  if (typeof enemy.pose === 'string' && enemy.pose.startsWith('attack')) enemy.pose = 'zombie_idle';
+  enemy.squashX = 1;
+  enemy.squashY = 1;
+}
+
+/** How many enemies other than `self` are winding up an attack right now. */
+export function countOtherWindups(self, zombies) {
+  if (!Array.isArray(zombies)) return 0;
+  let others = 0;
+  for (let i = 0; i < zombies.length; i++) {
+    const z = zombies[i];
+    if (z !== self && isWindingUp(z)) others++;
+  }
+  return others;
+}
+
 export function isHitFlashing(entity, now = nowMs()) {
   return Boolean(entity && entity._hitFlashAt !== undefined && now - entity._hitFlashAt < HIT_FLASH_MS);
 }
@@ -141,6 +217,18 @@ export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
       }
       return res;
     };
+    // Refuse an over-the-cap heavy attack before the core plays its whoosh and poses it.
+    const origBeginHeavy = proto.beginHeavyAction;
+    if (typeof origBeginHeavy === 'function') {
+      proto.beginHeavyAction = function beginHeavyActionWithCap(...args) {
+        if (!this.isBoss && countOtherWindups(this, getStepCrowd()) >= MAX_CONCURRENT_WINDUPS) {
+          this.attackCooldown = Math.max(this.attackCooldown || 0, windupRetryDelay(this));
+          settleRefusedAttacker(this);
+          return false;
+        }
+        return origBeginHeavy.apply(this, args);
+      };
+    }
     wrapPhasePause(proto, (boss) => {
       boss.cancelHeavyAction?.(BOSS_PHASE_PAUSE);
       boss.windupTimer = 0;
@@ -159,6 +247,16 @@ export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
         const res = origTakeDamage.apply(this, args);
         if (this.hp < hpBefore) markHitFlash(this);
         return res;
+      };
+    }
+    // Knockback used to glide the Dark Lord ~170 px across the floor during energy waves.
+    const origDlPhysics = dlProto.applyPhysics;
+    if (typeof origDlPhysics === 'function') {
+      dlProto.applyPhysics = function applyPhysicsWithGrip(dt, ...rest) {
+        if (this.state === 'energy_waves' && this.isGrounded !== false && dt > 0) {
+          this.vx *= Math.exp(-DARK_LORD_SLIDE_DAMP * dt);
+        }
+        return origDlPhysics.call(this, dt, ...rest);
       };
     }
     wrapPhasePause(dlProto, (boss) => {
@@ -182,19 +280,70 @@ function wrapPhasePause(proto, pause, readPhase) {
   };
 }
 
-/** A heavier hitstop may replace a lighter one that is still running (finishers always land). */
+/**
+ * Hitstop rules on top of the core's (one stop, then a 0.18 s cooldown):
+ *  - a stop too short to freeze a frame is skipped instead of burning the cooldown;
+ *  - a heavier stop than the last one granted lands even inside the cooldown
+ *    (a finisher right after a jab still freezes);
+ *  - while the enemies update, a stop only lands if the player was actually hit,
+ *    so a boss slam that whiffs no longer freezes the whole fight.
+ */
 export function allowHeavierHitstop(camera) {
   if (!camera || camera._heavierHitstop || typeof camera.addHitstop !== 'function') return camera;
   camera._heavierHitstop = true;
   const origAddHitstop = camera.addHitstop.bind(camera);
+  camera._lastHitstop = 0;
   camera.addHitstop = (duration = 0.05) => {
-    if (camera.hitstopCooldown > 0 && camera.hitstopTimer > 0 && duration > camera.hitstopTimer) {
-      camera.hitstopTimer = Math.min(0.06, duration);
+    const d = Math.min(MAX_HITSTOP, Number(duration) || 0);
+    if (!(d > 0)) return;
+    if (enemyPhase && !playerHurtInEnemyPhase) {
+      deferredEnemyHitstop = Math.max(deferredEnemyHitstop, d);
       return;
     }
-    origAddHitstop(duration);
+    if (d < MIN_VISIBLE_HITSTOP) return;
+    if (camera.hitstopCooldown > 0) {
+      if (d > (camera._lastHitstop || 0)) {
+        camera.hitstopTimer = Math.max(camera.hitstopTimer || 0, d);
+        camera._lastHitstop = d;
+      }
+      return;
+    }
+    origAddHitstop(d);
+    camera._lastHitstop = d;
   };
   return camera;
+}
+
+/**
+ * A boss that dies while other bosses fight on gets no camera swing to its body
+ * (the core focuses on every boss death, which pulled the view off live threats).
+ */
+export function guardBossDeathFocus(camera, waves) {
+  if (!camera || !waves || camera._bossDeathFocusGuard || typeof camera.focusOn !== 'function') return camera;
+  camera._bossDeathFocusGuard = true;
+  const origFocusOn = camera.focusOn.bind(camera);
+  camera.focusOn = (x, y, ...rest) => {
+    if (enemyPhase && isBossDeathCue(waves.zombies, x) && hasLiveBoss(waves.zombies)) return false;
+    return origFocusOn(x, y, ...rest);
+  };
+  return camera;
+}
+
+function isBossDeathCue(zombies, x) {
+  if (!Array.isArray(zombies)) return false;
+  for (let i = 0; i < zombies.length; i++) {
+    const z = zombies[i];
+    if (z && z.isBoss && z.isDead && Math.abs(z.x - x) < 1) return true;
+  }
+  return false;
+}
+
+function hasLiveBoss(zombies) {
+  for (let i = 0; i < zombies.length; i++) {
+    const z = zombies[i];
+    if (z && z.isBoss && !z.isDead && !z.pendingRemoval) return true;
+  }
+  return false;
 }
 
 /**
@@ -245,7 +394,13 @@ export function wrapDamageFeedback(player, getCamera) {
       markHitFlash(this);
       const camera = getCamera?.();
       camera?.addShake?.(PLAYER_HURT_SHAKE);
-      camera?.addHitstop?.(PLAYER_HURT_HITSTOP);
+      // A boss blow that connects keeps the freeze it asked for before the damage landed.
+      const stop = Math.max(PLAYER_HURT_HITSTOP, enemyPhase ? deferredEnemyHitstop : 0);
+      if (enemyPhase) {
+        playerHurtInEnemyPhase = true;
+        deferredEnemyHitstop = 0;
+      }
+      camera?.addHitstop?.(stop);
     }
     return res;
   };
@@ -359,7 +514,21 @@ export function installWaveBreather(waves) {
     }
     const queuedBefore = queue.length;
     const aliveBefore = this.zombies?.length || 0;
-    const res = origUpdate.call(this, dt, player, groundY, sketchBlocks, camera, a6, a7, a8);
+    const outerPhase = enemyPhase;
+    const outerPlayer = enemyPhasePlayer;
+    enemyPhase = true;
+    enemyPhasePlayer = player || null;
+    playerHurtInEnemyPhase = false;
+    deferredEnemyHitstop = 0;
+    let res;
+    try {
+      res = origUpdate.call(this, dt, player, groundY, sketchBlocks, camera, a6, a7, a8);
+    } finally {
+      enemyPhase = outerPhase;
+      enemyPhasePlayer = outerPlayer;
+      playerHurtInEnemyPhase = false;
+      deferredEnemyHitstop = 0;
+    }
     if (head && (this.spawnQueue?.length || 0) < queuedBefore) {
       if (head.packIndex !== this._lastPackIndex) this._packClock = 0;
       this._lastPackIndex = head.packIndex;

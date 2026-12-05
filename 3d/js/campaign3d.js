@@ -2889,25 +2889,43 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
   waveDirector.update = (dt, player, groundY, sketchBlocks, camera, onWaveComplete, platforms = [], friendlyTargets = []) => {
     origWaveUpdate(dt, player, groundY, sketchBlocks, camera, onWaveComplete, platforms, friendlyTargets);
 
-    // If in Stage 26 (Rocket Corp Mercenaries), synthesize combined squad health on waveDirector.bossZombie
-    const aliveMercs = waveDirector.zombies.filter((z) => z.isMercenary && !z.isDead);
-    if (aliveMercs.length > 0) {
-      const totalHp = aliveMercs.reduce((sum, m) => sum + m.hp, 0);
-      const totalMaxHp = 460 + 430 + 520 + 430; // Combined max HP of Agent + Ballista + Primal + Hazard
-      const names = aliveMercs.map((m) => m.shortName).join(' · ');
-      const lead = aliveMercs[0];
-      waveDirector.bossZombie = {
-        ...lead,
-        x: lead.x,
-        y: lead.y,
-        z: lead.z,
-        type: lead.type,
-        state: lead.state,
-        isDead: false,
-        hp: totalHp,
-        maxHp: totalMaxHp,
-        name: `MERCENARIES (${aliveMercs.length}/4): ${names}`
-      };
+    // If in Stage 26 (Rocket Corp Mercenaries), synthesize combined squad health on waveDirector.bossZombie.
+    // One reused object and no per-frame arrays: this runs every frame of a 4-boss fight.
+    const list = waveDirector.zombies;
+    let alive = 0;
+    let totalHp = 0;
+    let lead = null;
+    for (let i = 0; i < list.length; i++) {
+      const z = list[i];
+      if (!z || !z.isMercenary || z.isDead) continue;
+      alive++;
+      totalHp += z.hp;
+      if (!lead) lead = z;
+    }
+    const squad = waveDirector._mercSquadBoss;
+    if (alive > 0) {
+      const proxy = squad || (waveDirector._mercSquadBoss = {});
+      if (proxy._alive !== alive || proxy._lead !== lead) {
+        const names = [];
+        for (let i = 0; i < list.length; i++) {
+          const z = list[i];
+          if (z && z.isMercenary && !z.isDead) names.push(z.shortName);
+        }
+        proxy._squadName = `MERCENARIES (${alive}/4): ${names.join(' · ')}`;
+        proxy._alive = alive;
+        proxy._lead = lead;
+      }
+      Object.assign(proxy, lead); // lead has no _squad* / _alive / _lead keys, so they survive
+      proxy.isDead = false;
+      proxy.hp = totalHp;
+      proxy.maxHp = 460 + 430 + 520 + 430; // Combined max HP of Agent + Ballista + Primal + Hazard
+      proxy.name = proxy._squadName;
+      waveDirector.bossZombie = proxy;
+    } else if (squad && waveDirector.bossZombie === squad && !squad.isDead) {
+      // The squad is down: the stand-in boss must not stay "alive" with its last HP.
+      squad.isDead = true;
+      squad.hp = 0;
+      squad._alive = 0;
     }
   };
 }

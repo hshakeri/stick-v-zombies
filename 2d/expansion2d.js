@@ -38,7 +38,7 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.3';
+} from '../3d/js/campaign3d.js?v=11.4';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -91,7 +91,7 @@ import {
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
 } from './arenas2d.js?v=11.3';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.8';
+import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.9';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -105,7 +105,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.2';
+} from '../3d/js/game_feel.js?v=1.3';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,

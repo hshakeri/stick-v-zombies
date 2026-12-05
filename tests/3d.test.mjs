@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=11.0';
+import * as models3d from '../3d/js/models3d.js?v=11.1';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -134,7 +134,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.4';
+} from '../3d/js/arena3d.js?v=11.5';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -149,9 +149,9 @@ import {
   MercenaryBoss,
   WardenBoss,
   CreakingBoss
-} from '../3d/js/campaign3d.js?v=11.3';
+} from '../3d/js/campaign3d.js?v=11.4';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=12.6';
+import { Game3D } from '../3d/js/game3d.js?v=12.7';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -5268,7 +5268,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.6"'), '3d/index.html must load game3d.js?v=12.6');
+  assert.ok(html.includes('src="js/game3d.js?v=12.7"'), '3d/index.html must load game3d.js?v=12.7');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6648,7 +6648,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=12.6');
+  const game3dModule = await import('../3d/js/game3d.js?v=12.7');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -7010,4 +7010,170 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
+test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
+  const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
+  const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=1.3');
+  const scene = new THREE.Scene();
+  const dynamicGroup = new THREE.Group();
+  scene.add(dynamicGroup);
+  const bursts = [];
+  const fake = {
+    dynamicGroup,
+    enemyRigs: new Map(),
+    dyingEnemyRigs: [],
+    _scratchEntitySet: new Set(),
+    qualityTier: 0,
+    camera2D: { isHitstopped: () => false },
+    comboCam: null,
+    createEnemyRig3D: Game3D.prototype.createEnemyRig3D,
+    spawnVoxelBurst: (x, y, z, color, count) => bursts.push(count)
+  };
+  const sync = (dt = 1 / 60) => Game3D.prototype.syncEnemyRigs3D.call(fake, dt);
+  const saved = waves.zombies.slice();
+  waves.zombies.length = 0;
+  try {
+    const walker = new Zombie(100, 0, 'walker', 1);
+    walker.z = 40;
+    walker.facing = 1;
+    const lord = new Zombie(-300, 0, 'creeper_lord', 1);
+    lord.z = 0;
+    waves.zombies.push(walker, lord);
+    sync();
+    const wRig = fake.enemyRigs.get(walker);
+    const lRig = fake.enemyRigs.get(lord);
+    assert.ok(wRig && lRig, 'models are built');
+
+    // Turning: part-way round after one frame, not mirrored.
+    const yaw0 = wRig.root.rotation.y;
+    walker.facing = -1;
+    sync();
+    assert.ok(wRig.root.rotation.y < yaw0 && wRig.root.rotation.y > -Math.PI / 2, 'a turn is eased');
+
+    // A block-built boss flashes on a hit and goes back to its own colours.
+    const bodyMat = lRig.body.material;
+    const rest = bodyMat.emissive.getHex();
+    markHitFlash(lord);
+    sync();
+    assert.equal(bodyMat.emissive.getHex(), 0xffffff, 'the Creeper Lord flashes white');
+    lord._hitFlashAt = -1e9;
+    sync();
+    assert.equal(bodyMat.emissive.getHex(), rest, 'and returns to its own glow');
+
+    // Shadows: mobs lose casters at tier 2, everyone at tier 3; the light is never touched.
+    fake.qualityTier = rigFeel.SHADOW_TIER_MOBS;
+    sync();
+    assert.ok(wRig.root.getObjectsByProperty('castShadow', true).length === 0, 'mob casts no shadow at tier 2');
+    assert.ok(lRig.body.castShadow, 'boss keeps its shadow at tier 2');
+    fake.qualityTier = rigFeel.SHADOW_TIER_ALL;
+    sync();
+    assert.equal(lRig.body.castShadow, false, 'nobody casts at tier 3');
+    const playerRig = new models3d.StickRig3D({ color: '#ff8800' });
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.castShadow = true;
+    Game3D.prototype.applyQualityTier.call({ arena3D: null, renderer: null, dirLight, playerRig }, 3);
+    Game3D.prototype.applyQualityTier.call({
+      arena3D: null,
+      renderer: { setPixelRatio() {} },
+      getWebGLPixelRatio: () => 1,
+      dirLight,
+      playerRig
+    }, 3);
+    assert.equal(dirLight.castShadow, true, 'the light keeps casting (toggling it recompiles every lit shader)');
+    assert.equal(playerRig.root.getObjectsByProperty('castShadow', true).length, 0, 'the hero drops its casters at tier 3');
+
+    // A kill: a voxel burst and a short collapse, then the model is disposed.
+    walker.isDead = true;
+    waves.zombies.splice(waves.zombies.indexOf(walker), 1);
+    sync();
+    assert.ok(bursts.includes(rigFeel.DEATH_VOXELS), 'the kill bursts');
+    assert.equal(fake.enemyRigs.has(walker), false);
+    assert.equal(fake.dyingEnemyRigs.length, 1, 'the model stays to collapse');
+    assert.equal(wRig.root.parent, dynamicGroup);
+    sync(rigFeel.DYING_SECONDS / 2);
+    assert.ok(wRig.root.scale.y < 1, 'it is going down');
+    sync(rigFeel.DYING_SECONDS);
+    assert.equal(fake.dyingEnemyRigs.length, 0);
+    assert.equal(wRig.root.parent, null, 'then it is removed');
+    sync();
+    assert.equal(bursts.filter((n) => n === rigFeel.DEATH_VOXELS).length, 1, 'one burst per kill');
+  } finally {
+    waves.zombies.length = 0;
+    waves.zombies.push(...saved);
+  }
+});
+
+test('3D merc squad: one reused stand-in boss, no per-frame copies, and it dies with the squad', () => {
+  const stageManager = {
+    customStages: new Map(),
+    currentStage: 26,
+    trophyRoomUnlocked: false,
+    loadStage: () => {},
+    enterTrophyRoom: () => {},
+    getCampaignBeat: (n) => ({ name: `Stage ${n}` })
+  };
+  const mercs = ['Agent', 'Ballista', 'Primal', 'Hazard'].map((shortName, i) => ({
+    isMercenary: true, isBoss: true, isDead: false, hp: 100 + i, shortName, x: i * 100, y: 0, z: 0, type: `mercenary_${shortName.toLowerCase()}`
+  }));
+  const waveDirector = {
+    recipes: {},
+    zombies: [...mercs],
+    bossZombie: null,
+    generateWaveQueue: () => {},
+    spawnZombie: () => {},
+    update: () => {}
+  };
+  extendCampaignFor3D(stageManager, waveDirector);
+  waveDirector.update(1 / 60, null, 0, [], null);
+  const first = waveDirector.bossZombie;
+  assert.ok(first, 'the squad has a stand-in boss');
+  assert.equal(first.hp, 100 + 101 + 102 + 103, 'with the squad HP');
+  assert.match(first.name, /MERCENARIES \(4\/4\): Agent · Ballista · Primal · Hazard/);
+  waveDirector.update(1 / 60, null, 0, [], null);
+  assert.equal(waveDirector.bossZombie, first, 'the same object every frame (no copy per frame)');
+  mercs[1].isDead = true;
+  waveDirector.update(1 / 60, null, 0, [], null);
+  assert.match(waveDirector.bossZombie.name, /\(3\/4\): Agent · Primal · Hazard/);
+  for (const m of mercs) m.isDead = true;
+  waveDirector.update(1 / 60, null, 0, [], null);
+  assert.equal(waveDirector.bossZombie.isDead, true, 'the stand-in is down once the squad is (it used to stay alive)');
+  assert.equal(waveDirector.bossZombie.hp, 0);
+});
+
+test('3D voxel bursts recycle the oldest cubes when full and thin out in a crowd-hit frame', () => {
+  const dynamicGroup = new THREE.Group();
+  const fake = {
+    voxelParticles: [],
+    voxelParticlePool: [],
+    voxelMaterialCache: new Map(),
+    floorSplats3D: [],
+    floorSplatPool: [],
+    dynamicGroup,
+    spawnFloorSplat3D() {}
+  };
+  const burst = (color, n) => Game3D.prototype.spawnVoxelBurst.call(fake, 0, -20, 0, color, n);
+  const nextFrame = () => Game3D.prototype.updateVoxelParticles.call(fake, 0.0001);
+  for (let i = 0; i < 20; i++) burst('#4ade80', 7); // one crowd frame: 140 asked for
+  assert.ok(fake.voxelParticles.length < 100, `past the frame budget bursts thin out (${fake.voxelParticles.length})`);
+  for (let i = 0; i < 40; i++) {
+    nextFrame();
+    burst('#4ade80', 8);
+  }
+  nextFrame();
+  assert.equal(fake.voxelParticles.length, 140, 'the cap holds');
+  burst('#ff0000', 12); // the boss hit that used to be dropped
+  const reds = fake.voxelParticles.filter((p) => p.mesh.material.color.getHex() === 0xff0000).length;
+  assert.equal(reds, 12, 'a burst at the cap still shows in full');
+  assert.equal(fake.voxelParticles.length, 140);
+});
+
+test('3D wires the crowd feel: hit text lanes, no throwaway 2D particles, kills on their own rig pass', () => {
+  const src = readFileSync(join(process.cwd(), '3d/js/game3d.js'), 'utf8');
+  assert.ok(src.includes('installHitTextDepth(particles'), 'damage numbers get a depth lane');
+  assert.ok(src.includes('silence2DOnlyParticles(particles)'), '2D-only particles are skipped in 3D');
+  assert.ok(src.includes('this.syncEnemyRigs3D(dt)'), 'enemy models sync in one pass');
+  assert.ok(!/dirLight\.castShadow\s*=\s*tier/.test(src), 'quality tiers never toggle the light');
+  assert.ok(src.includes('markHitFlash(e)'), 'every enemy class flashes on a hit');
+});
+
 import './sift-3d.test.mjs';

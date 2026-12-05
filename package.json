@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/2d-updates.test.mjs tests/stage-toys.test.mjs tests/sift-2d.test.mjs tests/hazards.test.mjs tests/hud-combocam.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/2d-updates.test.mjs tests/stage-toys.test.mjs tests/sift-2d.test.mjs tests/hazards.test.mjs tests/hud-combocam.test.mjs tests/crowd-feel.test.mjs",
     "test:3d": "node --test tests/3d.test.mjs"
   },
   "engines": {

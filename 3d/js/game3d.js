@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.4';
+} from './arena3d.js?v=11.5';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -67,7 +67,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.0';
+} from './models3d.js?v=11.1';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -79,7 +79,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.3';
+} from './campaign3d.js?v=11.4';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -115,8 +115,24 @@ import {
   getHeavyActionRadius,
   applyLandingSquash,
   syncLowHpVignette,
-  drawWindupAlert
-} from './game_feel.js?v=1.2';
+  drawWindupAlert,
+  markHitFlash
+} from './game_feel.js?v=1.3';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
+import {
+  DEATH_VOXELS,
+  easeYaw,
+  enemyCastsShadow,
+  facingYaw,
+  installHitTextDepth,
+  makeDyingEntry,
+  poseForDepthDrift,
+  setRigFlash,
+  setRigShadows,
+  SHADOW_TIER_ALL,
+  silence2DOnlyParticles,
+  stepDyingEntry
+} from './rig_feel3d.js?v=1.0';
 import { QualityGovernor } from './quality.js?v=1.1';
 import {
   ComboCam,
@@ -208,6 +224,8 @@ const ALLY_TYPES = ['red', 'blue', 'yellow', 'green', 'cursor', 'chosen', 'purpl
 
 // 1. Voxel Hit Bursts (Unit Cube: scaled via mesh.scale.setScalar(size))
 export const SHARED_VOXEL_GEO = new THREE.BoxGeometry(1, 1, 1);
+const VOXEL_CAP = 140;
+const VOXEL_FRAME_BUDGET = 48;
 SHARED_VOXEL_GEO.isShared = true;
 
 // 2. Floor Splat Decals (Unit 1x0.04x1 Box Decal: scaled via mesh.scale.set(r, 1, r))
@@ -763,6 +781,8 @@ export class Game3D {
     this.groundY = 0;
     this.camera2D = new Camera(this.overlayCanvas);
     installGameFeel({ waves, camera: this.camera2D });
+    installHitTextDepth(particles, () => this.player, () => waves.zombies);
+    silence2DOnlyParticles(particles);
     this.qualityTier = 0;
     this.quality = new QualityGovernor({ maxTier: 3, onChange: (tier) => this.applyQualityTier(tier) });
     this.comboCam = new ComboCam({ getPlayer: () => this.player });
@@ -823,6 +843,7 @@ export class Game3D {
 
     // Entity 3D Mesh Maps
     this.enemyRigs = new Map();
+    this.dyingEnemyRigs = [];
     this.allyRigs = new Map();
     this.turretMeshes = new Map();
     this.sketchBlockMeshes = new Map();
@@ -1540,8 +1561,12 @@ export class Game3D {
         shadow.map?.dispose?.();
         shadow.map = null;
       }
-      this.dirLight.castShadow = tier < 3;
+      // The light keeps casting: flipping dirLight.castShadow recompiles every lit
+      // shader (a long hitch, exactly when the governor is trying to save time).
+      // Characters drop their shadow casters instead (see setRigShadows).
     }
+    const playerShadows = tier < SHADOW_TIER_ALL;
+    if (this.playerRig) setRigShadows(this.playerRig, playerShadows);
   }
 
   setupResize() {
@@ -2745,6 +2770,7 @@ export class Game3D {
     }
 
     this.enemyRigs.clear();
+    this.dyingEnemyRigs.length = 0;
     this.allyRigs.clear();
     this.turretMeshes.clear();
     this.sketchBlockMeshes.clear();
@@ -3951,8 +3977,11 @@ export class Game3D {
       }
       if (e.lastHp3D === undefined) e.lastHp3D = e.hp;
       if (e.hp < e.lastHp3D) {
+        // Every enemy class flashes on a hit (only Zombie and the Dark Lord marked it themselves).
+        markHitFlash(e);
         // Spawn 3D voxel hit burst when damaged!
         this.spawnVoxelBurst(e.x, e.y - (e.height || 60) * 0.5, e.z, e.color || '#4ade80', e.hp <= 0 ? 18 : 7);
+        if (e.hp <= 0) e._deathBurst3D = true;
         e.lastHp3D = e.hp;
       }
 
@@ -3964,6 +3993,7 @@ export class Game3D {
 
       // Boid separation in X/Z among ordinary zombies
       if (!e.isBoss) {
+        let sepVz = 0;
         for (let j = 0; j < enemies.length; j++) {
           if (i === j) continue;
           const other = enemies[j];
@@ -3972,9 +4002,14 @@ export class Game3D {
           const distSq = dx * dx + oz * oz;
           if (distSq < 3600 && distSq > 1) {
             const dist = Math.sqrt(distSq);
-            vz += (oz / dist) * 65 * (1 - dist / 60) * 1.6; // softer push at the edge, no jitter
+            sepVz += (oz / dist) * 65 * (1 - dist / 60) * 1.6; // softer push at the edge, no jitter
           }
         }
+        // A packed crowd adds up many pushes: cap it, then ease the lane change so
+        // mobs drift between lanes instead of twitching.
+        vz += Math.max(-CROWD_MAX_PUSH, Math.min(CROWD_MAX_PUSH, sepVz));
+        if (!(e.hurtTimer > 0) && e.isGrounded !== false) vz = easeToward(e._walkVz, vz, WALK_EASE_RATE, dt);
+        e._walkVz = vz;
       }
 
       const prevEnemyZ = e.z;
@@ -4013,6 +4048,7 @@ export class Game3D {
               combat.registerKill(e);
               particles.addDamageText?.(e.x, this.groundY - 24, 'VOID KO!', true, '#38bdf8');
               this.spawnVoxelBurst(e.x, e.y, e.z || 0, e.color || '#4ade80', 16);
+              e._deathBurst3D = true;
               audio.playZombieDeath?.();
               // Left in the list (dead): the next waves.update removes it, which also gives a
               // boss its death focus and the last kill its wave-clear hitstop.
@@ -4124,9 +4160,19 @@ export class Game3D {
   }
 
   spawnVoxelBurst(x, y, z, hexColor = '#ff7700', count = 8) {
-    if (this.voxelParticles.length >= 140) return;
-    const toSpawn = Math.min(count, 140 - this.voxelParticles.length);
+    // A crowd hit spawns many bursts in one frame: past the frame budget each gets a few cubes.
+    const want = (this._voxelFrameSpawned || 0) >= VOXEL_FRAME_BUDGET ? Math.min(count, 3) : count;
+    // When full, recycle the oldest (nearly faded) cubes instead of dropping the newest burst,
+    // so a boss hit or the player's own hurt burst always shows.
+    let over = this.voxelParticles.length + want - VOXEL_CAP;
+    while (over-- > 0 && this.voxelParticles.length > 0) {
+      const old = this.voxelParticles.shift();
+      old.mesh.visible = false;
+      this.voxelParticlePool.push(old);
+    }
+    const toSpawn = Math.min(want, VOXEL_CAP - this.voxelParticles.length);
     if (toSpawn <= 0) return;
+    this._voxelFrameSpawned = (this._voxelFrameSpawned || 0) + toSpawn;
 
     let mat = this.voxelMaterialCache.get(hexColor);
     if (!mat) {
@@ -4204,6 +4250,7 @@ export class Game3D {
   }
 
   updateVoxelParticles(dt) {
+    this._voxelFrameSpawned = 0;
     for (let i = this.voxelParticles.length - 1; i >= 0; i--) {
       const p = this.voxelParticles[i];
       p.life -= dt;
@@ -4274,6 +4321,77 @@ export class Game3D {
     if (this.hemiLight) {
       this.hemiLight.color.setHex(HEMI_SKY_BASE_HEX);
       this.hemiLight.intensity = HEMI_BASE_INTENSITY;
+    }
+  }
+
+  /**
+   * Enemy and boss models: build on first sight, follow position, turn smoothly,
+   * flash on hits, collapse when killed, and drop shadow casters at low quality.
+   */
+  syncEnemyRigs3D(dt) {
+    const activeEnemies = this._scratchEntitySet;
+    activeEnemies.clear();
+    const zombies = waves.zombies;
+    for (let i = 0; i < zombies.length; i++) activeEnemies.add(zombies[i]);
+    for (const [enemy, rig] of this.enemyRigs.entries()) {
+      if (!activeEnemies.has(enemy) || enemy.isDead) {
+        this.enemyRigs.delete(enemy);
+        if (enemy.isDead && !enemy.isFlying && enemy.type !== 'ender_dragon') {
+          // A kill used to delete the model on the spot with no effect: burst and collapse instead.
+          if (!enemy._deathBurst3D) {
+            enemy._deathBurst3D = true;
+            this.spawnVoxelBurst(enemy.x, enemy.y - (enemy.height || 60) * 0.5, enemy.z || 0, enemy.color || '#4ade80', DEATH_VOXELS);
+          }
+          setRigFlash(rig, false);
+          this.dyingEnemyRigs.push(makeDyingEntry(rig, enemy));
+        } else {
+          this.dynamicGroup.remove(rig.root);
+          disposeHierarchy(rig.root, true);
+        }
+      }
+    }
+    // The collapse runs on world time, so it holds during hitstop and slows under the combo cam.
+    const dyingDt = dt * (this.camera2D.isHitstopped() ? HITSTOP_TIME_SCALE : 1) * (this.comboCam?.timeScale ?? 1);
+    for (let i = this.dyingEnemyRigs.length - 1; i >= 0; i--) {
+      const entry = this.dyingEnemyRigs[i];
+      if (stepDyingEntry(entry, dyingDt)) {
+        this.dynamicGroup.remove(entry.rig.root);
+        disposeHierarchy(entry.rig.root, true);
+        this.dyingEnemyRigs.splice(i, 1);
+      }
+    }
+    const tier = this.qualityTier || 0;
+    for (const enemy of waves.zombies) {
+      if (enemy.isDead) continue;
+      let rig = this.enemyRigs.get(enemy);
+      if (!rig) {
+        rig = this.createEnemyRig3D(enemy);
+        this.dynamicGroup.add(rig.root);
+        this.enemyRigs.set(enemy, rig);
+      }
+      setRigShadows(rig, enemyCastsShadow(enemy, tier));
+      const ex = to3DX(enemy.x);
+      const ey = to3DY(enemy.y);
+      const ez = to3DZ(enemy.z || 0);
+      rig.root.position.set(ex, ey, ez);
+      // Turn through a short pivot instead of mirroring in one frame.
+      rig._yaw = easeYaw(rig._yaw, facingYaw(enemy.facing), dt);
+      rig.root.rotation.y = rig._yaw;
+      applySquash3D(rig.root, enemy);
+      const flashing = isHitFlashing(enemy);
+      if (!(rig instanceof StickRig3D)) setRigFlash(rig, flashing);
+      rig.update({
+        pose: poseForDepthDrift(enemy),
+        animTimer: enemy.animTimer || 0,
+        isGrounded: enemy.isGrounded !== false,
+        isHurt: enemy.isHurt,
+        hitFlash: flashing,
+        isAwakened: enemy.isAwakened,
+        isFrozen: (enemy.freezeTimer || 0) > 0,
+        actionKind: enemy.actionKind,
+        actionPhase: enemy.getActionRenderPhase?.() || 0,
+        dt
+      });
     }
   }
 
@@ -4373,44 +4491,7 @@ export class Game3D {
     }
 
     // 5. Sync Enemies & Bosses in 3D
-    const activeEnemies = this._scratchEntitySet;
-    activeEnemies.clear();
-    const zombies = waves.zombies;
-    for (let i = 0; i < zombies.length; i++) activeEnemies.add(zombies[i]);
-    for (const [enemy, rig] of this.enemyRigs.entries()) {
-      if (!activeEnemies.has(enemy) || enemy.isDead) {
-        this.dynamicGroup.remove(rig.root);
-        disposeHierarchy(rig.root, true);
-        this.enemyRigs.delete(enemy);
-      }
-    }
-    for (const enemy of waves.zombies) {
-      if (enemy.isDead) continue;
-      let rig = this.enemyRigs.get(enemy);
-      if (!rig) {
-        rig = this.createEnemyRig3D(enemy);
-        this.dynamicGroup.add(rig.root);
-        this.enemyRigs.set(enemy, rig);
-      }
-      const ex = to3DX(enemy.x);
-      const ey = to3DY(enemy.y);
-      const ez = to3DZ(enemy.z || 0);
-      rig.root.position.set(ex, ey, ez);
-      rig.root.rotation.y = (enemy.facing >= 0 ? Math.PI / 2 : -Math.PI / 2);
-      applySquash3D(rig.root, enemy);
-      rig.update({
-        pose: enemy.pose || 'idle',
-        animTimer: enemy.animTimer || 0,
-        isGrounded: enemy.isGrounded !== false,
-        isHurt: enemy.isHurt,
-        hitFlash: isHitFlashing(enemy),
-        isAwakened: enemy.isAwakened,
-        isFrozen: (enemy.freezeTimer || 0) > 0,
-        actionKind: enemy.actionKind,
-        actionPhase: enemy.getActionRenderPhase?.() || 0,
-        dt
-      });
-    }
+    this.syncEnemyRigs3D(dt);
 
     // 6. Sync Boss Special Beams / Walls (Dark Lord Laser & H4C3R Walls)
     const doomLaserProj = (projectiles.projectiles || []).find((p) => p.type === 'doom_laser' && !p.pendingRemoval);
@@ -5157,13 +5238,14 @@ export class Game3D {
       if (screen.visible === false) continue;
       drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(z) ?? 0, Math.max(0.7, Math.min(1.4, screen.scale || 1)));
     }
-    // Hit numbers carry no depth; under the angled combo cam put them in the player's lane.
+    // Hit numbers and popups carry the lane of whoever they were spawned on
+    // (installHitTextDepth); banners have none, so they use the player's lane under the combo cam.
     const overlayTextZ = (this.comboCam?.blend || 0) > 0 ? (this.player?.z || 0) : 0;
     const damageTexts = particles.damageTexts;
     if (damageTexts) {
       for (let i = 0; i < damageTexts.length; i++) {
         const ft = damageTexts[i];
-        const screen = this.projectWorldToOverlay(ft.x, ft.y, overlayTextZ);
+        const screen = this.projectWorldToOverlay(ft.x, ft.y, Number.isFinite(ft.z) ? ft.z : overlayTextZ);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife || 1)));
         ctx.font = ft.isBanner
@@ -5182,7 +5264,7 @@ export class Game3D {
     if (comicPopups) {
       for (let i = 0; i < comicPopups.length; i++) {
         const pop = comicPopups[i];
-        const screen = this.projectWorldToOverlay(pop.x, pop.y, overlayTextZ);
+        const screen = this.projectWorldToOverlay(pop.x, pop.y, Number.isFinite(pop.z) ? pop.z : overlayTextZ);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, pop.life / (pop.maxLife || 0.7)));
         ctx.font = "900 28px 'Bungee', Impact, sans-serif";
