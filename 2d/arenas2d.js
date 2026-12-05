@@ -4028,12 +4028,14 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
     const z = zombies[i];
     if (!z || z.isDead) continue;
 
-    // 1. Drop / Root / Breath / Seismic Slam multi-circle floor telegraphs
+    // 1. Drop / Root / Breath / Seismic Slam / Far Lands Chunk multi-circle floor telegraphs
     if (
-      (z.state === 'breath_windup' || z.state === 'slam_windup' || z.state === 'roots_windup') &&
+      (z.state === 'breath_windup' || z.state === 'slam_windup' || z.state === 'roots_windup' || z.state === 'chunk_windup') &&
       z.dropXs
     ) {
-      const color = z.type === 'ender_dragon' ? '#e879f9' : (z.type === 'warden_boss' ? '#22d3ee' : '#f97316');
+      const color = (z.type === 'ender_dragon' || z.type === 'mutated_enderman')
+        ? '#e879f9'
+        : (z.type === 'warden_boss' ? '#22d3ee' : '#f97316');
       ctx.save();
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
@@ -4048,19 +4050,28 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
         ctx.beginPath();
         ctx.ellipse(bx, groundY - 4, 72, 14, 0, 0, Math.PI * 2);
         ctx.stroke();
+        if (z.type === 'mutated_enderman') {
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(bx, groundY - 4, 48, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+        }
       }
       ctx.restore();
     }
 
-    // 2. Horizontal Lane Telegraphs (Swoop, Warden Sonic Boom, Warden Charge, Creaking Blink)
+    // 2. Horizontal Lane Telegraphs (Swoop, Warden Sonic Boom, Warden Charge, Creaking / Mutated Enderman Blink)
     if (
       z.state === 'swoop_windup' ||
       z.state === 'charge_windup' ||
       z.state === 'blink_windup' ||
       z.state === 'sonic_windup'
     ) {
-      const color = z.type === 'ender_dragon'
-        ? '#d946ef'
+      const color = (z.type === 'ender_dragon' || z.type === 'mutated_enderman')
+        ? '#e879f9'
         : (z.type === 'warden_boss' ? '#22d3ee' : '#f97316');
       const startX = z.x;
       const endX = z.state === 'sonic_windup'
@@ -4079,6 +4090,33 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.lineWidth = 2.5;
       ctx.setLineDash([12, 8]);
       ctx.strokeRect(left, laneY, width, z.state === 'sonic_windup' ? 32 : 16);
+      ctx.setLineDash([]);
+      // Bright teleport arrival reticle for Mutated Enderman Void Blink
+      if (z.type === 'mutated_enderman' && z.state === 'blink_windup') {
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(endX, groundY - 4, 62, 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2b. Mutated Enderman Void Rift Scream pull zone ring
+    if (z.type === 'mutated_enderman' && z.state === 'scream_windup') {
+      ctx.save();
+      ctx.globalAlpha = pulse * 0.22;
+      ctx.fillStyle = '#e879f9';
+      ctx.beginPath();
+      ctx.ellipse(z.x, groundY - 4, 215, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.86;
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.ellipse(z.x, groundY - 4, 215, 22, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
     }

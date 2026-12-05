@@ -10,7 +10,7 @@ import { shop } from '../../js/systems/shop.js?v=9.9';
 import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { allies } from '../../js/entities/allies.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.5';
+import { speech3d as speech } from './speech3d.js?v=10.6';
 import { save } from '../../js/systems/save.js?v=9.9';
 
 import {
@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.5';
+} from './arena3d.js?v=11.6';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -64,10 +64,11 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D,
+  MutatedEndermanRig3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.1';
+} from './models3d.js?v=11.2';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -79,7 +80,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.4';
+} from './campaign3d.js?v=11.5';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -100,7 +101,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.8';
+} from './gameplay_features.js?v=11.9';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -1393,7 +1394,7 @@ export class Game3D {
       '23: 🧊 Ice Caves (Glacial Cavern)',
       '24: 🏜️ Desert Pyramid Interior',
       '25: ⛏️ Minecraft Overworld',
-      '26: 🌀 The Far Lands (X: 12,550,821)',
+      '26: 🌀 The Far Lands (Mutated Enderman)',
       '27: ✨ The Sift (Fourth Dimension)',
       '28: ▶️ YouTube Studio',
       '29: 🌐 Google Chrome',
@@ -2555,7 +2556,11 @@ export class Game3D {
     const rawType = explicitType || this.getHudElement('creative-spawn-select')?.value || 'creaking_boss';
     const type = rawType === 'basic'
       ? 'walker'
-      : (rawType === 'necromancer' ? 'stalker' : (rawType === 'creeking' ? 'creaking_boss' : rawType));
+      : (rawType === 'necromancer'
+        ? 'stalker'
+        : (rawType === 'creeking'
+          ? 'creaking_boss'
+          : ((rawType === 'mutant_enderman' || rawType === 'glitched_enderman') ? 'mutated_enderman' : rawType)));
 
     waves.isWaveActive = true;
     waves.isWaveClearing = false;
@@ -3033,7 +3038,7 @@ export class Game3D {
     this.player.weaponType = this.mega?.unlockedWeapons.has(prevWeapon) ? prevWeapon : 'pencil';
     this.player.stageDamageTaken = 0;
 
-    const isBossCheckpoint = [5, 10, 11, 15, 16, 17, 19, 21, 22, 33, 34].includes(nextStage);
+    const isBossCheckpoint = [5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34].includes(nextStage);
     const baselineHeal = this.player.maxHp * 0.18;
     const bossSafetyHeal = Math.max(0, this.player.maxHp * 0.75 - this.player.hp);
     this.player.heal(isBossCheckpoint ? Math.max(baselineHeal, bossSafetyHeal) : baselineHeal);
@@ -4390,6 +4395,10 @@ export class Game3D {
         isFrozen: (enemy.freezeTimer || 0) > 0,
         actionKind: enemy.actionKind,
         actionPhase: enemy.getActionRenderPhase?.() || 0,
+        blinkAlpha: enemy.blinkAlpha,
+        jawOpen: enemy.jawOpen,
+        heldChunks: enemy.heldChunks,
+        glitchIntensity: enemy.glitchIntensity,
         dt
       });
     }
@@ -4628,6 +4637,7 @@ export class Game3D {
   }
 
   createEnemyRig3D(enemy) {
+    if (enemy.type === 'mutated_enderman') return new MutatedEndermanRig3D();
     if (enemy.type === 'creaking_boss') return new CreakingBossRig3D();
     if (enemy.type === 'warden_boss') return new WardenBossRig3D();
     if (enemy.type === 'ender_dragon') return new EnderDragonRig3D();
@@ -4729,7 +4739,7 @@ export class Game3D {
         ? z.leapTargetX
         : (z.rollTargetX !== undefined && (z.state === 'roll_windup' || z.state === 'swoop_windup' || z.state === 'ranged_windup' || z.state === 'charge_windup' || z.state === 'blink_windup')
           ? z.rollTargetX
-          : (z.dropXs !== undefined && (z.state === 'slam_windup' || z.state === 'breath_windup' || z.state === 'roots_windup') ? z.dropXs[0] : z.x));
+          : (z.dropXs !== undefined && (z.state === 'slam_windup' || z.state === 'breath_windup' || z.state === 'roots_windup' || z.state === 'chunk_windup') ? z.dropXs[0] : z.x));
       mesh.position.set(to3DX(tx), 0.08, to3DZ(z.z || 0));
       if (isHeavyWindup) {
         // Match the real hit radius (ring outer radius is ~109 world units) and grow as the hit nears.

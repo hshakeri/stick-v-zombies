@@ -1,6 +1,6 @@
 import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.5';
+import { speech3d as speech } from './speech3d.js?v=10.6';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=9.9';
@@ -1576,6 +1576,512 @@ export class CreakingBoss {
 }
 
 // ============================================================================
+// 4b. MUTATED ENDERMAN BOSS (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
+//     Towering 4-armed corrupted Enderman born of the X: 12,550,821 overflow.
+//     Zero Three.js — shared by both 2D Canvas and 3D Voxel editions.
+// ============================================================================
+export class MutatedEndermanBoss {
+  constructor(x, y) {
+    Object.assign(this, {
+      x,
+      y,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      groundY: y,
+      type: 'mutated_enderman',
+      name: 'MUTATED ENDERMAN',
+      hookClass: 'anchor',
+      speechOffsetY: -162,
+      bannerOffsetY: -192,
+      isBoss: true,
+      isDead: false,
+      isGrounded: true,
+      isHurt: false,
+      isAwakened: false,
+      maxHp: 1560,
+      hp: 1560,
+      radius: 44,
+      height: 162,
+      color: '#e879f9',
+      inkReward: 650,
+      scoreReward: 12500,
+      phase: 1,
+      pose: 'idle',
+      state: 'idle',
+      stateTimer: 0,
+      stateDuration: 0,
+      actionCooldown: 0.95,
+      actionKind: null,
+      attackIndex: 0,
+      attackHit: false,
+      dropResolved: false,
+      screamResolved: false,
+      jawOpen: 0,
+      blinkAlpha: 1,
+      glitchIntensity: 0.25,
+      heldChunks: 3,
+      pullRadius: 340,
+      animTimer: 0,
+      hurtTimer: 0,
+      freezeTimer: 0,
+      stunTimer: 0,
+      facing: -1,
+      rollStartX: x,
+      rollTargetX: x,
+      rollDirection: -1,
+      camera: null
+    });
+    this.dropXs = new Float32Array(3);
+    this.friendlyTargets = [];
+  }
+
+  getActionRenderPhase() {
+    if (!this.stateDuration || this.stateDuration <= 0) return 0;
+    return clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
+  }
+
+  update(dt, groundY, player, sketchBlocks, camera, platforms = [], enemies = [], friendlyTargets = []) {
+    if (this.isDead) return;
+    const safeDt = clamp(Number(dt) || 0, 0, 0.05);
+    this.animTimer += safeDt;
+    this.groundY = groundY;
+    this.camera = camera || this.camera;
+    this.friendlyTargets = friendlyTargets;
+
+    if (this.phase === 1 && this.hp <= this.maxHp * 0.5) {
+      this.phase = 2;
+      this.isAwakened = true;
+      this.state = 'phase_shift';
+      this.actionKind = 'ender_scream';
+      this.stateDuration = this.stateTimer = 0.85;
+      this.vx = 0;
+      this.blinkAlpha = 1;
+      this.jawOpen = 1;
+      this.glitchIntensity = 1;
+      this.heldChunks = 3;
+      audio.playAwakening?.();
+      camera?.addShake?.(0.62);
+      particles.addShockwave(this.x, this.y - 84, 290, '#e879f9', 12);
+      particles.addShockwave(this.x, this.y - 84, 210, '#22d3ee', 8);
+      particles.addTextBanner(this.x, this.y - 178, '👾 MUTATED ENDERMAN // GLITCH OVERDRIVE! 👾', '#f0abfc');
+      speech.spawnSpeechBubble(this, '*SHRRIIIEEEKK!! CHUNK OVERFLOW!!*', {
+        style: 'shout',
+        trauma: 1.0,
+        priority: 5,
+        mood: '⚡',
+        anchor: this
+      });
+      speech.triggerBanter([
+        { speaker: 'king', text: 'STOP THAT CORRUPTION BEFORE IT TAKES ANYONE ELSE!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '⚡' } }
+      ]);
+    }
+
+    this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
+    this.isHurt = this.hurtTimer > 0;
+    this.freezeTimer = Math.max(0, this.freezeTimer - safeDt);
+    this.stunTimer = Math.max(0, this.stunTimer - safeDt);
+
+    const stepDt = safeDt * (this.freezeTimer > 0 ? 0.68 : 1);
+    if (this.stunTimer > 0 && this.state !== 'phase_shift') {
+      this.vx = 0;
+      this.blinkAlpha = 1;
+    } else {
+      this.updateAI(stepDt, player, camera);
+    }
+
+    if (this.state !== 'blink_swipe') {
+      this.x += this.vx * stepDt;
+    }
+    this.y = groundY;
+    this.isGrounded = true;
+    this.x = clamp(this.x, LEFT, RIGHT);
+
+    // Smooth visual envelope for jaw, opacity, and Far Lands glitch intensity
+    const baseGlitch = this.phase === 2 ? 0.6 : 0.25;
+    const activeGlitch = this.isHurt
+      ? 1.0
+      : (this.state === 'phase_shift' || this.state === 'blink_windup' || this.state === 'scream_attack'
+        ? 0.95
+        : (this.state.includes('windup') || this.state === 'blink_swipe' || this.state === 'chunk_slam' ? 0.72 : baseGlitch));
+    this.glitchIntensity += (activeGlitch - this.glitchIntensity) * Math.min(1, safeDt * 12);
+
+    const targetJaw = this.state === 'scream_windup'
+      ? 0.5 + 0.5 * this.getActionRenderPhase()
+      : (this.state === 'scream_attack' || this.state === 'phase_shift'
+        ? 1.0
+        : (this.state === 'blink_swipe' ? 0.85 : (this.isHurt ? 0.55 : (this.phase === 2 ? 0.28 : 0.08))));
+    this.jawOpen += (targetJaw - this.jawOpen) * Math.min(1, safeDt * 16);
+
+    if (this.state !== 'blink_windup') {
+      this.blinkAlpha = Math.min(1, this.blinkAlpha + safeDt * 10);
+    }
+
+    this.pose = Math.abs(this.vx) > 15 || this.state === 'blink_swipe' ? 'zombie_walk' : 'idle';
+  }
+
+  _faceTarget(player) {
+    const dx = player.x - this.x;
+    // Wait without flipping facing when the player hovers straight overhead
+    if (Math.abs(dx) < 28 && player.y < this.groundY - 40) return;
+    if (Math.abs(dx) >= 4) this.facing = dx >= 0 ? 1 : -1;
+  }
+
+  updateAI(dt, player, camera) {
+    if (!player || player.isDead) {
+      this.vx *= 0.85;
+      this.blinkAlpha = 1;
+      return;
+    }
+    const dx = player.x - this.x;
+
+    switch (this.state) {
+      case 'idle': {
+        this._faceTarget(player);
+        this.actionKind = null;
+        this.blinkAlpha = 1;
+        if (this.heldChunks < 3) this.heldChunks = 3;
+
+        const stalkSpeed = this.phase === 2 ? 255 : 195;
+        if (Math.abs(dx) < 28 && player.y < this.groundY - 40) {
+          this.vx *= 0.75;
+        } else if (Math.abs(dx) > 190) {
+          this.vx = this.facing * stalkSpeed;
+        } else if (Math.abs(dx) < 88) {
+          this.vx = -this.facing * 75;
+        } else {
+          this.vx *= 0.8;
+        }
+
+        this.actionCooldown -= dt;
+        if (this.actionCooldown <= 0) {
+          const moveSlot = this.attackIndex % 3;
+          this.attackIndex++;
+          if (moveSlot === 0) this.startVoidBlink(player, camera);
+          else if (moveSlot === 1) this.startChunkSlam(player, camera);
+          else this.startRiftScream(player, camera);
+        }
+        break;
+      }
+      case 'phase_shift': {
+        this.stateTimer -= dt;
+        this.actionKind = 'ender_scream';
+        this.vx = 0;
+        if (this.stateTimer <= 0) this.recover(0.45);
+        break;
+      }
+      case 'blink_windup': {
+        this.stateTimer -= dt;
+        this.vx = 0;
+        this.actionKind = 'ender_blink';
+        const p = this.getActionRenderPhase();
+        // Rapid Enderman phase-out flicker before blinking behind target
+        this.blinkAlpha = Math.max(0.15, 1 - p * 0.85 + Math.sin(this.animTimer * 48) * 0.08);
+        if (this.stateTimer <= 0) {
+          // Depart burst at old position, warp directly to rollTargetX
+          particles.createHitSparks(this.x, this.groundY - 90, 12, '#e879f9');
+          particles.createHitSparks(this.x, this.groundY - 70, 8, '#22d3ee');
+          this.rollStartX = this.x;
+          this.x = this.rollTargetX;
+          this.facing = player.x >= this.x ? 1 : -1;
+          this.rollDirection = this.facing;
+          this.blinkAlpha = 1;
+          this.jawOpen = 0.88;
+          this.state = 'blink_swipe';
+          this.stateDuration = this.stateTimer = this.phase === 2 ? 0.32 : 0.38;
+          this.attackHit = false;
+          particles.addShockwave(this.x, this.groundY - 64, 130, '#e879f9', 8);
+          particles.createHitSparks(this.x, this.groundY - 90, 14, '#22d3ee');
+          audio.playBruteStomp?.();
+          camera?.addShake?.(0.28);
+        }
+        break;
+      }
+      case 'blink_swipe': {
+        this.stateTimer -= dt;
+        this.actionKind = 'ender_blink';
+        this.vx = 0;
+        this.blinkAlpha = 1;
+
+        if (!this.attackHit && canHitPlayer(player)) {
+          const inX = Math.abs(player.x - this.x) < this.radius + (player.radius || 20) + 56;
+          const inY = Math.abs(player.y - this.groundY) < 110;
+          const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 170;
+          if (inX && inY && inZ) {
+            this.attackHit = true;
+            const knockDir = player.x >= this.x ? 1 : -1;
+            player._pendingDamageCause = "The Second Coming was ambushed by Mutated Enderman's Void Blink";
+            player.takeDamage(this.phase === 2 ? 31 : 25, knockDir, 520);
+            particles.createHitSparks(player.x, player.y - 42, 14, '#e879f9');
+            particles.createHitSparks(player.x, player.y - 42, 8, '#22d3ee');
+          }
+        }
+        if (this.stateTimer <= 0) {
+          this.recover(this.phase === 2 ? 0.44 : 0.6);
+        }
+        break;
+      }
+      case 'chunk_windup': {
+        this.stateTimer -= dt;
+        this.vx = 0;
+        this.actionKind = 'ender_chunks';
+        this._faceTarget(player);
+        this.heldChunks = 3;
+        if (this.stateTimer <= 0) {
+          this.state = 'chunk_slam';
+          this.stateDuration = this.stateTimer = 0.42;
+          this.dropResolved = false;
+        }
+        break;
+      }
+      case 'chunk_slam': {
+        this.stateTimer -= dt;
+        this.vx = 0;
+        this.actionKind = 'ender_chunks';
+        if (!this.dropResolved && this.stateTimer <= 0.24) {
+          this.resolveChunkSlam(player, camera);
+        }
+        if (this.stateTimer <= 0) {
+          this.recover(this.phase === 2 ? 0.48 : 0.64);
+        }
+        break;
+      }
+      case 'scream_windup': {
+        this.stateTimer -= dt;
+        this.vx = 0;
+        this.actionKind = 'ender_scream';
+        this._faceTarget(player);
+        // Gentle void snatch pull (homage to abducting Green in AvM 38) — rolling or jumping breaks free!
+        if (canHitPlayer(player) && Math.abs(player.y - this.groundY) < 24) {
+          const distX = Math.abs(player.x - this.x);
+          const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 190;
+          if (inZ && distX > 72 && distX <= this.pullRadius) {
+            const pullSpeed = this.phase === 2 ? 120 : 85;
+            const toward = Math.sign(this.x - player.x) || 1;
+            player.x = clamp(player.x + toward * pullSpeed * dt, LEFT + 24, RIGHT - 24);
+          }
+        }
+        if (this.stateTimer <= 0) {
+          this.state = 'scream_attack';
+          this.stateDuration = this.stateTimer = 0.46;
+          this.screamResolved = false;
+        }
+        break;
+      }
+      case 'scream_attack': {
+        this.stateTimer -= dt;
+        this.vx = 0;
+        this.actionKind = 'ender_scream';
+        if (!this.screamResolved && this.stateTimer <= 0.28) {
+          this.resolveRiftScream(player, camera);
+        }
+        if (this.stateTimer <= 0) {
+          this.recover(this.phase === 2 ? 0.52 : 0.68);
+        }
+        break;
+      }
+      case 'recovery': {
+        this.stateTimer -= dt;
+        this.vx *= 0.82;
+        this._faceTarget(player);
+        this.actionKind = null;
+        if (this.stateTimer <= 0) {
+          this.heldChunks = 3;
+          this.state = 'idle';
+          this.actionCooldown = this.phase === 2 ? 0.38 : 0.58;
+        }
+        break;
+      }
+      default:
+        this.state = 'idle';
+    }
+  }
+
+  startVoidBlink(player, camera) {
+    this.state = 'blink_windup';
+    this.actionKind = 'ender_blink';
+    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.46 : 0.58;
+    this.rollStartX = this.x;
+    const playerFacing = Math.sign(player.facing || 1) || 1;
+    // Prefer blinking behind the player's back like a true Enderman ambush
+    let targetX = clamp(player.x - playerFacing * 94, LEFT + 64, RIGHT - 64);
+    if (Math.abs(targetX - player.x) < 52) {
+      targetX = clamp(player.x + playerFacing * 96, LEFT + 64, RIGHT - 64);
+    }
+    this.rollTargetX = targetX;
+    this.rollDirection = player.x >= targetX ? 1 : -1;
+    this.facing = player.x >= this.x ? 1 : -1;
+    this.attackHit = false;
+    speech.spawnBubble(this.x, this.y - 154, '👾 *ZZZT... BEHIND YOU...*', 'mutatedEnderman:blink', 1.2, {
+      anchor: this,
+      cooldownMs: 2500
+    });
+    camera?.addShake?.(0.16);
+  }
+
+  startChunkSlam(player, camera) {
+    this.state = 'chunk_windup';
+    this.actionKind = 'ender_chunks';
+    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.52 : 0.64;
+    const base = clamp(player.x, LEFT + 84, RIGHT - 84);
+    this.dropXs[0] = base;
+    this.dropXs[1] = clamp(base - 175, LEFT + 60, RIGHT - 60);
+    this.dropXs[2] = clamp(base + 175, LEFT + 60, RIGHT - 60);
+    this.dropResolved = false;
+    this.heldChunks = 3;
+    speech.spawnBubble(this.x, this.y - 154, '*CHUNK://CORRUPT SLAM!*', 'mutatedEnderman:chunks', 1.2, {
+      anchor: this,
+      cooldownMs: 2500
+    });
+    camera?.addShake?.(0.18);
+  }
+
+  resolveChunkSlam(player, camera) {
+    this.dropResolved = true;
+    this.heldChunks = 0;
+    const blastRadius = 76;
+    for (let i = 0; i < this.dropXs.length; i++) {
+      const bx = this.dropXs[i];
+      particles.addShockwave(bx, this.groundY - 14, 106, '#e879f9', 9);
+      particles.addShockwave(bx, this.groundY - 12, 74, '#22d3ee', 5);
+      particles.createHitSparks(bx, this.groundY - 30, 12, i % 2 === 0 ? '#e879f9' : '#22d3ee');
+    }
+    if (this.phase === 2) {
+      projectiles.spawnSpit?.(this.x + this.facing * 32, this.y - 92, player.x, player.y - 34);
+      const shard = projectiles.projectiles?.[projectiles.projectiles.length - 1];
+      if (shard) shard.deathCause = "The Second Coming was shattered by Mutated Enderman's Glitch Shard";
+    }
+    if (canHitPlayer(player) && Math.abs(player.y - this.groundY) < 88) {
+      const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
+      if (inZ) {
+        for (let i = 0; i < this.dropXs.length; i++) {
+          const bx = this.dropXs[i];
+          if (Math.abs(player.x - bx) < blastRadius + (player.radius || 20)) {
+            player._pendingDamageCause = "The Second Coming was crushed by Mutated Enderman's Far Lands Chunk";
+            player.takeDamage(this.phase === 2 ? 30 : 24, player.x >= bx ? 1 : -1, 490);
+            break;
+          }
+        }
+      }
+    }
+    audio.playBruteStomp?.();
+    camera?.addShake?.(0.38);
+  }
+
+  startRiftScream(player, camera) {
+    this.state = 'scream_windup';
+    this.actionKind = 'ender_scream';
+    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.66;
+    this._faceTarget(player);
+    this.screamResolved = false;
+    audio.playDoomLaserCharge?.();
+    speech.spawnBubble(this.x, this.y - 154, '🟣 *VVVOOOIIID... RIFT SCREAM!*', 'mutatedEnderman:scream', 1.25, {
+      anchor: this,
+      cooldownMs: 2500
+    });
+    camera?.addShake?.(0.22);
+  }
+
+  resolveRiftScream(player, camera) {
+    this.screamResolved = true;
+    particles.addShockwave(this.x, this.groundY - 96, 225, '#e879f9', 11);
+    particles.addShockwave(this.x, this.groundY - 96, 165, '#22d3ee', 8);
+    particles.createHitSparks(this.x, this.groundY - 128, 16, '#f0abfc');
+
+    projectiles.spawnSpit?.(this.x + this.facing * 28, this.y - 118, player.x, player.y - 36);
+    const p1 = projectiles.projectiles?.[projectiles.projectiles.length - 1];
+    if (p1) p1.deathCause = "The Second Coming was torn apart by Mutated Enderman's Void Rift";
+    if (this.phase === 2) {
+      projectiles.spawnSpit?.(this.x + this.facing * 28, this.y - 140, player.x + this.facing * 110, player.y - 68);
+      const p2 = projectiles.projectiles?.[projectiles.projectiles.length - 1];
+      if (p2) p2.deathCause = "The Second Coming was torn apart by Mutated Enderman's Void Rift";
+    }
+
+    if (canHitPlayer(player)) {
+      const inX = Math.abs(player.x - this.x) < 220;
+      const inY = Math.abs(player.y - this.groundY) < 120;
+      const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
+      if (inX && inY && inZ) {
+        const knockDir = player.x >= this.x ? 1 : -1;
+        player._pendingDamageCause = "The Second Coming was consumed by Mutated Enderman's Rift Scream";
+        player.takeDamage(this.phase === 2 ? 33 : 26, knockDir, 600);
+        particles.createHitSparks(player.x, player.y - 42, 14, '#22d3ee');
+      }
+    }
+    audio.playFinisherImpact?.();
+    camera?.addShake?.(0.44);
+  }
+
+  recover(duration) {
+    this.state = 'recovery';
+    this.stateDuration = this.stateTimer = duration;
+    this.actionKind = null;
+    this.blinkAlpha = 1;
+    this.vx = 0;
+  }
+
+  applyFreeze(duration = 4) {
+    if (this.isDead) return false;
+    this.freezeTimer = Math.max(this.freezeTimer, Math.min(0.75, duration * 0.18));
+    return true;
+  }
+
+  applyStun(duration = 3) {
+    if (this.isDead) return false;
+    this.stunTimer = Math.max(this.stunTimer, Math.min(0.45, duration * 0.15));
+    return true;
+  }
+
+  takeDamage(amount, knockbackDir = 1, knockbackPower = 200, isCrit = false) {
+    if (this.isDead || !Number.isFinite(amount) || amount <= 0) return 0;
+    const applied = Math.max(1, Math.round(amount));
+    this.hp = Math.max(0, this.hp - applied);
+    this.hurtTimer = 0.16;
+    this.isHurt = true;
+    this.glitchIntensity = 1.0;
+    if (this.state !== 'blink_swipe' && this.state !== 'phase_shift') {
+      this.vx += knockbackDir * Math.min(85, knockbackPower * 0.14);
+    }
+    particles.addDamageText(this.x, this.y - 152, applied, isCrit);
+    particles.createHitSparks(this.x, this.y - 96, isCrit ? 12 : 7, '#e879f9');
+    if (isCrit) particles.createHitSparks(this.x, this.y - 102, 6, '#22d3ee');
+    audio.playPunch?.(isCrit ? 'heavy' : 'light');
+    if (this.hp <= 0) this.die();
+    return applied;
+  }
+
+  die() {
+    if (this.isDead) return;
+    this.isDead = true;
+    this.hp = 0;
+    this.vx = 0;
+    this.blinkAlpha = 1;
+    this.state = 'defeated';
+    combat.registerKill(this);
+    audio.playFinisherImpact?.();
+    speech.triggerBanter([
+      { speaker: 'mutated_enderman', text: '*V-V-VOID... SIGNAL... LOST...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: this } },
+      { speaker: 'purple', text: 'WE ACTUALLY STOPPED IT! GREEN, YOU OKAY?!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } },
+      { speaker: 'green', text: 'NEVER TOUCHING A GLITCHED ENDERMAN AGAIN!', delay: 0.75, options: { style: 'comic', priority: 3, mood: '★' } }
+    ]);
+    this.camera?.addShake?.(0.8);
+    particles.emitBossExplosion({
+      x: this.x,
+      y: this.y - 84,
+      bodyY: this.y,
+      groundY: this.groundY,
+      color: '#e879f9',
+      accent: '#22d3ee',
+      radius: 250,
+      stickFigure: false,
+      seed: 0x3839
+    });
+  }
+
+  draw() {}
+}
+
+// ============================================================================
 // 5. 3D CAMPAIGN EXTENSION (18: Stronghold, 19: The End .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Far Lands, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
 // ============================================================================
 export const CAMPAIGN_BEATS_3D = Object.freeze({
@@ -1661,12 +2167,12 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
     allyReaction: Object.freeze({ ally: 'blue', line: 'FRESH AIR! WATCH FOR CREEPERS & TNT!' })
   }),
   26: Object.freeze({
-    act: 'VI - MINECRAFT EXPANSION',
-    mission: 'BREACH THE GLITCHED FAR LANDS',
-    clearText: 'WORLD EDGE CROSSED!',
+    act: 'VI - MINECRAFT EXPANSION (AVM 38–39)',
+    mission: 'BANISH THE MUTATED ENDERMAN',
+    clearText: 'GLITCH ENTITY BANISHED!',
     clue: 'SONOROUS PORTAL: THE SIFT',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'yellow', line: 'X = 12,550,821?! THE CHUNKS ARE MELTING!' })
+    bossLabel: 'MUTATED ENDERMAN',
+    allyReaction: Object.freeze({ ally: 'purple', line: 'THAT THING FROM THE FAR LANDS... WE BEAT IT!' })
   }),
   27: Object.freeze({
     act: 'VI - MINECRAFT EXPANSION',
@@ -1785,6 +2291,10 @@ export function formatAttackerDeathMessage(attacker) {
       if (action.includes('root')) return "The Second Coming was snared by The Creaking's Pale Roots";
       if (action.includes('surge')) return "The Second Coming was overwhelmed by The Creaking's Heart Surge";
       return 'The Second Coming blinked and was ambushed by The Creaking';
+    case 'mutated_enderman':
+      if (action.includes('chunk')) return "The Second Coming was crushed by Mutated Enderman's Far Lands Chunk";
+      if (action.includes('scream') || action.includes('rift')) return "The Second Coming was consumed by Mutated Enderman's Rift Scream";
+      return "The Second Coming was ambushed by Mutated Enderman's Void Blink";
     case 'ender_dragon':
       if (action.includes('breath')) return "The Second Coming was roasted in Ender Dragon's Breath";
       return 'The Second Coming was launched by Ender Dragon';
@@ -2518,17 +3028,18 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     stageManager.currentStage = 34;
     stageManager.lavaHazards = [];
     stageManager.desktopIcons = [
-      { x: -900, y: -105, label: 'TITAN', icon: 'T', color: '#8cff66' },
-      { x: -720, y: -105, label: 'DARK LORD', icon: 'DL', color: '#ff3344' },
-      { x: -540, y: -105, label: 'KING FREED', icon: 'KO', color: '#ff8a22' },
-      { x: -360, y: -105, label: 'CREEPER LORD', icon: 'CL', color: '#9be34b' },
-      { x: -180, y: -105, label: 'GIANT CAT', icon: 'CAT', color: '#ffb15f' },
-      { x: 0, y: -105, label: 'LUCKY ORB', icon: '●', color: '#ffe06b' },
-      { x: 180, y: -105, label: 'ENDER DRAGON', icon: 'ED', color: '#e879f9' },
-      { x: 360, y: -105, label: 'THE WARDEN', icon: 'WD', color: '#22d3ee' },
-      { x: 540, y: -105, label: 'THE CREAKING', icon: 'CK', color: '#f97316' },
-      { x: 720, y: -105, label: 'MERCENARIES', icon: 'RC', color: '#ff6b00' },
-      { x: 900, y: -105, label: 'H4C3R', icon: 'H4', color: '#67e8f9' }
+      { x: -924, y: -105, label: 'TITAN', icon: 'T', color: '#8cff66' },
+      { x: -756, y: -105, label: 'DARK LORD', icon: 'DL', color: '#ff3344' },
+      { x: -588, y: -105, label: 'KING FREED', icon: 'KO', color: '#ff8a22' },
+      { x: -420, y: -105, label: 'CREEPER LORD', icon: 'CL', color: '#9be34b' },
+      { x: -252, y: -105, label: 'GIANT CAT', icon: 'CAT', color: '#ffb15f' },
+      { x: -84, y: -105, label: 'LUCKY ORB', icon: '●', color: '#ffe06b' },
+      { x: 84, y: -105, label: 'ENDER DRAGON', icon: 'ED', color: '#e879f9' },
+      { x: 252, y: -105, label: 'THE WARDEN', icon: 'WD', color: '#22d3ee' },
+      { x: 420, y: -105, label: 'THE CREAKING', icon: 'CK', color: '#f97316' },
+      { x: 588, y: -105, label: 'MUTATED ENDERMAN', icon: 'ME', color: '#e879f9' },
+      { x: 756, y: -105, label: 'MERCENARIES', icon: 'RC', color: '#ff6b00' },
+      { x: 924, y: -105, label: 'H4C3R', icon: 'H4', color: '#67e8f9' }
     ];
   };
 
@@ -2590,17 +3101,6 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       Object.freeze({ gap: 1.02, enemies: Object.freeze(['shieldbearer', 'boom_bug', 'walker', 'runner']) }),
       Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'spitter', 'boom_bug', 'crawler']) }),
       Object.freeze({ gap: 1.18, enemies: Object.freeze(['warden', 'boom_bug', 'shieldbearer', 'runner']) })
-    ])
-  });
-
-  const FAR_LANDS_RECIPE = Object.freeze({
-    total: 17,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.9, enemies: Object.freeze(['stalker', 'runner', 'boom_bug', 'crawler']) }),
-      Object.freeze({ gap: 1.0, enemies: Object.freeze(['stalker', 'spitter', 'shieldbearer', 'boom_bug']) }),
-      Object.freeze({ gap: 1.08, enemies: Object.freeze(['brute', 'stalker', 'spitter', 'runner']) }),
-      Object.freeze({ gap: 1.16, enemies: Object.freeze(['warden', 'stalker', 'brute', 'boom_bug', 'spitter']) })
     ])
   });
 
@@ -2720,8 +3220,9 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       return;
     }
     if (stage === 26) {
-      // Stage 26: The Far Lands — Glitched World-Edge Overflow Ambush Wave
-      waveDirector.queueWaveRecipe(FAR_LANDS_RECIPE);
+      // Stage 26: The Far Lands (AvM 38–39) — Mutated Enderman Glitch Boss
+      waveDirector.usesAuthoredRecipe = true;
+      waveDirector.spawnQueue.push({ type: 'mutated_enderman', delay: 1.1, packIndex: 0, bossHealthGate: null });
       return;
     }
     if (stage === 27) {
@@ -2819,6 +3320,24 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       speech.triggerBanter([
         { speaker: 'creaking_boss', text: '*CREEAAAK... DON\'T BLINK...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: boss } },
         { speaker: 'orange', text: 'EYES ON THE SPOOKY TREE!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } }
+      ]);
+      return;
+    }
+
+    if (type === 'mutated_enderman') {
+      const spawnX = waveDirector.getSafeSpawnX(player);
+      const boss = new MutatedEndermanBoss(spawnX, groundY);
+      waveDirector.zombies.push(boss);
+      waveDirector.bossZombie = boss;
+      audio.playBossRoar?.();
+      camera?.addShake?.(0.94);
+      particles.addShockwave(spawnX, groundY - 64, 290, '#e879f9', 12);
+      particles.addShockwave(spawnX, groundY - 64, 200, '#22d3ee', 8);
+      particles.addTextBanner(spawnX, groundY - 156, '👾 MUTATED ENDERMAN // FAR LANDS (AVM 38–39) 👾', '#f0abfc');
+      speech.triggerBanter([
+        { speaker: 'mutated_enderman', text: '*KRRZZT... V0ID // X: 12,550,821...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: boss } },
+        { speaker: 'purple', text: 'WAIT — THAT MUTATED ENDERMAN FROM THE FAR LANDS!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } },
+        { speaker: 'orange', text: 'STAY TOGETHER! WATCH THE BLINK WARPS!', delay: 0.75, options: { style: 'comic', priority: 3, mood: '⚡' } }
       ]);
       return;
     }

@@ -2,8 +2,9 @@
 // Stick vs Zombies — Pure 2D Canvas Boss & Weapon Renderers
 //   - EnderDragonBoss (Stage 18: The End)
 //   - WardenBoss      (Stage 20: Ancient City)
-//   - CreakingBoss    (Stage 21: Pale Garden — Gaze-Freeze & Resin Heart-Tether)
-//   - MercenaryBoss   (Stage 26: Rocket Corp — Agent, Ballista, Primal, Hazard)
+//   - CreakingBoss        (Stage 22: Pale Garden — Gaze-Freeze & Resin Heart-Tether)
+//   - MutatedEndermanBoss (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
+//   - MercenaryBoss       (Stage 33: Rocket Corp — Agent, Ballista, Primal, Hazard)
 //   - 8-Weapon Armory stats & 2D StickFigureRenderer weapon visuals
 // ============================================================================
 
@@ -13,8 +14,9 @@ import {
   EnderDragonBoss,
   WardenBoss,
   CreakingBoss,
+  MutatedEndermanBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=11.4';
+} from '../3d/js/campaign3d.js?v=11.5';
 
 const EXTRA_WEAPON_STATS = Object.freeze({
   toolbar_staff: {
@@ -499,6 +501,287 @@ export function install2DBossAndWeaponRenderers() {
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('👁 FROZEN', 0, -172);
+    }
+
+    ctx.restore();
+  };
+
+  // 5b. MutatedEndermanBoss 2D Canvas Renderer (Stage 26: The Far Lands — AvM 38–39)
+  MutatedEndermanBoss.prototype.draw = function drawMutatedEnderman2D(ctx, crowded = false) {
+    if (this.isDead) return;
+    const t = this.animTimer || 0;
+    const dir = this.facing >= 0 ? 1 : -1;
+    const jaw = Math.max(0, Math.min(1, this.jawOpen || 0));
+    const glitch = Math.max(0, Math.min(1, this.glitchIntensity ?? (this.phase === 2 ? 0.6 : 0.25)));
+    const alpha = Math.max(0.15, Math.min(1, Number.isFinite(this.blinkAlpha) ? this.blinkAlpha : 1));
+    const snapT = Math.floor(t * (this.phase === 2 ? 16 : 10)) / (this.phase === 2 ? 16 : 10);
+    const jitterX = Math.sin(snapT * 73.1) * 4.5 * glitch;
+    const isMoving = Math.abs(this.vx) > 14 || this.state === 'blink_swipe';
+    const stride = isMoving ? Math.sin(t * 9) * 18 : 0;
+
+    ctx.save();
+
+    // 1. Blink Warp Afterimage Trail during blink_swipe
+    if (this.state === 'blink_swipe' && Number.isFinite(this.rollStartX)) {
+      ctx.save();
+      const ghosts = 3;
+      for (let g = 0; g < ghosts; g++) {
+        const u = (g + 1) / (ghosts + 1);
+        const gx = this.rollStartX + (this.x - this.rollStartX) * u;
+        ctx.globalAlpha = 0.14 + u * 0.14;
+        ctx.fillStyle = g % 2 === 0 ? '#e879f9' : '#22d3ee';
+        ctx.fillRect(gx - 14, this.y - 154, 28, 152);
+      }
+      ctx.restore();
+    }
+
+    // 2. Slammed Corrupted Far Lands Voxel Chunks during chunk_slam
+    if (this.state === 'chunk_slam' && this.dropXs) {
+      ctx.save();
+      const gy = this.groundY || this.y;
+      for (let k = 0; k < this.dropXs.length; k++) {
+        const cx = this.dropXs[k];
+        ctx.fillStyle = k % 2 === 0 ? '#334155' : '#1e1b4b';
+        ctx.strokeStyle = k % 2 === 0 ? '#e879f9' : '#22d3ee';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(cx - 24, gy - 48, 48, 48);
+        ctx.strokeRect(cx - 24, gy - 48, 48, 48);
+        // Missing-texture pixel glitch quadrant
+        ctx.fillStyle = '#e879f9';
+        ctx.fillRect(cx - 20, gy - 44, 14, 14);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(cx + 4, gy - 20, 14, 12);
+      }
+      ctx.restore();
+    }
+
+    // 3. Concentric Void Rift Scream / Snatch Rings
+    if (this.state === 'scream_windup' || this.state === 'scream_attack' || this.state === 'phase_shift') {
+      ctx.save();
+      const headY = this.y - 134;
+      const isBurst = this.state === 'scream_attack' || this.state === 'phase_shift';
+      for (let r = 0; r < 3; r++) {
+        const prog = ((t * (isBurst ? 3.8 : 2.1) + r / 3) % 1);
+        const rad = isBurst ? 28 + prog * 195 : 210 - prog * 170;
+        ctx.globalAlpha = (1 - prog) * (isBurst ? 0.72 : 0.45);
+        ctx.strokeStyle = r % 2 === 0 ? '#e879f9' : '#22d3ee';
+        ctx.lineWidth = isBurst ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.arc(this.x, headY, Math.max(8, rad), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.translate(this.x + jitterX, this.y);
+    ctx.scale(dir, 1);
+    ctx.globalAlpha = alpha;
+
+    // Chromatic Far Lands Glitch Ghost Silhouette Offset (blur-free!)
+    if (glitch > 0.35 && !this.isHurt) {
+      const off = 4 + glitch * 4;
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.24)';
+      ctx.fillRect(-16 - off, -156, 32, 82);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.26)';
+      ctx.fillRect(-16 + off, -152, 32, 82);
+    }
+
+    if (this.phase === 2 && !crowded) {
+      ctx.shadowColor = '#e879f9';
+      ctx.shadowBlur = 16;
+    }
+
+    const bodyFill = this.isHurt ? '#ffffff' : '#0b0816';
+    const bodyMid = this.isHurt ? '#f5d0fe' : '#1b142d';
+    const rimStroke = this.isHurt ? '#e879f9' : '#4c1d95';
+
+    // 4. Extra-Tall Slender Fractured Enderman Stilt Legs (76px tall)
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = rimStroke;
+    ctx.lineWidth = 2;
+    // Left stilt leg
+    ctx.fillRect(-15 + stride * 0.7, -76, 9, 76);
+    ctx.strokeRect(-15 + stride * 0.7, -76, 9, 76);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-16 + stride * 0.7, -42, 11, 5);
+    // Right stilt leg
+    ctx.fillStyle = bodyFill;
+    ctx.fillRect(6 - stride * 0.7, -76, 9, 76);
+    ctx.strokeRect(6 - stride * 0.7, -76, 9, 76);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(5 - stride * 0.7, -36, 11, 5);
+
+    // 5. Back Outer Arm + Back Inner Arm (behind torso)
+    const slashAng = this.state === 'blink_swipe'
+      ? -1.2 + this.getActionRenderPhase() * 2.1
+      : (this.state === 'chunk_windup' ? -2.2 : (this.state === 'scream_attack' ? -1.4 : 0));
+
+    ctx.save();
+    ctx.translate(-16, -124);
+    ctx.rotate(-0.18 + slashAng * 0.65 - stride * 0.02);
+    ctx.fillStyle = bodyMid;
+    ctx.fillRect(-5, 0, 10, 92);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(-5, 42, 10, 5);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-6, 90, 4, 14);
+    ctx.fillRect(1, 90, 4, 16);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(-12, -102);
+    ctx.rotate(-0.6 + Math.sin(snapT * 14) * 0.2 + slashAng * 0.35);
+    ctx.fillStyle = bodyFill;
+    ctx.fillRect(-3.5, 0, 7, 56);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-3, 52, 6, 10);
+    ctx.restore();
+
+    // 6. Hunched Split Rib-Cage Torso + Glowing Void Core
+    ctx.save();
+    ctx.rotate(this.state === 'scream_attack' ? -0.14 : (this.state === 'blink_swipe' ? 0.16 : 0.08));
+    // Spine & waist
+    ctx.fillStyle = bodyFill;
+    ctx.fillRect(-13, -128, 26, 54);
+    ctx.strokeRect(-13, -128, 26, 54);
+    // Broad jagged shoulders
+    ctx.fillStyle = bodyMid;
+    ctx.fillRect(-24, -134, 48, 18);
+    ctx.strokeRect(-24, -134, 48, 18);
+    // Shoulder corruption spikes
+    ctx.fillStyle = bodyFill;
+    ctx.fillRect(-26, -148, 8, 16);
+    ctx.fillRect(18, -152, 9, 20);
+    // Missing-texture Far Lands patch on shoulder
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-18, -132, 7, 7);
+    ctx.fillRect(-11, -125, 7, 7);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(10, -130, 8, 6);
+
+    // Pulsing Void Glitch Core inside exposed ribs
+    const coreH = 22 + Math.sin(t * (this.phase === 2 ? 15 : 7)) * 4;
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-7, -112 - coreH * 0.25, 14, coreH);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-3, -108, 6, 12);
+    // 3 rib shard bars framing core
+    ctx.fillStyle = bodyMid;
+    for (let r = 0; r < 3; r++) {
+      const ry = -114 + r * 11;
+      const spread = jaw * 3;
+      ctx.fillRect(-18 - spread, ry, 10, 4);
+      ctx.fillRect(8 + spread, ry, 10, 4);
+    }
+
+    // 7. Unhinging Screaming Enderman Head & Flashing Eyes
+    ctx.save();
+    ctx.translate(4, -148);
+    ctx.rotate(Math.sin(snapT * 9) * 0.1 * (0.4 + glitch));
+    const jawDrop = jaw * 16;
+
+    // Bright screaming throat cavity when jaw splits open
+    if (jaw > 0.12) {
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(-15, -6, 30, 8 + jawDrop);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-10, -3, 20, 3 + jawDrop * 0.72);
+    }
+
+    // Upper skull cranium
+    ctx.fillStyle = bodyFill;
+    ctx.fillRect(-18, -28 - jawDrop * 0.35, 36, 26);
+    ctx.strokeRect(-18, -28 - jawDrop * 0.35, 36, 26);
+    // Floating chromatic crown shards
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-17, -38 - jawDrop * 0.35 + Math.sin(t * 7) * 2.5, 8, 8);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(9, -40 - jawDrop * 0.35 + Math.cos(t * 7.5) * 2.5, 7, 10);
+
+    // Classic wide glowing magenta Enderman eyes + cyan chromatic echo + white pupils
+    const ey = -17 - jawDrop * 0.35;
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(-11, ey - 2, 11, 5);
+    ctx.fillRect(4, ey - 2, 11, 5);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-13, ey, 12, 6);
+    ctx.fillRect(2, ey, 12, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-9, ey + 1, 5, 4);
+    ctx.fillRect(6, ey + 1, 5, 4);
+    // Flickering 3rd Far Lands forehead glitch-eye
+    if (Math.sin(t * 29) > (this.phase === 2 ? -0.45 : 0.15)) {
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(0, ey - 8, 7, 4);
+    }
+
+    // Separate hinged lower jaw + jagged pixel fangs
+    ctx.fillStyle = bodyMid;
+    ctx.fillRect(-16, 0 + jawDrop * 0.7, 32, 9);
+    ctx.strokeRect(-16, 0 + jawDrop * 0.7, 32, 9);
+    if (jaw > 0.18) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-11, -4 + jawDrop * 0.7, 4, 4);
+      ctx.fillRect(-2, -4 + jawDrop * 0.7, 4, 4);
+      ctx.fillRect(7, -4 + jawDrop * 0.7, 4, 4);
+    }
+    ctx.restore(); // head
+
+    ctx.restore(); // torso
+
+    // 8. Front Inner Arm + Front Massive Outer Claw Arm
+    ctx.save();
+    ctx.translate(12, -104);
+    ctx.rotate(0.55 + Math.cos(snapT * 13) * 0.22 - slashAng * 0.45);
+    ctx.fillStyle = bodyFill;
+    ctx.fillRect(-3.5, 0, 7, 58);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(-3, 54, 6, 11);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(18, -126);
+    ctx.rotate(0.16 - slashAng + stride * 0.02);
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = rimStroke;
+    ctx.fillRect(-6, 0, 12, 98);
+    ctx.strokeRect(-6, 0, 12, 98);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-6, 46, 12, 6);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(-6, 86, 12, 5);
+    // 3 razor claws
+    ctx.fillStyle = bodyMid;
+    ctx.fillRect(-7, 96, 4, 16);
+    ctx.fillStyle = '#e879f9';
+    ctx.fillRect(-1.5, 96, 4, 20);
+    ctx.fillStyle = bodyMid;
+    ctx.fillRect(4, 96, 4, 15);
+    ctx.restore();
+
+    // 9. Orbiting Corrupted Far Lands Glitch Chunks
+    const chunks = Math.max(0, Math.min(3, this.heldChunks ?? 3));
+    const liftChunks = this.state === 'chunk_windup';
+    for (let c = 0; c < chunks; c++) {
+      const ang = t * (liftChunks ? 5.6 : 2.1) + (c * Math.PI * 2) / 3;
+      const ox = Math.cos(ang) * (liftChunks ? 54 : 46);
+      const oy = (liftChunks ? -172 : -106) + Math.sin(ang) * (liftChunks ? 10 : 18);
+      ctx.fillStyle = c % 2 === 0 ? '#475569' : '#1e1b4b';
+      ctx.strokeStyle = c % 2 === 0 ? '#e879f9' : '#22d3ee';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(ox - 9, oy - 9, 18, 18);
+      ctx.strokeRect(ox - 9, oy - 9, 18, 18);
+      ctx.fillStyle = c % 2 === 0 ? '#e879f9' : '#22d3ee';
+      ctx.fillRect(ox - 6, oy - 6, 6, 6);
+    }
+
+    // 10. Drifting Ender-Glitch Static Pixels
+    for (let m = 0; m < 6; m++) {
+      const u = (t * (0.9 + (m % 3) * 0.25) + m / 6) % 1;
+      const mx = Math.sin(t * 2.5 + m * 1.3) * 38;
+      const my = -14 - u * 158;
+      ctx.fillStyle = m % 2 === 0 ? '#e879f9' : '#22d3ee';
+      ctx.fillRect(mx - 2.5, my - 2.5, 5, 5);
     }
 
     ctx.restore();

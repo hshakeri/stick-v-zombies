@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Orange Stickman vs Zombies 3D — Voxel Desktop Edition</title>
 <link rel="stylesheet" href="../css/style.css?v=9.8">
-<link rel="stylesheet" href="css/style3d.css?v=11.5">
+<link rel="stylesheet" href="css/style3d.css?v=11.6">
 <!-- Fetch the largest modules in parallel instead of discovering them one import at a time. -->
-<link rel="modulepreload" href="js/game3d.js?v=12.7">
+<link rel="modulepreload" href="js/game3d.js?v=12.8">
 <link rel="modulepreload" href="lib/three.module.min.js">
-<link rel="modulepreload" href="js/arena3d.js?v=11.5">
-<link rel="modulepreload" href="js/models3d.js?v=11.1">
-<link rel="modulepreload" href="js/campaign3d.js?v=11.4">
-<link rel="modulepreload" href="js/gameplay_features.js?v=11.8">
+<link rel="modulepreload" href="js/arena3d.js?v=11.6">
+<link rel="modulepreload" href="js/models3d.js?v=11.2">
+<link rel="modulepreload" href="js/campaign3d.js?v=11.5">
+<link rel="modulepreload" href="js/gameplay_features.js?v=11.9">
 <link rel="modulepreload" href="js/stage_toy_fx.js?v=1.0">
 <link rel="modulepreload" href="js/hazard_ai.js?v=1.1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20%220%22%20%22100%22%20%22100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23ff7700%22 stroke=%22white%22 stroke-width=%228%22/></svg>">
@@ -142,6 +142,7 @@
 <select id="creative-spawn-select" class="creative-select" aria-label="Select Boss or Zombie to Spawn">
 <optgroup label="★ STORY BOSSES">
 <option value="creaking_boss">🪵 The Creaking (Pale Garden)</option>
+<option value="mutated_enderman">👾 Mutated Enderman (Far Lands · AvM 38–39)</option>
 <option value="warden_boss">🔊 The Warden (Ancient City)</option>
 <option value="ender_dragon">🐉 Ender Dragon</option>
 <option value="mercenary_squad">🕶️ All 4 Mercenaries Squad</option>
@@ -249,7 +250,7 @@
 <span>STICK</span><span class="title-vs">VS</span><span>ZOMBIES</span><span class="badge-3d-pill">3D VOXEL</span>
 </h1>
 <h2 class="game-sub-title">3D DESKTOP &amp; MINECRAFT ARENA</h2>
-<p class="title-tagline">34 Stages • Stronghold • Ice Caves • Desert Pyramid • Overworld • Far Lands • The Sift • YouTube • Chrome • Spotify • Slides • Outside Rocket Corp • Ender Dragon • Warden • Creaking • Mercenaries • H4C3R</p>
+<p class="title-tagline">34 Stages • Stronghold • Ice Caves • Desert Pyramid • Overworld • Far Lands • The Sift • YouTube • Chrome • Spotify • Slides • Outside Rocket Corp • Ender Dragon • Warden • Creaking • Mutated Enderman • Mercenaries • H4C3R</p>
 </div>
 <div class="title-actions">
 <button id="btn-start-game" class="primary-btn" style="font-size: 20px; padding: 14px 28px;">▶ PLAY 3D CAMPAIGN</button>
@@ -275,7 +276,7 @@
 <button type="button" class="quick-stage-btn" data-jump-stage="23">🧊 23: Ice Caves</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="24">🏜️ 24: Desert Pyramid</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="25">⛏️ 25: Overworld</button>
-<button type="button" class="quick-stage-btn" data-jump-stage="26">🌀 26: Far Lands</button>
+<button type="button" class="quick-stage-btn" data-jump-stage="26">🌀 26: Far Lands (Mutated Enderman)</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="27">✨ 27: The Sift</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="28">▶️ 28: YouTube</button>
 <button type="button" class="quick-stage-btn" data-jump-stage="29">🌐 29: Chrome</button>
@@ -474,6 +475,6 @@
 </div>
 </div>
 </div>
-<script type="module" src="js/game3d.js?v=12.7"></script>
+<script type="module" src="js/game3d.js?v=12.8"></script>
 </body>
 </html>

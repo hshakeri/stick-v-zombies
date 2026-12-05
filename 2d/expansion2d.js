@@ -38,7 +38,7 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.4';
+} from '../3d/js/campaign3d.js?v=11.5';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -55,7 +55,7 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.7';
-import { speech3d } from '../3d/js/speech3d.js?v=10.5';
+import { speech3d } from '../3d/js/speech3d.js?v=10.6';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -76,7 +76,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.8';
+} from '../3d/js/gameplay_features.js?v=11.9';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -90,8 +90,8 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.3';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=10.9';
+} from './arenas2d.js?v=11.4';
+import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=11.0';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -156,7 +156,7 @@ export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 23, label: '23: 🧊 Ice Caves — Frozen Cavern' },
   { value: 24, label: '24: 🏜️ Desert Pyramid Interior — Temple Vault' },
   { value: 25, label: '25: ⛏️ Minecraft Overworld' },
-  { value: 26, label: '26: 🌀 The Far Lands — X: 12,550,821' },
+  { value: 26, label: '26: 👾 The Far Lands — Mutated Enderman' },
   { value: 27, label: '27: ✨ The Sift — Fourth Dimension' },
   { value: 28, label: '28: ▶️ YouTube Studio' },
   { value: 29, label: '29: 🌐 Google Chrome' },
@@ -165,10 +165,10 @@ export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 32, label: '32: 🏢 Outside Rocket Corp' },
   { value: 33, label: '33: 🕶️ Rocket Corp HQ — The Mercenaries' },
   { value: 34, label: '34: ⌁ Zero-Day Mainframe — H4C3R' },
-  { value: 35, label: '35: 🏆 Trophy Room Epilogue (11 Bosses)' }
+  { value: 35, label: '35: 🏆 Trophy Room Epilogue (12 Bosses)' }
 ]);
 
-const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 33, 34]);
+const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34]);
 
 const EXPANDED_LESSONS_2D = Object.freeze({
   1: 'MOVE · JUMP · Q COMBO · ROLL',
@@ -192,7 +192,7 @@ const EXPANDED_LESSONS_2D = Object.freeze({
   23: 'WATCH FROST SPIKES · RIDE DRIFTING ICE FLOE!',
   24: 'MIND THE PYRAMID TNT TRAP · BLAST SANDSTONE BLOCKS!',
   25: 'DEFEND VILLAGE · PUNCH TNT TO BLAST BLOCKS!',
-  26: 'X: 12,550,821 · RIDE JITTER CHUNKS & BLAST GLITCH BLOCKS!',
+  26: 'WATCH BLINK WARPS · DODGE FAR LANDS CHUNKS & RIFT SCREAM!',
   27: 'LEAP GLOWING ICHOR POOLS · RING SONOROUS TIDE CHIME!',
   28: 'RIDE TIMELINE SCRUBBER · LEAP RED BUFFER BEAM',
   29: 'HOP BROWSER TABS · CLEAR THE OMNIBOX',
@@ -229,7 +229,7 @@ function inferStyleForSpeaker(speakerKey, priority = 1) {
   }
   if (
     priority >= 4 ||
-    ['titan_boss', 'dark_lord', 'ender_dragon', 'warden_boss', 'creaking_boss'].includes(speakerKey)
+    ['titan_boss', 'dark_lord', 'ender_dragon', 'warden_boss', 'creaking_boss', 'mutated_enderman'].includes(speakerKey)
   ) {
     return 'shout';
   }
@@ -265,7 +265,7 @@ function ensure2DExpansionDOM() {
       { stage: '23', label: '🧊 23: Ice Caves' },
       { stage: '24', label: '🏜️ 24: Desert Pyramid' },
       { stage: '25', label: '⛏️ 25: Overworld' },
-      { stage: '26', label: '🌀 26: Far Lands' },
+      { stage: '26', label: '🌀 26: Far Lands (Mutated Enderman)' },
       { stage: '27', label: '✨ 27: The Sift' },
       { stage: '28', label: '▶️ 28: YouTube' },
       { stage: '29', label: '🌐 29: Chrome' },
@@ -442,6 +442,7 @@ function ensure2DExpansionDOM() {
           <select id="creative-spawn-select" class="creative-select" aria-label="Select Boss or Zombie to Spawn">
             <optgroup label="★ STORY BOSSES">
               <option value="creaking_boss">🪵 The Creaking (Pale Garden)</option>
+              <option value="mutated_enderman">👾 Mutated Enderman (Far Lands · AvM 38–39)</option>
               <option value="warden_boss">🔊 The Warden (Ancient City)</option>
               <option value="ender_dragon">🐉 Ender Dragon</option>
               <option value="mercenary_squad">🕶️ All 4 Mercenaries Squad</option>
@@ -1245,7 +1246,11 @@ export function install2DExpansion(game) {
     requested = requested || sandbox.selectedSpawn || 'creaking_boss';
     const normalized = requested === 'basic'
       ? 'walker'
-      : (requested === 'necromancer' ? 'stalker' : (requested === 'creeking' ? 'creaking_boss' : requested));
+      : (requested === 'necromancer'
+        ? 'stalker'
+        : (requested === 'creeking'
+          ? 'creaking_boss'
+          : ((requested === 'mutant_enderman' || requested === 'glitched_enderman') ? 'mutated_enderman' : requested)));
     sandbox.selectedSpawn = normalized;
 
     waves.isWaveActive = true;

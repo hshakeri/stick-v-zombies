@@ -24,6 +24,7 @@ import {
   EnderDragonBoss,
   WardenBoss,
   CreakingBoss,
+  MutatedEndermanBoss,
   MercenaryBoss,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
@@ -32,17 +33,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=11.4';
-import { speech3d } from '../3d/js/speech3d.js?v=10.5';
+} from '../3d/js/campaign3d.js?v=11.5';
+import { speech3d } from '../3d/js/speech3d.js?v=10.6';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
+  drawBossFloorTelegraphs2D,
   drawCreativeBlocks2D,
   drawGroundCraters2D,
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.3';
+} from '../2d/arenas2d.js?v=11.4';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -51,7 +53,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.7';
+} from '../2d/expansion2d.js?v=11.8';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -61,7 +63,7 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.1';
+} from '../3d/js/secret_bosses.js?v=11.2';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -69,8 +71,9 @@ import {
   ENDLESS_MUTATORS,
   ROGUELIKE_PERKS,
   TROPHY_MONUMENT_BOSSES,
-  computeStageRank
-} from '../3d/js/gameplay_features.js?v=11.8';
+  computeStageRank,
+  isAttackThreat
+} from '../3d/js/gameplay_features.js?v=11.9';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -235,8 +238,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=10\.9"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.7"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=11\.0"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.8"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -337,10 +340,11 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.theme, 'zero_day');
   assert.ok(waves.zombies.some((z) => z.type === 'h4c3r'), 'Stage 34 must spawn H4C3R');
 
-  // Verify Stage 35: Trophy Room Epilogue with all 11 Boss Monuments
+  // Verify Stage 35: Trophy Room Epilogue with all 12 Boss Monuments
   controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
-  assert.equal(game.stageManager.desktopIcons.length, 11, 'Trophy Room must honor all 11 campaign bosses');
+  assert.equal(game.stageManager.desktopIcons.length, 12, 'Trophy Room must honor all 12 campaign bosses');
+  assert.ok(game.stageManager.desktopIcons.some((ic) => ic.label === 'MUTATED ENDERMAN'), 'Trophy Room must include MUTATED ENDERMAN');
 
   resetGlobalSystems();
 });
@@ -876,11 +880,11 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
 
   // 2. Every single Creative spawn roster option + legacy aliases spawns visibly near Orange and updates/renders cleanly
   const allSpawnTypes = [
-    'creaking_boss', 'warden_boss', 'ender_dragon', 'mercenary_squad',
+    'creaking_boss', 'mutated_enderman', 'warden_boss', 'ender_dragon', 'mercenary_squad',
     'mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard',
     'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss',
     'walker', 'runner', 'brute', 'shieldbearer', 'crawler', 'boom_bug', 'spitter', 'stalker', 'warden',
-    'basic', 'necromancer', 'creeking'
+    'basic', 'necromancer', 'creeking', 'mutant_enderman', 'glitched_enderman'
   ];
 
   for (const spawnType of allSpawnTypes) {
@@ -2092,10 +2096,11 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(computeStageRank(55, 50, 2).rank, 'B');
   assert.equal(computeStageRank(95, 110, 0).rank, 'C');
 
-  // 2. Boss Rush Mode: 13 rounds ending with Herobrine (12) & Victim (13)
-  assert.equal(BOSS_RUSH_ROSTER.length, 13);
-  assert.equal(BOSS_RUSH_ROSTER[11].bossType, 'herobrine_boss');
-  assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'victim_boss');
+  // 2. Boss Rush Mode: 14 rounds including Mutated Enderman (10) and ending with Herobrine (13) & Victim (14)
+  assert.equal(BOSS_RUSH_ROSTER.length, 14);
+  assert.equal(BOSS_RUSH_ROSTER[9].bossType, 'mutated_enderman');
+  assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'herobrine_boss');
+  assert.equal(BOSS_RUSH_ROSTER[13].bossType, 'victim_boss');
 
   mega.beginBossRush(controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
   assert.equal(mega.mode, 'boss_rush');
@@ -2103,9 +2108,9 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(waves.zombies.length, 1);
   assert.equal(waves.zombies[0].type, 'titan_boss', 'Boss Rush Round 1 must spawn Titan Undead');
 
-  // Jump straight to Round 12 (Herobrine) and clear -> advances to Round 13 (Victim) -> completes Boss Rush!
-  mega.loadBossRushRound(11, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
-  assert.equal(waves.zombies[0].type, 'herobrine_boss', 'Boss Rush Round 12 must spawn HerobrineBoss');
+  // Jump straight to Round 13 (Herobrine) and clear -> advances to Round 14 (Victim) -> completes Boss Rush!
+  mega.loadBossRushRound(12, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
+  assert.equal(waves.zombies[0].type, 'herobrine_boss', 'Boss Rush Round 13 must spawn HerobrineBoss');
   game.comboCam.cancel();
   waves.zombies[0].die(true);
   waves.zombies.length = 0;
@@ -2113,22 +2118,22 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
-  assert.equal(mega.bossRushIndex, 11, 'the next round waits for the boss-kill shot instead of cutting it');
+  assert.equal(mega.bossRushIndex, 12, 'the next round waits for the boss-kill shot instead of cutting it');
   runComboCam(game.comboCam, COMBO_CAM_DURATION.boss + 0.1, 0.1);
   assert.equal(game.comboCam.isActive, false);
   game.comboCam.setEnabled(false); // the rest of this test is about Boss Rush itself
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
-  assert.equal(mega.bossRushIndex, 12, 'Clearing Round 12 must advance to Round 13');
-  assert.equal(waves.zombies[0].type, 'victim_boss', 'Boss Rush Round 13 must spawn VictimBoss');
+  assert.equal(mega.bossRushIndex, 13, 'Clearing Round 13 must advance to Round 14');
+  assert.equal(waves.zombies[0].type, 'victim_boss', 'Boss Rush Round 14 must spawn VictimBoss');
 
   waves.zombies[0].die(true);
   waves.zombies.length = 0;
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
-  assert.equal(mega.bossRushComplete, true, 'Clearing Round 13 must complete Boss Rush');
+  assert.equal(mega.bossRushComplete, true, 'Clearing Round 14 must complete Boss Rush');
   assert.equal(save.data.unlocks.bossRush, true);
   assert.ok(Number.isFinite(save.data.best.bossRushTime), 'Boss Rush completion must save best time');
 
@@ -2261,10 +2266,10 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   assert.equal(calls.save, calls.restore, 'drawStageToys2D must balance ctx.save/ctx.restore');
 
   // 4. Interactive Trophy Room Boss Rematch (Stage 35 -> Stage 10 Dark Lord via KeyE)
-  assert.equal(TROPHY_MONUMENT_BOSSES.length, 11);
+  assert.equal(TROPHY_MONUMENT_BOSSES.length, 12);
   controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
-  game.player.x = -685; // Dark Lord monument
+  game.player.x = -756; // Dark Lord monument
   mega.updateStageToys(1 / 60, game.player, [], game.camera, game.stageManager, 0);
   assert.equal(mega.nearbyTrophyBoss?.stage, 10, 'Standing near Dark Lord monument must prompt Stage 10 rematch');
   controller.handleCreativeKeyDown({ code: 'KeyE', repeat: false, target: { tagName: 'BODY' }, preventDefault() {} });
@@ -2560,7 +2565,10 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
   assert.equal(game.stageManager.movingPlatforms[1]?.title, 'Drifting_Strata_Beta');
   assert.equal(game.stageManager.movingPlatforms[1]?.axis, 'y');
-  assert.equal(waves.zombies.length + waves.spawnQueue.length, 17, 'The Far Lands must queue 17 enemies');
+  assert.equal(waves.zombies.length + waves.spawnQueue.length, 1, 'The Far Lands must queue the Mutated Enderman boss');
+  assert.equal(waves.spawnQueue[0]?.type, 'mutated_enderman', 'Stage 26 must queue mutated_enderman');
+  advanceWaveSpawns(game, 2.0);
+  assert.ok(waves.zombies.some((z) => z instanceof MutatedEndermanBoss), 'Stage 26 must spawn MutatedEndermanBoss');
 
   assert.equal(
     controller.sandbox.blocks.length,
@@ -3510,6 +3518,127 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
   } finally {
     audio.playAcidSizzle = origSizzle;
     particles.addDamageText = origDamageText;
+    resetGlobalSystems();
+  }
+});
+
+test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdrive, 2D renderer/telegraphs save-restore balance, death causes & speech', () => {
+  resetGlobalSystems();
+  const { game, controller, ctx, calls } = create2DGameHarness();
+  try {
+    controller.jumpToStage(26, { freshStart: true, creative: false });
+    advanceWaveSpawns(game, 2.0);
+    const boss = waves.zombies.find((z) => z instanceof MutatedEndermanBoss);
+    assert.ok(boss, 'Stage 26 must spawn MutatedEndermanBoss');
+    assert.equal(boss.type, 'mutated_enderman');
+    assert.equal(boss.name, 'MUTATED ENDERMAN');
+    assert.equal(boss.isBoss, true);
+    assert.equal(boss.maxHp, 1560);
+    assert.equal(boss.phase, 1);
+
+    // 1. Void Blink Ambush (teleports behind player & matches Perfect Dodge threat regex)
+    game.player.x = 120;
+    game.player.y = 0;
+    game.player.facing = 1;
+    boss.x = -380;
+    boss.startVoidBlink(game.player, game.camera);
+    assert.equal(boss.state, 'blink_windup');
+    assert.equal(isAttackThreat(boss), true, 'blink_windup must count as a Perfect Dodge threat');
+    calls.save = 0;
+    calls.restore = 0;
+    drawBossFloorTelegraphs2D(ctx, [boss], 0, 0.5);
+    boss.draw(ctx, false);
+    assert.equal(calls.save, calls.restore, 'blink_windup telegraph + draw must balance save/restore');
+    for (let i = 0; i < 20; i++) boss.update(0.04, 0, game.player, [], game.camera);
+    assert.ok(Math.abs(boss.x - boss.rollTargetX) < 1, 'Void Blink must warp boss to rollTargetX');
+    boss.state = 'blink_swipe';
+    assert.equal(isAttackThreat(boss), true, 'blink_swipe must count as a Perfect Dodge threat');
+    calls.save = 0;
+    calls.restore = 0;
+    boss.draw(ctx, false);
+    assert.equal(calls.save, calls.restore, 'blink_swipe draw must balance save/restore');
+
+    // 2. Far Lands Chunk Slam (3 drop zones, heldChunks drops to 0 on resolve)
+    boss.startChunkSlam(game.player, game.camera);
+    assert.equal(boss.state, 'chunk_windup');
+    assert.equal(boss.dropXs.length, 3);
+    assert.equal(isAttackThreat(boss), true);
+    calls.save = 0;
+    calls.restore = 0;
+    drawBossFloorTelegraphs2D(ctx, [boss], 0, 0.9);
+    boss.draw(ctx, false);
+    assert.equal(calls.save, calls.restore, 'chunk_windup telegraph + draw must balance save/restore');
+    boss.resolveChunkSlam(game.player, game.camera);
+    assert.equal(boss.heldChunks, 0, 'resolving Chunk Slam must release all 3 orbiting chunks');
+    boss.state = 'chunk_slam';
+    assert.equal(isAttackThreat(boss), true);
+    calls.save = 0;
+    calls.restore = 0;
+    boss.draw(ctx, true); // crowded mode (no shadowBlur)
+    assert.equal(calls.save, calls.restore, 'chunk_slam crowded draw must balance save/restore');
+
+    // 3. Ender Rift Scream + gentle snatch pull on grounded player
+    boss.x = 0;
+    game.player.x = 240;
+    game.player.y = 0;
+    game.player.isRolling = false;
+    game.player.iFrames = 0;
+    boss.startRiftScream(game.player, game.camera);
+    assert.equal(boss.state, 'scream_windup');
+    assert.equal(isAttackThreat(boss), true);
+    const startPlayerX = game.player.x;
+    boss.update(0.05, 0, game.player, [], game.camera);
+    assert.ok(game.player.x < startPlayerX, 'scream_windup must gently pull grounded player toward boss');
+    calls.save = 0;
+    calls.restore = 0;
+    drawBossFloorTelegraphs2D(ctx, [boss], 0, 1.3);
+    boss.draw(ctx, false);
+    assert.equal(calls.save, calls.restore, 'scream_windup telegraph + draw must balance save/restore');
+
+    // Rolling breaks free from the snatch pull
+    game.player.isRolling = true;
+    const rollX = game.player.x;
+    boss.update(0.05, 0, game.player, [], game.camera);
+    assert.equal(game.player.x, rollX, 'rolling player must ignore snatch pull');
+    game.player.isRolling = false;
+
+    // 4. Facing deadzone when player hovers directly overhead
+    boss.state = 'idle';
+    boss.facing = 1;
+    boss.x = 100;
+    game.player.x = 92;
+    game.player.y = -120;
+    boss.update(0.016, 0, game.player, [], game.camera);
+    assert.equal(boss.facing, 1, 'boss must not flip facing when player hovers straight overhead');
+
+    // 5. Phase 2 Glitch Overdrive at <= 50% HP + freeze/stun + defeat + combo cam
+    boss.takeDamage(800, 1, 200, true);
+    boss.update(0.016, 0, game.player, [], game.camera);
+    assert.equal(boss.phase, 2, 'boss must enter Phase 2 at <= 50% HP');
+    assert.equal(boss.isAwakened, true);
+    assert.equal(boss.state, 'phase_shift');
+    assert.equal(boss.applyFreeze(4), true);
+    assert.equal(boss.applyStun(3), true);
+
+    game.comboCam.cancel();
+    boss.takeDamage(5000, 1, 400, true);
+    assert.equal(boss.isDead, true);
+    assert.equal(boss.state, 'defeated');
+    assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Mutated Enderman must trigger boss combo cam');
+
+    // 6. Per-attack death-cause attribution & speech3d badges
+    assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
+    assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
+    assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
+    assert.equal(speech3d.resolveBadge('mutated_enderman'), '👾 MUTATED ENDERMAN');
+    assert.equal(speech3d.resolveBadge('mutant_enderman'), '👾 MUTATED ENDERMAN');
+    assert.equal(speech3d.resolveBadge('glitched_enderman'), '👾 MUTATED ENDERMAN');
+
+    // 7. Boss Rush round 10 spawns Mutated Enderman on Stage 26
+    controller.mega.loadBossRushRound(9, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
+    assert.equal(game.stageManager.currentStage, 26);
+    assert.ok(waves.zombies.some((z) => z instanceof MutatedEndermanBoss), 'Boss Rush Round 10 must spawn Mutated Enderman');
+  } finally {
     resetGlobalSystems();
   }
 });

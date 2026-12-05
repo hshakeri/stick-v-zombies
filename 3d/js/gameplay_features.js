@@ -16,9 +16,9 @@ import { audio } from '../../js/engine/audio.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { save } from '../../js/systems/save.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d } from './speech3d.js?v=10.5';
+import { speech3d } from './speech3d.js?v=10.6';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.1';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.2';
 import { getComboCam } from './combo_cam.js?v=1.2';
 import {
   toySfx,
@@ -254,10 +254,11 @@ export const BOSS_RUSH_ROSTER = Object.freeze([
   { round: 7, stage: 19, bossType: 'ender_dragon', label: 'ENDER DRAGON' },
   { round: 8, stage: 21, bossType: 'warden_boss', label: 'THE WARDEN' },
   { round: 9, stage: 22, bossType: 'creaking_boss', label: 'THE CREAKING' },
-  { round: 10, stage: 33, bossType: 'mercenary_squad', label: 'ROCKET CORP MERCENARIES' },
-  { round: 11, stage: 34, bossType: 'h4c3r', label: 'H4C3R' },
-  { round: 12, stage: 25, bossType: 'herobrine_boss', label: 'SECRET: HEROBRINE' },
-  { round: 13, stage: 33, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
+  { round: 10, stage: 26, bossType: 'mutated_enderman', label: 'MUTATED ENDERMAN' },
+  { round: 11, stage: 33, bossType: 'mercenary_squad', label: 'ROCKET CORP MERCENARIES' },
+  { round: 12, stage: 34, bossType: 'h4c3r', label: 'H4C3R' },
+  { round: 13, stage: 25, bossType: 'herobrine_boss', label: 'SECRET: HEROBRINE' },
+  { round: 14, stage: 33, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
 ]);
 
 export const ENDLESS_MUTATORS = Object.freeze([
@@ -289,17 +290,18 @@ export const P2_KEY_CODES = Object.freeze([
 ]);
 
 export const TROPHY_MONUMENT_BOSSES = Object.freeze([
-  { x: -860, stage: 5, bossType: 'titan_boss', label: 'Titan Undead' },
-  { x: -685, stage: 10, bossType: 'dark_lord', label: 'The Dark Lord' },
-  { x: -510, stage: 11, bossType: 'king_orange', label: 'King Orange' },
-  { x: -335, stage: 15, bossType: 'creeper_lord', label: 'Creeper Lord' },
-  { x: -160, stage: 16, bossType: 'giant_cat', label: 'Giant Cat' },
-  { x: 15, stage: 17, bossType: 'lucky_orb', label: 'The Lucky Orb' },
-  { x: 190, stage: 19, bossType: 'ender_dragon', label: 'Ender Dragon' },
-  { x: 365, stage: 21, bossType: 'warden_boss', label: 'The Warden' },
-  { x: 540, stage: 22, bossType: 'creaking_boss', label: 'The Creaking' },
-  { x: 715, stage: 33, bossType: 'mercenary_squad', label: 'Rocket Corp Mercenaries' },
-  { x: 890, stage: 34, bossType: 'h4c3r', label: 'H4C3R' }
+  { x: -924, stage: 5, bossType: 'titan_boss', label: 'Titan Undead' },
+  { x: -756, stage: 10, bossType: 'dark_lord', label: 'The Dark Lord' },
+  { x: -588, stage: 11, bossType: 'king_orange', label: 'King Orange' },
+  { x: -420, stage: 15, bossType: 'creeper_lord', label: 'Creeper Lord' },
+  { x: -252, stage: 16, bossType: 'giant_cat', label: 'Giant Cat' },
+  { x: -84, stage: 17, bossType: 'lucky_orb', label: 'The Lucky Orb' },
+  { x: 84, stage: 19, bossType: 'ender_dragon', label: 'Ender Dragon' },
+  { x: 252, stage: 21, bossType: 'warden_boss', label: 'The Warden' },
+  { x: 420, stage: 22, bossType: 'creaking_boss', label: 'The Creaking' },
+  { x: 588, stage: 26, bossType: 'mutated_enderman', label: 'Mutated Enderman' },
+  { x: 756, stage: 33, bossType: 'mercenary_squad', label: 'Rocket Corp Mercenaries' },
+  { x: 924, stage: 34, bossType: 'h4c3r', label: 'H4C3R' }
 ]);
 
 // Built once so the rematch prompt never allocates a string per frame.
@@ -2244,7 +2246,7 @@ export class MegaFeaturesController {
       );
       callbacks.onStageRank?.(stageManager.currentStage, rankInfo);
       // Offer 1-of-3 Roguelike Perk after clearing a Boss Stage!
-      const bossStages = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 33]);
+      const bossStages = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33]);
       if (bossStages.has(stageManager.currentStage) && this.pendingPerkBossRound !== stageManager.currentStage) {
         this.pendingPerkBossRound = stageManager.currentStage;
         callbacks.onOfferPerks?.(this.rollPerkChoices(3));

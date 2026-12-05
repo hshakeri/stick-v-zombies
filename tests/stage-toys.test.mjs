@@ -12,7 +12,7 @@ import { audio } from '../js/engine/audio.js?v=9.9';
 import { particles } from '../js/engine/particles.js?v=9.9';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
-import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=11.1';
+import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=11.2';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=11.8';
+} from '../3d/js/gameplay_features.js?v=11.9';
 import {
   toySfx,
   playToyTriggerSfx,

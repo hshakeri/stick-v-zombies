@@ -150,6 +150,11 @@ export const SPEAKER_BADGES = Object.freeze({
   creeking: '🪵 THE CREAKING',
   the_creeking: '🪵 THE CREAKING',
   'THE CREAKING': '🪵 THE CREAKING',
+  mutated_enderman: '👾 MUTATED ENDERMAN',
+  mutant_enderman: '👾 MUTATED ENDERMAN',
+  glitched_enderman: '👾 MUTATED ENDERMAN',
+  far_lands_entity: '👾 MUTATED ENDERMAN',
+  'MUTATED ENDERMAN': '👾 MUTATED ENDERMAN',
   h4c3r: '👾 H4C3R',
   herobrine_boss: '👁️ HEROBRINE',
   herobrine: '👁️ HEROBRINE',
@@ -407,6 +412,21 @@ export const BANTER_CHAINS = Object.freeze({
   boss_creaking_defeat: [
     { speaker: 'creaking_boss', text: '*HEART... SHATTERED...*', delay: 0.0, options: { style: 'shout', badge: '🪵 THE CREAKING', mood: '💀', priority: 5, duration: 1.6 } },
     { speaker: 'orange', text: 'PALE GARDEN CLEARED!', delay: 0.6, options: { style: 'comic', badge: '🟠 ORANGE', mood: '★', priority: 4, duration: 1.5 } }
+  ],
+
+  boss_mutated_enderman_intro: [
+    { speaker: 'mutated_enderman', text: '*KRRZZT... V0ID // X: 12,550,821...*', delay: 0.0, options: { style: 'shout', badge: '👾 MUTATED ENDERMAN', mood: '💀', priority: 5, duration: 1.7, trauma: 0.9 } },
+    { speaker: 'purple', text: 'THAT MUTATED ENDERMAN FROM THE FAR LANDS!', delay: 0.55, options: { style: 'comic', badge: '🟣 PURPLE', mood: '!', priority: 4, duration: 1.5 } }
+  ],
+
+  boss_mutated_enderman_phase: [
+    { speaker: 'mutated_enderman', text: '*SHRRIIIEEEKK!! CHUNK OVERFLOW!!*', delay: 0.0, options: { style: 'shout', badge: '👾 MUTATED ENDERMAN', mood: '⚡', priority: 5, duration: 1.7, trauma: 1.0 } },
+    { speaker: 'king', text: 'STOP THAT CORRUPTION BEFORE IT TAKES ANYONE ELSE!', delay: 0.55, options: { style: 'comic', badge: '👑 KING', mood: '⚡', priority: 4, duration: 1.6 } }
+  ],
+
+  boss_mutated_enderman_defeat: [
+    { speaker: 'mutated_enderman', text: '*V-V-VOID... SIGNAL... LOST...*', delay: 0.0, options: { style: 'shout', badge: '👾 MUTATED ENDERMAN', mood: '💀', priority: 5, duration: 1.7 } },
+    { speaker: 'green', text: 'NEVER TOUCHING A GLITCHED ENDERMAN AGAIN!', delay: 0.6, options: { style: 'comic', badge: '🟢 GREEN', mood: '★', priority: 4, duration: 1.5 } }
   ],
 
   boss_h4c3r_intro: [
@@ -684,6 +704,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       s === 'campaign' || s === 'h4c3r' || s === 'ender_dragon' || s === 'enderDragon' ||
       s === 'warden_boss' || s === 'the_warden' || s === 'THE WARDEN' ||
       s === 'creaking_boss' || s === 'the_creaking' || s === 'creaking' || s === 'creeking' || s === 'the_creeking' || s === 'THE CREAKING' ||
+      s === 'mutated_enderman' || s === 'mutant_enderman' || s === 'glitched_enderman' || s === 'far_lands_entity' || s === 'MUTATED ENDERMAN' ||
       s === 'herobrine_boss' || s === 'herobrine' || s === 'victim_boss' || s === 'victim' ||
       s === 'titan'
     ) return 5;
@@ -1796,6 +1817,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         const ent = String(payload.entity || 'enemy').toLowerCase();
         const BOSS_SET = new Set([
           'ender_dragon', 'warden_boss', 'creaking_boss', 'creeking',
+          'mutated_enderman', 'mutant_enderman', 'glitched_enderman',
           'mercenary_squad', 'mercenary_agent', 'mercenary_ballista',
           'mercenary_primal', 'mercenary_hazard', 'h4c3r', 'king_orange',
           'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss', 'herobrine_boss', 'herobrine', 'victim_boss', 'victim', 'boss'

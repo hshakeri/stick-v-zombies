@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=11.1';
+import * as models3d from '../3d/js/models3d.js?v=11.2';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -121,6 +121,7 @@ const {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D,
+  MutatedEndermanRig3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
@@ -134,7 +135,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.5';
+} from '../3d/js/arena3d.js?v=11.6';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -148,10 +149,11 @@ import {
   EnderDragonBoss,
   MercenaryBoss,
   WardenBoss,
-  CreakingBoss
-} from '../3d/js/campaign3d.js?v=11.4';
+  CreakingBoss,
+  MutatedEndermanBoss
+} from '../3d/js/campaign3d.js?v=11.5';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=12.7';
+import { Game3D } from '../3d/js/game3d.js?v=12.8';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -164,13 +166,13 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.1';
+} from '../3d/js/secret_bosses.js?v=11.2';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=11.8';
+} from '../3d/js/gameplay_features.js?v=11.9';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1364,7 +1366,8 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.equal(CAMPAIGN_BEATS_3D[23].mission, 'SURVIVE THE FROZEN ICE CAVES');
   assert.equal(CAMPAIGN_BEATS_3D[24].mission, 'RAID THE DESERT PYRAMID INTERIOR');
   assert.equal(CAMPAIGN_BEATS_3D[25].mission, 'DEFEND THE OVERWORLD VILLAGE');
-  assert.equal(CAMPAIGN_BEATS_3D[26].mission, 'BREACH THE GLITCHED FAR LANDS');
+  assert.equal(CAMPAIGN_BEATS_3D[26].bossLabel, 'MUTATED ENDERMAN');
+  assert.equal(CAMPAIGN_BEATS_3D[26].mission, 'BANISH THE MUTATED ENDERMAN');
   assert.equal(CAMPAIGN_BEATS_3D[27].mission, 'TRAVERSE THE SIFT DIMENSION');
   assert.equal(CAMPAIGN_BEATS_3D[28].mission, 'SURVIVE THE VIRAL STREAM');
   assert.equal(CAMPAIGN_BEATS_3D[29].mission, 'CLEAR THE BROWSER TABS');
@@ -1374,11 +1377,12 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.equal(CAMPAIGN_BEATS_3D[33].bossLabel, 'AGENT · BALLISTA · PRIMAL · HAZARD');
   assert.equal(CAMPAIGN_BEATS_3D[34].bossLabel, 'H4C3R');
 
-  // 11-Trophy victory room roster
+  // 12-Trophy victory room roster
   stageManager.enterTrophyRoom();
-  assert.equal(stageManager.desktopIcons.length, 11, 'must define all 11 campaign trophy pedestals');
+  assert.equal(stageManager.desktopIcons.length, 12, 'must define all 12 campaign trophy pedestals');
   assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'THE WARDEN'), 'Trophy Room must include THE WARDEN monument');
   assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'THE CREAKING'), 'Trophy Room must include THE CREAKING monument');
+  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'MUTATED ENDERMAN'), 'Trophy Room must include MUTATED ENDERMAN monument');
 });
 
 
@@ -1398,7 +1402,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=10.5');
+    speech3dModule = await import('../3d/js/speech3d.js?v=10.6');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -5268,7 +5272,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.7"'), '3d/index.html must load game3d.js?v=12.7');
+  assert.ok(html.includes('src="js/game3d.js?v=12.8"'), '3d/index.html must load game3d.js?v=12.8');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6109,7 +6113,8 @@ test('The Far Lands 3D [7]: Stage 26 The Far Lands (X: 12,550,821) builds Swiss-
   waveDirector.generateWaveQueue(26);
   assert.equal(stageManager.stageName, 'The Far Lands');
   assert.equal(stageManager.theme, 'far_lands');
-  assert.equal(queuedTotal, 17, 'Stage 26 The Far Lands wave recipe must queue 17 enemies');
+  assert.equal(waveDirector.spawnQueue.length, 1, 'Stage 26 The Far Lands must queue the Mutated Enderman boss');
+  assert.equal(waveDirector.spawnQueue[0]?.type, 'mutated_enderman', 'Stage 26 must queue mutated_enderman');
   assert.equal(stageManager.platforms.length, 3);
   assert.equal(stageManager.movingPlatforms.length, 2);
   assert.equal(stageManager.movingPlatforms[0].title, 'Jitter_Chunk_Alpha');
@@ -6327,7 +6332,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.5');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.6');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6386,7 +6391,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.5');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.6');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6417,7 +6422,7 @@ test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Ana
 test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 3D Loot Drops & 3D P2 StickRig3D Sync/Disposal', () => {
   assert.equal(PLAYABLE_CHARACTERS.length, 8);
   assert.equal(BOSS_WEAPON_CATALOG.length, 8);
-  assert.equal(BOSS_RUSH_ROSTER.length, 13);
+  assert.equal(BOSS_RUSH_ROSTER.length, 14);
 
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
@@ -6597,7 +6602,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=10.5');
+  const mod = await import('../3d/js/speech3d.js?v=10.6');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6648,7 +6653,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=12.7');
+  const game3dModule = await import('../3d/js/game3d.js?v=12.8');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -7174,6 +7179,87 @@ test('3D wires the crowd feel: hit text lanes, no throwaway 2D particles, kills 
   assert.ok(src.includes('this.syncEnemyRigs3D(dt)'), 'enemy models sync in one pass');
   assert.ok(!/dirLight\.castShadow\s*=\s*tier/.test(src), 'quality tiers never toggle the light');
   assert.ok(src.includes('markHitFlash(e)'), 'every enemy class flashes on a hit');
+});
+
+test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hinged jaw, orbiting chunks, hit flash, clean disposal & Stage 26 wiring', async () => {
+  const rig = new MutatedEndermanRig3D();
+  assert.ok(rig.root, 'rig must expose root Group');
+  assert.ok(rig.armOuterL && rig.armOuterR && rig.armInnerL && rig.armInnerR, 'must build all 4 articulated mutated arms');
+  assert.ok(rig.upperSkull && rig.lowerJaw && rig.mouthGlow, 'must build separate hinged screaming jaw & throat glow');
+  assert.ok(rig.eyeL && rig.eyeR && rig.eyeGlitch, 'must build dual Enderman eyes + flickering 3rd glitch eye');
+  assert.equal(rig.orbitChunks.length, 3, 'must build 3 orbiting Far Lands glitch chunk cubes');
+  assert.equal(rig.enderMotes.length, 6, 'must build 6 drifting ender-glitch motes');
+
+  // Verify idle -> blink -> chunks -> scream poses animate cleanly without NaN
+  rig.update({ pose: 'idle', animTimer: 0.4 });
+  const closedJawY = rig.lowerJaw.position.y;
+  rig.update({ pose: 'idle', animTimer: 0.9, actionKind: 'ender_scream', actionPhase: 0.6, jawOpen: 1.0, isAwakened: true });
+  assert.ok(rig.lowerJaw.position.y < closedJawY - 0.2, 'scream jawOpen=1 must unhinge lowerJaw downward');
+  assert.equal(rig.mouthGlow.visible, true, 'screaming mouth throat cavity must be visible');
+
+  rig.update({ pose: 'zombie_walk', animTimer: 1.2, actionKind: 'ender_blink', actionPhase: 0.4, blinkAlpha: 0.2 });
+  assert.ok(rig.bodyMat.opacity <= 0.25, 'blinkAlpha must fade bodyMat opacity during Void Blink');
+
+  rig.update({ pose: 'idle', animTimer: 1.5, actionKind: 'ender_chunks', actionPhase: 0.8, heldChunks: 0 });
+  assert.ok(rig.orbitChunks.every((c) => !c.visible), 'heldChunks=0 must hide orbiting chunk cubes');
+
+  // Hit flash via rig_feel3d works without being overwritten by rig.update
+  const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.0');
+  setRigFlash(rig, true);
+  rig.update({ pose: 'idle', animTimer: 1.7, hitFlash: true, isHurt: true });
+  assert.equal(rig.bodyMat.emissive.getHex(), 0xffffff, 'active hitFlash must keep crisp white emissive');
+  setRigFlash(rig, false);
+
+  // Clean GPU disposal frees unique rig assets without disposing cached shared voxel textures
+  verifyDisposeHierarchy(rig.root, false);
+
+  // Game3D factory + Trophy Room miniature + Creative UI & CSS styling
+  const { game } = createHeadlessGame3DHarness('far_lands');
+  const boss = new MutatedEndermanBoss(320, 0);
+  const builtRig = game.createEnemyRig3D(boss);
+  assert.ok(builtRig instanceof MutatedEndermanRig3D, 'Game3D.createEnemyRig3D must return MutatedEndermanRig3D');
+  verifyDisposeHierarchy(builtRig.root, false);
+
+  const arena = new Arena3DBuilder(new THREE.Scene(), game.stageManager);
+  const mini = arena.createBossMiniature('MUTATED ENDERMAN');
+  assert.ok(mini && mini.children.length > 0, 'Trophy Room must build miniature Mutated Enderman statue');
+  verifyDisposeHierarchy(mini, false);
+
+  // Telegraph support for chunk_windup
+  game._scratchEntitySet = new Set();
+  game.telegraphMeshes = new Map();
+  game.telegraphMeshPool = [];
+  boss.startChunkSlam({ x: 180, y: 0, facing: 1 }, game.camera2D);
+  waves.zombies.push(boss);
+  try {
+    game.syncTelegraphs3D();
+    const ring = game.telegraphMeshes.get(boss);
+    assert.ok(ring, 'chunk_windup must create a 3D floor telegraph ring');
+    assert.ok(Math.abs(ring.position.x - to3DX(boss.dropXs[0])) < 1e-4, 'chunk_windup ring must target dropXs[0]');
+  } finally {
+    waves.zombies.length = 0;
+    game.syncTelegraphs3D();
+  }
+
+  // Creative spawn option + quick-jump pill + CSS boss health bar classes
+  const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
+  assert.ok(html3d.includes('value="mutated_enderman"'), '3d/index.html must include mutated_enderman in Creative spawn select');
+  assert.ok(html3d.includes('data-jump-stage="26">🌀 26: Far Lands (Mutated Enderman)'), '3d/index.html Stage 26 pill must advertise Mutated Enderman');
+  const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
+  const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
+  assert.ok(css3d.includes('.mutated-enderman-boss'), '3d/css/style3d.css must style mutated-enderman-boss health bar');
+  assert.ok(css2d.includes('.mutated-enderman-boss'), '2d/style2d.css must style mutated-enderman-boss health bar');
+  assert.equal(BOSS_RUSH_ROSTER.length, 14, 'BOSS_RUSH_ROSTER must include 14 rounds with Mutated Enderman');
+  assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'mutated_enderman' && r.stage === 26));
+
+  // Death message attribution & speech3d badges
+  assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
+  assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
+  assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
+  const speechMod = await import('../3d/js/speech3d.js?v=10.6');
+  assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
+  assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
+  verifyDisposeHierarchy(game.dynamicGroup, false);
 });
 
 import './sift-3d.test.mjs';

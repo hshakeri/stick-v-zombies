@@ -312,6 +312,20 @@
   background: linear-gradient(90deg, #c2410c, #f97316, #fde047);
 }
 
+.boss-health-container.mutated-enderman-boss {
+  border-color: #e879f9;
+  box-shadow: 0 0 24px rgba(232, 121, 249, 0.62), 0 0 12px rgba(34, 211, 238, 0.35);
+}
+
+.boss-health-container.mutated-enderman-boss .boss-name {
+  color: #f5d0fe;
+  text-shadow: 0 0 10px rgba(232, 121, 249, 0.85), 2px 0 0 rgba(34, 211, 238, 0.65);
+}
+
+.boss-health-container.mutated-enderman-boss .boss-bar-fill {
+  background: linear-gradient(90deg, #581c87, #e879f9, #22d3ee);
+}
+
 .boss-health-container.mercenary-agent-boss,
 .boss-health-container.mercenary-ballista-boss,
 .boss-health-container.mercenary-primal-boss,

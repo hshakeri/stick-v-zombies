@@ -2400,5 +2400,478 @@ export class CreakingBossRig3D {
   }
 }
 
+// ============================================================================
+// 5c. MUTATED ENDERMAN BOSS RIG (Stage 26: The Far Lands — AvM Ep. 38–39)
+//     Towering 4-armed corrupted Enderman with fractured obsidian anatomy,
+//     unhinging screaming jaw, flashing chromatic eyes, orbiting Far Lands
+//     glitch chunks & drifting ender static motes. Feet flush at y = 0.
+// ============================================================================
+export class MutatedEndermanRig3D {
+  constructor() {
+    this.root = new THREE.Group();
+
+    const obsidianTex = getVoxelTexture('obsidian', 1, 2);
+    obsidianTex.isShared = true;
+    const farStoneTex = getVoxelTexture('far_lands_stone', 1, 1);
+    farStoneTex.isShared = true;
+    const glitchBedrockTex = getVoxelTexture('glitch_bedrock', 1, 1);
+    glitchBedrockTex.isShared = true;
+
+    this.bodyMat = new THREE.MeshStandardMaterial({
+      map: obsidianTex,
+      color: 0x1a1428,
+      roughness: 0.42,
+      metalness: 0.28,
+      transparent: true,
+      opacity: 1
+    });
+    this.chitinMat = new THREE.MeshStandardMaterial({
+      color: 0x090712,
+      roughness: 0.34,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 1
+    });
+    this.glitchMagentaMat = new THREE.MeshStandardMaterial({
+      color: 0xe879f9,
+      emissive: 0xd946ef,
+      emissiveIntensity: 0.88,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.94
+    });
+    this.glitchCyanMat = new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: 0x06b6d4,
+      emissiveIntensity: 0.84,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.9
+    });
+    this.eyeOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xe879f9,
+      transparent: true,
+      opacity: 1
+    });
+    this.eyeCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 1
+    });
+    this.eyeGlitchMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.92
+    });
+    this.mouthMat = new THREE.MeshBasicMaterial({
+      color: 0xf5d0fe,
+      transparent: true,
+      opacity: 0.96
+    });
+    this.chunkStoneMat = new THREE.MeshStandardMaterial({
+      map: farStoneTex,
+      color: 0xffffff,
+      emissive: 0x701a75,
+      emissiveIntensity: 0.28,
+      roughness: 0.62
+    });
+    this.chunkBedrockMat = new THREE.MeshStandardMaterial({
+      map: glitchBedrockTex,
+      color: 0xffffff,
+      emissive: 0x0891b2,
+      emissiveIntensity: 0.32,
+      roughness: 0.54
+    });
+
+    // 1. Extra-Tall Slender Fractured Obsidian Stilt Legs (bottom flush at y = 0)
+    const buildEnderLeg = (side) => {
+      const g = new THREE.Group();
+      g.position.set(side * 0.36, 1.86, 0);
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.94, 0.24), this.bodyMat);
+      thigh.position.set(0, -0.47, 0);
+      thigh.castShadow = true;
+      const kneeGlitch = new THREE.Mesh(
+        new THREE.BoxGeometry(0.3, 0.14, 0.3),
+        side < 0 ? this.glitchMagentaMat : this.glitchCyanMat
+      );
+      kneeGlitch.position.set(side * 0.04, -0.94, 0.02);
+      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.92, 0.22), this.chitinMat);
+      shin.position.set(side * 0.02, -1.4, -0.02);
+      shin.castShadow = true;
+      const ankleBand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 0.1, 0.26),
+        side < 0 ? this.glitchCyanMat : this.glitchMagentaMat
+      );
+      ankleBand.position.set(side * 0.02, -1.64, -0.02);
+      g.add(thigh, kneeGlitch, shin, ankleBand);
+      return g;
+    };
+    this.legL = buildEnderLeg(-1);
+    this.legR = buildEnderLeg(1);
+    this.root.add(this.legL, this.legR);
+
+    // 2. Mutated Split Rib-Cage Torso & Pulsing Void Glitch Core
+    this.bodyPivot = new THREE.Group();
+    this.bodyPivot.position.set(0, 1.86, 0);
+    this.root.add(this.bodyPivot);
+
+    const waist = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.64, 0.44), this.chitinMat);
+    waist.position.set(0, 0.32, 0);
+    waist.castShadow = true;
+
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.18, 0.38), this.bodyMat);
+    spine.position.set(0, 1.06, -0.08);
+    spine.castShadow = true;
+
+    const shoulderBar = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.46, 0.62), this.bodyMat);
+    shoulderBar.position.set(0, 1.56, 0.02);
+    shoulderBar.castShadow = true;
+
+    // Corrupted missing-texture diagonal seam patches on shoulders
+    const seamL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.66), this.glitchMagentaMat);
+    seamL.position.set(-0.48, 1.62, 0.02);
+    const seamR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.66), this.glitchCyanMat);
+    seamR.position.set(0.52, 1.54, 0.02);
+
+    // Jagged asymmetric shoulder spikes
+    const spikeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.56, 0.22), this.chitinMat);
+    spikeL.position.set(-0.78, 1.94, -0.04);
+    spikeL.rotation.z = 0.28;
+    const spikeR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), this.chitinMat);
+    spikeR.position.set(0.8, 2.0, -0.02);
+    spikeR.rotation.z = -0.32;
+
+    // Exposed floating obsidian rib-shards wrapping the pulsing Void Core
+    this.ribShards = [];
+    const ribGeo = new THREE.BoxGeometry(0.46, 0.14, 0.48);
+    for (let r = 0; r < 3; r++) {
+      const ry = 0.72 + r * 0.28;
+      const ribL = new THREE.Mesh(ribGeo, this.bodyMat);
+      ribL.position.set(-0.34, ry, 0.06);
+      ribL.rotation.z = 0.12;
+      const ribR = new THREE.Mesh(ribGeo, this.bodyMat);
+      ribR.position.set(0.34, ry, 0.06);
+      ribR.rotation.z = -0.12;
+      this.bodyPivot.add(ribL, ribR);
+      this.ribShards.push(ribL, ribR);
+    }
+
+    this.voidCore = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.34), this.glitchMagentaMat);
+    this.voidCore.position.set(0, 1.04, 0.12);
+    this.voidCoreInner = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.38), this.eyeCoreMat);
+    this.voidCoreInner.position.set(0, 1.04, 0.14);
+
+    this.bodyPivot.add(waist, spine, shoulderBar, seamL, seamR, spikeL, spikeR, this.voidCore, this.voidCoreInner);
+
+    // 3. Unhinging Screaming Enderman Head + Flashing Chromatic Eyes
+    this.headPivot = new THREE.Group();
+    this.headPivot.position.set(0, 1.84, 0.14);
+    this.bodyPivot.add(this.headPivot);
+
+    this.upperSkull = new THREE.Group();
+    this.upperSkull.position.set(0, 0.42, 0);
+    const skullBox = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.66, 0.86), this.chitinMat);
+    skullBox.position.set(0, 0.24, 0);
+    skullBox.castShadow = true;
+
+    // Glitch-fractured crown shards floating slightly off top of cranium
+    this.crownShardL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), this.glitchMagentaMat);
+    this.crownShardL.position.set(-0.34, 0.68, -0.06);
+    this.crownShardR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.22), this.glitchCyanMat);
+    this.crownShardR.position.set(0.3, 0.72, 0.04);
+
+    // Wide piercing Enderman horizontal eyes (magenta glow + white pupil + cyan glitch echo)
+    const makeEnderEye = (side) => {
+      const g = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.13, 0.06), this.eyeOuterMat);
+      const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.08), this.eyeCoreMat);
+      const echo = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.05), this.eyeGlitchMat);
+      echo.position.set(side * 0.06, 0.05, 0.01);
+      g.add(outer, pupil, echo);
+      g.position.set(side * 0.24, 0.16, 0.43);
+      return g;
+    };
+    this.eyeL = makeEnderEye(-1);
+    this.eyeR = makeEnderEye(1);
+    // Fractured flickering 3rd Far Lands glitch-eye on forehead
+    this.eyeGlitch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.07), this.eyeGlitchMat);
+    this.eyeGlitch.position.set(0.06, 0.4, 0.43);
+
+    this.upperSkull.add(skullBox, this.crownShardL, this.crownShardR, this.eyeL, this.eyeR, this.eyeGlitch);
+
+    // Bright glowing mouth throat cavity revealed when jaw unhinges
+    this.mouthGlow = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.36, 0.56), this.mouthMat);
+    this.mouthGlow.position.set(0, 0.22, 0.14);
+    this.mouthGlow.scale.y = 0.2;
+
+    // Separate hinged lower jaw + jagged pixel fangs
+    this.lowerJaw = new THREE.Group();
+    this.lowerJaw.position.set(0, 0.18, 0.04);
+    const jawBox = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.24, 0.8), this.bodyMat);
+    jawBox.position.set(0, -0.06, 0);
+    jawBox.castShadow = true;
+    const fangGeo = new THREE.BoxGeometry(0.08, 0.12, 0.08);
+    for (const fx of [-0.26, -0.08, 0.1, 0.28]) {
+      const fang = new THREE.Mesh(fangGeo, this.eyeCoreMat);
+      fang.position.set(fx, 0.1, 0.35);
+      this.lowerJaw.add(fang);
+    }
+    this.lowerJaw.add(jawBox);
+
+    this.headPivot.add(this.upperSkull, this.mouthGlow, this.lowerJaw);
+
+    // 4. FOUR Articulated Mutated Arms (2 massive outer clawed arms + 2 twitching inner rib arms)
+    const buildOuterArm = (side) => {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.92, 1.56, 0.04);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.24, 0.28), this.bodyMat);
+      upper.position.y = -0.62;
+      upper.castShadow = true;
+      const elbow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.18, 0.34),
+        side < 0 ? this.glitchMagentaMat : this.glitchCyanMat
+      );
+      elbow.position.y = -1.24;
+      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.22, 0.3), this.chitinMat);
+      forearm.position.set(0, -1.84, 0.12);
+      forearm.rotation.x = -0.2;
+      forearm.castShadow = true;
+      const cuff = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.14, 0.34),
+        side < 0 ? this.glitchCyanMat : this.glitchMagentaMat
+      );
+      cuff.position.set(0, -2.32, 0.22);
+      for (const cx of [-0.1, 0, 0.1]) {
+        const claw = new THREE.Mesh(
+          new THREE.BoxGeometry(0.065, 0.44, 0.08),
+          cx === 0 ? this.glitchMagentaMat : this.chitinMat
+        );
+        claw.position.set(cx, -2.62, 0.28);
+        claw.rotation.x = -0.3;
+        arm.add(claw);
+      }
+      arm.add(upper, elbow, forearm, cuff);
+      return arm;
+    };
+
+    const buildInnerArm = (side) => {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.62, 1.04, 0.1);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.18), this.chitinMat);
+      upper.position.y = -0.39;
+      const joint = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.12, 0.22),
+        side < 0 ? this.glitchCyanMat : this.glitchMagentaMat
+      );
+      joint.position.y = -0.78;
+      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.76, 0.16), this.bodyMat);
+      forearm.position.set(0, -1.14, 0.16);
+      forearm.rotation.x = -0.45;
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.09), this.glitchCyanMat);
+      tip.position.set(0, -1.52, 0.32);
+      tip.rotation.x = -0.5;
+      arm.add(upper, joint, forearm, tip);
+      return arm;
+    };
+
+    this.armOuterL = buildOuterArm(-1);
+    this.armOuterR = buildOuterArm(1);
+    this.armInnerL = buildInnerArm(-1);
+    this.armInnerR = buildInnerArm(1);
+    // Also expose standard aliases
+    this.armL = this.armOuterL;
+    this.armR = this.armOuterR;
+    this.bodyPivot.add(this.armOuterL, this.armOuterR, this.armInnerL, this.armInnerR);
+
+    // 5. Three Orbiting Corrupted Far Lands Chunk Cubes
+    this.orbitChunksGroup = new THREE.Group();
+    this.orbitChunksGroup.position.set(0, 2.75, 0);
+    this.orbitChunks = [];
+    const chunkGeo = new THREE.BoxGeometry(0.56, 0.56, 0.56);
+    for (let c = 0; c < 3; c++) {
+      const chunk = new THREE.Mesh(chunkGeo, c % 2 === 0 ? this.chunkStoneMat : this.chunkBedrockMat);
+      chunk.castShadow = true;
+      this.orbitChunksGroup.add(chunk);
+      this.orbitChunks.push(chunk);
+    }
+    this.root.add(this.orbitChunksGroup);
+
+    // 6. Six Drifting Ender-Glitch Static Motes
+    this.enderMotesGroup = new THREE.Group();
+    this.enderMotes = [];
+    const moteGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+    for (let m = 0; m < 6; m++) {
+      const mote = new THREE.Mesh(moteGeo, m % 2 === 0 ? this.glitchMagentaMat : this.glitchCyanMat);
+      this.enderMotesGroup.add(mote);
+      this.enderMotes.push(mote);
+    }
+    this.root.add(this.enderMotesGroup);
+  }
+
+  update({
+    pose = 'idle',
+    animTimer = 0,
+    isGrounded = true,
+    isHurt = false,
+    hitFlash = false,
+    isAwakened = false,
+    isFrozen = false,
+    actionKind = null,
+    actionPhase = 0,
+    blinkAlpha = 1,
+    jawOpen = null,
+    heldChunks = 3,
+    glitchIntensity = null
+  } = {}) {
+    const isBlink = actionKind === 'ender_blink';
+    const isChunks = actionKind === 'ender_chunks';
+    const isScream = actionKind === 'ender_scream';
+    const phase = Math.max(0, Math.min(1, actionPhase || 0));
+    const glitch = glitchIntensity !== null
+      ? Math.max(0, Math.min(1, glitchIntensity))
+      : (isHurt || isScream ? 0.95 : (isAwakened ? 0.65 : 0.25));
+    const jaw = jawOpen !== null
+      ? Math.max(0, Math.min(1, jawOpen))
+      : (isScream ? 1.0 : (isBlink ? 0.85 : (isAwakened ? 0.3 : 0.08)));
+
+    // Quantized Far Lands twitching cadence layered over smooth motion
+    const snapT = Math.floor(animTimer * (isAwakened ? 18 : 11)) / (isAwakened ? 18 : 11);
+    const jitterX = Math.sin(snapT * 73.1) * 0.06 * glitch;
+
+    // Respect rig_feel3d setRigFlash when white hit-flash is active
+    if (!hitFlash && !this._flashOn) {
+      if (isHurt) {
+        this.bodyMat.emissive.setHex(0xe879f9);
+        this.bodyMat.emissiveIntensity = 0.78;
+      } else if (isFrozen) {
+        this.bodyMat.emissive.setHex(0x38bdf8);
+        this.bodyMat.emissiveIntensity = 0.45;
+      } else if (isAwakened) {
+        this.bodyMat.emissive.setHex(0x86198f);
+        this.bodyMat.emissiveIntensity = 0.34 + Math.sin(animTimer * 12) * 0.14;
+      } else {
+        this.bodyMat.emissive.setHex(0x1e0b36);
+        this.bodyMat.emissiveIntensity = 0.12;
+      }
+    }
+
+    // Blink fade opacity
+    const alpha = Math.max(0.15, Math.min(1, Number.isFinite(blinkAlpha) ? blinkAlpha : 1));
+    this.bodyMat.opacity = alpha;
+    this.chitinMat.opacity = alpha;
+    this.glitchMagentaMat.opacity = Math.min(1, alpha * 0.96);
+    this.glitchCyanMat.opacity = Math.min(1, alpha * 0.92);
+    this.eyeOuterMat.opacity = Math.max(0.45, alpha);
+    this.eyeCoreMat.opacity = Math.max(0.55, alpha);
+
+    // Pulsing Void Glitch Core & flickering 3rd eye
+    const corePulse = 0.9 + 0.22 * Math.sin(animTimer * (isAwakened || isScream ? 16 : 7));
+    this.voidCore.scale.set(corePulse, 0.95 + jaw * 0.2, corePulse);
+    this.eyeGlitch.visible = Math.sin(animTimer * 29) > (isAwakened ? -0.45 : 0.15);
+
+    // Unhinging screaming jaw
+    this.lowerJaw.position.y = 0.18 - jaw * 0.36;
+    this.lowerJaw.rotation.x = jaw * 0.38;
+    this.upperSkull.position.y = 0.42 + jaw * 0.14;
+    this.mouthGlow.scale.y = Math.max(0.08, jaw * 1.35);
+    this.mouthGlow.visible = jaw > 0.12;
+
+    // Floating crown shards & rib jitter
+    this.crownShardL.position.y = 0.68 + Math.sin(animTimer * 6.5) * 0.08;
+    this.crownShardR.position.y = 0.72 + Math.cos(animTimer * 7.2) * 0.09;
+    for (let i = 0; i < this.ribShards.length; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const spread = 0.34 + jaw * 0.09 + Math.sin(snapT * 21 + i) * 0.03 * glitch;
+      this.ribShards[i].position.x = side * spread;
+    }
+
+    // Slender Enderman legs & hunched jitter torso
+    const isMoving = pose === 'run' || pose === 'walk' || pose === 'zombie_walk' || isBlink;
+    const stride = isMoving ? Math.sin(animTimer * 8.5) * 0.56 : 0;
+    this.legL.rotation.x = stride;
+    this.legR.rotation.x = stride ? -stride : 0;
+    const bob = isGrounded && isMoving ? Math.abs(Math.cos(animTimer * 8.5)) * 0.1 : Math.sin(animTimer * 3.2) * 0.04;
+    this.bodyPivot.position.set(jitterX, 1.86 + bob, 0);
+
+    // 4-Arm Attack & Stalk Poses
+    if (isBlink) {
+      this.bodyPivot.rotation.x = 0.32;
+      this.bodyPivot.rotation.z = jitterX * 1.4;
+      const slash = -1.85 + phase * 2.9;
+      this.armOuterL.rotation.x = slash;
+      this.armOuterR.rotation.x = slash - 0.3;
+      this.armOuterL.rotation.z = 0.34;
+      this.armOuterR.rotation.z = -0.34;
+      this.armInnerL.rotation.x = -1.2 + phase * 1.8;
+      this.armInnerR.rotation.x = -1.0 + phase * 1.6;
+      this.armInnerL.rotation.z = 0.45;
+      this.armInnerR.rotation.z = -0.45;
+      this.headPivot.rotation.z = Math.sin(snapT * 30) * 0.22;
+    } else if (isChunks) {
+      const lift = phase < 0.5 ? -2.35 * (phase / 0.5) : -2.35 + 3.25 * ((phase - 0.5) / 0.5);
+      this.bodyPivot.rotation.x = phase < 0.5 ? -0.18 : 0.42;
+      this.bodyPivot.rotation.z = 0;
+      this.armOuterL.rotation.x = lift;
+      this.armOuterR.rotation.x = lift;
+      this.armOuterL.rotation.z = 0.26;
+      this.armOuterR.rotation.z = -0.26;
+      this.armInnerL.rotation.x = -1.45;
+      this.armInnerR.rotation.x = -1.45;
+      this.armInnerL.rotation.z = 0.62;
+      this.armInnerR.rotation.z = -0.62;
+      this.headPivot.rotation.z = Math.sin(snapT * 18) * 0.14;
+    } else if (isScream) {
+      this.bodyPivot.rotation.x = -0.26;
+      this.bodyPivot.rotation.z = Math.sin(snapT * 38) * 0.08;
+      this.armOuterL.rotation.x = -1.35 + Math.sin(animTimer * 24) * 0.18;
+      this.armOuterR.rotation.x = -1.35 - Math.sin(animTimer * 24) * 0.18;
+      this.armOuterL.rotation.z = 0.72;
+      this.armOuterR.rotation.z = -0.72;
+      this.armInnerL.rotation.x = -0.85;
+      this.armInnerR.rotation.x = -0.85;
+      this.armInnerL.rotation.z = 0.92;
+      this.armInnerR.rotation.z = -0.92;
+      this.headPivot.rotation.x = -0.24;
+      this.headPivot.rotation.z = Math.sin(snapT * 42) * 0.2;
+    } else {
+      this.bodyPivot.rotation.x = 0.18;
+      this.bodyPivot.rotation.z = Math.sin(animTimer * 3.1) * 0.06;
+      this.armOuterL.rotation.x = -stride * 0.85 - 0.22;
+      this.armOuterR.rotation.x = stride * 0.85 - 0.26;
+      this.armOuterL.rotation.z = 0.14 + Math.sin(snapT * 9) * 0.05;
+      this.armOuterR.rotation.z = -0.14 - Math.cos(snapT * 9) * 0.05;
+      this.armInnerL.rotation.x = -0.68 + Math.sin(snapT * 14) * 0.18;
+      this.armInnerR.rotation.x = -0.74 + Math.cos(snapT * 13) * 0.18;
+      this.armInnerL.rotation.z = 0.36;
+      this.armInnerR.rotation.z = -0.36;
+      this.headPivot.rotation.x = 0.04;
+      this.headPivot.rotation.z = Math.sin(snapT * 5.2) * 0.18 * (0.5 + glitch);
+    }
+
+    // Orbiting Far Lands Glitch Chunks (rise overhead during chunk_windup, hide when slammed)
+    const count = Math.max(0, Math.min(3, heldChunks ?? 3));
+    for (let c = 0; c < this.orbitChunks.length; c++) {
+      const ch = this.orbitChunks[c];
+      ch.visible = c < count && alpha > 0.25;
+      if (!ch.visible) continue;
+      const ang = animTimer * (isChunks ? 5.8 : 2.1) + (c * Math.PI * 2) / 3;
+      const rad = isChunks ? 1.55 : 1.32;
+      const cy = isChunks ? 1.55 + Math.sin(animTimer * 10 + c) * 0.16 : 0.25 + Math.sin(animTimer * 3.4 + c * 2) * 0.35;
+      ch.position.set(Math.cos(ang) * rad, cy, Math.sin(ang) * rad * 0.72);
+      ch.rotation.set(animTimer * 2.2 + c, animTimer * 1.7 + c * 0.8, 0);
+    }
+
+    // Drifting purple/cyan Ender static motes
+    for (let m = 0; m < this.enderMotes.length; m++) {
+      const mote = this.enderMotes[m];
+      const u = (animTimer * (0.85 + (m % 3) * 0.28) + m / 6) % 1;
+      const ang = animTimer * 1.4 + m * 1.05;
+      const r = 0.85 + Math.sin(u * Math.PI) * 0.55;
+      mote.position.set(Math.cos(ang) * r, 0.35 + u * 4.2, Math.sin(ang) * r);
+      mote.scale.setScalar((1 - Math.abs(u - 0.5) * 1.6) * (0.85 + glitch * 0.45));
+    }
+  }
+}
+
 
 
