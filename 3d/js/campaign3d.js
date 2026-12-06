@@ -1,10 +1,24 @@
 import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=10.7';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=9.9';
 import { WAVE_RECIPES } from '../../js/systems/waves.js?v=9.9';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.0';
+import {
+  dampVx,
+  stridePulse,
+  pickBossAttack,
+  triggerBossFlinch,
+  stepBossFlinch,
+  isPlayerLookingAt,
+  clampGlitchStepTarget,
+  ENDERMAN_GLITCH_CLEARANCE,
+  ENDERMAN_STARE_DWELL,
+  ENDERMAN_STARE_RANGE,
+  ENDERMAN_STARE_COOLDOWN
+} from './boss_motion.js?v=1.0';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -24,6 +38,9 @@ function canHitPlayer(player) {
 // ============================================================================
 // 1. ENDER DRAGON BOSS (Stage 18: The End)
 // ============================================================================
+const _DRAGON_KEYS = ['swoop', 'breath'];
+const _DRAGON_WEIGHTS = [1, 1];
+
 export class EnderDragonBoss {
   constructor(x, y) {
     Object.assign(this, {
@@ -67,6 +84,19 @@ export class EnderDragonBoss {
       rollTargetX: x,
       rollDirection: -1,
       dropResolved: false,
+      hoverAltitude: 52,
+      bankAngle: 0,
+      pitchAngle: 0,
+      perchBlend: 0,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _orbitPhase: 0,
+      _swoopStartX: x,
+      _swoopEndX: x,
+      _swoopT: 0,
+      _lastAttackKey: '',
+      _attackRepeatCount: 0,
       camera: null
     });
     this.dropXs = new Float32Array(3);
@@ -128,46 +158,91 @@ export class EnderDragonBoss {
     this.x = clamp(this.x, LEFT, RIGHT);
   }
 
+  _faceTarget(player) {
+    const dx = player.x - this.x;
+    if (Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40) return;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
+  }
+
   updateAI(dt, player, camera) {
+    const flinch = stepBossFlinch(this, dt, 9);
+
     if (!player || player.isDead) {
-      this.vx *= 0.9;
+      this.vx = dampVx(this.vx, flinch, 3.5, dt);
+      this.hoverAltitude = easeToward(Number.isFinite(this.hoverAltitude) ? this.hoverAltitude : 52, 52, 5.0, dt);
+      this.perchBlend = easeToward(Number.isFinite(this.perchBlend) ? this.perchBlend : 0, 0, 5.0, dt);
+      this.bankAngle = easeToward(Number.isFinite(this.bankAngle) ? this.bankAngle : 0, 0, 6.0, dt);
+      this.pitchAngle = easeToward(Number.isFinite(this.pitchAngle) ? this.pitchAngle : 0, 0, 6.0, dt);
       return;
     }
     const dx = player.x - this.x;
     if (this.state === 'idle' || this.state === 'recovery') {
-      this.facing = dx >= 0 ? 1 : -1;
+      this._faceTarget(player);
       this.actionKind = null;
     }
+
+    let targetAlt = 52;
+    let targetPitch = 0;
+    let targetPerch = 0;
 
     switch (this.state) {
       case 'idle': {
         this.actionCooldown -= dt;
-        // Hover-glide toward optimal range
-        if (Math.abs(dx) > 320) this.vx = this.facing * 135;
-        else if (Math.abs(dx) < 150) this.vx = -this.facing * 90;
-        else this.vx *= 0.88;
+        this._orbitPhase += dt * 1.9;
+        const adx = Math.abs(dx);
+        let targetVx = 0;
+        if (adx < 28 && (player.y || 0) < this.groundY - 40) {
+          targetVx = 0;
+        } else if (adx > 320) {
+          targetVx = this.facing * 165;
+        } else if (adx < 150) {
+          targetVx = -this.facing * 105;
+        } else {
+          targetVx = Math.cos(this._orbitPhase * 0.8) * 65;
+        }
+        this.vx = dampVx(this.vx, targetVx + flinch, 3.5, dt);
+        targetAlt = 52 + Math.sin(this._orbitPhase) * 14;
+        targetPitch = clamp(-this.vx * 0.0005, -0.14, 0.14);
 
         if (this.actionCooldown <= 0) {
-          const useBreath = (this.attackIndex % 2 === 1);
+          if (adx < 220) {
+            _DRAGON_WEIGHTS[0] = 0.35; // swoop
+            _DRAGON_WEIGHTS[1] = 0.65; // breath
+          } else {
+            _DRAGON_WEIGHTS[0] = 0.72; // swoop
+            _DRAGON_WEIGHTS[1] = 0.28; // breath
+          }
+          const moveKey = pickBossAttack(this, _DRAGON_WEIGHTS, _DRAGON_KEYS);
           this.attackIndex++;
-          if (useBreath) this.startDragonBreath(player, camera);
+          if (moveKey === 'breath') this.startDragonBreath(player, camera);
           else this.startSwoop(player, camera);
         }
         break;
       }
       case 'phase_shift': {
         this.stateTimer -= dt;
+        targetAlt = 78;
+        targetPitch = -0.22;
         if (this.stateTimer <= 0) this.recover(0.55);
         break;
       }
       case 'swoop_windup': {
         this.stateTimer -= dt;
-        this.vx = 0;
         this.actionKind = 'dragon_swoop';
+        const p = this.getActionRenderPhase();
+        // Climb higher and cock back smoothly before diving
+        const cockVx = -this.rollDirection * 80 * (1 - p);
+        this.vx = dampVx(this.vx, cockVx, 5.5, dt);
+        targetAlt = 108 + 30 * p;
+        targetPitch = -0.35 * p;
+        targetPerch = 0;
         if (this.stateTimer <= 0) {
           this.state = 'swoop_active';
           this.stateDuration = this.stateTimer = this.phase === 2 ? 0.48 : 0.58;
           this.rollStartX = this.x;
+          this._swoopStartX = this.x;
+          this._swoopEndX = this.rollTargetX;
+          this._swoopT = 0;
           audio.playWhoosh();
           camera?.addShake?.(0.25);
         }
@@ -177,7 +252,18 @@ export class EnderDragonBoss {
         this.stateTimer -= dt;
         this.actionKind = 'dragon_swoop';
         const progress = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
-        this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * progress;
+        this._swoopT = progress;
+        const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+        const prevX = this.x;
+        this.x = this._swoopStartX + (this._swoopEndX - this._swoopStartX) * eased;
+        this.vx = dt > 0 ? (this.x - prevX) / dt : 0;
+
+        // Curved parabolic dive lowest near midpoint t = 0.5
+        const diveDip = Math.sin(progress * Math.PI);
+        const baseAlt = 128 + (78 - 128) * progress;
+        targetAlt = baseAlt * (1 - diveDip * 0.86) + 10 * diveDip;
+        targetPitch = Math.cos(progress * Math.PI) * 0.45;
+        targetPerch = 0;
 
         if (!this.attackHit && canHitPlayer(player)) {
           if (Math.abs(player.x - this.x) < this.radius + (player.radius || 20) + 18 &&
@@ -197,8 +283,10 @@ export class EnderDragonBoss {
       }
       case 'breath_windup': {
         this.stateTimer -= dt;
-        this.vx = 0;
+        this.vx = dampVx(this.vx, 0, 5.5, dt);
         this.actionKind = 'dragon_breath';
+        targetAlt = 66;
+        targetPitch = 0.18;
         if (this.stateTimer <= 0) {
           this.state = 'breath_active';
           this.stateDuration = this.stateTimer = 0.42;
@@ -208,8 +296,10 @@ export class EnderDragonBoss {
       }
       case 'breath_active': {
         this.stateTimer -= dt;
-        this.vx = 0;
+        this.vx = dampVx(this.vx, 0, 5.5, dt);
         this.actionKind = 'dragon_breath';
+        targetAlt = 62;
+        targetPitch = 0.25;
         if (!this.dropResolved && this.stateTimer <= 0.18) {
           this.resolveDragonBreath(player, camera);
         }
@@ -220,7 +310,10 @@ export class EnderDragonBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.85;
+        this.vx = dampVx(this.vx, flinch, 5.0, dt);
+        targetAlt = 8;
+        targetPitch = 0.05;
+        targetPerch = 1.0;
         if (this.stateTimer <= 0) {
           this.state = 'idle';
           this.actionCooldown = this.phase === 2 ? 0.35 : 0.52;
@@ -230,12 +323,21 @@ export class EnderDragonBoss {
       default:
         this.state = 'idle';
     }
+
+    const safeVx = Number.isFinite(this.vx) ? this.vx : 0;
+    const targetBank = clamp(-safeVx / 320, -0.45, 0.45);
+    this.bankAngle = easeToward(Number.isFinite(this.bankAngle) ? this.bankAngle : 0, targetBank, 8.0, dt);
+    this.pitchAngle = easeToward(Number.isFinite(this.pitchAngle) ? this.pitchAngle : 0, targetPitch, 8.0, dt);
+    this.hoverAltitude = easeToward(Number.isFinite(this.hoverAltitude) ? this.hoverAltitude : 52, targetAlt, 7.5, dt);
+    this.perchBlend = easeToward(Number.isFinite(this.perchBlend) ? this.perchBlend : 0, targetPerch, 6.5, dt);
   }
 
   startSwoop(player, camera) {
     this.state = 'swoop_windup';
+    this.actionKind = 'dragon_swoop';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.55 : 0.68;
     this.rollStartX = this.x;
+    this._swoopStartX = this.x;
     this.rollDirection = player.x >= this.x ? 1 : -1;
     this.facing = this.rollDirection;
     this.rollTargetX = clamp(player.x + this.rollDirection * 280, LEFT + 60, RIGHT - 60);
@@ -244,6 +346,8 @@ export class EnderDragonBoss {
       this.rollDirection = Math.sign(this.rollTargetX - this.x) || 1;
       this.facing = this.rollDirection;
     }
+    this._swoopEndX = this.rollTargetX;
+    this._swoopT = 0;
     this.attackHit = false;
     speech.spawnBubble(this.x, this.y - 120, 'VOID SWOOP!', 'enderDragon:swoop', 1.2, {
       anchor: this,
@@ -254,6 +358,7 @@ export class EnderDragonBoss {
 
   startDragonBreath(player, camera) {
     this.state = 'breath_windup';
+    this.actionKind = 'dragon_breath';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.64 : 0.76;
     const base = clamp(player.x, LEFT + 80, RIGHT - 80);
     this.dropXs[0] = base;
@@ -314,7 +419,13 @@ export class EnderDragonBoss {
     this.hp -= applied;
     this.hurtTimer = 0.13;
     this.isHurt = true;
-    if (this.state === 'idle' || this.state === 'recovery') {
+    const flinched = triggerBossFlinch(this, knockbackDir, knockbackPower, amount, isCrit, {
+      maxVx: 140,
+      interruptible: this.state === 'idle' || this.state === 'recovery'
+    });
+    if (flinched) {
+      this.vx = this.flinchVx;
+    } else if (this.state === 'idle' || this.state === 'recovery') {
       this.vx = knockbackDir * Math.min(85, Math.max(0, knockbackPower) * 0.18);
     }
     particles.addDamageText(this.x, this.y - 115, applied, isCrit, '#e879f9');
@@ -408,6 +519,9 @@ const MERCENARY_PROFILES = Object.freeze({
   }
 });
 
+const _MERC_KEYS = ['lunge', 'ranged'];
+const _MERC_WEIGHTS = [1, 1];
+
 export class MercenaryBoss {
   constructor(x, y, type = 'mercenary_agent', index = 0) {
     const profile = MERCENARY_PROFILES[type] || MERCENARY_PROFILES.mercenary_agent;
@@ -457,6 +571,13 @@ export class MercenaryBoss {
       leapStartX: x,
       leapTargetX: x,
       rollTargetX: x,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _stridePhase: index * 0.7,
+      _recoilTimer: 0,
+      _lastAttackKey: '',
+      _attackRepeatCount: 0,
       profile,
       camera: null
     });
@@ -490,7 +611,8 @@ export class MercenaryBoss {
       this.vx = 0;
       this.pose = 'hurt';
     } else {
-      this.updateAI(stepDt, player, camera);
+      const squad = (Array.isArray(enemies) && enemies.length > 0) ? enemies : activeWaveDirector?.zombies;
+      this.updateAI(stepDt, player, camera, squad);
     }
 
     if (this.state !== 'lunge_active') {
@@ -500,9 +622,20 @@ export class MercenaryBoss {
     this.x = clamp(this.x, LEFT, RIGHT);
   }
 
-  updateAI(dt, player, camera) {
+  _faceTarget(player) {
+    const dx = player.x - this.x;
+    if (Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40) return;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
+  }
+
+  updateAI(dt, player, camera, squad = null) {
+    const flinch = stepBossFlinch(this, dt, 9);
+    if (this._recoilTimer > 0) {
+      this._recoilTimer = Math.max(0, this._recoilTimer - dt);
+    }
+
     if (!player || player.isDead) {
-      this.vx *= 0.85;
+      this.vx = dampVx(this.vx, flinch, 7.0, dt);
       this.pose = 'idle';
       return;
     }
@@ -510,21 +643,97 @@ export class MercenaryBoss {
     const absDx = Math.abs(dx);
 
     if (this.state === 'idle' || this.state === 'recovery') {
-      this.facing = dx >= 0 ? 1 : -1;
+      this._faceTarget(player);
     }
 
     switch (this.state) {
       case 'idle': {
         this.actionCooldown -= dt;
-        const preferredDist = (this.type === 'mercenary_ballista' || this.type === 'mercenary_hazard') ? 270 : 140;
-        if (absDx > preferredDist + 45) {
-          this.vx = this.facing * this.speed;
-          this.pose = 'run';
-        } else if (absDx < preferredDist - 60) {
-          this.vx = -this.facing * (this.speed * 0.65);
+        let targetVx = 0;
+        let dampRate = 8.0;
+        let moving = false;
+
+        if (absDx < 28 && (player.y || 0) < this.groundY - 40) {
+          targetVx = 0;
+        } else if (this.type === 'mercenary_ballista') {
+          dampRate = 5.0;
+          this._stridePhase += dt * 2.5;
+          if (absDx > 410) {
+            targetVx = this.facing * this.speed * 0.85;
+            moving = true;
+          } else if (absDx < 335) {
+            targetVx = -this.facing * this.speed * 0.72;
+            moving = true;
+          } else {
+            const desiredDist = 372 + Math.sin(this._stridePhase) * 16;
+            const err = desiredDist - absDx;
+            targetVx = clamp(-this.facing * err * 1.4, -28, 28);
+          }
+        } else if (this.type === 'mercenary_hazard') {
+          dampRate = 7.0;
+          const qPhase = Math.floor((this._rawTimer || 0) * 6) * (Math.PI * 0.7);
+          const gaitScale = stridePulse(qPhase, 0.45, 1.15, 1.0);
+          let allySumDx = 0;
+          let allyCount = 0;
+          if (Array.isArray(squad)) {
+            for (let i = 0; i < squad.length; i++) {
+              const ally = squad[i];
+              if (!ally || ally === this || ally.isDead) continue;
+              if (ally.type === 'mercenary_primal' || ally.type === 'mercenary_agent') {
+                allySumDx += (ally.x - player.x);
+                allyCount++;
+              }
+            }
+          }
+          if (allyCount > 0 && Math.abs(allySumDx) > 10) {
+            const desiredSide = allySumDx > 0 ? -1 : 1;
+            const flankX = clamp(player.x + desiredSide * 285, LEFT + 64, RIGHT - 64);
+            const flankDx = flankX - this.x;
+            if (Math.abs(flankDx) > 20) {
+              const speedScale = Math.abs(flankDx) > 200 ? 1.18 : 0.9;
+              targetVx = Math.sign(flankDx) * this.speed * speedScale * gaitScale;
+              moving = true;
+            }
+          } else if (absDx > 315) {
+            targetVx = this.facing * this.speed * 0.9 * gaitScale;
+            moving = true;
+          } else if (absDx < 265) {
+            targetVx = -this.facing * this.speed * 0.65 * gaitScale;
+            moving = true;
+          }
+        } else if (this.type === 'mercenary_primal') {
+          dampRate = 10.0;
+          this._stridePhase += dt * 9.0;
+          const burst = stridePulse(this._stridePhase, 0.5, 1.25, 1.5);
+          if (absDx > 130) {
+            targetVx = this.facing * this.speed * burst;
+            moving = true;
+          } else if (absDx < 65) {
+            targetVx = -this.facing * this.speed * 0.55;
+            moving = true;
+          }
+        } else {
+          // mercenary_agent: mid-range [175, 225] tactical strafe + micro back-step
+          dampRate = 8.5;
+          this._stridePhase += dt * 4.5;
+          if (absDx > 225) {
+            targetVx = this.facing * this.speed * 0.92;
+            moving = true;
+          } else if (absDx < 175) {
+            targetVx = -this.facing * this.speed * 0.72;
+            moving = true;
+          } else {
+            const strafeTarget = 200 + Math.sin(this._stridePhase) * 18;
+            const err = strafeTarget - absDx;
+            targetVx = clamp(-this.facing * err * 2.2, -50, 50);
+            moving = Math.abs(targetVx) > 20;
+          }
+        }
+
+        this.vx = dampVx(this.vx, targetVx + flinch, dampRate, dt);
+        if (moving || Math.abs(this.vx) > 35) {
           this.pose = 'run';
         } else {
-          this.vx *= 0.82;
           this.pose = this.type === 'mercenary_primal' ? 'crouch' : 'idle';
         }
 
@@ -551,7 +760,7 @@ export class MercenaryBoss {
         const p = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
         this.x = this.leapStartX + (this.leapTargetX - this.leapStartX) * p;
         if (this.type === 'mercenary_primal') {
-          this.y = this.groundY - Math.sin(p * Math.PI) * 135;
+          this.y = this.groundY - Math.pow(Math.sin(p * Math.PI), 0.72) * 142;
           this.pose = p < 0.5 ? 'jump_rise' : 'attack_axe_kick';
         } else {
           this.y = this.groundY;
@@ -591,7 +800,7 @@ export class MercenaryBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.82;
+        this.vx = dampVx(this.vx, flinch, 7.5, dt);
         this.pose = 'idle';
         this.actionKind = null;
         if (this.stateTimer <= 0) {
@@ -615,11 +824,22 @@ export class MercenaryBoss {
       cooldownMs: 3400
     });
 
-    const useRanged = (this.type === 'mercenary_ballista' || this.type === 'mercenary_hazard')
-      ? (this.attackIndex % 3 !== 0)
-      : (this.type === 'mercenary_agent' && this.attackIndex % 2 === 0);
+    if (this.type === 'mercenary_ballista') {
+      _MERC_WEIGHTS[0] = 0.22;
+      _MERC_WEIGHTS[1] = 0.78;
+    } else if (this.type === 'mercenary_hazard') {
+      _MERC_WEIGHTS[0] = 0.35;
+      _MERC_WEIGHTS[1] = 0.65;
+    } else if (this.type === 'mercenary_primal') {
+      _MERC_WEIGHTS[0] = 1;   // lunge: Primal is the melee brawler and had no ranged shot before
+      _MERC_WEIGHTS[1] = 0;   // ranged
+    } else {
+      _MERC_WEIGHTS[0] = 0.50;
+      _MERC_WEIGHTS[1] = 0.50;
+    }
+    const moveKey = pickBossAttack(this, _MERC_WEIGHTS, _MERC_KEYS);
 
-    if (useRanged) {
+    if (moveKey === 'ranged') {
       this.state = 'ranged_windup';
       this.stateDuration = this.stateTimer = 0.52;
       this.rollTargetX = clamp(player.x, LEFT + 60, RIGHT - 60);
@@ -633,10 +853,12 @@ export class MercenaryBoss {
 
   fireSignatureRanged(player, camera) {
     if (this.type === 'mercenary_ballista') {
-      // Ballista fires an 8-bit pixel projectile volley
+      // Ballista fires an 8-bit pixel projectile volley with heavy recoil pushback
       projectiles.spawnSpit?.(this.x + this.facing * 24, this.y - 44, player.x, player.y - 34);
       const lastProj = projectiles.projectiles?.[projectiles.projectiles.length - 1];
       if (lastProj) lastProj.deathCause = "The Second Coming was blown up by Ballista's 8-Bit Bazooka";
+      this._recoilTimer = 0.25;
+      this.vx = -this.facing * 145;
       particles.addShockwave(this.x + this.facing * 28, this.y - 44, 48, '#ef4444', 5);
       audio.playPunch?.('heavy');
     } else if (this.type === 'mercenary_hazard') {
@@ -661,7 +883,9 @@ export class MercenaryBoss {
   recover(duration) {
     this.state = 'recovery';
     this.stateDuration = this.stateTimer = duration;
-    this.vx = 0;
+    if (this._recoilTimer <= 0) {
+      this.vx = 0;
+    }
   }
 
   applyFreeze(duration = 4) {
@@ -682,7 +906,15 @@ export class MercenaryBoss {
     this.hp -= applied;
     this.hurtTimer = 0.14;
     this.isHurt = true;
-    this.vx = knockbackDir * Math.min(130, Math.max(0, knockbackPower) * 0.25);
+    const flinched = triggerBossFlinch(this, knockbackDir, knockbackPower, amount, isCrit, {
+      maxVx: 135,
+      interruptible: this.state === 'idle' || this.state === 'recovery'
+    });
+    if (flinched) {
+      this.vx = this.flinchVx;
+    } else if (this.state === 'idle' || this.state === 'recovery') {
+      this.vx = knockbackDir * Math.min(130, Math.max(0, knockbackPower) * 0.25);
+    }
     particles.addDamageText(this.x, this.y - 88, applied, isCrit, '#ff6b00');
     particles.createHitSparks(this.x, this.y - 48, 6, '#38bdf8');
     if (this.hp <= 0) this.die();
@@ -734,6 +966,9 @@ export class MercenaryBoss {
 // ============================================================================
 // 3. THE WARDEN BOSS (Stage 20: Ancient City / Deep Dark)
 // ============================================================================
+const _WARDEN_KEYS = ['sonic', 'slam', 'charge'];
+const _WARDEN_WEIGHTS = [1, 1, 1];
+
 export class WardenBoss {
   constructor(x, y) {
     Object.assign(this, {
@@ -779,6 +1014,19 @@ export class WardenBoss {
       rollStartX: x,
       rollTargetX: x,
       rollDirection: -1,
+      sniffing: false,
+      sniffTimer: 0,
+      _sniffCooldown: 4.5,
+      _sniffRefreshed: false,
+      lastNoiseX: x,
+      _noiseInitialized: false,
+      _targetPlayer: null,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _stridePhase: 0,
+      _lastAttackKey: '',
+      _attackRepeatCount: 0,
       camera: null
     });
     this.dropXs = new Float32Array(3);
@@ -797,6 +1045,7 @@ export class WardenBoss {
     this.groundY = groundY;
     this.camera = camera || this.camera;
     this.friendlyTargets = friendlyTargets;
+    this._targetPlayer = player || null;
 
     if (this.phase === 1 && this.hp <= this.maxHp * 0.5) {
       this.phase = 2;
@@ -841,30 +1090,115 @@ export class WardenBoss {
     this.pose = Math.abs(this.vx) > 15 || this.state === 'charge_active' ? 'zombie_walk' : 'idle';
   }
 
+  _faceTargetX(targetX, playerY) {
+    const dx = targetX - this.x;
+    if (Math.abs(dx) < 28 && playerY < this.groundY - 40) return;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
+  }
+
   updateAI(dt, player, camera) {
+    const flinch = stepBossFlinch(this, dt, 9);
+
     if (!player || player.isDead) {
-      this.vx *= 0.85;
+      this.sniffing = false;
+      this.sniffTimer = 0;
+      this.vx = dampVx(this.vx, flinch, 4.0, dt);
       return;
     }
+
+    if (!this._noiseInitialized) {
+      if (this.lastNoiseX === this.x) {
+        this.lastNoiseX = player.x;
+      }
+      this._noiseInitialized = true;
+    }
+
+    const pVx = Math.abs(player.vx || 0);
+    const pVy = player.vy || 0;
+    const pAirborne = player.isGrounded === false || player.grounded === false || (player.y || 0) < this.groundY - 12 || pVy < -80;
+    const pAttacking = Boolean(player.isAttacking) || (player.attackTimer || 0) > 0;
+    if (pVx > 90 || pAirborne || pAttacking) {
+      this.lastNoiseX = player.x;
+    }
+
     const dx = player.x - this.x;
-    if (this.state === 'idle' || this.state === 'recovery') {
-      this.facing = dx >= 0 ? 1 : -1;
+    if (this.state === 'recovery') {
+      this._faceTargetX(player.x, player.y || 0);
       this.actionKind = null;
     }
 
     switch (this.state) {
       case 'idle': {
+        this.actionKind = null;
         this.actionCooldown -= dt;
+
+        if (this.sniffing) {
+          this.sniffTimer -= dt;
+          if (this.sniffTimer <= 0.32 && !this._sniffRefreshed) {
+            this.lastNoiseX = player.x;
+            this._sniffRefreshed = true;
+          }
+          if (this.sniffTimer <= 0) {
+            this.sniffing = false;
+            this.sniffTimer = 0;
+            this.lastNoiseX = player.x;
+            this._sniffCooldown = 4.5 + ((this.attackIndex % 3) * 0.45);
+          }
+        } else {
+          this._sniffCooldown -= dt;
+          if (this._sniffCooldown <= 0) {
+            this.sniffing = true;
+            this.sniffTimer = 0.65;
+            this._sniffRefreshed = false;
+          }
+        }
+
+        this._faceTargetX(this.lastNoiseX, player.y || 0);
+        const noiseDx = this.lastNoiseX - this.x;
+        const absNoiseDx = Math.abs(noiseDx);
         const stalkSpeed = this.phase === 2 ? 128 : 98;
-        if (Math.abs(dx) > 170) this.vx = this.facing * stalkSpeed;
-        else if (Math.abs(dx) < 85) this.vx = -this.facing * 55;
-        else this.vx *= 0.82;
+        let targetVx = 0;
+        if (!this.sniffing) {
+          if (Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40) {
+            targetVx = 0;
+          } else if (absNoiseDx > 170) {
+            this._stridePhase += dt * 5.2;
+            targetVx = this.facing * stalkSpeed * stridePulse(this._stridePhase, 0.55, 1.15, 1.4);
+          } else if (Math.abs(dx) < 85 && absNoiseDx < 120) {
+            this._stridePhase += dt * 4.0;
+            targetVx = -this.facing * 55;
+          }
+        }
+        this.vx = dampVx(this.vx, targetVx + flinch, 4.0, dt);
 
         if (this.actionCooldown <= 0) {
-          const moveSlot = this.attackIndex % 3;
+          this.sniffing = false;
+          this.sniffTimer = 0;
+          let moveKey;
+          if (this.attackIndex < 3) {
+            moveKey = _WARDEN_KEYS[this.attackIndex];
+            this._lastAttackKey = moveKey;
+            this._attackRepeatCount = 1;
+          } else {
+            const adx = Math.abs(dx);
+            if (adx < 180) {
+              _WARDEN_WEIGHTS[0] = 0.15;
+              _WARDEN_WEIGHTS[1] = 0.60;
+              _WARDEN_WEIGHTS[2] = 0.25;
+            } else if (adx <= 360) {
+              _WARDEN_WEIGHTS[0] = 0.40;
+              _WARDEN_WEIGHTS[1] = 0.25;
+              _WARDEN_WEIGHTS[2] = 0.35;
+            } else {
+              _WARDEN_WEIGHTS[0] = 0.55;
+              _WARDEN_WEIGHTS[1] = 0.10;
+              _WARDEN_WEIGHTS[2] = 0.35;
+            }
+            moveKey = pickBossAttack(this, _WARDEN_WEIGHTS, _WARDEN_KEYS);
+          }
           this.attackIndex++;
-          if (moveSlot === 0) this.startSonicBoom(player, camera);
-          else if (moveSlot === 1) this.startSeismicSlam(player, camera);
+          if (moveKey === 'sonic') this.startSonicBoom(player, camera);
+          else if (moveKey === 'slam') this.startSeismicSlam(player, camera);
           else this.startCharge(player, camera);
         }
         break;
@@ -937,7 +1271,8 @@ export class WardenBoss {
         this.stateTimer -= dt;
         this.actionKind = 'warden_charge';
         const progress = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
-        this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * progress;
+        const eased = progress * progress * (3 - 2 * progress);
+        this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * eased;
 
         if (!this.attackHit && canHitPlayer(player)) {
           const inX = Math.abs(player.x - this.x) < this.radius + (player.radius || 20) + 18;
@@ -959,7 +1294,9 @@ export class WardenBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.82;
+        this.sniffing = false;
+        this.sniffTimer = 0;
+        this.vx = dampVx(this.vx, flinch, 6.0, dt);
         if (this.stateTimer <= 0) {
           this.state = 'idle';
           this.actionCooldown = this.phase === 2 ? 0.36 : 0.55;
@@ -1094,7 +1431,18 @@ export class WardenBoss {
     this.hp = Math.max(0, this.hp - applied);
     this.hurtTimer = 0.14;
     this.isHurt = true;
-    this.vx += knockbackDir * Math.min(95, knockbackPower * 0.16);
+    if (this._targetPlayer && Number.isFinite(this._targetPlayer.x)) {
+      this.lastNoiseX = this._targetPlayer.x;
+    }
+    const flinched = triggerBossFlinch(this, knockbackDir, knockbackPower, amount, isCrit, {
+      maxVx: 130,
+      interruptible: this.state === 'idle' || this.state === 'recovery'
+    });
+    if (flinched) {
+      this.vx = this.flinchVx;
+    } else if (this.state !== 'charge_active' && this.state !== 'phase_shift') {
+      this.vx += knockbackDir * Math.min(95, knockbackPower * 0.16);
+    }
     particles.addDamageText(this.x, this.y - 125, applied, isCrit);
     particles.createHitSparks(this.x, this.y - 75, isCrit ? 12 : 7, '#22d3ee');
     audio.playPunch?.(isCrit ? 'heavy' : 'light');
@@ -1134,6 +1482,9 @@ export class WardenBoss {
 // ============================================================================
 // 4. THE CREAKING BOSS (Stage 21: Pale Garden — Asymmetric Puppet & Gaze-Freeze)
 // ============================================================================
+const _CREAKING_KEYS = ['blink', 'roots', 'surge'];
+const _CREAKING_WEIGHTS = [1, 1, 1];
+
 export class CreakingBoss {
   constructor(x, y) {
     Object.assign(this, {
@@ -1142,6 +1493,7 @@ export class CreakingBoss {
       z: 0,
       vx: 0,
       vy: 0,
+      vz: 0,
       groundY: y,
       type: 'creaking_boss',
       name: 'THE CREAKING',
@@ -1180,6 +1532,13 @@ export class CreakingBoss {
       rollStartX: x,
       rollTargetX: x,
       rollDirection: -1,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _ratchetTimer: 0,
+      _inRatchetBurst: false,
+      _lastAttackKey: '',
+      _attackRepeatCount: 0,
       camera: null
     });
     this.dropXs = new Float32Array(3);
@@ -1256,45 +1615,106 @@ export class CreakingBoss {
     }
   }
 
+  _faceTarget(player) {
+    const dx = player.x - this.x;
+    if (Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40) return;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
+  }
+
   updateAI(dt, player, camera) {
+    const flinch = stepBossFlinch(this, dt, 9);
+
     if (!player || player.isDead) {
-      this.vx *= 0.85;
+      this.vx = dampVx(this.vx, flinch, 8.0, dt);
       this.isObserved = false;
+      this._inRatchetBurst = false;
       return;
     }
     const dx = player.x - this.x;
     if (this.state === 'recovery') {
-      this.facing = dx >= 0 ? 1 : -1;
+      this._faceTarget(player);
       this.actionKind = null;
       this.isObserved = false;
+      this._inRatchetBurst = false;
     }
 
     switch (this.state) {
       case 'idle': {
-        this.facing = dx >= 0 ? 1 : -1;
         this.isObserved = this.checkPlayerGaze(player);
 
         if (this.isObserved) {
-          // Gaze-Freeze ("Don't Blink"): freezes into a rigid Pale Oak statue when watched!
+          // Gaze-Freeze ("Don't Blink"): freezes into a rigid Pale Oak statue when watched (facing locked)!
           this.vx = 0;
+          this.vz = 0;
+          this.flinchTimer = 0;
+          this.flinchVx = 0;
+          this._ratchetTimer = 0;
+          this._inRatchetBurst = false;
           this.actionKind = 'creaking_statue';
           this.actionCooldown -= dt * 0.75;
         } else {
-          // Unobserved: stalks rapidly with jerky wooden puppet steps!
+          // Unobserved: stalks rapidly with jerky wooden puppet ratchet bursts!
+          this._faceTarget(player);
           this.actionKind = null;
           this.actionCooldown -= dt * 1.15;
           const stalkSpeed = this.phase === 2 ? 320 : 255;
-          if (Math.abs(dx) > 95) this.vx = this.facing * stalkSpeed;
-          else if (Math.abs(dx) < 55) this.vx = -this.facing * 65;
-          else this.vx *= 0.78;
+          const adx = Math.abs(dx);
+          if (adx > 95) {
+            const cycle = this._ratchetTimer % 0.32;
+            const inBurst = cycle < 0.18;
+            this._ratchetTimer += dt;
+            if (inBurst) {
+              const targetVx = this.facing * stalkSpeed * 1.15;
+              if (!this._inRatchetBurst && flinch === 0) {
+                this.vx = targetVx;
+              } else {
+                this.vx = dampVx(this.vx, targetVx + flinch, 18, dt);
+              }
+              this._inRatchetBurst = true;
+            } else {
+              this._inRatchetBurst = false;
+              const targetVx = this.facing * stalkSpeed * 0.2;
+              this.vx = dampVx(this.vx, targetVx + flinch, 18, dt);
+            }
+          } else if (adx < 55) {
+            this._inRatchetBurst = false;
+            this._ratchetTimer = 0;
+            this.vx = dampVx(this.vx, -this.facing * 65 + flinch, 10, dt);
+          } else {
+            this._inRatchetBurst = false;
+            this._ratchetTimer = 0;
+            this.vx = dampVx(this.vx, flinch, 10, dt);
+          }
         }
 
         if (this.actionCooldown <= 0) {
           this.isObserved = false;
-          const moveSlot = this.attackIndex % 3;
+          this._inRatchetBurst = false;
+          let moveKey;
+          if (this.attackIndex < 3) {
+            moveKey = _CREAKING_KEYS[this.attackIndex];
+            this._lastAttackKey = moveKey;
+            this._attackRepeatCount = 1;
+          } else {
+            const adx = Math.abs(dx);
+            if (adx < 160) {
+              _CREAKING_WEIGHTS[0] = 0.15;
+              _CREAKING_WEIGHTS[1] = 0.25;
+              _CREAKING_WEIGHTS[2] = 0.60;
+            } else if (adx <= 320) {
+              _CREAKING_WEIGHTS[0] = 0.35;
+              _CREAKING_WEIGHTS[1] = 0.45;
+              _CREAKING_WEIGHTS[2] = 0.20;
+            } else {
+              _CREAKING_WEIGHTS[0] = 0.60;
+              _CREAKING_WEIGHTS[1] = 0.30;
+              _CREAKING_WEIGHTS[2] = 0.10;
+            }
+            moveKey = pickBossAttack(this, _CREAKING_WEIGHTS, _CREAKING_KEYS);
+          }
           this.attackIndex++;
-          if (moveSlot === 0) this.startBlinkAmbush(player, camera);
-          else if (moveSlot === 1) this.startRootSnare(player, camera);
+          if (moveKey === 'blink') this.startBlinkAmbush(player, camera);
+          else if (moveKey === 'roots') this.startRootSnare(player, camera);
           else this.startResinSurge(player, camera);
         }
         break;
@@ -1324,7 +1744,8 @@ export class CreakingBoss {
         this.stateTimer -= dt;
         this.actionKind = 'creaking_blink';
         const progress = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
-        this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * progress;
+        const eased = progress * progress * (3 - 2 * progress);
+        this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * eased;
 
         if (!this.attackHit && canHitPlayer(player)) {
           const inX = Math.abs(player.x - this.x) < this.radius + (player.radius || 20) + 22;
@@ -1392,7 +1813,7 @@ export class CreakingBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.82;
+        this.vx = dampVx(this.vx, flinch, 8.0, dt);
         if (this.stateTimer <= 0) {
           this.state = 'idle';
           this.actionCooldown = this.phase === 2 ? 0.42 : 0.64;
@@ -1535,7 +1956,14 @@ export class CreakingBoss {
     this.hp = Math.max(0, this.hp - applied);
     this.hurtTimer = 0.16;
     this.isHurt = true;
-    if (this.actionKind !== 'creaking_statue') {
+    const canFlinch = !this.isObserved && this.actionKind !== 'creaking_statue';
+    const flinched = canFlinch && triggerBossFlinch(this, knockbackDir, knockbackPower, amount, isCrit, {
+      maxVx: 135,
+      interruptible: this.state === 'idle' || this.state === 'recovery'
+    });
+    if (flinched) {
+      this.vx = this.flinchVx;
+    } else if (canFlinch && this.state !== 'blink_active' && this.state !== 'phase_shift') {
       this.vx += knockbackDir * Math.min(90, knockbackPower * 0.15);
     }
     particles.addDamageText(this.x, this.y - 126, applied, isCrit);
@@ -1580,6 +2008,9 @@ export class CreakingBoss {
 //     Towering 4-armed corrupted Enderman born of the X: 12,550,821 overflow.
 //     Zero Three.js — shared by both 2D Canvas and 3D Voxel editions.
 // ============================================================================
+const _ENDERMAN_KEYS = ['blink', 'chunks', 'scream'];
+const _ENDERMAN_WEIGHTS = [1, 1, 1];
+
 export class MutatedEndermanBoss {
   constructor(x, y) {
     Object.assign(this, {
@@ -1630,6 +2061,19 @@ export class MutatedEndermanBoss {
       rollStartX: x,
       rollTargetX: x,
       rollDirection: -1,
+      afterimageX: x,
+      afterimageY: y,
+      afterimageAlpha: 0,
+      stareDwell: 0,
+      stareCharge: 0,
+      stareCooldown: 0,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _glitchStepCooldown: 0,
+      _stridePhase: 0,
+      _lastAttackKey: '',
+      _attackRepeatCount: 0,
       camera: null
     });
     this.dropXs = new Float32Array(3);
@@ -1699,19 +2143,23 @@ export class MutatedEndermanBoss {
 
     // Smooth visual envelope for jaw, opacity, and Far Lands glitch intensity
     const baseGlitch = this.phase === 2 ? 0.6 : 0.25;
+    const stareGlitch = this.state === 'idle' && this.stareCharge > 0 ? Math.max(baseGlitch, 0.55 + 0.35 * this.stareCharge) : baseGlitch;
     const activeGlitch = this.isHurt
       ? 1.0
       : (this.state === 'phase_shift' || this.state === 'blink_windup' || this.state === 'scream_attack'
         ? 0.95
-        : (this.state.includes('windup') || this.state === 'blink_swipe' || this.state === 'chunk_slam' ? 0.72 : baseGlitch));
-    this.glitchIntensity += (activeGlitch - this.glitchIntensity) * Math.min(1, safeDt * 12);
+        : (this.state.includes('windup') || this.state === 'blink_swipe' || this.state === 'chunk_slam' ? 0.72 : stareGlitch));
+    this.glitchIntensity = easeToward(this.glitchIntensity, activeGlitch, 12, safeDt);
 
+    const idleJaw = this.state === 'idle' && this.stareCharge > 0
+      ? Math.max(0.6, this.phase === 2 ? 0.28 : 0.08)
+      : (this.phase === 2 ? 0.28 : 0.08);
     const targetJaw = this.state === 'scream_windup'
       ? 0.5 + 0.5 * this.getActionRenderPhase()
       : (this.state === 'scream_attack' || this.state === 'phase_shift'
         ? 1.0
-        : (this.state === 'blink_swipe' ? 0.85 : (this.isHurt ? 0.55 : (this.phase === 2 ? 0.28 : 0.08))));
-    this.jawOpen += (targetJaw - this.jawOpen) * Math.min(1, safeDt * 16);
+        : (this.state === 'blink_swipe' ? 0.85 : (this.isHurt ? 0.55 : idleJaw)));
+    this.jawOpen = easeToward(this.jawOpen, targetJaw, 16, safeDt);
 
     if (this.state !== 'blink_windup') {
       this.blinkAlpha = Math.min(1, this.blinkAlpha + safeDt * 10);
@@ -1724,16 +2172,30 @@ export class MutatedEndermanBoss {
     const dx = player.x - this.x;
     // Wait without flipping facing when the player hovers straight overhead
     if (Math.abs(dx) < 28 && player.y < this.groundY - 40) return;
-    if (Math.abs(dx) >= 4) this.facing = dx >= 0 ? 1 : -1;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
   }
 
   updateAI(dt, player, camera) {
+    this.afterimageAlpha = Math.max(0, this.afterimageAlpha - dt * 2.8);
+    if (this._glitchStepCooldown > 0) {
+      this._glitchStepCooldown = Math.max(0, this._glitchStepCooldown - dt);
+    }
+    if (this.stareCooldown > 0) {
+      this.stareCooldown = Math.max(0, this.stareCooldown - dt);
+    }
+    const flinch = stepBossFlinch(this, dt, 9);
+
     if (!player || player.isDead) {
-      this.vx *= 0.85;
+      this.vx = dampVx(this.vx, flinch, 6.5, dt);
+      this.stareDwell = Math.max(0, this.stareDwell - dt * 2.5);
+      this.stareCharge = Math.max(0, this.stareCharge - dt * 2.5);
       this.blinkAlpha = 1;
       return;
     }
-    const dx = player.x - this.x;
+    let dx = player.x - this.x;
+    if (this.state !== 'idle') {
+      this.stareCharge = Math.max(0, this.stareCharge - dt * 2.5);
+    }
 
     switch (this.state) {
       case 'idle': {
@@ -1742,23 +2204,85 @@ export class MutatedEndermanBoss {
         this.blinkAlpha = 1;
         if (this.heldChunks < 3) this.heldChunks = 3;
 
-        const stalkSpeed = this.phase === 2 ? 255 : 195;
-        if (Math.abs(dx) < 28 && player.y < this.groundY - 40) {
-          this.vx *= 0.75;
-        } else if (Math.abs(dx) > 190) {
-          this.vx = this.facing * stalkSpeed;
-        } else if (Math.abs(dx) < 88) {
-          this.vx = -this.facing * 75;
-        } else {
-          this.vx *= 0.8;
+        let adx = Math.abs(dx);
+        if (this._glitchStepCooldown <= 0 && (adx > 290 || adx > 540)) {
+          const isFar = adx > 540;
+          this.afterimageX = this.x;
+          this.afterimageY = this.y;
+          this.afterimageAlpha = 0.85;
+          const dirToPlayer = dx > 0 ? 1 : (dx < 0 ? -1 : this.facing);
+          const desiredX = player.x - dirToPlayer * (isFar ? 230 : 190);
+          this.x = clampGlitchStepTarget(
+            this.x,
+            player.x,
+            desiredX,
+            ENDERMAN_GLITCH_CLEARANCE,
+            LEFT + 64,
+            RIGHT - 64
+          );
+          this.facing = player.x >= this.x ? 1 : -1;
+          this.vx *= 0.25;
+          this._glitchStepCooldown = isFar ? 1.8 : 2.6;
+          dx = player.x - this.x;
+          adx = Math.abs(dx);
         }
 
+        const stalkSpeed = this.phase === 2 ? 255 : 195;
+        let targetVx = 0;
+        if (adx < 28 && player.y < this.groundY - 40) {
+          targetVx = 0;
+        } else if (adx > 190) {
+          this._stridePhase += dt * 7.2;
+          targetVx = this.facing * stalkSpeed * stridePulse(this._stridePhase, 0.55, 1.15, 1.3);
+        } else if (adx < 88) {
+          this._stridePhase += dt * 4.5;
+          targetVx = -this.facing * 75;
+        }
+        this.vx = dampVx(this.vx, targetVx + flinch, 6.5, dt);
+
         this.actionCooldown -= dt;
+
+        if (
+          isPlayerLookingAt(this, player, FACING_DEADZONE)
+          && adx <= ENDERMAN_STARE_RANGE
+          && Math.abs((player.y || 0) - this.y) < 90
+        ) {
+          this.stareDwell += dt;
+          if (this.stareDwell >= ENDERMAN_STARE_DWELL && this.stareCooldown <= 0) {
+            this.stareCharge = Math.min(1, this.stareCharge + dt * 2.8);
+            this.glitchIntensity = Math.max(this.glitchIntensity, 0.55);
+            this.jawOpen = Math.max(this.jawOpen, 0.6);
+            this.actionCooldown -= dt * 0.9;
+            if (this.actionCooldown <= 0 || this.stareCharge >= 1) {
+              this.stareCooldown = ENDERMAN_STARE_COOLDOWN;
+            }
+          } else {
+            this.stareCharge = Math.max(0, this.stareCharge - dt * 2.0);
+          }
+        } else {
+          this.stareDwell = Math.max(0, this.stareDwell - dt * 2.5);
+          this.stareCharge = Math.max(0, this.stareCharge - dt * 2.5);
+        }
+
         if (this.actionCooldown <= 0) {
-          const moveSlot = this.attackIndex % 3;
+          this.stareDwell = 0;
+          if (adx < 180) {
+            _ENDERMAN_WEIGHTS[0] = 0.15;
+            _ENDERMAN_WEIGHTS[1] = 0.30;
+            _ENDERMAN_WEIGHTS[2] = 0.55;
+          } else if (adx <= 340) {
+            _ENDERMAN_WEIGHTS[0] = 0.35;
+            _ENDERMAN_WEIGHTS[1] = 0.45;
+            _ENDERMAN_WEIGHTS[2] = 0.20;
+          } else {
+            _ENDERMAN_WEIGHTS[0] = 0.65;
+            _ENDERMAN_WEIGHTS[1] = 0.25;
+            _ENDERMAN_WEIGHTS[2] = 0.10;
+          }
+          const moveKey = pickBossAttack(this, _ENDERMAN_WEIGHTS, _ENDERMAN_KEYS);
           this.attackIndex++;
-          if (moveSlot === 0) this.startVoidBlink(player, camera);
-          else if (moveSlot === 1) this.startChunkSlam(player, camera);
+          if (moveKey === 'blink') this.startVoidBlink(player, camera);
+          else if (moveKey === 'chunks') this.startChunkSlam(player, camera);
           else this.startRiftScream(player, camera);
         }
         break;
@@ -1882,7 +2406,8 @@ export class MutatedEndermanBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.82;
+        this.vx = dampVx(this.vx, flinch, 8.0, dt);
+        this.stareDwell = Math.max(0, this.stareDwell - dt * 2.5);
         this._faceTarget(player);
         this.actionKind = null;
         if (this.stateTimer <= 0) {
@@ -2039,7 +2564,13 @@ export class MutatedEndermanBoss {
     this.hurtTimer = 0.16;
     this.isHurt = true;
     this.glitchIntensity = 1.0;
-    if (this.state !== 'blink_swipe' && this.state !== 'phase_shift') {
+    const flinched = triggerBossFlinch(this, knockbackDir, knockbackPower, amount, isCrit, {
+      maxVx: 145,
+      interruptible: this.state === 'idle' || this.state === 'recovery'
+    });
+    if (flinched) {
+      this.vx = this.flinchVx;
+    } else if (this.state !== 'blink_swipe' && this.state !== 'phase_shift') {
       this.vx += knockbackDir * Math.min(85, knockbackPower * 0.14);
     }
     particles.addDamageText(this.x, this.y - 152, applied, isCrit);

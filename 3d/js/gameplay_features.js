@@ -16,9 +16,9 @@ import { audio } from '../../js/engine/audio.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { save } from '../../js/systems/save.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d } from './speech3d.js?v=10.6';
+import { speech3d } from './speech3d.js?v=10.7';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.2';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.3';
 import { getComboCam } from './combo_cam.js?v=1.2';
 import {
   toySfx,

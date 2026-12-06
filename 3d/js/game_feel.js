@@ -13,6 +13,7 @@ import { KingOrange } from '../../js/entities/king_orange.js?v=9.9';
 import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
 import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.0';
 import { installHitBudget } from './hit_budget.js?v=1.0';
+import { installBossMotion } from './boss_motion.js?v=1.0';
 
 // Fairness tuning
 export const MAX_CONCURRENT_WINDUPS = 2;      // ordinary enemies winding up an attack at once
@@ -54,6 +55,7 @@ export function installGameFeel({ waves = null, camera = null } = {}) {
   guardBossDeathFocus(camera, waves);
   installHitBudget({ audio, particles, camera });
   scaleEnemyShakeByDistance(camera);
+  installBossMotion({ ZombieClass: Zombie, DarkLordClass: DarkLord, KingOrangeClass: KingOrange, H4C3RClass: H4C3R });
 }
 
 // True while waves.update runs the enemies (see installWaveBreather).
@@ -235,6 +237,7 @@ export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
       boss.windupTarget = null;
       boss.attackCooldown = Math.max(boss.attackCooldown || 0, BOSS_PHASE_PAUSE);
       boss.vx = 0;
+      boss._bossVx = 0; // boss_motion.js eases from this; without it the boss glides through the pause
     }, (z) => (z.isBoss ? z.bossPhase : undefined));
   }
   const dlProto = DarkLordClass?.prototype;
@@ -264,6 +267,7 @@ export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
       if (boss.state !== 'doom_laser') boss.state = 'idle';
       boss.actionCooldown = Math.max(boss.actionCooldown || 0, BOSS_PHASE_PAUSE);
       boss.vx = 0;
+      boss._bossVx = 0;
     }, (b) => b.phase);
   }
 }

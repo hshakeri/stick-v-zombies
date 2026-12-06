@@ -7,11 +7,25 @@ import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=10.7';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.0';
+import {
+  dampVx,
+  stridePulse,
+  pickBossAttack,
+  triggerBossFlinch,
+  stepBossFlinch,
+  clampGlitchStepTarget,
+  ENDERMAN_GLITCH_CLEARANCE
+} from './boss_motion.js?v=1.0';
 
 const LEFT = -950;
 const RIGHT = 950;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const _HERO_KEYS = ['blink', 'pillars', 'bolts'];
+const _HERO_WEIGHTS = [1, 1, 1];
+const _VICTIM_KEYS = ['clones', 'lasso', 'box'];
+const _VICTIM_WEIGHTS = [1, 1, 1];
 
 function canHitTarget(target) {
   return Boolean(
@@ -70,10 +84,29 @@ export class HerobrineBoss {
       facing: -1,
       blinkAlpha: 1.0,
       blinkTargetX: x,
+      afterimageX: x,
+      afterimageY: y,
+      afterimageAlpha: 0,
+      _glitchStepCooldown: 1.4,
+      _starePauseTimer: 0,
+      _stareCooldown: 1.8,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _lastAttackKey: null,
+      _attackRepeatCount: 0,
+      _driftPhase: 0,
       pillarsResolved: false,
       camera: null
     });
     this.pillarXs = new Float32Array(3);
+  }
+
+  _faceTarget(player) {
+    if (!player) return;
+    const dx = player.x - this.x;
+    if (Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40) return;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
   }
 
   getActionRenderPhase() {
@@ -130,38 +163,95 @@ export class HerobrineBoss {
   }
 
   updateAI(dt, player, camera) {
+    this.afterimageAlpha = Math.max(0, this.afterimageAlpha - dt * 2.8);
+    if (this._glitchStepCooldown > 0) this._glitchStepCooldown = Math.max(0, this._glitchStepCooldown - dt);
+    if (this._starePauseTimer > 0) this._starePauseTimer = Math.max(0, this._starePauseTimer - dt);
+    if (this._stareCooldown > 0) this._stareCooldown = Math.max(0, this._stareCooldown - dt);
+    const flinch = stepBossFlinch(this, dt, 9);
+
     if (!player || player.isDead) {
-      this.vx *= 0.88;
+      this.vx = dampVx(this.vx, flinch, 5.5, dt);
       this.pose = 'idle';
       this.blinkAlpha = 1.0;
       return;
     }
-    const dx = player.x - this.x;
+    let dx = player.x - this.x;
     if (this.state === 'idle' || this.state === 'recovery') {
-      this.facing = dx >= 0 ? 1 : -1;
+      this._faceTarget(player);
       this.actionKind = null;
-      this.blinkAlpha = Math.min(1, this.blinkAlpha + dt * 6);
+      this.blinkAlpha = easeToward(this.blinkAlpha, 1, 6, dt);
     }
 
     switch (this.state) {
       case 'idle': {
         this.actionCooldown -= dt;
-        if (Math.abs(dx) > 260) {
-          this.vx = this.facing * (this.phase === 2 ? 240 : 180);
-          this.pose = 'run';
-        } else if (Math.abs(dx) < 110) {
-          this.vx = -this.facing * 120;
-          this.pose = 'run';
-        } else {
-          this.vx *= 0.85;
-          this.pose = 'idle';
+        this._driftPhase += dt * 3.2;
+        const overhead = Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40;
+        let adx = Math.abs(dx);
+
+        if (!overhead && this._stareCooldown <= 0 && adx >= 95 && adx <= 340) {
+          this._starePauseTimer = 0.42;
+          this._stareCooldown = this.phase === 2 ? 2.4 : 3.2;
         }
 
+        if (!overhead && this._starePauseTimer <= 0 && this._glitchStepCooldown <= 0
+            && (adx > 295 || (adx < 115 && this.actionCooldown > 0.2))) {
+          this.afterimageX = this.x;
+          this.afterimageY = this.y;
+          this.afterimageAlpha = 0.8;
+          const dirToPlayer = dx > 0 ? 1 : (dx < 0 ? -1 : this.facing);
+          const desiredX = adx > 295
+            ? player.x - dirToPlayer * 195
+            : player.x - dirToPlayer * 180;
+          this.x = clampGlitchStepTarget(
+            this.x,
+            player.x,
+            desiredX,
+            ENDERMAN_GLITCH_CLEARANCE,
+            LEFT + 64,
+            RIGHT - 64
+          );
+          this.facing = player.x >= this.x ? 1 : -1;
+          this.vx *= 0.2;
+          this._glitchStepCooldown = this.phase === 2 ? 2.0 : 2.8;
+          dx = player.x - this.x;
+          adx = Math.abs(dx);
+        }
+
+        let targetVx = 0;
+        if (overhead || this._starePauseTimer > 0) {
+          targetVx = 0;
+          this.pose = 'idle';
+        } else if (adx > 240) {
+          targetVx = this.facing * (this.phase === 2 ? 215 : 165) * stridePulse(this._driftPhase, 0.75, 1.05, 1.1);
+          this.pose = 'run';
+        } else if (adx < 105) {
+          targetVx = -this.facing * 105;
+          this.pose = 'run';
+        } else {
+          targetVx = 0;
+          this.pose = 'idle';
+        }
+        this.vx = dampVx(this.vx, targetVx + flinch, 5.5, dt);
+
         if (this.actionCooldown <= 0) {
-          const mod = this.attackIndex % 3;
+          if (adx > 260) {
+            _HERO_WEIGHTS[0] = 0.55;
+            _HERO_WEIGHTS[1] = 0.25;
+            _HERO_WEIGHTS[2] = 0.20;
+          } else if (adx < 150) {
+            _HERO_WEIGHTS[0] = 0.25;
+            _HERO_WEIGHTS[1] = 0.45;
+            _HERO_WEIGHTS[2] = 0.30;
+          } else {
+            _HERO_WEIGHTS[0] = 0.36;
+            _HERO_WEIGHTS[1] = 0.32;
+            _HERO_WEIGHTS[2] = 0.32;
+          }
+          const key = pickBossAttack(this, _HERO_WEIGHTS, _HERO_KEYS);
           this.attackIndex++;
-          if (mod === 0) this.startBlinkStrike(player, camera);
-          else if (mod === 1) this.startLightningPillars(player, camera);
+          if (key === 'blink') this.startBlinkStrike(player, camera);
+          else if (key === 'pillars') this.startLightningPillars(player, camera);
           else this.startEnderBolts(player, camera);
         }
         break;
@@ -179,10 +269,14 @@ export class HerobrineBoss {
         this.blinkAlpha = Math.max(0.12, this.stateTimer / Math.max(0.01, this.stateDuration));
         this.pose = 'crouch';
         if (this.stateTimer <= 0) {
-          // Teleport behind player with clean brief reveal before slash
-          const behindX = clamp(player.x - (player.facing || 1) * 76, LEFT + 50, RIGHT - 50);
+          const lockedX = Number.isFinite(this.blinkTargetX)
+            ? this.blinkTargetX
+            : clamp(player.x - (player.facing || 1) * 76, LEFT + 50, RIGHT - 50);
+          this.afterimageX = this.x;
+          this.afterimageY = this.y;
+          this.afterimageAlpha = 0.85;
           particles.createHitSparks(this.x, this.y - 40, 12, '#ffffff');
-          this.x = behindX;
+          this.x = clamp(lockedX, LEFT + 50, RIGHT - 50);
           this.facing = player.x >= this.x ? 1 : -1;
           this.blinkAlpha = 1.0;
           this.state = 'blink_strike';
@@ -260,7 +354,7 @@ export class HerobrineBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.85;
+        this.vx = dampVx(this.vx, flinch, 6.0, dt);
         this.pose = 'idle';
         if (this.stateTimer <= 0) {
           this.state = 'idle';
@@ -277,6 +371,7 @@ export class HerobrineBoss {
     this.state = 'blink_windup';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.45 : 0.58;
     this.attackHit = false;
+    this.blinkTargetX = clamp((player?.x ?? this.x) - ((player?.facing || 1) * 76), LEFT + 50, RIGHT - 50);
     speech.spawnSpeechBubble(this, 'BLINK... BEHIND YOU.', {
       style: 'shout',
       badge: '👁️ HEROBRINE',
@@ -351,7 +446,9 @@ export class HerobrineBoss {
     this.hp = Math.max(0, this.hp - dmg);
     this.hurtTimer = 0.14;
     this.isHurt = true;
-    this.x = clamp(this.x + Math.sign(knockbackDir || 1) * Math.min(24, knockbackPower * 0.04), LEFT, RIGHT);
+    if (this.hp > 0 && (this.state === 'idle' || this.state === 'recovery')) {
+      triggerBossFlinch(this, knockbackDir, knockbackPower, dmg, isCrit, { maxVx: 140 });
+    }
     particles.addDamageText(this.x, this.y - 78, dmg, isCrit, isCrit ? '#ffea00' : '#ffffff');
     if (this.hp <= 0) this.die();
     return dmg;
@@ -383,6 +480,44 @@ export class HerobrineBoss {
     const dir = this.facing >= 0 ? 1 : -1;
 
     ctx.save();
+    // Fading glitch-step afterimage (low clutter, crisp stroke)
+    if (this.afterimageAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = clamp(this.afterimageAlpha * 0.45, 0, 0.45);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(this.afterimageX, this.afterimageY - 26);
+      ctx.lineTo(this.afterimageX, this.afterimageY - 58);
+      ctx.moveTo(this.afterimageX - 10, this.afterimageY);
+      ctx.lineTo(this.afterimageX, this.afterimageY - 26);
+      ctx.lineTo(this.afterimageX + 10, this.afterimageY);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(this.afterimageX - 6, this.afterimageY - 76, 5, 3);
+      ctx.fillRect(this.afterimageX + 1, this.afterimageY - 76, 5, 3);
+      ctx.restore();
+    }
+
+    // Thin low-alpha vertical arrival tell at locked blinkTargetX during blink_windup ONLY
+    if (this.state === 'blink_windup' && Number.isFinite(this.blinkTargetX)) {
+      const p = this.getActionRenderPhase();
+      ctx.save();
+      ctx.globalAlpha = 0.14 + p * 0.22;
+      ctx.strokeStyle = '#e9d5ff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(this.blinkTargetX, this.groundY - 90);
+      ctx.lineTo(this.blinkTargetX, this.groundY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+      ctx.fillRect(this.blinkTargetX - 14, this.groundY - 6, 28, 6);
+      ctx.restore();
+    }
+
     // Lightning Pillar Telegraphs / Bolts
     if (this.state === 'pillars_windup' || this.state === 'pillars_active') {
       const active = this.state === 'pillars_active';
@@ -401,6 +536,9 @@ export class HerobrineBoss {
     ctx.globalAlpha = clamp(this.blinkAlpha ?? 1, 0.12, 1);
     ctx.translate(this.x, this.y);
     ctx.scale(dir, 1);
+    if (this.flinchTimer > 0) {
+      ctx.rotate(-clamp(this.flinchTimer / 0.18, 0, 1) * 0.18);
+    }
 
     if (!crowded) {
       ctx.shadowColor = this.phase === 2 ? '#e9d5ff' : '#ffffff';
@@ -488,9 +626,22 @@ export class VictimBoss {
       facing: -1,
       boxWallSpan: 280,
       lassoTargetX: x,
+      flinchTimer: 0,
+      flinchVx: 0,
+      _flinchCooldown: 0,
+      _lastAttackKey: null,
+      _attackRepeatCount: 0,
+      _pacePhase: 0,
       camera: null
     });
     this.clones = [];
+  }
+
+  _faceTarget(player) {
+    if (!player) return;
+    const dx = player.x - this.x;
+    if (Math.abs(dx) < 28 && (player.y || 0) < this.groundY - 40) return;
+    if (Math.abs(dx) >= FACING_DEADZONE) this.facing = dx >= 0 ? 1 : -1;
   }
 
   getActionRenderPhase() {
@@ -560,36 +711,59 @@ export class VictimBoss {
   }
 
   updateAI(dt, player, camera) {
+    const flinch = stepBossFlinch(this, dt, 9);
+
     if (!player || player.isDead) {
-      this.vx *= 0.88;
+      this.vx = dampVx(this.vx, flinch, 6.0, dt);
       this.pose = 'idle';
       return;
     }
     const dx = player.x - this.x;
     if (this.state === 'idle' || this.state === 'recovery') {
-      this.facing = dx >= 0 ? 1 : -1;
+      this._faceTarget(player);
       this.actionKind = null;
     }
 
     switch (this.state) {
       case 'idle': {
         this.actionCooldown -= dt;
-        if (Math.abs(dx) > 280) {
-          this.vx = this.facing * (this.phase === 2 ? 210 : 160);
+        this._pacePhase += dt * 2.4;
+        const adx = Math.abs(dx);
+        const overhead = adx < 28 && (player.y || 0) < this.groundY - 40;
+        let targetVx = 0;
+        if (overhead) {
+          targetVx = 0;
+          this.pose = 'idle';
+        } else if (adx > 285) {
+          targetVx = this.facing * (this.phase === 2 ? 205 : 160) * stridePulse(this._pacePhase, 0.85, 1.0, 1.0);
           this.pose = 'run';
-        } else if (Math.abs(dx) < 120) {
-          this.vx = -this.facing * 120;
+        } else if (adx < 175) {
+          targetVx = -this.facing * 115;
           this.pose = 'run';
         } else {
-          this.vx *= 0.85;
+          targetVx = 0;
           this.pose = 'idle';
         }
+        this.vx = dampVx(this.vx, targetVx + flinch, 6.0, dt);
 
         if (this.actionCooldown <= 0) {
-          const mod = this.attackIndex % 3;
+          if (adx < 170) {
+            _VICTIM_WEIGHTS[0] = 0.28;
+            _VICTIM_WEIGHTS[1] = 0.24;
+            _VICTIM_WEIGHTS[2] = 0.48;
+          } else if (adx > 290) {
+            _VICTIM_WEIGHTS[0] = 0.42;
+            _VICTIM_WEIGHTS[1] = 0.44;
+            _VICTIM_WEIGHTS[2] = 0.14;
+          } else {
+            _VICTIM_WEIGHTS[0] = 0.36;
+            _VICTIM_WEIGHTS[1] = 0.34;
+            _VICTIM_WEIGHTS[2] = 0.30;
+          }
+          const key = pickBossAttack(this, _VICTIM_WEIGHTS, _VICTIM_KEYS);
           this.attackIndex++;
-          if (mod === 0) this.startCloneSwarm(player, camera);
-          else if (mod === 1) this.startPauseLasso(player, camera);
+          if (key === 'clones') this.startCloneSwarm(player, camera);
+          else if (key === 'lasso') this.startPauseLasso(player, camera);
           else this.startBoxCrush(player, camera);
         }
         break;
@@ -601,7 +775,7 @@ export class VictimBoss {
       }
       case 'clone_cast': {
         this.stateTimer -= dt;
-        this.vx = 0;
+        this.vx = dampVx(this.vx, this.stateTimer > 0.22 ? -this.facing * 95 : 0, 8.0, dt);
         this.pose = 'attack_cross';
         this.actionKind = 'victim_clones';
         if (!this.attackHit && this.stateTimer <= 0.25) {
@@ -683,7 +857,7 @@ export class VictimBoss {
       }
       case 'recovery': {
         this.stateTimer -= dt;
-        this.vx *= 0.85;
+        this.vx = dampVx(this.vx, flinch, 6.0, dt);
         this.pose = 'idle';
         if (this.stateTimer <= 0) {
           this.state = 'idle';
@@ -749,7 +923,9 @@ export class VictimBoss {
     this.hp = Math.max(0, this.hp - dmg);
     this.hurtTimer = 0.14;
     this.isHurt = true;
-    this.x = clamp(this.x + Math.sign(knockbackDir || 1) * Math.min(22, knockbackPower * 0.04), LEFT, RIGHT);
+    if (this.hp > 0 && (this.state === 'idle' || this.state === 'recovery')) {
+      triggerBossFlinch(this, knockbackDir, knockbackPower, dmg, isCrit, { maxVx: 130 });
+    }
     particles.addDamageText(this.x, this.y - 78, dmg, isCrit, isCrit ? '#ffea00' : '#e2e8f0');
     if (this.hp <= 0) this.die();
     return dmg;
@@ -827,6 +1003,9 @@ export class VictimBoss {
     // Victim Main Body (Hollow-headed Slate Grey Stickman — AvA 1 / Season 3 icon!)
     ctx.translate(this.x, this.y);
     ctx.scale(dir, 1);
+    if (this.flinchTimer > 0) {
+      ctx.rotate(-clamp(this.flinchTimer / 0.18, 0, 1) * 0.16);
+    }
     if (!crowded) {
       ctx.shadowColor = this.phase === 2 ? '#38bdf8' : 'rgba(148, 163, 184, 0.55)';
       ctx.shadowBlur = 16;

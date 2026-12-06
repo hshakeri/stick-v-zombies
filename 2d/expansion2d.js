@@ -38,7 +38,7 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.5';
+} from '../3d/js/campaign3d.js?v=11.6';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -55,7 +55,7 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.7';
-import { speech3d } from '../3d/js/speech3d.js?v=10.6';
+import { speech3d } from '../3d/js/speech3d.js?v=10.7';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -76,7 +76,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=11.9';
+} from '../3d/js/gameplay_features.js?v=12.0';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -91,7 +91,7 @@ import {
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
 } from './arenas2d.js?v=11.4';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=11.0';
+import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=11.1';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -105,7 +105,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.3';
+} from '../3d/js/game_feel.js?v=1.4';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -625,23 +625,24 @@ export function install2DExpansion(game) {
     const origSpawnBubble2D = speech2d.spawnBubble.bind(speech2d);
     const origResetSpeech2D = speech2d.reset.bind(speech2d);
 
+    // speech2d.spawnBubble already forwards to speech3d (3d/js/speech3d.js), so calling both
+    // spawned every core line twice. Spawn once, with the 2D speaker mapping and the caller's cooldown.
     speech2d.spawnBubble = (x, y, text, speakerType = 'player', duration = 1.6, options = {}) => {
-      const ok = origSpawnBubble2D(x, y, text, speakerType, duration, options);
-      if (game._expansion2DInstalled) {
-        const speakerKey = map2DSpeakerTo3D(speakerType, options?.anchor);
-        const style = options?.style || inferStyleForSpeaker(speakerKey, options?.priority || 1);
-        speech3d.spawnSpeechBubble(speakerKey, text, {
-          x,
-          y: y - 48,
-          z: 0,
-          duration,
-          style,
-          priority: options?.priority ?? 2,
-          anchor: options?.anchor || null,
-          bypassCooldown: options?.cooldownMs === 0 || Boolean(options?.bypassCooldown)
-        });
-      }
-      return ok;
+      if (!game._expansion2DInstalled) return origSpawnBubble2D(x, y, text, speakerType, duration, options);
+      const speakerKey = map2DSpeakerTo3D(speakerType, options?.anchor);
+      const style = options?.style || inferStyleForSpeaker(speakerKey, options?.priority || 1);
+      return Boolean(speech3d.spawnSpeechBubble(speakerKey, text, {
+        x,
+        y: y - 48,
+        z: 0,
+        duration,
+        style,
+        priority: options?.priority ?? 2,
+        anchor: options?.anchor || null,
+        repeatKey: options?.repeatKey,
+        cooldownMs: options?.cooldownMs,
+        bypassCooldown: options?.cooldownMs === 0 || Boolean(options?.bypassCooldown)
+      }));
     };
 
     speech2d.reset = () => {
@@ -2401,8 +2402,9 @@ export function install2DExpansion(game) {
     }
 
     try {
-      speech2d.update(simDt);
+      // speech2d.update forwards to speech3d.update, so one call ages bubbles once per frame.
       speech3d.playerRef = player;
+      speech3d.observeFight(waves.zombies);
       speech3d.update(simDt);
     } catch (e) {
       console.error('Speech update error:', e);

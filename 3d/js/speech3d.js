@@ -25,6 +25,170 @@ export const CAMERA_REF_DISTANCE = 35.0;
 export const BUBBLE_RISE_SPEED = 12; // screen px per second
 export const COMIC_BUBBLE_FILL = 'rgba(255, 255, 255, 0.82)';
 
+// Vapour fade-in / fade-out tuning
+export const FADE_IN_SECONDS = 0.15;
+export const VAPOR_SECONDS = 0.7;
+export const VAPOR_DURATION_SHARE = 0.35; // the vapour never takes more than this share of a bubble's life
+export const VAPOR_EXTRA_RISE_PX = 24; // extra px lifted over the vapour window (within 18-28 px)
+export const VAPOR_SCALE_GROW = 0.06; // 1.0 -> 1.06 scale-up as the bubble thins
+
+// Combat transparency tuning
+export const OVERLAP_PLAYER_ALPHA = 0.35;
+export const OVERLAP_BOSS_ALPHA = 0.5;
+export const OVERLAP_TEXT_LEGIBILITY_BOOST = 0.2; // keeps text more legible than frame when overlapping
+export const COMBAT_FRAME_FILL_ALPHA = 0.62;
+export const COMBAT_FRAME_STROKE_ALPHA = 0.82;
+export const COMBAT_TEXT_MIN_ALPHA = 0.9;
+export const COMBAT_INTENSITY_BOSS_DEFAULT = 0.5;
+export const COMIC_BUBBLE_COMBAT_FILL = 'rgba(255, 255, 255, 0.62)';
+export const ALPHA_EASE_RATE = 10; // exponential ease rate (1/s)
+export const PLAYER_BODY_HEIGHT = 100; // world units above player y
+export const PLAYER_BODY_HALF_WIDTH = 28; // world units half-width
+export const BOSS_BODY_HEIGHT = 130; // fallback world height for boss anchors without height
+export const BOSS_BODY_HALF_WIDTH = 44; // fallback world half-width for boss anchors without radius
+
+// Placement & overlap-resolution tuning
+export const VIEWPORT_MARGIN_PX = 8;
+export const BUBBLE_OVERLAP_GAP_PX = 6;
+export const LAYOUT_EASE_RATE = 16; // exponential ease rate (1/s) for smoothed layoutX/layoutY
+
+// Spam control & busy-fight cap tuning
+export const DEFAULT_SPEAKER_COOLDOWN_MS = 300;
+export const SPEAKER_COOLDOWN_PRUNE_SIZE = 192; // speakers with one-off keys (e.g. timestamped) must not grow the map forever
+export const BUSY_FIGHT_INTENSITY = 0.75;
+export const BUSY_FIGHT_MAX_BUBBLES = 2;
+export const BUSY_FIGHT_REJECT_PRIORITY = 1;
+export const BUSY_FIGHT_MOBS = 6; // a boss plus this many ordinary enemies counts as a busy fight
+
+const FILL_LUT_STEPS = 10;
+function buildFillLut(r, g, b, normalAlpha, combatAlpha, exactNormal = null, exactCombat = null) {
+  const lut = new Array(FILL_LUT_STEPS + 1);
+  for (let i = 0; i <= FILL_LUT_STEPS; i++) {
+    if (i === 0 && exactNormal) {
+      lut[i] = exactNormal;
+    } else if (i === FILL_LUT_STEPS && exactCombat) {
+      lut[i] = exactCombat;
+    } else {
+      const a = normalAlpha + (combatAlpha - normalAlpha) * (i / FILL_LUT_STEPS);
+      lut[i] = `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
+    }
+  }
+  return Object.freeze(lut);
+}
+
+const COMIC_FILL_LUT = buildFillLut(255, 255, 255, 0.82, COMBAT_FRAME_FILL_ALPHA, COMIC_BUBBLE_FILL, COMIC_BUBBLE_COMBAT_FILL);
+const SHOUT_FILL_LUT = buildFillLut(24, 4, 10, 1.0, COMBAT_FRAME_FILL_ALPHA, '#18040a', `rgba(24, 4, 10, ${COMBAT_FRAME_FILL_ALPHA})`);
+const CYBER_FILL_LUT = buildFillLut(1, 14, 23, 0.95, COMBAT_FRAME_FILL_ALPHA, 'rgba(1, 14, 23, 0.95)', `rgba(1, 14, 23, ${COMBAT_FRAME_FILL_ALPHA})`);
+const PIXEL_FILL_LUT = buildFillLut(36, 13, 61, 1.0, COMBAT_FRAME_FILL_ALPHA, '#240d3d', `rgba(36, 13, 61, ${COMBAT_FRAME_FILL_ALPHA})`);
+const BADGE_FILL_LUT = buildFillLut(255, 255, 255, 0.92, 0.68, 'rgba(255, 255, 255, 0.92)', 'rgba(255, 255, 255, 0.68)');
+
+function rectsOverlap(l1, r1, t1, b1, l2, r2, t2, b2) {
+  return l1 < r2 && r1 > l2 && t1 < b2 && b1 > t2;
+}
+
+function slotsOverlap(cx, cy, s, p, gap) {
+  const g = gap - 0.01;
+  return (
+    cx - s.halfW < p.solvedX + p.halfW + g &&
+    cx + s.halfW + g > p.solvedX - p.halfW &&
+    cy - s.topExt < p.solvedY + p.botExt + g &&
+    cy + s.botExt + g > p.solvedY - p.topExt
+  );
+}
+
+function createLayoutSlot() {
+  return {
+    bubble: null,
+    anchor: null,
+    rawX: 0,
+    rawY: 0,
+    riseY: 0,
+    vaporRiseY: 0,
+    desiredX: 0,
+    desiredY: 0,
+    solvedX: 0,
+    solvedY: 0,
+    halfW: 50,
+    topExt: 30,
+    botExt: 21,
+    tailDownPad: 16,
+    tailUpExtra: 0,
+    minX: 58,
+    maxX: 1222,
+    minY: 38,
+    maxY: 675,
+    scale: 1,
+    priority: 1,
+    id: 0
+  };
+}
+
+function createBodyBox() {
+  return { left: 0, right: 0, top: 0, bottom: 0, cx: 0, entity: null, valid: false };
+}
+
+function createBubbleRecord() {
+  return {
+    id: 0,
+    speaker: null,
+    speakerId: '',
+    speakerType: '',
+    text: '',
+    lines: null,
+    totalDisplayChars: 0,
+    style: 'comic',
+    badge: null,
+    badgeLabel: '',
+    badgeWidth: 0,
+    mood: null,
+    width: 100,
+    height: 42,
+    priority: 1,
+    duration: 2.5,
+    life: 2.5,
+    maxLife: 2.5,
+    elapsed: 0,
+    sound: false,
+    springProgress: 0,
+    springScale: 0,
+    springVelocity: 0,
+    trauma: 0,
+    typewriterChars: 0,
+    revealedChars: 0,
+    visible: true,
+    screenX: 0,
+    screenY: 0,
+    layoutX: 0,
+    layoutY: 0,
+    layoutInitialized: false,
+    _lastRiseY: 0,
+    _lastFadeElapsed: -1,
+    _pendingDrawDt: 0,
+    alpha: 1,
+    alphaTarget: 1,
+    fadeAlpha: 0,
+    frameAlpha: 0,
+    frameFillAlpha: 0,
+    textAlpha: 0,
+    vaporProgress: 0,
+    vaporScale: 1,
+    vaporRiseY: 0,
+    tailOffsetX: 0,
+    tailTipShiftX: 0,
+    tailAbove: false,
+    depthScale: 1,
+    hoverTimer: 0,
+    seed: 0,
+    anchor: null,
+    anchorOffsetX: 0,
+    anchorOffsetY: -44,
+    anchorOffsetZ: 0,
+    x: 0,
+    y: 0,
+    z: 0
+  };
+}
+
 export function wrapSpeechText3D(text, maxChars = MAX_SPEECH_CHARS_3D, maxLines = MAX_SPEECH_LINES_3D) {
   if (!text || typeof text !== 'string') return [];
   const clean = text.trim();
@@ -624,14 +788,180 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     this.bubblePool = [];
     this.maxBubblePool = opts.maxBubblePool || 8;
     this.speakerCooldowns = new Map();
-    this.cooldownWindow = 0.3; // 300ms cooldown per speaker
+    this.cooldownExpiries = new Map();
+    this._bossLineCooldowns = new WeakMap();
+    this._fallbackLine = [''];
+    this.cooldownWindow = DEFAULT_SPEAKER_COOLDOWN_MS / 1000; // 300ms cooldown per speaker
     this.nextId = 1;
     this.soundTriggered = [];
     this._scratchPos = null;
     this._camDir = null;
     this._toPoint = null;
     this._scratchScreen = { x: 0, y: 0, zDepth: 0, scale: 1, visible: true };
+    this._scratchBoxA = { x: 0, y: 0, zDepth: 0, scale: 1, visible: true };
+    this._scratchBoxB = { x: 0, y: 0, zDepth: 0, scale: 1, visible: true };
+    this._playerBox = createBodyBox();
+    this._bossBoxes = [];
+    for (let i = 0; i < 8; i++) this._bossBoxes.push(createBodyBox());
+    this._knownBosses = [];
+    this.bossRefs = null;
+    this.combatIntensity = null; // null = auto-derive from active boss anchors
+    const initialSlots = Math.max(8, this.maxActiveBubbles);
+    this._layoutSlots = [];
+    this._layoutOrder = [];
+    for (let i = 0; i < initialSlots; i++) {
+      this._layoutSlots.push(createLayoutSlot());
+      this._layoutOrder.push(null);
+    }
+    this._evictScratch = [];
     this.playerRef = null;
+  }
+
+  _now() {
+    if (typeof this.clock === 'function') {
+      const t = this.clock();
+      if (Number.isFinite(t)) return t;
+    }
+    return globalThis.performance?.now?.() ?? Date.now();
+  }
+
+  setCombatIntensity(value) {
+    if (value === null || value === undefined) {
+      this.combatIntensity = null;
+      return;
+    }
+    const n = Number(value);
+    if (Number.isFinite(n)) {
+      this.combatIntensity = clamp(n, 0, 1);
+    }
+  }
+
+  /** Drops cooldown entries that can no longer block anything (older than any window). */
+  _pruneSpeakerCooldowns(now) {
+    for (const [key, at] of this.speakerCooldowns) {
+      const expiry = this.cooldownExpiries.get(key);
+      if (now - at > 10000 && !(expiry !== undefined && now < expiry)) {
+        this.speakerCooldowns.delete(key);
+        this.cooldownExpiries.delete(key);
+      }
+    }
+  }
+
+  /**
+   * Fed once per frame by both games with the live enemy list: thins bubble frames in boss fights
+   * and switches to the busy-fight rules (2 bubbles, no low-priority chatter) when 2+ bosses, or a
+   * boss and a crowd, are up.
+   */
+  observeFight(enemies) {
+    this.bossRefs = Array.isArray(enemies) ? enemies : null;
+    let bosses = 0;
+    let mobs = 0;
+    const n = this.bossRefs ? enemies.length : 0;
+    for (let i = 0; i < n; i++) {
+      const e = enemies[i];
+      if (!e || e.isDead || e.pendingRemoval) continue;
+      if (e.isBoss) bosses++;
+      else mobs++;
+    }
+    this.combatIntensity = (bosses >= 2 || (bosses >= 1 && mobs >= BUSY_FIGHT_MOBS))
+      ? BUSY_FIGHT_INTENSITY
+      : (bosses >= 1 ? COMBAT_INTENSITY_BOSS_DEFAULT : 0);
+    return this.combatIntensity;
+  }
+
+  setBossRefs(bosses) {
+    this.bossRefs = Array.isArray(bosses) ? bosses : null;
+  }
+
+  _isLiveBoss(entity) {
+    return Boolean(
+      entity &&
+      typeof entity === 'object' &&
+      entity.isBoss &&
+      !entity.isDead &&
+      !entity.pendingRemoval &&
+      !(Number.isFinite(entity.hp) && entity.hp <= 0)
+    );
+  }
+
+  _deriveCombatIntensity() {
+    let firstBoss = null;
+    const active = this.activeBubbles;
+    for (let i = 0; i < active.length; i++) {
+      const a = active[i]?.anchor;
+      if (this._isLiveBoss(a)) {
+        if (!firstBoss) firstBoss = a;
+        else if (a !== firstBoss) return BUSY_FIGHT_INTENSITY;
+      }
+    }
+    const known = this._knownBosses;
+    for (let i = 0; i < known.length; i++) {
+      const a = known[i];
+      if (this._isLiveBoss(a)) {
+        if (!firstBoss) firstBoss = a;
+        else if (a !== firstBoss) return BUSY_FIGHT_INTENSITY;
+      }
+    }
+    const refs = this.bossRefs;
+    if (refs) {
+      for (let i = 0; i < refs.length; i++) {
+        const a = refs[i];
+        if (this._isLiveBoss(a)) {
+          if (!firstBoss) firstBoss = a;
+          else if (a !== firstBoss) return BUSY_FIGHT_INTENSITY;
+        }
+      }
+    }
+    if (firstBoss) return COMBAT_INTENSITY_BOSS_DEFAULT;
+    return 0;
+  }
+
+  getCombatIntensity() {
+    if (this.combatIntensity !== null) return this.combatIntensity;
+    return this._deriveCombatIntensity();
+  }
+
+  _trackBossAnchor(anchor) {
+    if (!this._isLiveBoss(anchor)) return;
+    const list = this._knownBosses;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] === anchor) return;
+    }
+    if (list.length < 8) {
+      list.push(anchor);
+    }
+  }
+
+  _syncBubbleFade(bubble) {
+    const duration = Number.isFinite(bubble.duration) && bubble.duration > 0 ? bubble.duration : 0.001;
+    const elapsed = clamp(Number.isFinite(bubble.elapsed) ? bubble.elapsed : 0, 0, duration);
+    const remaining = Math.max(0, duration - elapsed);
+
+    const fadeInWindow = Math.min(FADE_IN_SECONDS, duration * 0.25);
+    // Short barks get a shorter vapour so they are not half-faded before the text is typed.
+    const vaporWindow = Math.min(VAPOR_SECONDS, duration * VAPOR_DURATION_SHARE, Math.max(0, duration - fadeInWindow));
+
+    let fadeInAlpha = 1;
+    if (fadeInWindow > 0 && elapsed < fadeInWindow) {
+      const ft = elapsed / fadeInWindow;
+      const invF = 1 - ft;
+      fadeInAlpha = 1 - invF * invF;
+    }
+
+    let vaporT = 0;
+    let vaporAlpha = 1;
+    if (vaporWindow > 0 && remaining < vaporWindow) {
+      vaporT = clamp(1 - remaining / vaporWindow, 0, 1);
+      const invV = 1 - vaporT;
+      // Smooth ease-out curve to 0 (C1 continuous at 0 and 1, strictly monotonic)
+      vaporAlpha = invV * invV * (1 + 2 * vaporT);
+    }
+
+    bubble.vaporProgress = vaporT;
+    bubble.fadeAlpha = fadeInAlpha * vaporAlpha;
+    bubble.vaporScale = 1 + VAPOR_SCALE_GROW * vaporT;
+    bubble.vaporRiseY = VAPOR_EXTRA_RISE_PX * vaporT * vaporT;
+    bubble._lastFadeElapsed = bubble.elapsed;
   }
 
   _recycleBubble(bubble) {
@@ -645,6 +975,21 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     bubble.badgeLabel = '';
     bubble.mood = null;
     bubble.visible = false;
+    bubble.layoutInitialized = false;
+    bubble._lastRiseY = 0;
+    bubble._pendingDrawDt = 0;
+    bubble.alpha = 1;
+    bubble.alphaTarget = 1;
+    bubble.fadeAlpha = 1;
+    bubble.frameAlpha = 1;
+    bubble.frameFillAlpha = 0.82;
+    bubble.textAlpha = 1;
+    bubble.vaporProgress = 0;
+    bubble.vaporScale = 1;
+    bubble.vaporRiseY = 0;
+    bubble.tailOffsetX = 0;
+    bubble.tailTipShiftX = 0;
+    bubble.tailAbove = false;
     this.bubblePool.push(bubble);
   }
 
@@ -769,6 +1114,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   }
 
   spawnSpeechBubble(speaker, text, options = {}) {
+    const now = this._now();
     if (!text || typeof text !== 'string' || !text.trim()) {
       return null;
     }
@@ -777,33 +1123,101 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       ? speaker
       : (speaker?.id || speaker?.name || speaker?.type || options.speakerType || 'speaker');
     const priority = options.priority ?? this._getSpeakerPriority(speakerId);
+    const anchorObj = (typeof speaker === 'object' && speaker !== null) ? speaker : (options.anchor || null);
 
-    // Cooldown check for same speaker (unless bypassed by banter queue)
-    const now = Date.now();
-    const lastSpoken = this.speakerCooldowns.get(speakerId) || 0;
-    if (now - lastSpoken < this.cooldownWindow * 1000 && !options.bypassCooldown) {
+    // Busy-fight chatter gate (intensity >= 0.75 rejects priority <= 1 chatter)
+    const intensity = this.getCombatIntensity();
+    const isBusyFight = intensity >= BUSY_FIGHT_INTENSITY;
+    if (isBusyFight && priority <= BUSY_FIGHT_REJECT_PRIORITY) {
       return null;
     }
 
-    // Active bubble cap (<= 3) and priority preemption check FIRST
-    let evicted = null;
-    if (this.activeBubbles.length >= this.maxActiveBubbles) {
-      let minIdx = 0;
-      let minPriority = this.activeBubbles[0].priority;
-      for (let i = 1; i < this.activeBubbles.length; i++) {
-        if (this.activeBubbles[i].priority < minPriority) {
-          minPriority = this.activeBubbles[i].priority;
-          minIdx = i;
+    // Cooldown keyed like the core speech contract (js/engine/speech.js): speakerKey, then speakerType.
+    // repeatKey only names a line variant there, so it is not a cooldown key.
+    const hasExplicitCooldown = options.cooldownMs !== undefined && options.cooldownMs !== null && Number.isFinite(options.cooldownMs);
+    const cooldownMs = hasExplicitCooldown ? Math.max(0, options.cooldownMs) : this.cooldownWindow * 1000;
+    const cooldownKey = options.speakerKey || options.speakerType || speakerId;
+    const bypassCooldown = Boolean(options.bypassCooldown) || (hasExplicitCooldown && cooldownMs <= 0);
+    const isBossAnchor = Boolean(anchorObj && typeof anchorObj === 'object' && anchorObj.isBoss);
+    const trackBossLine = isBossAnchor && hasExplicitCooldown && cooldownMs > 0;
+
+    if (!bypassCooldown) {
+      const lastSpoken = this.speakerCooldowns.get(cooldownKey);
+      if (lastSpoken !== undefined && now >= lastSpoken) {
+        if (now - lastSpoken < cooldownMs) {
+          return null;
+        }
+        if (!hasExplicitCooldown) {
+          const prevExpiry = this.cooldownExpiries.get(cooldownKey);
+          if (prevExpiry !== undefined && now < prevExpiry) {
+            return null;
+          }
         }
       }
-      if (priority < minPriority) {
-        return null; // Reject early: 0 pool pop, 0 allocations, 0 sound chirp, 0 cooldown update
+      if (isBossAnchor) {
+        const lineMap = this._bossLineCooldowns.get(anchorObj);
+        const entry = lineMap?.get(cleanText);
+        if (entry && this.speakerCooldowns.has(entry.key) && now >= entry.at) {
+          if (hasExplicitCooldown ? (now - entry.at < cooldownMs) : (now < entry.expiry)) {
+            return null;
+          }
+        }
       }
-      evicted = this.activeBubbles.splice(minIdx, 1)[0];
     }
 
-    // Admission confirmed: record cooldown
-    this.speakerCooldowns.set(speakerId, now);
+    // Active bubble cap (<= 3 normally, <= 2 during busy fight) and priority preemption check FIRST
+    const effectiveMax = isBusyFight
+      ? Math.min(this.maxActiveBubbles, BUSY_FIGHT_MAX_BUBBLES)
+      : this.maxActiveBubbles;
+    const evictScratch = this._evictScratch;
+    evictScratch.length = 0;
+
+    if (effectiveMax <= 0) {
+      return null;
+    }
+    if (this.activeBubbles.length >= effectiveMax) {
+      const neededEvictions = this.activeBubbles.length - (effectiveMax - 1);
+      let evictableCount = 0;
+      for (let i = 0; i < this.activeBubbles.length; i++) {
+        if (this.activeBubbles[i].priority <= priority) {
+          evictableCount++;
+        }
+      }
+      if (evictableCount < neededEvictions) {
+        return null; // Reject early: 0 pool pop, 0 allocations, 0 sound chirp, 0 cooldown update
+      }
+      for (let e = 0; e < neededEvictions; e++) {
+        let minIdx = 0;
+        let minPriority = this.activeBubbles[0].priority;
+        for (let i = 1; i < this.activeBubbles.length; i++) {
+          if (this.activeBubbles[i].priority < minPriority) {
+            minPriority = this.activeBubbles[i].priority;
+            minIdx = i;
+          }
+        }
+        evictScratch.push(this.activeBubbles.splice(minIdx, 1)[0]);
+      }
+    }
+
+    // Admission confirmed: record cooldown. A bypassed line (cooldownMs 0, banter) records nothing,
+    // so a phase shout does not mute the speaker's next ordinary line.
+    if (!bypassCooldown) {
+      if (this.speakerCooldowns.size > SPEAKER_COOLDOWN_PRUNE_SIZE) this._pruneSpeakerCooldowns(now);
+      this.speakerCooldowns.set(cooldownKey, now);
+      if (hasExplicitCooldown && cooldownMs > 0) {
+        this.cooldownExpiries.set(cooldownKey, now + cooldownMs);
+      } else {
+        this.cooldownExpiries.delete(cooldownKey);
+      }
+    }
+    if (trackBossLine) {
+      let lineMap = this._bossLineCooldowns.get(anchorObj);
+      if (!lineMap) {
+        lineMap = new Map();
+        this._bossLineCooldowns.set(anchorObj, lineMap);
+      }
+      lineMap.set(cleanText, { at: now, expiry: now + cooldownMs, key: cooldownKey });
+    }
 
     const style = options.style || this.resolveStyle(speakerId, options) || 'comic';
     const lines = wrapSpeechText3D(cleanText, MAX_SPEECH_CHARS_3D, MAX_SPEECH_LINES_3D);
@@ -831,18 +1245,19 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     const bubbleWidth = Math.max(baseW, textW, headerClearance);
     const bubbleHeight = (lines.length > 1) ? (baseH + 12) : baseH;
 
-    // Pop from pool (if pool > 0)
-    const bubble = (this.bubblePool.length > 0) ? this.bubblePool.pop() : {};
+    // Pop from pool (if pool > 0); fixed-shape record avoids V8 dictionary-mode HeapNumber boxing
+    const bubble = (this.bubblePool.length > 0) ? this.bubblePool.pop() : createBubbleRecord();
 
-    // If an active bubble was evicted to make room, recycle it into pool now!
-    if (evicted) {
-      this._recycleBubble(evicted);
+    // Recycle evicted bubble(s) into pool now
+    for (let e = 0; e < evictScratch.length; e++) {
+      this._recycleBubble(evictScratch[e]);
     }
+    evictScratch.length = 0;
 
     bubble.id = this.nextId++;
     bubble.speaker = speaker;
     bubble.speakerId = speakerId;
-    bubble.speakerType = speakerId;
+    bubble.speakerType = options.speakerType || speakerId;
     bubble.text = cleanText;
     bubble.lines = lines;
     bubble.totalDisplayChars = totalDisplayChars;
@@ -855,8 +1270,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     bubble.height = bubbleHeight;
     bubble.priority = priority;
     bubble.duration = options.duration || 2.5;
-    bubble.life = options.duration || 2.5;
-    bubble.maxLife = options.duration || 2.5;
+    bubble.life = bubble.duration;
+    bubble.maxLife = bubble.duration;
     bubble.elapsed = 0;
     bubble.sound = !!options.sound;
     bubble.springProgress = 0;
@@ -868,10 +1283,23 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     bubble.visible = true;
     bubble.screenX = 0;
     bubble.screenY = 0;
+    bubble.layoutX = 0;
+    bubble.layoutY = 0;
+    bubble.layoutInitialized = false;
+    bubble._lastRiseY = 0;
+    bubble._pendingDrawDt = 0;
+    bubble.alpha = 1;
+    bubble.alphaTarget = 1;
+    bubble.frameAlpha = 0;
+    bubble.frameFillAlpha = 0;
+    bubble.textAlpha = 0;
+    bubble.tailOffsetX = 0;
+    bubble.tailTipShiftX = 0;
+    bubble.tailAbove = false;
     bubble.depthScale = 1;
     bubble.hoverTimer = Math.random() * Math.PI * 2;
     bubble.seed = Math.floor(Math.random() * 100000);
-    bubble.anchor = (typeof speaker === 'object' && speaker !== null) ? speaker : (options.anchor || null);
+    bubble.anchor = anchorObj;
     bubble.anchorOffsetX = Number.isFinite(options.anchorOffsetX) ? options.anchorOffsetX : 0;
     bubble.anchorOffsetY = Number.isFinite(options.anchorOffsetY)
       ? options.anchorOffsetY
@@ -882,6 +1310,9 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     bubble.z = (typeof speaker === 'object' && Number.isFinite(speaker?.z))
       ? speaker.z
       : (Number.isFinite(options.z) ? options.z : (typeof speaker === 'object' && Number.isFinite(speaker?.z3d) ? speaker.z3d * 34 : 0));
+
+    this._syncBubbleFade(bubble);
+    this._trackBossAnchor(anchorObj);
 
     // Dispatch sound only for admitted bubble
     if (bubble.sound) {
@@ -1049,6 +1480,9 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   }
 
   triggerRandomZombieRetort(options = {}) {
+    if (this.getCombatIntensity() >= BUSY_FIGHT_INTENSITY && (options.priority ?? 1) <= BUSY_FIGHT_REJECT_PRIORITY) {
+      return 0;
+    }
     const keys = [
       'zombie_retort_brains', 'zombie_retort_ram', 'zombie_retort_undelete',
       'zombie_retort_cache', 'zombie_retort_update', 'zombie_retort_buffer',
@@ -1099,11 +1533,36 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       if (BANTER_CHAINS[fallbackKey]) chainKey = fallbackKey;
     }
     if (BANTER_CHAINS[chainKey]) {
+      const hasExplicitCooldown = options.cooldownMs !== undefined && options.cooldownMs !== null && Number.isFinite(options.cooldownMs);
+      const bypassCooldown = Boolean(options.bypassCooldown) || (hasExplicitCooldown && options.cooldownMs <= 0);
+      const checkCooldown = hasExplicitCooldown && options.cooldownMs > 0 && !bypassCooldown;
+      const cdKey = !bypassCooldown ? (options.repeatKey || options.speakerKey || `${bossName}:${eventName}`) : null;
+      const now = !bypassCooldown ? this._now() : 0;
+      if (!bypassCooldown) {
+        const last = this.speakerCooldowns.get(cdKey);
+        if (last !== undefined && now >= last) {
+          if (checkCooldown && now - last < options.cooldownMs) {
+            return false;
+          }
+          if (!hasExplicitCooldown) {
+            const prevExpiry = this.cooldownExpiries.get(cdKey);
+            if (prevExpiry !== undefined && now < prevExpiry) {
+              return false;
+            }
+          }
+        }
+      }
       const added = this.triggerNamedBanter(chainKey, {
         anchor: options.anchor || { x, y },
         priority: options.priority ?? 5
       });
-      if (added > 0) return true;
+      if (added > 0) {
+        if (checkCooldown) {
+          this.speakerCooldowns.set(cdKey, now);
+          this.cooldownExpiries.set(cdKey, now + options.cooldownMs);
+        }
+        return true;
+      }
     }
     return super.shoutBoss(x, y, bossName, eventName, duration, options);
   }
@@ -1132,15 +1591,31 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       }
     }
 
-    // 3. Advance active bubble lifetimes and micro-animations
+    // 3. Prune dead or removed tracked bosses without allocating
+    for (let i = this._knownBosses.length - 1; i >= 0; i--) {
+      if (!this._isLiveBoss(this._knownBosses[i])) {
+        const last = this._knownBosses.length - 1;
+        this._knownBosses[i] = this._knownBosses[last];
+        this._knownBosses.pop();
+      }
+    }
+
+    // 4. Advance active bubble lifetimes and micro-animations
     for (let i = this.activeBubbles.length - 1; i >= 0; i--) {
       const b = this.activeBubbles[i];
       b.elapsed += dt;
+      b.life = Math.max(0, b.duration - b.elapsed);
       if (b.elapsed >= b.duration) {
-        const expired = this.activeBubbles.splice(i, 1)[0];
-        this._recycleBubble(expired);
+        const lastIdx = this.activeBubbles.length - 1;
+        for (let k = i; k < lastIdx; k++) {
+          this.activeBubbles[k] = this.activeBubbles[k + 1];
+        }
+        this.activeBubbles.pop();
+        this._recycleBubble(b);
         continue;
       }
+
+      b._pendingDrawDt = (b._pendingDrawDt || 0) + dt;
 
       // A. Damped spring pop-in (transitions from 0 to 1 with spring overshoot)
       b.springProgress = Math.min(1, b.elapsed / 0.25);
@@ -1155,6 +1630,9 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       // C. Typewriter text reveal (reveals characters sequentially at 35 chars/sec)
       b.typewriterChars = Math.min(b.text.length, Math.floor(b.elapsed * 35));
       b.revealedChars = b.typewriterChars;
+
+      // D. Fade-in & vapour fade-out curve (alpha, extra rise, subtle scale-up)
+      this._syncBubbleFade(b);
     }
   }
 
@@ -1217,7 +1695,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       }
 
       this._scratchPos.project(camera3D);
-      if (this._scratchPos.z > 1.0) {
+      if (this._scratchPos.z > 1.0 || this._scratchPos.z < -1.0) {
         out.visible = false;
       }
 
@@ -1242,13 +1720,336 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     return out;
   }
 
+  _projectEntityBodyBox(entity, minHeight, minHalfWidth, cameraAdapter, vpWidth, vpHeight, camera3D, outBox, enforceMinHeight = false) {
+    outBox.valid = false;
+    outBox.entity = null;
+    if (!entity || typeof entity !== 'object') return false;
+    if (!cameraAdapter?.worldToScreen && !camera3D) return false;
+    if (entity.isDead || entity.pendingRemoval || (Number.isFinite(entity.hp) && entity.hp <= 0)) return false;
+
+    const ex = Number.isFinite(entity.x) ? entity.x : 0;
+    const ey = Number.isFinite(entity.y) ? entity.y : 0;
+    const ez = Number.isFinite(entity.z) ? entity.z : (Number.isFinite(entity.z3d) ? entity.z3d * 34 : 0);
+    const rawH = Number.isFinite(entity.height) && entity.height > 0 ? entity.height : minHeight;
+    const bodyH = enforceMinHeight ? Math.max(minHeight, rawH) : rawH;
+    const rawHalfW = Number.isFinite(entity.radius) && entity.radius > 0
+      ? entity.radius
+      : (Number.isFinite(entity.width) && entity.width > 0 ? entity.width * 0.5 : minHalfWidth);
+    const halfWorldW = enforceMinHeight ? Math.max(minHalfWidth, rawHalfW) : rawHalfW;
+
+    const feet = this.projectBubble(ex, ey, ez, cameraAdapter, vpWidth, vpHeight, camera3D, this._scratchBoxA);
+    const head = this.projectBubble(ex, ey - bodyH, ez, cameraAdapter, vpWidth, vpHeight, camera3D, this._scratchBoxB);
+    if (!feet.visible && !head.visible) return false;
+
+    const feetScale = Number.isFinite(feet.scale) && feet.scale > 0 ? feet.scale : 1;
+    const headScale = Number.isFinite(head.scale) && head.scale > 0 ? head.scale : 1;
+    const hasPerspectiveInversion =
+      feet.y <= head.y ||
+      Math.abs(feet.x - head.x) > vpWidth;
+
+    let top;
+    let bottom;
+    let cx;
+    let scale;
+    if (feet.visible && head.visible) {
+      if (feet.y <= head.y) return false;
+      top = head.y;
+      bottom = feet.y;
+      cx = (feet.x + head.x) * 0.5;
+      scale = feetScale;
+    } else if (head.visible) {
+      const feetUntrusted = hasPerspectiveInversion || feet.zDepth > 1.0 || feet.zDepth < -1.0;
+      top = head.y;
+      bottom = feetUntrusted ? (head.y + bodyH * headScale) : feet.y;
+      cx = feetUntrusted ? head.x : (feet.x + head.x) * 0.5;
+      scale = headScale;
+    } else {
+      const headUntrusted = hasPerspectiveInversion || head.zDepth > 1.0 || head.zDepth < -1.0;
+      bottom = feet.y;
+      top = headUntrusted ? (feet.y - bodyH * feetScale) : head.y;
+      cx = headUntrusted ? feet.x : (feet.x + head.x) * 0.5;
+      scale = feetScale;
+    }
+
+    if (!Number.isFinite(top) || !Number.isFinite(bottom) || !Number.isFinite(cx) || bottom <= top) return false;
+    top = Math.max(-vpHeight, top);
+    bottom = Math.min(vpHeight * 2, bottom);
+    if (bottom <= top) return false;
+
+    const screenHalfW = Math.max(18, halfWorldW * scale);
+    const left = cx - screenHalfW;
+    const right = cx + screenHalfW;
+    if (right < 0 || left > vpWidth || bottom < 0 || top > vpHeight) return false;
+
+    outBox.left = left;
+    outBox.right = right;
+    outBox.top = top;
+    outBox.bottom = bottom;
+    outBox.cx = cx;
+    outBox.entity = entity;
+    outBox.valid = true;
+    return true;
+  }
+
+  _addBossBox(entity, count, cameraAdapter, vpWidth, vpHeight, camera3D) {
+    if (!this._isLiveBoss(entity)) return count;
+    const boxes = this._bossBoxes;
+    for (let i = 0; i < count; i++) {
+      if (boxes[i].entity === entity) return count;
+    }
+    if (count >= boxes.length) {
+      boxes.push(createBodyBox());
+    }
+    // Tall bosses (Creeper Lord ~235, Enderman ~162) protect their whole body, not a fixed box.
+    const bodyH = Number.isFinite(entity.height) ? clamp(entity.height, 90, 260) : BOSS_BODY_HEIGHT;
+    const halfW = Number.isFinite(entity.radius) ? clamp(entity.radius, 28, 90) : BOSS_BODY_HALF_WIDTH;
+    if (this._projectEntityBodyBox(entity, bodyH, halfW, cameraAdapter, vpWidth, vpHeight, camera3D, boxes[count], false)) {
+      return count + 1;
+    }
+    return count;
+  }
+
+  _collectBossBoxes(cameraAdapter, vpWidth, vpHeight, camera3D) {
+    let count = 0;
+    const active = this.activeBubbles;
+    for (let i = 0; i < active.length; i++) {
+      const a = active[i].anchor;
+      if (a && a.isBoss) {
+        count = this._addBossBox(a, count, cameraAdapter, vpWidth, vpHeight, camera3D);
+      }
+    }
+    const known = this._knownBosses;
+    for (let i = 0; i < known.length; i++) {
+      count = this._addBossBox(known[i], count, cameraAdapter, vpWidth, vpHeight, camera3D);
+    }
+    const refs = this.bossRefs;
+    if (refs) {
+      for (let i = 0; i < refs.length; i++) {
+        count = this._addBossBox(refs[i], count, cameraAdapter, vpWidth, vpHeight, camera3D);
+      }
+    }
+    return count;
+  }
+
+  _slotOverlapArea(cx, cy, s, placedCount) {
+    const order = this._layoutOrder;
+    const gap = BUBBLE_OVERLAP_GAP_PX;
+    const l1 = cx - s.halfW;
+    const r1 = cx + s.halfW;
+    const t1 = cy - s.topExt;
+    const b1 = cy + s.botExt;
+    let total = 0;
+    for (let j = 0; j < placedCount; j++) {
+      const p = order[j];
+      const ox = Math.min(r1, p.solvedX + p.halfW) - Math.max(l1, p.solvedX - p.halfW) + gap;
+      if (ox <= 0.01) continue;
+      const oy = Math.min(b1, p.solvedY + p.botExt) - Math.max(t1, p.solvedY - p.topExt) + gap;
+      if (oy <= 0.01) continue;
+      total += ox * oy;
+    }
+    return total;
+  }
+
+  _hasSlotOverlap(cx, cy, s, placedCount) {
+    const order = this._layoutOrder;
+    const gap = BUBBLE_OVERLAP_GAP_PX;
+    for (let j = 0; j < placedCount; j++) {
+      if (slotsOverlap(cx, cy, s, order[j], gap)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _clampCoord(val, min, max, fallbackCenter) {
+    return min <= max ? clamp(val, min, max) : fallbackCenter;
+  }
+
+  _resolveSlotLayout(slotIndex, vpWidth, vpHeight) {
+    const order = this._layoutOrder;
+    const s = order[slotIndex];
+    const gap = BUBBLE_OVERLAP_GAP_PX;
+    const pb = this._playerBox;
+    const centerXFallback = vpWidth * 0.5;
+    const centerYFallback = vpHeight * 0.5;
+
+    let sx = this._clampCoord(s.desiredX, s.minX, s.maxX, centerXFallback);
+    let sy = this._clampCoord(s.desiredY, s.minY, s.maxY, centerYFallback);
+
+    // Avoid covering the player's body box by pushing above the player's head box,
+    // preserving upward linear + vapour rise when the anchor itself sits inside the body.
+    if (pb.valid) {
+      const clampedRawY = this._clampCoord(s.rawY, s.minY, s.maxY, centerYFallback);
+      if (rectsOverlap(sx - s.halfW, sx + s.halfW, clampedRawY - s.topExt, clampedRawY + s.botExt, pb.left, pb.right, pb.top, pb.bottom)) {
+        const liftedY = this._clampCoord(pb.top - gap - s.botExt - s.riseY, s.minY, s.maxY, centerYFallback);
+        if (liftedY < sy) sy = liftedY;
+      } else if (rectsOverlap(sx - s.halfW, sx + s.halfW, sy - s.topExt, sy + s.botExt, pb.left, pb.right, pb.top, pb.bottom)) {
+        const liftedY = this._clampCoord(pb.top - gap - s.botExt - s.vaporRiseY, s.minY, s.maxY, centerYFallback);
+        if (liftedY < sy) sy = liftedY;
+      }
+    }
+
+    if (slotIndex > 0 && this._hasSlotOverlap(sx, sy, s, slotIndex)) {
+      // 1. Prefer pushing the lower-priority bubble UP with a ~6px gap (re-checking after player head jump)
+      let upY = sy;
+      for (let pass = 0; pass <= slotIndex + 1; pass++) {
+        let moved = false;
+        for (let j = 0; j < slotIndex; j++) {
+          const p = order[j];
+          if (slotsOverlap(sx, upY, s, p, gap)) {
+            const candidate = p.solvedY - p.topExt - gap - s.botExt;
+            if (candidate < upY) { upY = candidate; moved = true; }
+          }
+        }
+        if (pb.valid && upY >= s.minY && rectsOverlap(sx - s.halfW, sx + s.halfW, upY - s.topExt, upY + s.botExt, pb.left, pb.right, pb.top, pb.bottom)) {
+          const aboveHeadY = pb.top - gap - s.botExt;
+          if (aboveHeadY < upY) { upY = aboveHeadY; moved = true; }
+        }
+        if (!moved) break;
+      }
+
+      if (upY >= s.minY && !this._hasSlotOverlap(sx, upY, s, slotIndex)) {
+        // Allow a stacked lower-priority bubble entering vapour to drift off the top of the stack
+        if (s.vaporRiseY > 0) {
+          const vaporUpY = Math.max(s.minY, upY - s.vaporRiseY);
+          const hitsPlayer = pb.valid && rectsOverlap(sx - s.halfW, sx + s.halfW, vaporUpY - s.topExt, vaporUpY + s.botExt, pb.left, pb.right, pb.top, pb.bottom);
+          if (!hitsPlayer && !this._hasSlotOverlap(sx, vaporUpY, s, slotIndex)) {
+            upY = vaporUpY;
+          }
+        }
+        sy = upY;
+      } else {
+        // 2. Pushing up would leave the screen: try pushing sideways (right & left)
+        let foundSide = false;
+        let bestX = sx;
+        let bestY = sy;
+        let bestHitsPlayer = true;
+        let bestDist = Infinity;
+
+        for (let row = 0; row < 2; row++) {
+          const candY = row === 0 ? sy : this._clampCoord(s.minY, s.minY, s.maxY, centerYFallback);
+          if (row === 1 && Math.abs(candY - sy) < 0.5) continue;
+
+          for (let d = 0; d < 2; d++) {
+            const dir = d === 0 ? 1 : -1;
+            let candX = sx;
+            for (let pass = 0; pass <= slotIndex; pass++) {
+              let moved = false;
+              for (let j = 0; j < slotIndex; j++) {
+                const p = order[j];
+                if (slotsOverlap(candX, candY, s, p, gap)) {
+                  const nextX = dir > 0
+                    ? (p.solvedX + p.halfW + gap + s.halfW)
+                    : (p.solvedX - p.halfW - gap - s.halfW);
+                  if ((dir > 0 && nextX > candX) || (dir < 0 && nextX < candX)) {
+                    candX = nextX;
+                    moved = true;
+                  }
+                }
+              }
+              if (!moved) break;
+            }
+
+            if (candX >= s.minX && candX <= s.maxX && !this._hasSlotOverlap(candX, candY, s, slotIndex)) {
+              const hitsPlayer = pb.valid && rectsOverlap(candX - s.halfW, candX + s.halfW, candY - s.topExt, candY + s.botExt, pb.left, pb.right, pb.top, pb.bottom);
+              const dist = Math.abs(candX - s.desiredX) + Math.abs(candY - sy);
+              if (!foundSide || (bestHitsPlayer && !hitsPlayer) || (bestHitsPlayer === hitsPlayer && dist < bestDist)) {
+                foundSide = true;
+                bestX = candX;
+                bestY = candY;
+                bestHitsPlayer = hitsPlayer;
+                bestDist = dist;
+              }
+            }
+          }
+          if (foundSide && !bestHitsPlayer) break;
+        }
+
+        if (foundSide) {
+          sx = bestX;
+          sy = bestY;
+        } else {
+          // 3. Narrow viewport fallback: try pushing down, else pick minimum-overlap clamped spot
+          let downY = sy;
+          for (let pass = 0; pass <= slotIndex; pass++) {
+            let moved = false;
+            for (let j = 0; j < slotIndex; j++) {
+              const p = order[j];
+              if (slotsOverlap(sx, downY, s, p, gap)) {
+                const candidate = p.solvedY + p.botExt + gap + s.topExt;
+                if (candidate > downY) { downY = candidate; moved = true; }
+              }
+            }
+            if (!moved) break;
+          }
+
+          if (downY <= s.maxY && !this._hasSlotOverlap(sx, downY, s, slotIndex)) {
+            sy = downY;
+          } else {
+            const clampedUp = this._clampCoord(upY, s.minY, s.maxY, centerYFallback);
+            const clampedDown = this._clampCoord(downY, s.minY, s.maxY, centerYFallback);
+            const leftX = this._clampCoord(s.minX, s.minX, s.maxX, centerXFallback);
+            const rightX = this._clampCoord(s.maxX, s.minX, s.maxX, centerXFallback);
+
+            let minArea = this._slotOverlapArea(sx, sy, s, slotIndex);
+            let pickX = sx;
+            let pickY = sy;
+
+            const aUp = this._slotOverlapArea(sx, clampedUp, s, slotIndex);
+            if (aUp < minArea) { minArea = aUp; pickX = sx; pickY = clampedUp; }
+            const aLeft = this._slotOverlapArea(leftX, sy, s, slotIndex);
+            if (aLeft < minArea) { minArea = aLeft; pickX = leftX; pickY = sy; }
+            const aRight = this._slotOverlapArea(rightX, sy, s, slotIndex);
+            if (aRight < minArea) { minArea = aRight; pickX = rightX; pickY = sy; }
+            const aDown = this._slotOverlapArea(sx, clampedDown, s, slotIndex);
+            if (aDown < minArea) { minArea = aDown; pickX = sx; pickY = clampedDown; }
+
+            sx = pickX;
+            sy = pickY;
+          }
+        }
+      }
+    }
+
+    s.solvedX = this._clampCoord(sx, s.minX, s.maxX, centerXFallback);
+    s.solvedY = this._clampCoord(sy, s.minY, s.maxY, centerYFallback);
+  }
+
   draw(ctx, cameraAdapter = null, width = 1280, height = 720, camera3D = null) {
-    if (!ctx) return;
+    if (!ctx || this.activeBubbles.length === 0) return;
     const vpWidth = width || cameraAdapter?.getViewportSize?.()?.width || ctx.canvas?.clientWidth || ctx.canvas?.width || 1280;
     const vpHeight = height || cameraAdapter?.getViewportSize?.()?.height || ctx.canvas?.clientHeight || ctx.canvas?.height || 720;
+    const count = this.activeBubbles.length;
 
-    for (let i = 0; i < this.activeBubbles.length; i++) {
+    // Grow pre-allocated scratch arrays only if maxActiveBubbles was expanded past initial capacity
+    while (this._layoutSlots.length < count) {
+      this._layoutSlots.push(createLayoutSlot());
+      this._layoutOrder.push(null);
+    }
+
+    // Project player and live boss body boxes for placement & combat transparency
+    this._projectEntityBodyBox(
+      this.playerRef,
+      PLAYER_BODY_HEIGHT,
+      PLAYER_BODY_HALF_WIDTH,
+      cameraAdapter,
+      vpWidth,
+      vpHeight,
+      camera3D,
+      this._playerBox,
+      true
+    );
+    const bossBoxCount = this._collectBossBoxes(cameraAdapter, vpWidth, vpHeight, camera3D);
+
+    // 1. Project every active bubble and collect visible layout slots
+    let visibleCount = 0;
+    const slots = this._layoutSlots;
+    const order = this._layoutOrder;
+    for (let i = 0; i < count; i++) {
       const b = this.activeBubbles[i];
+      if (b._lastFadeElapsed !== b.elapsed) {
+        this._syncBubbleFade(b);
+      }
       const anchor = b.anchor || ((typeof b.speaker === 'string' && (b.speaker === 'orange' || b.speaker === 'player' || b.speaker.startsWith('player'))) ? this.playerRef : null);
       const worldX = (Number.isFinite(anchor?.x) ? anchor.x : (Number.isFinite(b.x) ? b.x : 0)) + (b.anchorOffsetX || 0);
       const worldY = (Number.isFinite(anchor?.y) ? anchor.y : (Number.isFinite(b.y) ? b.y : 0)) + (b.anchorOffsetY !== undefined ? b.anchorOffsetY : (anchor?.speechOffsetY ?? -44));
@@ -1262,7 +2063,143 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       b.depthScale = Number.isFinite(screen.scale) ? screen.scale : 1.0;
       b.visible = Boolean(screen.visible);
 
-      if (!b.visible) continue;
+      if (!b.visible) {
+        b._pendingDrawDt = 0;
+        b.layoutInitialized = false;
+        continue;
+      }
+
+      const baseRiseY = (Number.isFinite(b.elapsed) ? b.elapsed : 0) * BUBBLE_RISE_SPEED;
+      const vaporRiseY = Number.isFinite(b.vaporRiseY) ? b.vaporRiseY : 0;
+      const riseY = baseRiseY + vaporRiseY;
+      const layoutScale = b.depthScale > 0 ? b.depthScale : 1.0;
+      const bw = b.width || 100;
+      const bh = b.height || 42;
+      const isShout = b.style === 'shout';
+      const halfW = (bw * 0.5 + (isShout ? 6 : 0)) * layoutScale;
+      const topPad = b.mood ? 13 : (b.badge ? 9 : (isShout ? 6 : 0));
+      const botPad = isShout ? 6 : 0;
+      const topExt = (bh * 0.5 + topPad) * layoutScale;
+      const botExt = (bh * 0.5 + botPad) * layoutScale;
+      const tailDownLen = isShout ? 24 : (b.style === 'cyber' ? 22 : (b.style === 'pixel' ? 12 : 16));
+      const tailUpLen = isShout ? 30 : (b.style === 'cyber' ? 22 : (b.style === 'pixel' ? 12 : 14));
+      const tailDownPad = tailDownLen * layoutScale;
+      const tailUpExtra = Math.max(0, tailUpLen - topPad) * layoutScale;
+
+      const slot = slots[visibleCount];
+      slot.bubble = b;
+      slot.anchor = anchor;
+      slot.rawX = b.screenX;
+      slot.rawY = b.screenY;
+      slot.riseY = riseY;
+      slot.vaporRiseY = vaporRiseY;
+      slot.desiredX = b.screenX;
+      slot.desiredY = b.screenY - riseY;
+      slot.solvedX = slot.desiredX;
+      slot.solvedY = slot.desiredY;
+      slot.halfW = halfW;
+      slot.topExt = topExt;
+      slot.botExt = botExt;
+      slot.tailDownPad = tailDownPad;
+      slot.tailUpExtra = tailUpExtra;
+      const topTailAbove = b.screenY < VIEWPORT_MARGIN_PX + topExt - bh * 0.5 * layoutScale - 4;
+      slot.minX = VIEWPORT_MARGIN_PX + halfW;
+      slot.maxX = vpWidth - VIEWPORT_MARGIN_PX - halfW;
+      slot.minY = VIEWPORT_MARGIN_PX + topExt + (topTailAbove ? tailUpExtra : 0);
+      slot.maxY = vpHeight - VIEWPORT_MARGIN_PX - botExt - tailDownPad;
+      slot.scale = layoutScale;
+      slot.priority = Number.isFinite(b.priority) ? b.priority : 1;
+      slot.id = b.id || 0;
+      order[visibleCount] = slot;
+      visibleCount++;
+    }
+
+    if (visibleCount === 0) {
+      this._playerBox.entity = null;
+      for (let k = 0; k < bossBoxCount; k++) this._bossBoxes[k].entity = null;
+      return;
+    }
+
+    // 2. In-place insertion sort: highest priority first (ties: newer bubble first)
+    for (let i = 1; i < visibleCount; i++) {
+      const cur = order[i];
+      let j = i - 1;
+      while (j >= 0 && (order[j].priority < cur.priority || (order[j].priority === cur.priority && order[j].id < cur.id))) {
+        order[j + 1] = order[j];
+        j--;
+      }
+      order[j + 1] = cur;
+    }
+
+    // 3. Allocation-free layout pass (viewport clamp, player avoidance, bubble de-overlap)
+    const centerXFallback = vpWidth * 0.5;
+    const centerYFallback = vpHeight * 0.5;
+    const pb = this._playerBox;
+    for (let i = 0; i < visibleCount; i++) {
+      this._resolveSlotLayout(i, vpWidth, vpHeight);
+      const s = order[i];
+      const b = s.bubble;
+      const dt = b._pendingDrawDt > 0 ? b._pendingDrawDt : 0;
+
+      // Only the layout nudge (solved minus desired) is eased; the speaker's live position and the
+      // rise are added every frame, so a bubble never trails a moving speaker or a panning camera.
+      const targetOffX = s.solvedX - s.desiredX;
+      const targetOffY = s.solvedY - s.desiredY;
+      if (!b.layoutInitialized) {
+        b.layoutOffX = targetOffX;
+        b.layoutOffY = targetOffY;
+        b.layoutInitialized = true;
+      } else if (dt > 0) {
+        const lEase = 1 - Math.exp(-LAYOUT_EASE_RATE * dt);
+        b.layoutOffX += (targetOffX - b.layoutOffX) * lEase;
+        b.layoutOffY += (targetOffY - b.layoutOffY) * lEase;
+      }
+      b.layoutX = s.desiredX + b.layoutOffX;
+      b.layoutY = s.desiredY + b.layoutOffY;
+      b.layoutX = this._clampCoord(b.layoutX, s.minX, s.maxX, centerXFallback);
+      b.layoutY = this._clampCoord(b.layoutY, s.minY, s.maxY, centerYFallback);
+
+      // 4. Per-bubble combat transparency target & smooth easing
+      const bLeft = b.layoutX - s.halfW;
+      const bRight = b.layoutX + s.halfW;
+      const bTop = b.layoutY - s.topExt;
+      const bBot = b.layoutY + s.botExt;
+      let targetAlpha = 1.0;
+
+      if (pb.valid && rectsOverlap(bLeft, bRight, bTop, bBot, pb.left, pb.right, pb.top, pb.bottom)) {
+        targetAlpha = Math.min(targetAlpha, OVERLAP_PLAYER_ALPHA);
+      }
+      for (let k = 0; k < bossBoxCount; k++) {
+        const bb = this._bossBoxes[k];
+        if (bb.entity === b.anchor || bb.entity === b.speaker || bb.entity === s.anchor) continue;
+        if (rectsOverlap(bLeft, bRight, bTop, bBot, bb.left, bb.right, bb.top, bb.bottom)) {
+          targetAlpha = Math.min(targetAlpha, OVERLAP_BOSS_ALPHA);
+        }
+      }
+
+      b.alphaTarget = targetAlpha;
+      if (!Number.isFinite(b.alpha)) b.alpha = 1.0;
+      if (dt > 0) {
+        const aEase = 1 - Math.exp(-ALPHA_EASE_RATE * dt);
+        b.alpha += (b.alphaTarget - b.alpha) * aEase;
+      }
+      b._pendingDrawDt = 0;
+    }
+
+    // 5. Render lower-priority bubbles first so higher-priority shouts paint on top
+    const intensity = this.getCombatIntensity();
+    const bossBlend = COMBAT_INTENSITY_BOSS_DEFAULT > 0
+      ? clamp(intensity / COMBAT_INTENSITY_BOSS_DEFAULT, 0, 1)
+      : (intensity > 0 ? 1 : 0);
+    const fillStep = Math.round(bossBlend * FILL_LUT_STEPS);
+    const fillFrac = fillStep / FILL_LUT_STEPS;
+    const strokeCombatScale = 1 - (1 - COMBAT_FRAME_STROKE_ALPHA) * bossBlend;
+    const textCombatScale = clamp(1 - (1 - COMBAT_TEXT_MIN_ALPHA) * intensity, COMBAT_TEXT_MIN_ALPHA, 1);
+    const prevGlobalAlpha = Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+
+    for (let i = visibleCount - 1; i >= 0; i--) {
+      const s = order[i];
+      const b = s.bubble;
 
       ctx.save?.();
 
@@ -1276,41 +2213,91 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         jitterY = (Math.cos(t * 1.5) + Math.sin(t * 1.1)) * shakeMag * 0.5;
       }
 
-      // Subtle comic hover float
-      const hoverY = Math.sin((b.elapsed || 0) * 3.2 + (b.id || 0)) * 2.2;
-      const riseY = (Number.isFinite(b.elapsed) ? b.elapsed : 0) * BUBBLE_RISE_SPEED;
+      // Subtle comic hover float (gently damps out during vapour lift-off)
+      const hoverAmp = 2.2 * (1 - (Number.isFinite(b.vaporProgress) ? b.vaporProgress : 0));
+      const hoverY = Math.sin((b.elapsed || 0) * 3.2 + (b.id || 0)) * hoverAmp;
 
       const scaleA = Number.isFinite(b.springScale) ? b.springScale : 1.0;
       const scaleB = Number.isFinite(b.depthScale) ? b.depthScale : 1.0;
-      const totalScale = Number.isFinite(scaleA * scaleB) ? scaleA * scaleB : 1.0;
+      const scaleC = Number.isFinite(b.vaporScale) ? b.vaporScale : 1.0;
+      const rawTotalScale = scaleA * scaleB * scaleC;
+      const totalScale = Number.isFinite(rawTotalScale) ? rawTotalScale : 1.0;
 
-      const posX = (Number.isFinite(screen.x) ? screen.x : 0) + (Number.isFinite(jitterX) ? jitterX : 0);
-      const posY = (Number.isFinite(screen.y) ? screen.y : 0) + (Number.isFinite(jitterY) ? jitterY : 0) + (Number.isFinite(hoverY) ? hoverY : 0) - riseY;
+      const rawPosX = b.layoutX + (Number.isFinite(jitterX) ? jitterX : 0);
+      const rawPosY = b.layoutY + (Number.isFinite(jitterY) ? jitterY : 0) + (Number.isFinite(hoverY) ? hoverY : 0);
+      const growFactor = scaleC > 1 ? scaleC : 1;
+      const renderMinX = VIEWPORT_MARGIN_PX + s.halfW * growFactor;
+      const renderMaxX = vpWidth - VIEWPORT_MARGIN_PX - s.halfW * growFactor;
+      const baseRenderMinY = VIEWPORT_MARGIN_PX + s.topExt * growFactor;
+      const renderMaxY = vpHeight - VIEWPORT_MARGIN_PX - (s.botExt + s.tailDownPad) * growFactor;
+      const posX = this._clampCoord(rawPosX, renderMinX, renderMaxX, centerXFallback);
+      let posY = this._clampCoord(rawPosY, baseRenderMinY, renderMaxY, centerYFallback);
 
+      // Keep pointer tail angled toward the speaker when clamped or shifted sideways
+      const bw = b.width || 100;
+      const bh = b.height || 42;
+      const tailAbove = s.rawY < posY - bh * 0.5 * s.scale - 4;
+      if (tailAbove && s.tailUpExtra > 0) {
+        const tailRenderMinY = baseRenderMinY + s.tailUpExtra * growFactor;
+        posY = this._clampCoord(posY, tailRenderMinY, vpHeight - VIEWPORT_MARGIN_PX - s.botExt * growFactor, centerYFallback);
+      }
+      const invScale = s.scale > 0.01 ? (1 / s.scale) : 1;
+      const localSpeakerDx = (s.rawX - posX) * invScale;
+      const maxTailBase = Math.max(0, bw * 0.5 - 16);
+      const tailBase = clamp(localSpeakerDx, -maxTailBase, maxTailBase);
+      b.tailOffsetX = tailBase;
+      b.tailTipShiftX = clamp(localSpeakerDx - tailBase, -12, 12);
+      b.tailAbove = tailAbove;
+
+      // Multiply ctx.globalAlpha (frame fades more than text so text stays legible)
+      const lifeAlpha = clamp(Number.isFinite(b.fadeAlpha) ? b.fadeAlpha : 1, 0, 1);
+      const overlapAlpha = clamp(Number.isFinite(b.alpha) ? b.alpha : 1, 0, 1);
+      const textOverlapAlpha = overlapAlpha + (1 - overlapAlpha) * OVERLAP_TEXT_LEGIBILITY_BOOST;
+      const frameAlpha = lifeAlpha * overlapAlpha;
+      const strokeAlpha = frameAlpha * strokeCombatScale;
+      const textAlpha = lifeAlpha * textOverlapAlpha * textCombatScale;
+      const baseStyleFill = b.style === 'cyber' ? 0.95 : ((b.style === 'shout' || b.style === 'pixel') ? 1.0 : 0.82);
+      const styleFillAlpha = baseStyleFill + (COMBAT_FRAME_FILL_ALPHA - baseStyleFill) * fillFrac;
+      b.frameAlpha = frameAlpha;
+      b.frameFillAlpha = styleFillAlpha * frameAlpha;
+      b.textAlpha = textAlpha;
+
+      const frameGlobal = prevGlobalAlpha * frameAlpha;
+      const strokeGlobal = prevGlobalAlpha * strokeAlpha;
+      const textGlobal = prevGlobalAlpha * textAlpha;
+
+      ctx.globalAlpha = frameGlobal;
       ctx.translate?.(posX, posY);
       ctx.scale?.(totalScale, totalScale);
 
       // Draw bubble procedural frame
-      this._drawVariantBubble(ctx, b);
+      this._drawVariantBubble(ctx, b, fillStep, frameGlobal, strokeGlobal);
 
       // Draw speaker avatar badge
       if (b.badge) {
-        this._drawBadge(ctx, b.badge, b);
+        this._drawBadge(ctx, b.badge, b, fillStep, frameGlobal, textGlobal);
       }
 
       // Draw mood indicator
       if (b.mood) {
-        this._drawMood(ctx, b.mood, b);
+        this._drawMood(ctx, b.mood, b, frameGlobal, textGlobal);
       }
 
-      // Draw dialogue text
+      // Draw dialogue text (kept higher opacity than frame during overlap/boss fights)
+      ctx.globalAlpha = textGlobal;
       ctx.font = b.style === 'cyber'
         ? "700 13px 'Courier New', monospace"
         : (b.style === 'pixel' ? "bold 13px 'Trebuchet MS', monospace" : "bold 14px 'Trebuchet MS', sans-serif");
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const lineList = (b.lines && b.lines.length > 0) ? b.lines : [b.text];
+      let lineList;
+      if (b.lines && b.lines.length > 0) {
+        lineList = b.lines;
+      } else {
+        this._fallbackLine[0] = b.text;
+        lineList = this._fallbackLine;
+      }
       const lineHeight = (b.style === 'cyber' || b.style === 'pixel') ? 16 : 17;
       const startY = lineList.length === 1 ? 0 : -((lineList.length - 1) * lineHeight) / 2;
 
@@ -1360,11 +2347,30 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         }
       }
 
+      ctx.globalAlpha = prevGlobalAlpha;
       ctx.restore?.();
+    }
+
+    // Clear transient entity references from scratch slots
+    this._playerBox.entity = null;
+    this._fallbackLine[0] = '';
+    for (let k = 0; k < bossBoxCount; k++) {
+      this._bossBoxes[k].entity = null;
+    }
+    for (let i = 0; i < visibleCount; i++) {
+      slots[i].bubble = null;
+      slots[i].anchor = null;
+      order[i] = null;
     }
   }
 
-  _drawVariantBubble(ctx, bubble) {
+  _drawVariantBubble(ctx, bubble, fillStep = 0, fillGlobalAlpha = null, strokeGlobalAlpha = null) {
+    const step = clamp(fillStep | 0, 0, FILL_LUT_STEPS);
+    const tx = Number.isFinite(bubble.tailOffsetX) ? bubble.tailOffsetX : 0;
+    const tipShift = Number.isFinite(bubble.tailTipShiftX) ? bubble.tailTipShiftX : 0;
+    const setFillAlpha = fillGlobalAlpha !== null;
+    const setStrokeAlpha = strokeGlobalAlpha !== null && strokeGlobalAlpha !== fillGlobalAlpha;
+
     ctx.beginPath?.();
     switch (bubble.style) {
       case 'shout': {
@@ -1384,22 +2390,27 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           else ctx.lineTo?.(px, py);
         }
         ctx.closePath?.();
-        ctx.fillStyle = '#18040a';
+        ctx.fillStyle = SHOUT_FILL_LUT[step];
         ctx.strokeStyle = '#ff1744';
         ctx.lineWidth = 4;
+        if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
         ctx.fill?.();
+        if (setStrokeAlpha) ctx.globalAlpha = strokeGlobalAlpha;
         ctx.stroke?.();
 
-        // Zigzag lightning tail
-        const tailY = ry1 - 10;
+        // Zigzag lightning tail (tracks horizontal offset toward speaker)
+        const sMax = Math.max(0, w * 0.5 - 18);
+        const stx = clamp(tx, -sMax, sMax);
+        const dirY = bubble.tailAbove ? -1 : 1;
+        const tailY = dirY * (ry1 - 10);
         ctx.beginPath?.();
-        ctx.moveTo?.(-10, tailY);
-        ctx.lineTo?.(6, tailY + 10);
-        ctx.lineTo?.(-4, tailY + 20);
-        ctx.lineTo?.(8, tailY + 34);
-        ctx.lineTo?.(2, tailY + 20);
-        ctx.lineTo?.(12, tailY + 10);
-        ctx.lineTo?.(6, tailY);
+        ctx.moveTo?.(stx - 10, tailY);
+        ctx.lineTo?.(stx + 6, tailY + dirY * 10);
+        ctx.lineTo?.(stx - 4, tailY + dirY * 20);
+        ctx.lineTo?.(stx + 8 + tipShift * 0.5, tailY + dirY * 34);
+        ctx.lineTo?.(stx + 2, tailY + dirY * 20);
+        ctx.lineTo?.(stx + 12, tailY + dirY * 10);
+        ctx.lineTo?.(stx + 6, tailY);
         ctx.closePath?.();
         ctx.fillStyle = '#ff1744';
         ctx.fill?.();
@@ -1423,10 +2434,12 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         ctx.lineTo?.(x, y + h - c);
         ctx.lineTo?.(x, y + c);
         ctx.closePath?.();
-        ctx.fillStyle = 'rgba(1, 14, 23, 0.95)';
+        ctx.fillStyle = CYBER_FILL_LUT[step];
         ctx.strokeStyle = '#00f5ff';
         ctx.lineWidth = 2.5;
+        if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
         ctx.fill?.();
+        if (setStrokeAlpha) ctx.globalAlpha = strokeGlobalAlpha;
         ctx.stroke?.();
 
         // Horizontal scanlines
@@ -1454,12 +2467,17 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         ctx.lineTo?.(x + w - 4, y + 12);
         ctx.stroke?.();
 
-        // Stepped circuit trace tail
+        // Stepped circuit trace tail (points toward speaker)
+        const cMax = Math.max(0, w * 0.5 - 16);
+        const ctxX = clamp(tx, -cMax, cMax);
+        const stepX = (tipShift < -0.5 || (Math.abs(tipShift) <= 0.5 && tx < -4)) ? -14 : 14;
+        const dirY = bubble.tailAbove ? -1 : 1;
+        const baseY = bubble.tailAbove ? y : (y + h);
         ctx.beginPath?.();
-        ctx.moveTo?.(0, y + h);
-        ctx.lineTo?.(0, y + h + 10);
-        ctx.lineTo?.(14, y + h + 10);
-        ctx.lineTo?.(14, y + h + 22);
+        ctx.moveTo?.(ctxX, baseY);
+        ctx.lineTo?.(ctxX, baseY + dirY * 10);
+        ctx.lineTo?.(ctxX + stepX, baseY + dirY * 10);
+        ctx.lineTo?.(ctxX + stepX, baseY + dirY * 22);
         ctx.strokeStyle = '#00f5ff';
         ctx.lineWidth = 2;
         ctx.stroke?.();
@@ -1492,20 +2510,28 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         ctx.lineTo?.(x + p, y + p);
         ctx.lineTo?.(x + p * 2, y + p);
         ctx.closePath?.();
-        ctx.fillStyle = '#240d3d';
+        ctx.fillStyle = PIXEL_FILL_LUT[step];
         ctx.strokeStyle = '#c084fc';
         ctx.lineWidth = 2.5;
+        if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
         ctx.fill?.();
+        if (setStrokeAlpha) ctx.globalAlpha = strokeGlobalAlpha;
         ctx.stroke?.();
 
-        // Staircase pixel tail (3 stepped voxel cubes)
-        let curX = -4;
-        let curY = y + h;
+        // Staircase pixel tail (3 stepped voxel cubes toward speaker)
+        const pMax = Math.max(0, w * 0.5 - 16);
+        const ptx = clamp(tx, -pMax, pMax);
+        const stepX = (tipShift < -0.5 || (Math.abs(tipShift) <= 0.5 && tx < -4)) ? -p : p;
+        const stepY = bubble.tailAbove ? -p : p;
+        let curX = ptx - 4;
+        let curY = bubble.tailAbove ? (y - p) : (y + h);
         for (let s = 0; s < 3; s++) {
+          if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
           ctx.fillRect?.(curX, curY, p, p);
+          if (setStrokeAlpha) ctx.globalAlpha = strokeGlobalAlpha;
           ctx.strokeRect?.(curX, curY, p, p);
-          curX += p;
-          curY += p;
+          curX += stepX;
+          curY += stepY;
         }
         break;
       }
@@ -1517,6 +2543,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         const r = 10;
         const x = -w / 2;
         const y = -h / 2;
+        const comicFill = COMIC_FILL_LUT[step];
 
         ctx.beginPath?.();
         if (typeof ctx.roundRect === 'function') {
@@ -1524,10 +2551,12 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         } else {
           ctx.rect?.(x, y, w, h);
         }
-        ctx.fillStyle = COMIC_BUBBLE_FILL;
+        ctx.fillStyle = comicFill;
         ctx.strokeStyle = '#111111';
         ctx.lineWidth = 3.5;
+        if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
         ctx.fill?.();
+        if (setStrokeAlpha) ctx.globalAlpha = strokeGlobalAlpha;
         ctx.stroke?.();
 
         // Inner accent border in speaker color
@@ -1542,26 +2571,35 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         ctx.lineWidth = 1.5;
         ctx.stroke?.();
 
-        // Triangular pointer tail
+        // Triangular pointer tail angled toward speaker
+        const tMax = Math.max(0, w * 0.5 - 16);
+        const tBaseX = clamp(tx, -tMax, tMax);
+        const tTipX = clamp(tBaseX + tipShift, -w * 0.5 + 6, w * 0.5 - 6);
+        const tBaseY = bubble.tailAbove ? (y + 1) : (y + h - 1);
+        const tTipY = bubble.tailAbove ? (y - 14) : (y + h + 16);
         ctx.beginPath?.();
-        ctx.moveTo?.(-10, y + h - 1);
-        ctx.lineTo?.(0, y + h + 16);
-        ctx.lineTo?.(10, y + h - 1);
+        ctx.moveTo?.(tBaseX - 10, tBaseY);
+        ctx.lineTo?.(tTipX, tTipY);
+        ctx.lineTo?.(tBaseX + 10, tBaseY);
         ctx.closePath?.();
-        ctx.fillStyle = COMIC_BUBBLE_FILL;
+        ctx.fillStyle = comicFill;
         ctx.strokeStyle = '#111111';
         ctx.lineWidth = 2;
+        if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
         ctx.fill?.();
+        if (setStrokeAlpha) ctx.globalAlpha = strokeGlobalAlpha;
         ctx.stroke?.();
         break;
       }
     }
+    if (setFillAlpha) ctx.globalAlpha = fillGlobalAlpha;
   }
 
-  _drawBadge(ctx, badge, bubble = null) {
+  _drawBadge(ctx, badge, bubble = null, fillStep = 0, frameGlobalAlpha = null, textGlobalAlpha = null) {
     if (!badge) return;
     const badgeStr = String(badge);
     const label = bubble?.badgeLabel || (badgeStr.startsWith('[') ? badgeStr : `[${badgeStr.toUpperCase()}]`);
+    const prevAlpha = frameGlobalAlpha !== null ? ctx.globalAlpha : null;
     ctx.save?.();
     ctx.font = "bold 9px sans-serif";
     ctx.textAlign = 'left';
@@ -1575,7 +2613,9 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     const bx = -w / 2 + 4;
     const by = -h / 2 - 9;
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    const step = clamp(fillStep | 0, 0, FILL_LUT_STEPS);
+    if (frameGlobalAlpha !== null) ctx.globalAlpha = frameGlobalAlpha;
+    ctx.fillStyle = BADGE_FILL_LUT[step];
     ctx.strokeStyle = '#111111';
     ctx.lineWidth = 1.5;
     ctx.beginPath?.();
@@ -1587,13 +2627,16 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     ctx.fill?.();
     ctx.stroke?.();
 
+    if (textGlobalAlpha !== null) ctx.globalAlpha = textGlobalAlpha;
     ctx.fillStyle = '#ff8a00';
     ctx.fillText?.(label, bx + 3, by + bh / 2);
+    if (prevAlpha !== null) ctx.globalAlpha = prevAlpha;
     ctx.restore?.();
   }
 
-  _drawMood(ctx, mood, bubble = null) {
+  _drawMood(ctx, mood, bubble = null, frameGlobalAlpha = null, textGlobalAlpha = null) {
     if (!mood) return;
+    const prevAlpha = frameGlobalAlpha !== null ? ctx.globalAlpha : null;
     ctx.save?.();
     const w = (typeof bubble === 'object' && bubble !== null ? bubble.width : (typeof bubble === 'number' ? bubble : 100)) || 100;
     const h = (typeof bubble === 'object' && bubble !== null ? bubble.height : 42) || 42;
@@ -1601,6 +2644,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     const mx = w / 2 - 14;
     const my = -h / 2 - 3;
 
+    if (frameGlobalAlpha !== null) ctx.globalAlpha = frameGlobalAlpha;
     ctx.beginPath?.();
     ctx.arc?.(mx, my, r, 0, Math.PI * 2);
     ctx.fillStyle = mood === '💀' ? '#1f2937' : (mood === '⚡' ? '#fef08a' : (mood === '!' ? '#fecaca' : '#ffffff'));
@@ -1609,11 +2653,13 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     ctx.fill?.();
     ctx.stroke?.();
 
+    if (textGlobalAlpha !== null) ctx.globalAlpha = textGlobalAlpha;
     ctx.font = "900 11px sans-serif";
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#000000';
     ctx.fillText?.(mood, mx, my);
+    if (prevAlpha !== null) ctx.globalAlpha = prevAlpha;
     ctx.restore?.();
   }
 
@@ -1885,6 +2931,12 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     this.activeBubbles.length = 0;
     this.banterQueue.length = 0;
     this.speakerCooldowns.clear();
+    this.cooldownExpiries.clear();
+    this._bossLineCooldowns = new WeakMap();
+    this._fallbackLine[0] = '';
+    this._knownBosses.length = 0;
+    this.bossRefs = null;
+    this.combatIntensity = null;
     this.soundTriggered.length = 0;
     if (speech2d && speech2d !== this && Array.isArray(speech2d.bubbles)) {
       speech2d.bubbles.length = 0;

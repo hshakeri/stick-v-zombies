@@ -10,7 +10,7 @@ import { shop } from '../../js/systems/shop.js?v=9.9';
 import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { allies } from '../../js/entities/allies.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=10.7';
 import { save } from '../../js/systems/save.js?v=9.9';
 
 import {
@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.6';
+} from './arena3d.js?v=11.7';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -68,7 +68,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.2';
+} from './models3d.js?v=11.3';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -80,7 +80,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.5';
+} from './campaign3d.js?v=11.6';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -101,7 +101,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=11.9';
+} from './gameplay_features.js?v=12.0';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -118,8 +118,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.3';
+} from './game_feel.js?v=1.4';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.0';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -252,6 +253,67 @@ export const SHARED_TELEGRAPH_MAT = new THREE.MeshBasicMaterial({
   depthWrite: false
 });
 SHARED_TELEGRAPH_MAT.isShared = true;
+
+export const SHARED_ARRIVAL_BEACON_GEO = new THREE.BoxGeometry(0.45, 4.8, 0.45);
+SHARED_ARRIVAL_BEACON_GEO.translate(0, 2.4, 0);
+SHARED_ARRIVAL_BEACON_GEO.isShared = true;
+export const SHARED_ARRIVAL_BEACON_MAT = new THREE.MeshBasicMaterial({
+  color: 0x22d3ee,
+  transparent: true,
+  opacity: 0.24,
+  depthWrite: false
+});
+SHARED_ARRIVAL_BEACON_MAT.isShared = true;
+
+export const SHARED_AFTERIMAGE_GHOST_GEO = new THREE.BoxGeometry(0.95, 4.6, 0.72);
+SHARED_AFTERIMAGE_GHOST_GEO.translate(0, 2.3, 0);
+SHARED_AFTERIMAGE_GHOST_GEO.isShared = true;
+export const SHARED_AFTERIMAGE_GHOST_MAT = new THREE.MeshBasicMaterial({
+  color: 0xe879f9,
+  transparent: true,
+  opacity: 0.24,
+  depthWrite: false
+});
+SHARED_AFTERIMAGE_GHOST_MAT.isShared = true;
+
+export const SHARED_TELEPORT_RING_MAT = new THREE.MeshBasicMaterial({
+  color: 0xff0033,
+  transparent: true,
+  opacity: 0.28,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+SHARED_TELEPORT_RING_MAT.isShared = true;
+
+const _boxCrushScratchXs = new Float32Array(3);
+
+const _enemyRigUpdateScratch = {
+  pose: 'idle',
+  animTimer: 0,
+  isGrounded: true,
+  isHurt: false,
+  hitFlash: false,
+  isAwakened: false,
+  isFrozen: false,
+  actionKind: null,
+  actionPhase: 0,
+  blinkAlpha: 1,
+  jawOpen: undefined,
+  heldChunks: undefined,
+  glitchIntensity: undefined,
+  stareCharge: 0,
+  sniffing: false,
+  flinchTimer: 0,
+  stridePhase: null,
+  hoverAltitude: undefined,
+  bankAngle: undefined,
+  pitchAngle: undefined,
+  perchBlend: undefined,
+  hoverOffsetY: 0,
+  swellScale: 0,
+  coilCharge: 0,
+  dt: 0.016
+};
 
 // 4. Creative Mode Voxel Blocks (68 * WORLD_TO_3D = 2.0 units)
 export const CREATIVE_BLOCK_SIZE = 68 * WORLD_TO_3D;
@@ -853,12 +915,20 @@ export class Game3D {
     this.hazardMeshes = new Map();
     this.inkMeshes = new Map();
     this.telegraphMeshes = new Map();
+    this._extraTelegraphMeshes = new Map();
+    this._arrivalBeacons = new Map();
+    this._afterimageGhosts = new Map();
+    this._teleportRings = new Map();
     this.stageToyMeshes3D = new Map();
     this.lootDropMeshes3D = new Map();
     this.p2Rig3D = null;
     this.p2RigCharId = null;
     // Zero-allocation persistent scratch structures (F2.1)
     this._scratchEntitySet = new Set();
+    this._scratchAuxSet = new Set();
+    this._scratchBeaconSet = new Set();
+    this._scratchGhostSet = new Set();
+    this._scratchTeleportSet = new Set();
     this._alignedPlatforms = [];
     this._allPlatforms = [];
     this.viewportWidth = typeof window !== 'undefined' ? (window.innerWidth || 1280) : 1280;
@@ -885,6 +955,11 @@ export class Game3D {
     this.floorSplatPool = [];
 
     this.telegraphMeshPool = [];
+    this._extraTelegraphPool = [];
+    this._extraListPool = [];
+    this._arrivalBeaconPool = [];
+    this._afterimageGhostPool = [];
+    this._teleportRingPool = [];
     this.creativeBlockPool = [];
     this.creativeMaterialCache = new Map();
 
@@ -2739,7 +2814,7 @@ export class Game3D {
     }
     this.floorSplats3D.length = 0;
 
-    // 3. Recycle active telegraph rings into pool (cap 12)
+    // 3. Recycle active telegraph rings into pool (cap 12) & auxiliary telegraph/ghost pools
     for (const mesh of this.telegraphMeshes.values()) {
       mesh.visible = false;
       if (this.telegraphMeshPool.length < 12) {
@@ -2747,6 +2822,48 @@ export class Game3D {
       }
     }
     this.telegraphMeshes.clear();
+
+    if (this._extraTelegraphMeshes) {
+      const extraPool = this._extraTelegraphPool || (this._extraTelegraphPool = []);
+      const extraListPool = this._extraListPool || (this._extraListPool = []);
+      for (const list of this._extraTelegraphMeshes.values()) {
+        for (let i = 0; i < list.length; i++) {
+          const em = list[i];
+          em.visible = false;
+          if (extraPool.length < 24) extraPool.push(em);
+        }
+        list.length = 0;
+        extraListPool.push(list);
+      }
+      this._extraTelegraphMeshes.clear();
+    }
+
+    if (this._arrivalBeacons) {
+      const beaconPool = this._arrivalBeaconPool || (this._arrivalBeaconPool = []);
+      for (const beacon of this._arrivalBeacons.values()) {
+        beacon.visible = false;
+        if (beaconPool.length < 8) beaconPool.push(beacon);
+      }
+      this._arrivalBeacons.clear();
+    }
+
+    if (this._afterimageGhosts) {
+      const ghostPool = this._afterimageGhostPool || (this._afterimageGhostPool = []);
+      for (const ghost of this._afterimageGhosts.values()) {
+        ghost.visible = false;
+        if (ghostPool.length < 8) ghostPool.push(ghost);
+      }
+      this._afterimageGhosts.clear();
+    }
+
+    if (this._teleportRings) {
+      const tpPool = this._teleportRingPool || (this._teleportRingPool = []);
+      for (const ring of this._teleportRings.values()) {
+        ring.visible = false;
+        if (tpPool.length < 8) tpPool.push(ring);
+      }
+      this._teleportRings.clear();
+    }
 
     // 4. Recycle active creative blocks into pool (cap 64)
     for (let i = 0; i < this.creativeBlocks.length; i++) {
@@ -3670,6 +3787,7 @@ export class Game3D {
     }
     combat.update(simDt, this.player);
     particles.update(simDt);
+    speech.observeFight(waves.zombies);
     speech.update(simDt, this.player);
     this.updateCombatSpeechReactions(simDt);
     this.updateWeaponPickup();
@@ -3995,6 +4113,15 @@ export class Game3D {
       const dz = targetZ - e.z;
       const zRate = e.isBoss ? 110 : 95;
       let vz = Math.max(-zRate, Math.min(zRate, dz * 1.8));
+      const isCreakingStatue = e.type === 'creaking_boss' && (e.isObserved || e.actionKind === 'creaking_statue');
+      if (isCreakingStatue) {
+        vz = 0;
+        e.vz = 0;
+      } else if (e.isBoss) {
+        const turnRate = BOSS_WEIGHT_TURN_RATES[e.type] || BOSS_WEIGHT_TURN_RATES.default;
+        vz = easeToward(e.vz || 0, vz, turnRate * 0.7, dt);
+        e.vz = vz;
+      }
 
       // Boid separation in X/Z among ordinary zombies
       if (!e.isBoss) {
@@ -4356,7 +4483,7 @@ export class Game3D {
       }
     }
     // The collapse runs on world time, so it holds during hitstop and slows under the combo cam.
-    const dyingDt = dt * (this.camera2D.isHitstopped() ? HITSTOP_TIME_SCALE : 1) * (this.comboCam?.timeScale ?? 1);
+    const dyingDt = dt * (this.camera2D?.isHitstopped?.() ? HITSTOP_TIME_SCALE : 1) * (this.comboCam?.timeScale ?? 1);
     for (let i = this.dyingEnemyRigs.length - 1; i >= 0; i--) {
       const entry = this.dyingEnemyRigs[i];
       if (stepDyingEntry(entry, dyingDt)) {
@@ -4366,7 +4493,8 @@ export class Game3D {
       }
     }
     const tier = this.qualityTier || 0;
-    for (const enemy of waves.zombies) {
+    for (let i = 0; i < zombies.length; i++) {
+      const enemy = zombies[i];
       if (enemy.isDead) continue;
       let rig = this.enemyRigs.get(enemy);
       if (!rig) {
@@ -4376,31 +4504,50 @@ export class Game3D {
       }
       setRigShadows(rig, enemyCastsShadow(enemy, tier));
       const ex = to3DX(enemy.x);
-      const ey = to3DY(enemy.y);
+      const hoverY = enemy.type === 'dark_lord' && Number.isFinite(enemy.hoverOffsetY) ? enemy.hoverOffsetY : 0;
+      const ey = to3DY(enemy.y + hoverY);
       const ez = to3DZ(enemy.z || 0);
       rig.root.position.set(ex, ey, ez);
-      // Turn through a short pivot instead of mirroring in one frame.
-      rig._yaw = easeYaw(rig._yaw, facingYaw(enemy.facing), dt);
+      // Turn through a short pivot instead of mirroring in one frame; freeze Creaking statue yaw.
+      const isCreakingStatue = enemy.type === 'creaking_boss' && (enemy.isObserved || enemy.actionKind === 'creaking_statue');
+      if (!Number.isFinite(rig._yaw)) {
+        rig._yaw = facingYaw(enemy.facing);
+      } else if (!isCreakingStatue) {
+        const turnRate = enemy.isBoss ? (BOSS_WEIGHT_TURN_RATES[enemy.type] || BOSS_WEIGHT_TURN_RATES.default) : undefined;
+        rig._yaw = easeYaw(rig._yaw, facingYaw(enemy.facing), dt, turnRate);
+      }
       rig.root.rotation.y = rig._yaw;
       applySquash3D(rig.root, enemy);
       const flashing = isHitFlashing(enemy);
       if (!(rig instanceof StickRig3D)) setRigFlash(rig, flashing);
-      rig.update({
-        pose: poseForDepthDrift(enemy),
-        animTimer: enemy.animTimer || 0,
-        isGrounded: enemy.isGrounded !== false,
-        isHurt: enemy.isHurt,
-        hitFlash: flashing,
-        isAwakened: enemy.isAwakened,
-        isFrozen: (enemy.freezeTimer || 0) > 0,
-        actionKind: enemy.actionKind,
-        actionPhase: enemy.getActionRenderPhase?.() || 0,
-        blinkAlpha: enemy.blinkAlpha,
-        jawOpen: enemy.jawOpen,
-        heldChunks: enemy.heldChunks,
-        glitchIntensity: enemy.glitchIntensity,
-        dt
-      });
+      _enemyRigUpdateScratch.pose = poseForDepthDrift(enemy);
+      _enemyRigUpdateScratch.animTimer = enemy.animTimer || 0;
+      _enemyRigUpdateScratch.isGrounded = enemy.isGrounded !== false;
+      _enemyRigUpdateScratch.isHurt = enemy.isHurt;
+      _enemyRigUpdateScratch.hitFlash = flashing;
+      _enemyRigUpdateScratch.isAwakened = enemy.isAwakened;
+      _enemyRigUpdateScratch.isFrozen = (enemy.freezeTimer || 0) > 0;
+      _enemyRigUpdateScratch.actionKind = enemy.actionKind;
+      _enemyRigUpdateScratch.actionPhase = enemy.getActionRenderPhase?.() || 0;
+      _enemyRigUpdateScratch.blinkAlpha = enemy.blinkAlpha;
+      _enemyRigUpdateScratch.jawOpen = enemy.jawOpen;
+      _enemyRigUpdateScratch.heldChunks = enemy.heldChunks;
+      _enemyRigUpdateScratch.glitchIntensity = enemy.glitchIntensity;
+      _enemyRigUpdateScratch.stareCharge = enemy.stareCharge || 0;
+      _enemyRigUpdateScratch.sniffing = Boolean(enemy.sniffing);
+      _enemyRigUpdateScratch.flinchTimer = enemy.flinchTimer || 0;
+      _enemyRigUpdateScratch.stridePhase = Number.isFinite(enemy.stridePhase)
+        ? enemy.stridePhase
+        : (Number.isFinite(enemy._stridePhase) ? enemy._stridePhase : null);
+      _enemyRigUpdateScratch.hoverAltitude = enemy.hoverAltitude;
+      _enemyRigUpdateScratch.bankAngle = enemy.bankAngle;
+      _enemyRigUpdateScratch.pitchAngle = enemy.pitchAngle;
+      _enemyRigUpdateScratch.perchBlend = enemy.perchBlend;
+      _enemyRigUpdateScratch.hoverOffsetY = enemy.hoverOffsetY || 0;
+      _enemyRigUpdateScratch.swellScale = enemy.swellScale || 0;
+      _enemyRigUpdateScratch.coilCharge = enemy.coilCharge || 0;
+      _enemyRigUpdateScratch.dt = dt;
+      rig.update(_enemyRigUpdateScratch);
     }
   }
 
@@ -4709,10 +4856,70 @@ export class Game3D {
   syncTelegraphs3D() {
     const activeSources = this._scratchEntitySet;
     activeSources.clear();
+    const extraMeshes = this._extraTelegraphMeshes || (this._extraTelegraphMeshes = new Map());
+    const extraPool = this._extraTelegraphPool || (this._extraTelegraphPool = []);
+    const extraListPool = this._extraListPool || (this._extraListPool = []);
+    const arrivalBeacons = this._arrivalBeacons || (this._arrivalBeacons = new Map());
+    const arrivalBeaconPool = this._arrivalBeaconPool || (this._arrivalBeaconPool = []);
+    const afterimageGhosts = this._afterimageGhosts || (this._afterimageGhosts = new Map());
+    const afterimageGhostPool = this._afterimageGhostPool || (this._afterimageGhostPool = []);
+    const teleportRings = this._teleportRings || (this._teleportRings = new Map());
+    const teleportRingPool = this._teleportRingPool || (this._teleportRingPool = []);
+    const auxActiveSet = this._scratchAuxSet || (this._scratchAuxSet = new Set());
+    const beaconActiveSet = this._scratchBeaconSet || (this._scratchBeaconSet = new Set());
+    const ghostActiveSet = this._scratchGhostSet || (this._scratchGhostSet = new Set());
+    const teleportActiveSet = this._scratchTeleportSet || (this._scratchTeleportSet = new Set());
+    auxActiveSet.clear();
+    beaconActiveSet.clear();
+    ghostActiveSet.clear();
+    teleportActiveSet.clear();
 
-    for (let i = 0; i < waves.zombies.length; i++) {
-      const z = waves.zombies[i];
+    const zombies = waves.zombies;
+    const stageTime = this.stageManager?.stageTime || 0;
+
+    for (let i = 0; i < zombies.length; i++) {
+      const z = zombies[i];
       if (z.isDead) continue;
+
+      // Sync idle/active glitch-step ghost before the telegraph skip so idle step ghosts render cleanly
+      if (z.afterimageAlpha > 0.02) {
+        ghostActiveSet.add(z);
+        let ghost = afterimageGhosts.get(z);
+        if (!ghost) {
+          if (afterimageGhostPool.length > 0) {
+            ghost = afterimageGhostPool.pop();
+          } else {
+            ghost = new THREE.Mesh(SHARED_AFTERIMAGE_GHOST_GEO, SHARED_AFTERIMAGE_GHOST_MAT);
+          }
+          if (!ghost.parent) this.dynamicGroup.add(ghost);
+          ghost.visible = true;
+          afterimageGhosts.set(z, ghost);
+        }
+        const ax = Number.isFinite(z.afterimageX) ? z.afterimageX : z.x;
+        const ay = Number.isFinite(z.afterimageY) ? z.afterimageY : (z.y || 0);
+        const alphaNorm = Math.min(1, z.afterimageAlpha);
+        ghost.position.set(to3DX(ax), to3DY(ay), to3DZ(z.z || 0));
+        ghost.scale.set(0.85 + 0.15 * alphaNorm, 0.75 + 0.25 * alphaNorm, 0.85 + 0.15 * alphaNorm);
+      }
+
+      // Dark Lord teleport destination ring (low-alpha) before telegraph skip
+      if (z.type === 'dark_lord' && z.state === 'teleport' && Number.isFinite(z.teleportTargetX)) {
+        teleportActiveSet.add(z);
+        let tpRing = teleportRings.get(z);
+        if (!tpRing) {
+          if (teleportRingPool.length > 0) {
+            tpRing = teleportRingPool.pop();
+          } else {
+            tpRing = new THREE.Mesh(SHARED_TELEGRAPH_GEO, SHARED_TELEPORT_RING_MAT);
+          }
+          if (!tpRing.parent) this.dynamicGroup.add(tpRing);
+          tpRing.visible = true;
+          teleportRings.set(z, tpRing);
+        }
+        tpRing.position.set(to3DX(z.teleportTargetX), 0.08, to3DZ(z.z || 0));
+        tpRing.scale.setScalar(1.05 + Math.sin(stageTime * 16) * 0.12);
+      }
+
       const isHeavyWindup = z.actionPhase === 'windup' && z.actionDuration > 0;
       const isBossTelegraph = z.isBoss && (
         z.state?.includes('windup') ||
@@ -4735,18 +4942,113 @@ export class Game3D {
         mesh.visible = true;
         this.telegraphMeshes.set(z, mesh);
       }
+
+      const isMultiDropState = z.dropXs !== undefined && (
+        z.state === 'slam_windup' ||
+        z.state === 'breath_windup' ||
+        z.state === 'roots_windup' ||
+        z.state === 'chunk_windup'
+      );
+      const isCommandWindup = z.state === 'command_windup' && z.commandXs !== undefined && z.commandXs.length > 0;
+      const isPillarsWindup = z.state === 'pillars_windup' && z.pillarXs !== undefined && z.pillarXs.length > 0;
+      const isBoxCrushWindup = z.type === 'victim_boss' && z.state === 'box_crush_windup';
+      if (isBoxCrushWindup) {
+        _boxCrushScratchXs[0] = z.x;
+        _boxCrushScratchXs[1] = z.x - 165;
+        _boxCrushScratchXs[2] = z.x + 165;
+      }
+      const multiXs = isMultiDropState
+        ? z.dropXs
+        : (isCommandWindup
+          ? z.commandXs
+          : (isPillarsWindup ? z.pillarXs : (isBoxCrushWindup ? _boxCrushScratchXs : null)));
+      const blinkOrRollX = z.state === 'blink_windup'
+        ? (Number.isFinite(z.rollTargetX) ? z.rollTargetX : (Number.isFinite(z.blinkTargetX) ? z.blinkTargetX : z.x))
+        : z.rollTargetX;
       const tx = z.leapTargetX !== undefined && (z.actionKind?.includes('leap') || z.actionKind === 'cat_pounce' || z.actionKind === 'mercenary_lunge')
         ? z.leapTargetX
-        : (z.rollTargetX !== undefined && (z.state === 'roll_windup' || z.state === 'swoop_windup' || z.state === 'ranged_windup' || z.state === 'charge_windup' || z.state === 'blink_windup')
-          ? z.rollTargetX
-          : (z.dropXs !== undefined && (z.state === 'slam_windup' || z.state === 'breath_windup' || z.state === 'roots_windup' || z.state === 'chunk_windup') ? z.dropXs[0] : z.x));
-      mesh.position.set(to3DX(tx), 0.08, to3DZ(z.z || 0));
+        : (z.state === 'lasso_windup' && Number.isFinite(z.lassoTargetX)
+          ? z.lassoTargetX
+          : ((z.rollTargetX !== undefined || (z.state === 'blink_windup' && Number.isFinite(z.blinkTargetX))) &&
+              (z.state === 'roll_windup' || z.state === 'swoop_windup' || z.state === 'ranged_windup' || z.state === 'charge_windup' || z.state === 'blink_windup')
+            ? blinkOrRollX
+            : (multiXs ? multiXs[0] : z.x)));
+      const z3 = to3DZ(z.z || 0);
+      mesh.position.set(to3DX(tx), 0.08, z3);
+
+      let ringScale;
       if (isHeavyWindup) {
         // Match the real hit radius (ring outer radius is ~109 world units) and grow as the hit nears.
         const progress = getWindupProgress(z) ?? 0;
-        mesh.scale.setScalar((getHeavyActionRadius(z) / 109) * (0.6 + 0.4 * progress));
+        ringScale = (getHeavyActionRadius(z) / 109) * (0.6 + 0.4 * progress);
       } else {
-        mesh.scale.setScalar(1.45 * (0.85 + Math.sin(this.stageManager.stageTime * 14) * 0.15));
+        ringScale = 1.45 * (0.85 + Math.sin(stageTime * 14) * 0.15);
+      }
+      mesh.scale.setScalar(ringScale);
+
+      // Extra pooled rings for multi-spot windups (dropXs[1..2], commandXs[1..], pillarXs[1..2], box_crush_windup)
+      if (multiXs && multiXs.length > 1) {
+        auxActiveSet.add(z);
+        let extraList = extraMeshes.get(z);
+        if (!extraList) {
+          extraList = extraListPool.length > 0 ? extraListPool.pop() : [];
+          extraMeshes.set(z, extraList);
+        }
+        const neededExtra = multiXs.length - 1;
+        while (extraList.length < neededExtra) {
+          let em;
+          if (extraPool.length > 0) {
+            em = extraPool.pop();
+          } else {
+            em = new THREE.Mesh(SHARED_TELEGRAPH_GEO, SHARED_TELEGRAPH_MAT);
+          }
+          if (!em.parent) this.dynamicGroup.add(em);
+          em.visible = true;
+          extraList.push(em);
+        }
+        while (extraList.length > neededExtra) {
+          const em = extraList.pop();
+          em.visible = false;
+          if (extraPool.length < 24) {
+            extraPool.push(em);
+          } else {
+            this.dynamicGroup.remove(em);
+            disposeHierarchy(em, true);
+          }
+        }
+        for (let j = 0; j < neededExtra; j++) {
+          const em = extraList[j];
+          const dxVal = multiXs[j + 1];
+          if (!Number.isFinite(dxVal)) {
+            em.visible = false;
+            continue;
+          }
+          em.visible = true;
+          em.position.set(to3DX(dxVal), 0.08, z3);
+          em.scale.setScalar(ringScale);
+        }
+      }
+
+      // Thin low-alpha vertical arrival beacon during MutatedEndermanBoss / HerobrineBoss blink_windup ONLY
+      if ((z.type === 'mutated_enderman' || z.type === 'herobrine_boss') && z.state === 'blink_windup') {
+        const arrivalX = Number.isFinite(z.rollTargetX) ? z.rollTargetX : z.blinkTargetX;
+        if (Number.isFinite(arrivalX)) {
+          beaconActiveSet.add(z);
+          let beacon = arrivalBeacons.get(z);
+          if (!beacon) {
+            if (arrivalBeaconPool.length > 0) {
+              beacon = arrivalBeaconPool.pop();
+            } else {
+              beacon = new THREE.Mesh(SHARED_ARRIVAL_BEACON_GEO, SHARED_ARRIVAL_BEACON_MAT);
+            }
+            if (!beacon.parent) this.dynamicGroup.add(beacon);
+            beacon.visible = true;
+            arrivalBeacons.set(z, beacon);
+          }
+          beacon.position.set(to3DX(arrivalX), 0, z3);
+          const p = z.getActionRenderPhase?.() || 0;
+          beacon.scale.set(1.0 - p * 0.25, 0.85 + p * 0.2, 1.0 - p * 0.25);
+        }
       }
     }
 
@@ -4760,6 +5062,63 @@ export class Game3D {
           disposeHierarchy(mesh, true);
         }
         this.telegraphMeshes.delete(src);
+      }
+    }
+
+    for (const [src, list] of extraMeshes.entries()) {
+      if (!auxActiveSet.has(src)) {
+        for (let j = 0; j < list.length; j++) {
+          const em = list[j];
+          em.visible = false;
+          if (extraPool.length < 24) {
+            extraPool.push(em);
+          } else {
+            this.dynamicGroup.remove(em);
+            disposeHierarchy(em, true);
+          }
+        }
+        list.length = 0;
+        extraListPool.push(list);
+        extraMeshes.delete(src);
+      }
+    }
+
+    for (const [src, beacon] of arrivalBeacons.entries()) {
+      if (!beaconActiveSet.has(src)) {
+        beacon.visible = false;
+        if (arrivalBeaconPool.length < 8) {
+          arrivalBeaconPool.push(beacon);
+        } else {
+          this.dynamicGroup.remove(beacon);
+          disposeHierarchy(beacon, true);
+        }
+        arrivalBeacons.delete(src);
+      }
+    }
+
+    for (const [src, ghost] of afterimageGhosts.entries()) {
+      if (!ghostActiveSet.has(src)) {
+        ghost.visible = false;
+        if (afterimageGhostPool.length < 8) {
+          afterimageGhostPool.push(ghost);
+        } else {
+          this.dynamicGroup.remove(ghost);
+          disposeHierarchy(ghost, true);
+        }
+        afterimageGhosts.delete(src);
+      }
+    }
+
+    for (const [src, tpRing] of teleportRings.entries()) {
+      if (!teleportActiveSet.has(src)) {
+        tpRing.visible = false;
+        if (teleportRingPool.length < 8) {
+          teleportRingPool.push(tpRing);
+        } else {
+          this.dynamicGroup.remove(tpRing);
+          disposeHierarchy(tpRing, true);
+        }
+        teleportRings.delete(src);
       }
     }
   }

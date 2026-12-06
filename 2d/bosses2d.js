@@ -16,7 +16,7 @@ import {
   CreakingBoss,
   MutatedEndermanBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=11.5';
+} from '../3d/js/campaign3d.js?v=11.6';
 
 const EXTRA_WEAPON_STATS = Object.freeze({
   toolbar_staff: {
@@ -159,15 +159,49 @@ export function install2DBossAndWeaponRenderers() {
     if (this.isDead) return;
     const t = this.animTimer || 0;
     const isSwoop = this.state === 'swoop_active';
-    const hoverOffset = isSwoop
-      ? -36 - Math.sin(this.getActionRenderPhase() * Math.PI) * 24
-      : -98 + Math.sin(t * 4.2) * 12;
-    const drawX = this.x;
-    const drawY = this.y + hoverOffset;
+    const perch = Math.max(0, Math.min(1, this.perchBlend || 0));
+    const flinch = this.flinchTimer > 0 ? Math.min(1, this.flinchTimer / 0.18) : 0;
     const dir = this.facing >= 0 ? 1 : -1;
+    const flinchShiftX = flinch > 0 ? -dir * flinch * 5 : 0;
+    const fallbackHover = isSwoop
+      ? -36 - Math.sin(this.getActionRenderPhase() * Math.PI) * 24
+      : (this.state === 'swoop_windup'
+        ? -112 - this.getActionRenderPhase() * 24
+        : -98 + Math.sin(t * 4.2) * 12 + perch * 54);
+    const hoverOffset = Number.isFinite(this.hoverAltitude)
+      ? -Math.max(18, this.hoverAltitude)
+      : fallbackHover;
+    const drawX = this.x + flinchShiftX;
+    const drawY = this.y + hoverOffset;
     const wingFlap = Math.sin(t * (this.phase === 2 ? 12 : 8.5)) * 38;
+    const bank = Number.isFinite(this.bankAngle) ? this.bankAngle : 0;
+    const pitch = Number.isFinite(this.pitchAngle) ? this.pitchAngle : 0;
+    const bodyTilt = Math.max(-0.45, Math.min(0.45, pitch * 0.7 + bank * 0.25 - flinch * 0.18));
+    const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     ctx.save();
+
+    // Low-clutter breath_windup vertical ember/breath drop ticks above dropXs (no floor ellipses)
+    if (this.state === 'breath_windup' && this.dropXs) {
+      const p = this.getActionRenderPhase ? this.getActionRenderPhase() : 0.5;
+      ctx.save();
+      for (let k = 0; k < this.dropXs.length; k++) {
+        const bx = this.dropXs[k];
+        if (!Number.isFinite(bx)) continue;
+        const dropY = gy - 148 + p * 108;
+        ctx.globalAlpha = 0.18 + p * 0.15;
+        ctx.fillStyle = '#e879f9';
+        ctx.fillRect(bx - 1.5, gy - 156, 3, 152);
+        ctx.fillStyle = '#f0abfc';
+        ctx.fillRect(bx - 9, dropY - 6, 2.5, 14);
+        ctx.fillRect(bx + 6.5, dropY - 6, 2.5, 14);
+        ctx.globalAlpha = 0.26 + p * 0.14;
+        ctx.fillStyle = '#d946ef';
+        ctx.fillRect(bx - 5, dropY - 5, 10, 10);
+      }
+      ctx.restore();
+    }
+
     // Ground shadow
     ctx.fillStyle = 'rgba(15, 5, 28, 0.42)';
     ctx.beginPath();
@@ -176,6 +210,9 @@ export function install2DBossAndWeaponRenderers() {
 
     ctx.translate(drawX, drawY);
     ctx.scale(dir, 1);
+    if (bodyTilt !== 0) {
+      ctx.rotate(bodyTilt);
+    }
 
     if (this.phase === 2 && !crowded) {
       ctx.shadowColor = '#d946ef';
@@ -260,10 +297,35 @@ export function install2DBossAndWeaponRenderers() {
     if (this.isDead) return;
     const t = this.animTimer || 0;
     const dir = this.facing >= 0 ? 1 : -1;
+    const isSniffing = Boolean(this.sniffing);
+    const flinch = this.flinchTimer > 0 ? Math.min(1, this.flinchTimer / 0.18) : 0;
+    const flinchShiftX = flinch > 0 ? -dir * flinch * 4 : 0;
     const walk = Math.abs(this.vx) > 10 || this.state === 'charge_active' ? Math.sin(t * 9) * 14 : 0;
     const heartPulse = 0.72 + Math.sin(t * (this.phase === 2 ? 12 : 6.5)) * 0.28;
+    const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     ctx.save();
+
+    // Low-clutter slam_windup vertical fissure/shock preview ticks above dropXs (no floor ellipses)
+    if (this.state === 'slam_windup' && this.dropXs) {
+      const p = this.getActionRenderPhase ? this.getActionRenderPhase() : 0.5;
+      ctx.save();
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < this.dropXs.length; k++) {
+        const sx = this.dropXs[k];
+        if (!Number.isFinite(sx)) continue;
+        ctx.globalAlpha = 0.18 + p * 0.15;
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(sx - 2, gy - 124, 4, 120);
+        ctx.fillRect(sx - 12, gy - 68, 2.5, 48);
+        ctx.fillRect(sx + 9.5, gy - 54, 2.5, 36);
+        ctx.globalAlpha = 0.24 + p * 0.14;
+        ctx.strokeStyle = '#67e8f9';
+        ctx.strokeRect(sx - 8, gy - 44 - p * 38, 16, 12);
+      }
+      ctx.restore();
+    }
+
     // Sonic Boom Beam + 5 Concentric Cyan Rings in world space!
     if (this.state === 'sonic_active') {
       ctx.save();
@@ -285,7 +347,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.restore();
     }
 
-    ctx.translate(this.x, this.y);
+    ctx.translate(this.x + flinchShiftX, this.y);
     ctx.scale(dir, 1);
 
     if ((this.phase === 2 || this.state === 'sonic_windup') && !crowded) {
@@ -301,6 +363,14 @@ export function install2DBossAndWeaponRenderers() {
     ctx.strokeRect(-24 + walk * 0.6, -42, 20, 42);
     ctx.fillRect(6 - walk * 0.6, -42, 20, 42);
     ctx.strokeRect(6 - walk * 0.6, -42, 20, 42);
+
+    // Upper body with subtle flinch lean-back recoil
+    ctx.save();
+    if (flinch > 0) {
+      ctx.translate(0, -42);
+      ctx.rotate(-flinch * 0.14);
+      ctx.translate(0, 42);
+    }
 
     // Hulking Torso + Bone Ribcage + Pulsing Cyan Soul Heart
     ctx.fillStyle = this.isHurt ? '#ffffff' : '#061e2b';
@@ -328,7 +398,13 @@ export function install2DBossAndWeaponRenderers() {
     ctx.fillStyle = '#d6d3c4';
     ctx.fillRect(16 - walk * 0.5, -36 + slamLift, 20, 9);
 
-    // Wide Blind Sculk Head + Roaring Mouth + Vibrating Cyan Sculk Tendrils
+    // Wide Blind Sculk Head + Roaring Mouth + Vibrating Cyan Sculk Tendrils (tilts upward when sniffing)
+    ctx.save();
+    if (isSniffing) {
+      ctx.translate(2, -102);
+      ctx.rotate(-0.18 + Math.sin(t * 14) * 0.06);
+      ctx.translate(2, 100);
+    }
     ctx.fillStyle = this.isHurt ? '#ffffff' : '#082635';
     ctx.fillRect(-26, -138, 56, 38);
     ctx.strokeRect(-26, -138, 56, 38);
@@ -340,8 +416,10 @@ export function install2DBossAndWeaponRenderers() {
     ctx.fillRect(-4, -122, 6, 4);
     ctx.fillRect(12, -122, 6, 4);
 
-    // Vibrating Bioluminescent Sculk Tendril Ears
-    const vib = Math.sin(t * 28) * (this.state === 'sonic_windup' || this.phase === 2 ? 6 : 2.5);
+    // Vibrating Bioluminescent Sculk Tendril Ears (rapid frantic buzz while sniffing)
+    const vib = isSniffing
+      ? Math.sin(t * 58) * 9
+      : Math.sin(t * 28) * (this.state === 'sonic_windup' || this.phase === 2 ? 6 : 2.5);
     ctx.strokeStyle = '#22d3ee';
     ctx.lineWidth = 6;
     ctx.beginPath();
@@ -350,21 +428,46 @@ export function install2DBossAndWeaponRenderers() {
     ctx.moveTo(28, -126);
     ctx.quadraticCurveTo(50, -144 - vib, 56, -122 + vib);
     ctx.stroke();
+    ctx.restore(); // head
 
+    ctx.restore(); // upper body
     ctx.restore();
   };
 
   // 5. CreakingBoss 2D Canvas Renderer (Stage 21: Pale Garden)
   CreakingBoss.prototype.draw = function drawCreakingBoss2D(ctx, crowded = false) {
     if (this.isDead) return;
-    const isStatue = this.actionKind === 'creaking_statue';
+    const isStatue = Boolean(this.isObserved || this.actionKind === 'creaking_statue');
     const rawT = this.animTimer || 0;
     // Quantized jerky wooden puppet steps when unobserved; frozen at 0 when watched!
     const puppetT = isStatue ? 0 : Math.floor(rawT * 9) / 9;
     const stride = isStatue ? 0 : (Math.abs(this.vx) > 12 || this.state === 'blink_active' ? Math.sin(puppetT * 12) * 16 : 0);
+    const flinch = (!isStatue && this.flinchTimer > 0) ? Math.min(1, this.flinchTimer / 0.18) : 0;
     const dir = this.facing >= 0 ? 1 : -1;
+    const flinchShiftX = flinch > 0 ? -dir * flinch * 4 : 0;
+    const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     ctx.save();
+
+    // 0. Low-clutter roots_windup vertical root-spike crack ticks above dropXs (no floor ellipses)
+    if (this.state === 'roots_windup' && this.dropXs) {
+      const p = this.getActionRenderPhase ? this.getActionRenderPhase() : 0.5;
+      ctx.save();
+      for (let k = 0; k < this.dropXs.length; k++) {
+        const rx = this.dropXs[k];
+        if (!Number.isFinite(rx)) continue;
+        ctx.globalAlpha = 0.18 + p * 0.15;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(rx - 1.5, gy - 88, 3, 84);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(rx - 11, gy - 48, 2.5, 44);
+        ctx.fillRect(rx + 8.5, gy - 40, 2.5, 36);
+        ctx.globalAlpha = 0.25 + p * 0.13;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(rx - 5, gy - 26 - p * 36, 10, 4);
+      }
+      ctx.restore();
+    }
 
     // 1. Resin Heart-Tether Particle Stream to Center Pale Oak Shrine (0, groundY - 165)
     const showTether = this.isHurt || this.actionKind === 'creaking_surge' || this.state === 'phase_shift' || this.isAwakened;
@@ -415,7 +518,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.restore();
     }
 
-    ctx.translate(this.x, this.y);
+    ctx.translate(this.x + flinchShiftX, this.y);
     ctx.scale(dir, 1);
 
     if (this.phase === 2 && !crowded) {
@@ -440,7 +543,7 @@ export function install2DBossAndWeaponRenderers() {
 
     // Crooked Wooden Puppet Trunk + Glowing Orange Resin Heart Core
     ctx.save();
-    ctx.rotate(isStatue ? 0 : 0.09);
+    ctx.rotate(isStatue ? 0 : 0.09 - flinch * 0.18);
     ctx.fillStyle = barkBase;
     ctx.fillRect(-17, -104, 34, 50);
     ctx.strokeRect(-17, -104, 34, 50);
@@ -457,7 +560,7 @@ export function install2DBossAndWeaponRenderers() {
     ctx.fillRect(-3, -81, 7, 8);
 
     // Asymmetrical Lanky Branch Arms (one long dragging claw, one high crooked branch)
-    const slashSwing = this.state === 'blink_active' ? -24 : stride * 0.7;
+    const slashSwing = isStatue ? 0 : (this.state === 'blink_active' ? -24 : stride * 0.7);
     ctx.fillStyle = barkBase;
     ctx.fillRect(14, -98 + slashSwing * 0.4, 11, 66);
     ctx.strokeRect(14, -98 + slashSwing * 0.4, 11, 66);
@@ -481,17 +584,14 @@ export function install2DBossAndWeaponRenderers() {
     ctx.strokeRect(10, -34, 8, 12);
 
     // 3 Signature Vertically-Staggered Glowing Orange Eyes!
-    const eyes = [
-      { ex: -6, ey: -12 },
-      { ex: 8, ey: -4 },
-      { ex: -1, ey: 6 }
-    ];
-    for (let e = 0; e < eyes.length; e++) {
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(eyes[e].ex - 4, eyes[e].ey - 3.5, 8, 7);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(eyes[e].ex - 1.5, eyes[e].ey - 1.5, 3.5, 3.5);
-    }
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(-10, -15.5, 8, 7);
+    ctx.fillRect(4, -7.5, 8, 7);
+    ctx.fillRect(-5, 2.5, 8, 7);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-7.5, -13.5, 3.5, 3.5);
+    ctx.fillRect(6.5, -5.5, 3.5, 3.5);
+    ctx.fillRect(-2.5, 4.5, 3.5, 3.5);
     ctx.restore();
     ctx.restore();
 
@@ -511,15 +611,86 @@ export function install2DBossAndWeaponRenderers() {
     if (this.isDead) return;
     const t = this.animTimer || 0;
     const dir = this.facing >= 0 ? 1 : -1;
-    const jaw = Math.max(0, Math.min(1, this.jawOpen || 0));
+    const stare = this.stareCharge > 0.02 ? Math.min(1, this.stareCharge) : 0;
+    const flinch = this.flinchTimer > 0 ? Math.min(1, this.flinchTimer / 0.18) : 0;
+    const jawShudder = stare > 0 ? Math.abs(Math.sin(t * 46)) * 0.28 * stare : 0;
+    const jaw = Math.max(0, Math.min(1, (this.jawOpen || 0) + jawShudder));
     const glitch = Math.max(0, Math.min(1, this.glitchIntensity ?? (this.phase === 2 ? 0.6 : 0.25)));
     const alpha = Math.max(0.15, Math.min(1, Number.isFinite(this.blinkAlpha) ? this.blinkAlpha : 1));
     const snapT = Math.floor(t * (this.phase === 2 ? 16 : 10)) / (this.phase === 2 ? 16 : 10);
-    const jitterX = Math.sin(snapT * 73.1) * 4.5 * glitch;
+    const stareJitter = stare > 0 ? Math.sin(t * 64) * 2.6 * stare : 0;
+    const jitterX = Math.sin(snapT * 73.1) * 4.5 * glitch + stareJitter;
+    const flinchShiftX = flinch > 0 ? -dir * flinch * 5 : 0;
     const isMoving = Math.abs(this.vx) > 14 || this.state === 'blink_swipe';
     const stride = isMoving ? Math.sin(t * 9) * 18 : 0;
+    const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     ctx.save();
+
+    // 0a. Glitch-step afterimage silhouette (world space, crisp & low-alpha, blur-free)
+    if (this.afterimageAlpha > 0.02) {
+      const afterAlpha = Math.min(1, this.afterimageAlpha);
+      const ax = Number.isFinite(this.afterimageX) ? this.afterimageX : this.x;
+      const ay = Number.isFinite(this.afterimageY) ? this.afterimageY : gy;
+      ctx.save();
+      ctx.globalAlpha = 0.32 * afterAlpha;
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(ax - 15, ay - 156, 30, 86);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(ax - 11, ay - 148, 22, 74);
+      ctx.fillStyle = '#1b142d';
+      ctx.fillRect(ax - 12, ay - 76, 8, 76);
+      ctx.fillRect(ax + 4, ay - 76, 8, 76);
+      ctx.globalAlpha = 0.24 * afterAlpha;
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(ax - 22, ay - 126, 44, 4);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(ax - 20, ay - 94, 40, 3);
+      ctx.restore();
+    }
+
+    // 0b. Low-clutter blink_windup vertical arrival silhouette / rift ticks at rollTargetX (no floor ellipse)
+    const blinkTargetX = Number.isFinite(this.rollTargetX) ? this.rollTargetX : this.blinkTargetX;
+    if (this.state === 'blink_windup' && Number.isFinite(blinkTargetX)) {
+      const p = this.getActionRenderPhase ? this.getActionRenderPhase() : 0.5;
+      ctx.save();
+      ctx.globalAlpha = 0.16 + p * 0.16;
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(blinkTargetX - 2, gy - 166, 4, 164);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(blinkTargetX - 12, gy - 144, 24, 52);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(blinkTargetX - 16, gy - 162, 32, 160);
+      ctx.globalAlpha = 0.24 + p * 0.14;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(blinkTargetX - 9, gy - 150, 5, 3);
+      ctx.fillRect(blinkTargetX + 4, gy - 150, 5, 3);
+      ctx.restore();
+    }
+
+    // 0c. Low-clutter chunk_windup vertical falling-chunk shadow ticks above dropXs (no floor ellipses)
+    if (this.state === 'chunk_windup' && this.dropXs) {
+      const p = this.getActionRenderPhase ? this.getActionRenderPhase() : 0.5;
+      ctx.save();
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < this.dropXs.length; k++) {
+        const cx = this.dropXs[k];
+        if (!Number.isFinite(cx)) continue;
+        const primary = k % 2 === 0 ? '#e879f9' : '#22d3ee';
+        const dropY = gy - 156 + p * 114;
+        ctx.globalAlpha = 0.16 + p * 0.12;
+        ctx.fillStyle = primary;
+        ctx.fillRect(cx - 1.5, gy - 172, 3, 168);
+        ctx.fillRect(cx - 16, dropY - 10, 3, 14);
+        ctx.fillRect(cx + 13, dropY - 10, 3, 14);
+        ctx.globalAlpha = 0.26 + p * 0.14;
+        ctx.strokeStyle = primary;
+        ctx.fillRect(cx - 8, dropY - 8, 16, 16);
+        ctx.strokeRect(cx - 8, dropY - 8, 16, 16);
+      }
+      ctx.restore();
+    }
 
     // 1. Blink Warp Afterimage Trail during blink_swipe
     if (this.state === 'blink_swipe' && Number.isFinite(this.rollStartX)) {
@@ -538,7 +709,6 @@ export function install2DBossAndWeaponRenderers() {
     // 2. Slammed Corrupted Far Lands Voxel Chunks during chunk_slam
     if (this.state === 'chunk_slam' && this.dropXs) {
       ctx.save();
-      const gy = this.groundY || this.y;
       for (let k = 0; k < this.dropXs.length; k++) {
         const cx = this.dropXs[k];
         ctx.fillStyle = k % 2 === 0 ? '#334155' : '#1e1b4b';
@@ -573,7 +743,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.restore();
     }
 
-    ctx.translate(this.x + jitterX, this.y);
+    ctx.translate(this.x + jitterX + flinchShiftX, this.y);
     ctx.scale(dir, 1);
     ctx.globalAlpha = alpha;
 
@@ -639,7 +809,8 @@ export function install2DBossAndWeaponRenderers() {
 
     // 6. Hunched Split Rib-Cage Torso + Glowing Void Core
     ctx.save();
-    ctx.rotate(this.state === 'scream_attack' ? -0.14 : (this.state === 'blink_swipe' ? 0.16 : 0.08));
+    const baseTorsoRot = this.state === 'scream_attack' ? -0.14 : (this.state === 'blink_swipe' ? 0.16 : 0.08);
+    ctx.rotate(baseTorsoRot - flinch * 0.22);
     // Spine & waist
     ctx.fillStyle = bodyFill;
     ctx.fillRect(-13, -128, 26, 54);
@@ -677,7 +848,8 @@ export function install2DBossAndWeaponRenderers() {
     // 7. Unhinging Screaming Enderman Head & Flashing Eyes
     ctx.save();
     ctx.translate(4, -148);
-    ctx.rotate(Math.sin(snapT * 9) * 0.1 * (0.4 + glitch));
+    const stareHeadRot = stare > 0 ? Math.sin(t * 52) * 0.09 * stare : 0;
+    ctx.rotate(Math.sin(snapT * 9) * 0.1 * (0.4 + glitch) + stareHeadRot);
     const jawDrop = jaw * 16;
 
     // Bright screaming throat cavity when jaw splits open
@@ -791,17 +963,37 @@ export function install2DBossAndWeaponRenderers() {
   const agentRenderer = new StickFigureRenderer('#1e293b', 5.8, 1.22, false);
   const primalRenderer = new StickFigureRenderer('#92400e', 6.5, 1.28, false);
   primalRenderer.isHunched = true;
+  const mercDrawState = {
+    x: 0,
+    y: 0,
+    facing: 1,
+    pose: 'idle',
+    animTimer: 0,
+    isGrounded: true,
+    isHurt: false,
+    isAwakened: false,
+    weaponType: 'toolbar_staff',
+    scale: 1.0,
+    alpha: 1.0,
+    leanAngle: 0
+  };
+  const hazardHandPos = { x: 18, y: -46 };
 
   MercenaryBoss.prototype.draw = function drawMercenaryBoss2D(ctx, crowded = false) {
     if (this.isDead) return;
     const dir = this.facing >= 0 ? 1 : -1;
     const t = this.animTimer || 0;
+    const flinch = this.flinchTimer > 0 ? Math.min(1, this.flinchTimer / 0.18) : 0;
+    const flinchShiftX = flinch > 0 ? -dir * flinch * 4 : 0;
+    const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     if (this.type === 'mercenary_ballista') {
       // BALLISTA: Pure 8-Bit Stepped Pixel-Art Stick Soldier!
       const step = Math.abs(this.vx) > 15 ? (Math.floor(t * 10) % 2 === 0 ? 10 : -10) : 0;
+      const recoil = this._recoilTimer > 0 ? Math.min(1, this._recoilTimer / 0.22) : 0;
+      const upperLean = -recoil * 0.16 - flinch * 0.16;
       ctx.save();
-      ctx.translate(this.x, this.y);
+      ctx.translate(this.x + flinchShiftX - dir * recoil * 5, this.y);
       ctx.scale(dir, 1);
 
       const pxColor = this.isHurt ? '#ffffff' : '#e2e8f0';
@@ -809,6 +1001,14 @@ export function install2DBossAndWeaponRenderers() {
       ctx.fillStyle = pxColor;
       ctx.fillRect(-12 + step, -26, 8, 26);
       ctx.fillRect(4 - step, -26, 8, 26);
+
+      // Upper body with firing recoil & flinch lean-back
+      ctx.save();
+      if (upperLean !== 0) {
+        ctx.translate(0, -26);
+        ctx.rotate(upperLean);
+        ctx.translate(0, 26);
+      }
       // Pixel Torso
       ctx.fillRect(-8, -56, 16, 30);
       // Red 8-Bit Tactical Vest Accent
@@ -831,6 +1031,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.fillRect(26, -64, 12, 18);
       ctx.fillStyle = '#facc15';
       ctx.fillRect(6, -58, 10, 6);
+      ctx.restore();
 
       ctx.restore();
       return;
@@ -841,7 +1042,23 @@ export function install2DBossAndWeaponRenderers() {
       const snap = Math.floor((this._rawTimer || t) * 5) % 2;
       const legSpread = Math.abs(this.vx) > 15 ? (snap === 0 ? 15 : 5) : 10;
       ctx.save();
-      ctx.translate(this.x, this.y);
+
+      // Subtle low-alpha vertical caution marker at target/front during ranged_windup ONLY (no floor ellipse)
+      if (this.state === 'ranged_windup') {
+        const p = this.getActionRenderPhase ? this.getActionRenderPhase() : 0.5;
+        const targetX = Number.isFinite(this.rollTargetX) ? this.rollTargetX : (this.x + dir * 180);
+        const frontX = this.x + dir * 30;
+        ctx.save();
+        ctx.globalAlpha = 0.2 + p * 0.14;
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(targetX - 1.5, gy - 116, 3, 112);
+        ctx.fillRect(targetX - 12, gy - 68, 2, 34);
+        ctx.fillRect(targetX + 10, gy - 68, 2, 34);
+        ctx.fillRect(frontX - 1.5, gy - 82, 3, 36);
+        ctx.restore();
+      }
+
+      ctx.translate(this.x + flinchShiftX, this.y);
       ctx.scale(dir, 1);
 
       ctx.strokeStyle = '#facc15';
@@ -860,6 +1077,12 @@ export function install2DBossAndWeaponRenderers() {
       ctx.lineWidth = 6;
       ctx.strokeStyle = this.isHurt ? '#ffffff' : '#111827';
       ctx.stroke();
+
+      if (flinch > 0) {
+        ctx.translate(0, -28);
+        ctx.rotate(-flinch * 0.16);
+        ctx.translate(0, 28);
+      }
 
       // Pictogram Tapered Sign Torso
       ctx.lineWidth = 2.5;
@@ -883,7 +1106,7 @@ export function install2DBossAndWeaponRenderers() {
       StickFigureRenderer.prototype.drawWeapon.call(
         agentRenderer,
         ctx,
-        { x: 18, y: -46 },
+        hazardHandPos,
         'hazard_sign',
         snap === 0 ? 0.55 : 0.85,
         false
@@ -894,23 +1117,24 @@ export function install2DBossAndWeaponRenderers() {
     }
 
     if (this.type === 'mercenary_primal') {
-      // PRIMAL: Muscular Hunched Hunter + Fur Pelt + Stone Spear
-      primalRenderer.draw(ctx, {
-        x: this.x,
-        y: this.y,
-        facing: dir,
-        pose: this.pose || 'idle',
-        animTimer: t,
-        isGrounded: this.isGrounded,
-        isHurt: this.isHurt,
-        isAwakened: false,
-        weaponType: 'stone_spear',
-        scale: 1.0,
-        alpha: 1.0
-      });
+      // PRIMAL: Muscular Hunched Hunter + Fur Pelt + Stone Spear (crouched predator forward lean + flinch recoil)
+      const primalLean = flinch > 0
+        ? -flinch * 0.16
+        : (this.state === 'lunge_windup' ? 0.18 : (this.pose === 'crouch' || Math.abs(this.vx) > 15 ? 0.12 : 0.08));
+      mercDrawState.x = this.x + flinchShiftX;
+      mercDrawState.y = this.y;
+      mercDrawState.facing = dir;
+      mercDrawState.pose = this.pose || 'idle';
+      mercDrawState.animTimer = t;
+      mercDrawState.isGrounded = this.isGrounded;
+      mercDrawState.isHurt = this.isHurt;
+      mercDrawState.weaponType = 'stone_spear';
+      mercDrawState.leanAngle = primalLean;
+      primalRenderer.draw(ctx, mercDrawState);
       // Fur Pelt Sash & Bone Clasp overlay
       ctx.save();
-      ctx.translate(this.x, this.y);
+      ctx.translate(this.x + flinchShiftX, this.y);
+      ctx.rotate(primalLean * dir);
       ctx.scale(dir, 1);
       ctx.fillStyle = '#d97706';
       ctx.beginPath();
@@ -927,22 +1151,23 @@ export function install2DBossAndWeaponRenderers() {
     }
 
     // AGENT: Dark Charcoal Stickman + Pitch-Black Wrap-Around Sunglasses + UI Toolbar Staff
-    agentRenderer.draw(ctx, {
-      x: this.x,
-      y: this.y,
-      facing: dir,
-      pose: this.pose || 'idle',
-      animTimer: t,
-      isGrounded: this.isGrounded,
-      isHurt: this.isHurt,
-      isAwakened: false,
-      weaponType: 'toolbar_staff',
-      scale: 1.0,
-      alpha: 1.0
-    });
+    const agentLean = flinch > 0 ? -flinch * 0.16 : 0;
+    mercDrawState.x = this.x + flinchShiftX;
+    mercDrawState.y = this.y;
+    mercDrawState.facing = dir;
+    mercDrawState.pose = this.pose || 'idle';
+    mercDrawState.animTimer = t;
+    mercDrawState.isGrounded = this.isGrounded;
+    mercDrawState.isHurt = this.isHurt;
+    mercDrawState.weaponType = 'toolbar_staff';
+    mercDrawState.leanAngle = agentLean;
+    agentRenderer.draw(ctx, mercDrawState);
 
     ctx.save();
-    ctx.translate(this.x, this.y);
+    ctx.translate(this.x + flinchShiftX, this.y);
+    if (agentLean !== 0) {
+      ctx.rotate(agentLean * dir);
+    }
     ctx.scale(dir, 1);
     const bob = this.pose === 'run' ? Math.abs(Math.sin(t * 14)) * 3 : Math.sin(t * 5) * 2;
     ctx.fillStyle = '#020617';

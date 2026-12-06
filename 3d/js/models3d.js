@@ -1531,11 +1531,18 @@ export class CreeperLordRig3D {
 
   update(state = {}) {
     const t = state.animTimer || 0;
+    const swell = Number.isFinite(state.swellScale) ? Math.max(0, Math.min(1, state.swellScale)) : 0;
+    const flinch = state.flinchTimer > 0 ? Math.max(0, Math.min(1, state.flinchTimer / 0.18)) : 0;
     const step = Math.sin(t * 6) * 0.25;
     this.footFL.position.z = 0.65 + step;
     this.footBR.position.z = -0.65 + step;
     this.footFR.position.z = 0.65 - step;
     this.footBL.position.z = -0.65 - step;
+    const pulse = swell > 0 ? 1 + swell * (0.14 + 0.06 * Math.sin(t * 28)) : 1;
+    this.body.scale.set(pulse, 1 + swell * 0.06, pulse);
+    this.body.rotation.x = -flinch * 0.24;
+    this.head.scale.setScalar(1 + swell * 0.12);
+    this.head.rotation.x = -flinch * 0.28;
     this.head.rotation.y = Math.sin(t * 2.2) * 0.14;
     this.staffOrb.rotation.y = t * 4;
     this.staffGroup.rotation.x = state.actionPhase ? -0.45 + state.actionPhase * 0.9 : Math.sin(t * 3) * 0.1;
@@ -1601,8 +1608,18 @@ export class GiantCatRig3D {
 
   update(state = {}) {
     const t = state.animTimer || 0;
-    this.tail.rotation.y = Math.sin(t * 5) * 0.45;
-    this.head.rotation.z = Math.sin(t * 2.5) * 0.08;
+    const coil = Number.isFinite(state.coilCharge) ? Math.max(0, Math.min(1, state.coilCharge)) : 0;
+    const flinch = state.flinchTimer > 0 ? Math.max(0, Math.min(1, state.flinchTimer / 0.18)) : 0;
+    const coilWiggle = coil > 0 ? Math.sin(t * 24) * 0.12 * coil : 0;
+    this.body.position.y = 1.55 - coil * 0.34;
+    this.body.position.z = -0.2 - coil * 0.35;
+    this.body.scale.set(1 + coil * 0.12, 1 - coil * 0.18, 1 - coil * 0.1);
+    this.body.rotation.x = coil * 0.14 - flinch * 0.28;
+    this.head.position.y = 2.75 - coil * 0.36;
+    this.head.position.z = 1.75 - coil * 0.25;
+    this.head.rotation.x = -flinch * 0.3;
+    this.tail.rotation.y = Math.sin(t * (5 + coil * 10)) * 0.45 + coilWiggle;
+    this.head.rotation.z = Math.sin(t * 2.5) * 0.08 + coilWiggle * 0.8;
     const swipe = state.actionKind === 'cat_swipe' ? (state.actionPhase || 0) : 0;
     this.pawFR.position.z = 1.35 + swipe * 1.6;
     this.pawFR.position.y = 0.45 + Math.sin(swipe * Math.PI) * 0.75;
@@ -1828,29 +1845,45 @@ export class EnderDragonRig3D {
     const t = state.animTimer || 0;
     const isSwooping = state.actionKind === 'dragon_swoop';
     const isBreathing = state.actionKind === 'dragon_breath';
-    const flapSpeed = isSwooping ? 11.0 : 5.2;
+    const perch = Number.isFinite(state.perchBlend) ? Math.max(0, Math.min(1, state.perchBlend)) : 0;
+    const flinch = state.flinchTimer > 0 ? Math.max(0, Math.min(1, state.flinchTimer / 0.18)) : 0;
+    const flapSpeed = isSwooping ? 11.0 : (5.2 * (1 - perch * 0.45));
     const flap = Math.sin(t * flapSpeed);
 
-    // Wing flap kinematics
-    const wingAngle = flap * 0.58;
-    const outerAngle = Math.sin(t * flapSpeed - 0.7) * 0.45;
+    // Wing flap kinematics (tuck & slow smoothly when perched)
+    const wingAmp = 1 - perch * 0.55;
+    const wingAngle = flap * 0.58 * wingAmp - perch * 0.28;
+    const outerAngle = Math.sin(t * flapSpeed - 0.7) * 0.45 * wingAmp - perch * 0.18;
     this.wingL.wingRoot.rotation.z = -wingAngle;
     this.wingL.outerPivot.rotation.z = -outerAngle;
     this.wingR.wingRoot.rotation.z = wingAngle;
     this.wingR.outerPivot.rotation.z = outerAngle;
 
-    // Hover bob or low swoop altitude
-    const targetY = isSwooping ? 1.55 : (2.95 + Math.sin(t * 2.6) * 0.35);
+    // Hover altitude, perch blend, pitch & bank angles, and flinch recoil
+    const hasHoverAlt = Number.isFinite(state.hoverAltitude);
+    const baseAlt = hasHoverAlt
+      ? Math.max(1.15, Math.abs(state.hoverAltitude) / 34)
+      : (isSwooping ? 1.55 : (2.95 + Math.sin(t * 2.6) * 0.35));
+    const targetY = baseAlt * (1 - perch) + 1.25 * perch;
     this.flightGroup.position.y += (targetY - this.flightGroup.position.y) * 0.18;
-    this.flightGroup.rotation.x = isSwooping ? 0.26 : Math.cos(t * 2.6) * 0.08;
+
+    const basePitch = Number.isFinite(state.pitchAngle)
+      ? state.pitchAngle
+      : (isSwooping ? 0.26 : Math.cos(t * 2.6) * 0.08);
+    this.flightGroup.rotation.x = basePitch * (1 - perch * 0.65) - flinch * 0.28;
+
+    const baseBank = Number.isFinite(state.bankAngle) ? state.bankAngle : 0;
+    this.flightGroup.rotation.z = baseBank * (1 - perch * 0.8) + (flinch > 0 ? Math.sin(t * 42) * 0.08 * flinch : 0);
+    this.headPivot.rotation.x = -flinch * 0.24;
 
     // Jaw & Dragon's Breath glow
     this.jaw.rotation.x = isBreathing ? 0.48 + Math.sin(t * 16) * 0.1 : (0.12 + Math.max(0, flap) * 0.12);
     this.mouthGlow.visible = Boolean(isBreathing);
 
     // Whipping tail wave
+    const tailAmp = 1 - perch * 0.65;
     for (let i = 0; i < this.tailSegments.length; i++) {
-      this.tailSegments[i].position.x = Math.sin(t * 4.5 - i * 0.7) * (0.22 + i * 0.12);
+      this.tailSegments[i].position.x = Math.sin(t * 4.5 - i * 0.7) * (0.22 + i * 0.12) * tailAmp;
     }
   }
 }
@@ -2035,6 +2068,9 @@ export class WardenBossRig3D {
     const isSlam = action === 'warden_slam';
     const isCharge = action === 'warden_charge';
     const isAwakened = Boolean(state.isAwakened);
+    const isSniffing = Boolean(state.sniffing);
+    const flinch = state.flinchTimer > 0 ? Math.max(0, Math.min(1, state.flinchTimer / 0.18)) : 0;
+    const stridePhase = Number.isFinite(state.stridePhase) ? state.stridePhase : null;
 
     // Pulsing Soul Heartbeat (faster in Phase 2 or during Sonic Boom)
     const heartRate = isSonic ? 18.0 : (isAwakened ? 9.5 : 4.8);
@@ -2043,19 +2079,27 @@ export class WardenBossRig3D {
     const heartScale = 0.94 + beat * 0.14;
     this.soulHeart.scale.set(heartScale, heartScale, 1);
 
-    // Tendril ear vibration when sensing sound / roaring
-    const earBuzz = (isSonic || isSlam || isCharge) ? Math.sin(t * 28.0) * 0.24 : Math.sin(t * 3.5) * 0.07;
+    // Tendril ear vibration when sensing sound / sniffing / roaring
+    const earBuzz = (isSonic || isSlam || isCharge || isSniffing)
+      ? Math.sin(t * (isSniffing ? 36.0 : 28.0)) * (isSniffing ? 0.30 : 0.24)
+      : Math.sin(t * 3.5) * 0.07;
     this.tendrilL.rotation.z = earBuzz;
     this.tendrilR.rotation.z = -earBuzz;
-    this.tendrilTipMat.emissiveIntensity = isSonic ? 1.7 : (0.75 + beat * 0.55);
+    this.tendrilTipMat.emissiveIntensity = isSonic ? 1.7 : (isSniffing ? 1.25 + beat * 0.45 : 0.75 + beat * 0.55);
 
     // Heavy lumbering walk / charge stride
+    const isWalking = state.pose === 'zombie_walk' || state.pose === 'run' || isCharge;
     const strideSpeed = isCharge ? 13.0 : 5.5;
-    const stride = (state.pose === 'zombie_walk' || state.pose === 'run' || isCharge)
-      ? Math.sin(t * strideSpeed) * (isCharge ? 0.62 : 0.36)
+    const gaitAngle = stridePhase !== null ? stridePhase : t * strideSpeed;
+    const stride = isWalking
+      ? Math.sin(gaitAngle) * (isCharge ? 0.62 : 0.36)
       : Math.sin(t * 2.2) * 0.05;
     this.legL.rotation.x = stride;
     this.legR.rotation.x = -stride;
+    const stompBob = isWalking && !isSniffing
+      ? Math.abs(Math.cos(gaitAngle)) * (isCharge ? 0.14 : 0.11)
+      : Math.sin(t * 2.4) * 0.03;
+    this.bodyPivot.position.y = 1.45 + stompBob;
 
     // Torso, Jaw & Arm combat choreography
     if (isSonic) {
@@ -2066,6 +2110,7 @@ export class WardenBossRig3D {
       this.armR.rotation.x = 0.65;
       this.armR.rotation.z = -0.48;
       this.jaw.rotation.x = 0.45 + Math.sin(t * 20) * 0.08;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = Math.sin(t * 14) * 0.08;
     } else if (isSlam) {
       // Raise both colossal arms high overhead, then smash into the deepslate floor!
@@ -2076,6 +2121,7 @@ export class WardenBossRig3D {
       this.armL.rotation.z = 0.12;
       this.armR.rotation.z = -0.12;
       this.jaw.rotation.x = 0.38;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = 0;
     } else if (isCharge) {
       // Hunched bull-rush charge
@@ -2085,16 +2131,27 @@ export class WardenBossRig3D {
       this.armL.rotation.z = 0.1;
       this.armR.rotation.z = -0.1;
       this.jaw.rotation.x = 0.32;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = Math.sin(t * 10) * 0.1;
     } else {
       // Blind sniffing stalk / idle
-      this.bodyPivot.rotation.x = 0.12 + Math.sin(t * 2.4) * 0.04;
+      this.bodyPivot.rotation.x = isSniffing ? (0.04 + Math.sin(t * 4.5) * 0.05) : (0.12 + Math.sin(t * 2.4) * 0.04);
       this.armL.rotation.x = -stride * 0.85 - 0.18;
       this.armR.rotation.x = stride * 0.85 - 0.18;
       this.armL.rotation.z = 0.08;
       this.armR.rotation.z = -0.08;
-      this.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 3.0)) * 0.12;
-      this.headPivot.rotation.z = Math.sin(t * 2.1) * 0.11;
+      this.jaw.rotation.x = isSniffing
+        ? (0.16 + Math.max(0, Math.sin(t * 9.0)) * 0.14)
+        : (0.08 + Math.max(0, Math.sin(t * 3.0)) * 0.12);
+      this.headPivot.rotation.x = isSniffing ? (-0.22 + Math.sin(t * 9.0) * 0.08) : 0;
+      this.headPivot.rotation.z = isSniffing ? (0.18 + Math.sin(t * 7.5) * 0.14) : (Math.sin(t * 2.1) * 0.11);
+    }
+
+    if (flinch > 0) {
+      this.bodyPivot.rotation.x -= flinch * 0.32;
+      this.headPivot.rotation.x -= flinch * 0.18;
+      this.armL.rotation.z += flinch * 0.18;
+      this.armR.rotation.z -= flinch * 0.18;
     }
 
     // Animate 3D Sonic Boom expanding wave rings
@@ -2293,13 +2350,16 @@ export class CreakingBossRig3D {
     isAwakened = false,
     isFrozen = false,
     actionKind = null,
-    actionPhase = 0
-  }) {
+    actionPhase = 0,
+    flinchTimer = 0,
+    stridePhase = null
+  } = {}) {
     const isStatue = actionKind === 'creaking_statue';
     const isBlink = actionKind === 'creaking_blink';
     const isRoots = actionKind === 'creaking_roots';
     const isSurge = actionKind === 'creaking_surge';
     const phase = Math.max(0, Math.min(1, actionPhase || 0));
+    const flinch = (!isStatue && flinchTimer > 0) ? Math.max(0, Math.min(1, flinchTimer / 0.18)) : 0;
 
     // Stop-motion puppet cadence when stalking; dead-still when observed as a statue!
     const t = isStatue ? 0 : Math.floor(animTimer * 12) / 12;
@@ -2326,11 +2386,12 @@ export class CreakingBossRig3D {
     this.resinCore.scale.setScalar(0.92 + heartPulse * 0.16);
 
     const isMoving = !isStatue && (pose === 'run' || pose === 'walk' || pose === 'zombie_walk' || isBlink);
-    const stride = isMoving ? Math.sin(t * 9.5) * 0.62 : 0;
+    const gaitAngle = Number.isFinite(stridePhase) ? Math.floor(stridePhase * 3) / 3 : t * 9.5;
+    const stride = isMoving ? Math.sin(gaitAngle) * 0.62 : 0;
     this.legL.rotation.x = stride;
     this.legR.rotation.x = stride ? -stride : 0;
 
-    const bob = (!isStatue && isGrounded && isMoving) ? Math.abs(Math.cos(t * 9.5)) * 0.11 : 0;
+    const bob = (!isStatue && isGrounded && isMoving) ? Math.abs(Math.cos(gaitAngle)) * 0.11 : 0;
     this.bodyPivot.position.y = 1.38 + bob;
 
     if (isStatue) {
@@ -2352,6 +2413,7 @@ export class CreakingBossRig3D {
       this.armR.rotation.x = slash - 0.22;
       this.armL.rotation.z = 0.16;
       this.armR.rotation.z = -0.16;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = 0.15;
     } else if (isRoots) {
       // Impales long wooden claws downward into Pale Moss floor to erupt root snares!
@@ -2362,6 +2424,7 @@ export class CreakingBossRig3D {
       this.armR.rotation.x = plunge;
       this.armL.rotation.z = 0.14;
       this.armR.rotation.z = -0.14;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = Math.sin(animTimer * 14) * 0.12;
     } else if (isSurge) {
       // Channels fiery orange Resin Surge from Creaking Heart!
@@ -2371,6 +2434,7 @@ export class CreakingBossRig3D {
       this.armL.rotation.z = 0.52;
       this.armR.rotation.x = -0.95;
       this.armR.rotation.z = -0.52;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = Math.sin(animTimer * 18) * 0.14;
     } else {
       // Jerky crooked puppet stalk
@@ -2380,7 +2444,15 @@ export class CreakingBossRig3D {
       this.armR.rotation.x = stride * 0.9 - 0.34;
       this.armL.rotation.z = 0.1;
       this.armR.rotation.z = -0.12;
+      this.headPivot.rotation.x = 0;
       this.headPivot.rotation.z = -0.16 + Math.sin(t * 3.8) * 0.14;
+    }
+
+    if (flinch > 0) {
+      this.bodyPivot.rotation.x -= flinch * 0.36;
+      this.headPivot.rotation.x = -flinch * 0.22;
+      this.armL.rotation.z += flinch * 0.2;
+      this.armR.rotation.z -= flinch * 0.2;
     }
 
     // Orange Resin Heart-Tether particle stream (visible when hurt, surging, or Phase 2 awakened)
@@ -2721,22 +2793,31 @@ export class MutatedEndermanRig3D {
     blinkAlpha = 1,
     jawOpen = null,
     heldChunks = 3,
-    glitchIntensity = null
+    glitchIntensity = null,
+    stareCharge = 0,
+    flinchTimer = 0,
+    stridePhase = null
   } = {}) {
+    const stare = stareCharge > 0 ? Math.max(0, Math.min(1, stareCharge)) : 0;
+    const flinch = flinchTimer > 0 ? Math.max(0, Math.min(1, flinchTimer / 0.18)) : 0;
     const isBlink = actionKind === 'ender_blink';
     const isChunks = actionKind === 'ender_chunks';
     const isScream = actionKind === 'ender_scream';
     const phase = Math.max(0, Math.min(1, actionPhase || 0));
-    const glitch = glitchIntensity !== null
+    const baseGlitch = glitchIntensity !== null
       ? Math.max(0, Math.min(1, glitchIntensity))
       : (isHurt || isScream ? 0.95 : (isAwakened ? 0.65 : 0.25));
-    const jaw = jawOpen !== null
+    const glitch = Math.min(1, baseGlitch + stare * 0.4);
+    const stareJawPulse = stare > 0 ? stare * (0.24 + 0.16 * Math.sin(animTimer * 32)) : 0;
+    const baseJaw = jawOpen !== null
       ? Math.max(0, Math.min(1, jawOpen))
       : (isScream ? 1.0 : (isBlink ? 0.85 : (isAwakened ? 0.3 : 0.08)));
+    const jaw = Math.max(0, Math.min(1, baseJaw + stareJawPulse));
 
     // Quantized Far Lands twitching cadence layered over smooth motion
     const snapT = Math.floor(animTimer * (isAwakened ? 18 : 11)) / (isAwakened ? 18 : 11);
-    const jitterX = Math.sin(snapT * 73.1) * 0.06 * glitch;
+    const stareTremble = stare > 0 ? Math.sin(animTimer * 58) * 0.06 * stare : 0;
+    const jitterX = Math.sin(snapT * 73.1) * 0.06 * glitch + stareTremble;
 
     // Respect rig_feel3d setRigFlash when white hit-flash is active
     if (!hitFlash && !this._flashOn) {
@@ -2765,9 +2846,9 @@ export class MutatedEndermanRig3D {
     this.eyeCoreMat.opacity = Math.max(0.55, alpha);
 
     // Pulsing Void Glitch Core & flickering 3rd eye
-    const corePulse = 0.9 + 0.22 * Math.sin(animTimer * (isAwakened || isScream ? 16 : 7));
+    const corePulse = 0.9 + 0.22 * Math.sin(animTimer * (isAwakened || isScream || stare > 0.2 ? 16 : 7));
     this.voidCore.scale.set(corePulse, 0.95 + jaw * 0.2, corePulse);
-    this.eyeGlitch.visible = Math.sin(animTimer * 29) > (isAwakened ? -0.45 : 0.15);
+    this.eyeGlitch.visible = Math.sin(animTimer * 29) > (isAwakened || stare > 0.25 ? -0.45 : 0.15);
 
     // Unhinging screaming jaw
     this.lowerJaw.position.y = 0.18 - jaw * 0.36;
@@ -2787,10 +2868,11 @@ export class MutatedEndermanRig3D {
 
     // Slender Enderman legs & hunched jitter torso
     const isMoving = pose === 'run' || pose === 'walk' || pose === 'zombie_walk' || isBlink;
-    const stride = isMoving ? Math.sin(animTimer * 8.5) * 0.56 : 0;
+    const gaitAngle = Number.isFinite(stridePhase) ? stridePhase : animTimer * 8.5;
+    const stride = isMoving ? Math.sin(gaitAngle) * 0.56 : 0;
     this.legL.rotation.x = stride;
     this.legR.rotation.x = stride ? -stride : 0;
-    const bob = isGrounded && isMoving ? Math.abs(Math.cos(animTimer * 8.5)) * 0.1 : Math.sin(animTimer * 3.2) * 0.04;
+    const bob = isGrounded && isMoving ? Math.abs(Math.cos(gaitAngle)) * 0.1 : Math.sin(animTimer * 3.2) * 0.04;
     this.bodyPivot.position.set(jitterX, 1.86 + bob, 0);
 
     // 4-Arm Attack & Stalk Poses
@@ -2846,6 +2928,14 @@ export class MutatedEndermanRig3D {
       this.armInnerR.rotation.z = -0.36;
       this.headPivot.rotation.x = 0.04;
       this.headPivot.rotation.z = Math.sin(snapT * 5.2) * 0.18 * (0.5 + glitch);
+    }
+
+    this.headPivot.rotation.y = stareTremble * 1.8;
+    if (flinch > 0) {
+      this.bodyPivot.rotation.x -= flinch * 0.44;
+      this.headPivot.rotation.x -= flinch * 0.24;
+      this.armOuterL.rotation.z += flinch * 0.22;
+      this.armOuterR.rotation.z -= flinch * 0.22;
     }
 
     // Orbiting Far Lands Glitch Chunks (rise overhead during chunk_windup, hide when slammed)
