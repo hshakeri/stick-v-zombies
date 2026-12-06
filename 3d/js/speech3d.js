@@ -324,6 +324,13 @@ export const SPEAKER_BADGES = Object.freeze({
   herobrine: '👁️ HEROBRINE',
   victim_boss: '🕵️ VICTIM',
   victim: '🕵️ VICTIM',
+  bowsy_mario: '🍄🔥 BOWSY MARIO',
+  bowser_mario: '🍄🔥 BOWSY MARIO',
+  bowsymario: '🍄🔥 BOWSY MARIO',
+  'BOWSY MARIO': '🍄🔥 BOWSY MARIO',
+  cured_mario: '🍄 MARIO',
+  mario: '🍄 MARIO',
+  MARIO: '🍄 MARIO',
   virabot: '👾 VIRABOT',
   zombie: '🧟 ZOMBIE',
   zombieGroan: '🧟 ZOMBIE'
@@ -596,6 +603,21 @@ export const BANTER_CHAINS = Object.freeze({
   boss_h4c3r_intro: [
     { speaker: 'h4c3r', text: 'ROOT ACCESS GRANTED.', delay: 0.0, options: { style: 'cyber', badge: '👾 H4C3R', mood: '!', priority: 5, duration: 1.6 } },
     { speaker: 'cursor', text: 'ACCESS: REVOKED.', delay: 0.6, options: { style: 'cyber', badge: '🖱️ CURSOR', mood: '⚡', priority: 4, duration: 1.5 } }
+  ],
+
+  boss_bowsy_mario_intro: [
+    { speaker: 'bowsy_mario', text: 'GWAHAHA! IT\'S-A ME... BOWSY MARIO!!', delay: 0.0, options: { style: 'shout', badge: '🍄🔥 BOWSY MARIO', mood: '💀', priority: 5, duration: 1.8, trauma: 0.9 } },
+    { speaker: 'orange', text: 'MARIO?! BREAK THE BOWSER CURSE!', delay: 0.6, options: { style: 'comic', badge: '🟠 ORANGE', mood: '!', priority: 4, duration: 1.5 } }
+  ],
+
+  boss_bowsy_mario_phase: [
+    { speaker: 'bowsy_mario', text: 'GWAHAHA!! MAMA MIA — FEEL THE FIRE!!', delay: 0.0, options: { style: 'shout', badge: '🍄🔥 BOWSY MARIO', mood: '⚡', priority: 5, duration: 1.7, trauma: 1.0 } },
+    { speaker: 'blue', text: 'WATCH THE BOUNCING FIREBALLS & AXES!', delay: 0.6, options: { style: 'comic', badge: '🔵 BLUE', mood: '⚡', priority: 4, duration: 1.5 } }
+  ],
+
+  boss_bowsy_mario_defeat: [
+    { speaker: 'cured_mario', text: 'I am a Mario again! Wahoo! 🍄', delay: 0.0, options: { style: 'comic', badge: '🍄 MARIO', mood: '★', priority: 5, duration: 4.5 } },
+    { speaker: 'orange', text: 'WELCOME BACK, MARIO!', delay: 1.5, options: { style: 'comic', badge: '🟠 ORANGE', mood: '★', priority: 4, duration: 1.6 } }
   ],
 
   boss_h4c3r_phase: [
@@ -1018,7 +1040,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     if (s === 'h4c3r' || s === 'virabot' || s === 'terminal') return 'cyber';
     if (s.includes('victim')) return 'pixel';
     if (s.includes('dragon') || s.includes('warden') || s.includes('creaking') || s.includes('creeking') ||
-        s.includes('herobrine') ||
+        s.includes('herobrine') || s.includes('bowsy') || s.includes('bowser') ||
         s.includes('titan') || s.includes('dark_lord') || s.includes('darklord') ||
         s.includes('cat') || s.includes('creeper') || s.includes('orb') || s.includes('boss') ||
         s.includes('roar') || s.includes('shout') || s.includes('boom') || s.includes('nuke') ||
@@ -1051,6 +1073,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       s === 'creaking_boss' || s === 'the_creaking' || s === 'creaking' || s === 'creeking' || s === 'the_creeking' || s === 'THE CREAKING' ||
       s === 'mutated_enderman' || s === 'mutant_enderman' || s === 'glitched_enderman' || s === 'far_lands_entity' || s === 'MUTATED ENDERMAN' ||
       s === 'herobrine_boss' || s === 'herobrine' || s === 'victim_boss' || s === 'victim' ||
+      s === 'bowsy_mario' || s === 'bowser_mario' || s === 'bowsymario' || s === 'BOWSY MARIO' ||
+      s === 'cured_mario' || s === 'mario' || s === 'MARIO' ||
       s === 'titan'
     ) return 5;
     if (s === 'dark_lord' || s === 'darkLord' || s === 'king_orange' || s === 'kingOrange' || s === 'creeper_lord' || s === 'creeperLord' || s === 'giant_cat' || s === 'giantCat' || s === 'lucky_orb' || s === 'luckyOrb') return 4;
@@ -2866,7 +2890,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           'mutated_enderman', 'mutant_enderman', 'glitched_enderman',
           'mercenary_squad', 'mercenary_agent', 'mercenary_ballista',
           'mercenary_primal', 'mercenary_hazard', 'h4c3r', 'king_orange',
-          'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss', 'herobrine_boss', 'herobrine', 'victim_boss', 'victim', 'boss'
+          'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss', 'herobrine_boss', 'herobrine', 'victim_boss', 'victim', 'bowsy_mario', 'bowser_mario', 'bowsymario', 'boss'
         ]);
         const isBoss = BOSS_SET.has(ent) || ent.includes('boss') || ent.includes('lord') || ent.includes('dragon') || ent.includes('titan') || ent.includes('mercenary') || ent.includes('h4c3r') || ent.includes('king');
 

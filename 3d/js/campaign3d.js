@@ -1,6 +1,6 @@
 import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.7';
+import { speech3d as speech } from './speech3d.js?v=10.8';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=9.9';
@@ -18,7 +18,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=1.0';
+} from './boss_motion.js?v=1.1';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2826,6 +2826,10 @@ export function formatAttackerDeathMessage(attacker) {
       if (action.includes('chunk')) return "The Second Coming was crushed by Mutated Enderman's Far Lands Chunk";
       if (action.includes('scream') || action.includes('rift')) return "The Second Coming was consumed by Mutated Enderman's Rift Scream";
       return "The Second Coming was ambushed by Mutated Enderman's Void Blink";
+    case 'bowsy_mario':
+      if (action.includes('axe')) return "The Second Coming was chopped by Bowsy Mario's Spinning Axe";
+      if (action.includes('fire')) return "The Second Coming was scorched by Bowsy Mario's Bouncing Fireball";
+      return 'The Second Coming was ground-stomped by Bowsy Mario';
     case 'ender_dragon':
       if (action.includes('breath')) return "The Second Coming was roasted in Ender Dragon's Breath";
       return 'The Second Coming was launched by Ender Dragon';

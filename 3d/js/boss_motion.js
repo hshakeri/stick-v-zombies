@@ -33,6 +33,7 @@ export const BOSS_WEIGHT_TURN_RATES = Object.freeze({
   h4c3r: 15,
   herobrine_boss: 16,
   victim_boss: 13,
+  bowsy_mario: 10.5,
   default: 12
 });
 

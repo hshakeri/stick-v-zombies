@@ -10,7 +10,7 @@ import { shop } from '../../js/systems/shop.js?v=9.9';
 import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { allies } from '../../js/entities/allies.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.7';
+import { speech3d as speech } from './speech3d.js?v=10.8';
 import { save } from '../../js/systems/save.js?v=9.9';
 
 import {
@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.7';
+} from './arena3d.js?v=11.8';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -65,10 +65,13 @@ import {
   WardenBossRig3D,
   CreakingBossRig3D,
   MutatedEndermanRig3D,
+  BowsyMarioRig3D,
+  createBowsyAxeMesh3D,
+  createBowsyFireballMesh3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.3';
+} from './models3d.js?v=11.4';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -80,7 +83,12 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.6';
+} from './campaign3d.js?v=11.7';
+import {
+  bowsyMarioState,
+  updateBowsyMarioWorld,
+  resetBowsyMarioWorld
+} from './bowsy_mario.js?v=1.0';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -101,7 +109,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.0';
+} from './gameplay_features.js?v=12.1';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -118,9 +126,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.4';
+} from './game_feel.js?v=1.5';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.0';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.1';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -921,6 +929,8 @@ export class Game3D {
     this._teleportRings = new Map();
     this.stageToyMeshes3D = new Map();
     this.lootDropMeshes3D = new Map();
+    this.bowsyProjMeshes3D = new Map();
+    this.curedMarioRigs3D = new Map();
     this.p2Rig3D = null;
     this.p2RigCharId = null;
     // Zero-allocation persistent scratch structures (F2.1)
@@ -1534,6 +1544,7 @@ export class Game3D {
     this.mega.stageElapsed = 0;
     this.mega.stageRankAwardedFor = -1;
     this.mega.lootDrops.length = 0;
+    resetBowsyMarioWorld();
     this.mega.spawnStageToys(this.stageManager, this.groundY);
     if (this.player) this.mega.applyCharacterToPlayer(this.player);
     if (this.mega.p2.active && this.mega.p2.mode === 'coop') {
@@ -1548,7 +1559,9 @@ export class Game3D {
   }
 
   launchSecretBoss(bossType) {
-    const targetStage = bossType === 'herobrine_boss' ? 25 : 33;
+    const targetStage = bossType === 'herobrine_boss'
+      ? 25
+      : (bossType === 'bowsy_mario' ? 18 : 33);
     this.jumpToStage(targetStage, { suppressModeReset: false });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
@@ -2635,7 +2648,9 @@ export class Game3D {
         ? 'stalker'
         : (rawType === 'creeking'
           ? 'creaking_boss'
-          : ((rawType === 'mutant_enderman' || rawType === 'glitched_enderman') ? 'mutated_enderman' : rawType)));
+          : ((rawType === 'mutant_enderman' || rawType === 'glitched_enderman')
+            ? 'mutated_enderman'
+            : ((rawType === 'bowser_mario' || rawType === 'bowsymario' || rawType === 'mario_boss') ? 'bowsy_mario' : rawType))));
 
     waves.isWaveActive = true;
     waves.isWaveClearing = false;
@@ -2902,6 +2917,8 @@ export class Game3D {
     this.inkMeshes.clear();
     this.stageToyMeshes3D?.clear();
     this.lootDropMeshes3D?.clear();
+    this.bowsyProjMeshes3D?.clear();
+    this.curedMarioRigs3D?.clear();
     // Pooled shockwave rings and the slide-wipe wall lived in dynamicGroup: rebuild lazily.
     this.shockRings3D = null;
     this.slideWipeMesh3D = null;
@@ -3728,10 +3745,20 @@ export class Game3D {
 
       // Update Enemy & Boss 3D Z-positions and separation
       this.updateEnemies3DMovement(simDt);
+      updateBowsyMarioWorld(
+        simDt,
+        this.groundY,
+        this.player,
+        this.camera2D,
+        this.mega?.p2?.active && !this.mega.p2.isDead ? [this.mega.p2] : null
+      );
     } else {
       // Even when AI is frozen, remove any enemies killed by the player
       for (let i = waves.zombies.length - 1; i >= 0; i--) {
         if (waves.zombies[i].isDead) waves.zombies.splice(i, 1);
+      }
+      if (bowsyMarioState.curedMarios.length > 0) {
+        updateBowsyMarioWorld(simDt, this.groundY, this.player, this.camera2D);
       }
     }
 
@@ -4468,7 +4495,16 @@ export class Game3D {
     for (const [enemy, rig] of this.enemyRigs.entries()) {
       if (!activeEnemies.has(enemy) || enemy.isDead) {
         this.enemyRigs.delete(enemy);
-        if (enemy.isDead && !enemy.isFlying && enemy.type !== 'ender_dragon') {
+        if (enemy.isDead && enemy.type === 'bowsy_mario') {
+          // Bowsy Mario purifies straight into Normal Mario instead of collapsing as a corpse!
+          if (!enemy._deathBurst3D) {
+            enemy._deathBurst3D = true;
+            this.spawnVoxelBurst(enemy.x, enemy.y - 68, enemy.z || 0, '#facc15', DEATH_VOXELS);
+            this.spawnVoxelBurst(enemy.x, enemy.y - 68, enemy.z || 0, '#4ade80', Math.floor(DEATH_VOXELS * 0.6));
+          }
+          this.dynamicGroup.remove(rig.root);
+          disposeHierarchy(rig.root, true);
+        } else if (enemy.isDead && !enemy.isFlying && enemy.type !== 'ender_dragon') {
           // A kill used to delete the model on the spot with no effect: burst and collapse instead.
           if (!enemy._deathBurst3D) {
             enemy._deathBurst3D = true;
@@ -4546,6 +4582,9 @@ export class Game3D {
       _enemyRigUpdateScratch.hoverOffsetY = enemy.hoverOffsetY || 0;
       _enemyRigUpdateScratch.swellScale = enemy.swellScale || 0;
       _enemyRigUpdateScratch.coilCharge = enemy.coilCharge || 0;
+      _enemyRigUpdateScratch.holdingAxe = Boolean(enemy.holdingAxe);
+      _enemyRigUpdateScratch.mouthFireCharge = enemy.mouthFireCharge || 0;
+      _enemyRigUpdateScratch.isCured = Boolean(enemy.isCured);
       _enemyRigUpdateScratch.dt = dt;
       rig.update(_enemyRigUpdateScratch);
     }
@@ -4682,6 +4721,9 @@ export class Game3D {
     // 9b. Sync 3D Player 2 Rig, Stage Toys & Rare Power-Up Loot Drops
     this.syncMega3DEntities(dt);
 
+    // 9c. Sync Bowsy Mario's 3D Spinning Axes, Bouncing Fireballs & Cured Normal Mario!
+    this.syncBowsyMarioExtras3D(dt);
+
     // 10. Update 3D Camera
     this.updateCamera3D(dt);
   }
@@ -4783,7 +4825,75 @@ export class Game3D {
     }
   }
 
+  syncBowsyMarioExtras3D(dt = 0.016) {
+    if (!this.bowsyProjMeshes3D) this.bowsyProjMeshes3D = new Map();
+    if (!this.curedMarioRigs3D) this.curedMarioRigs3D = new Map();
+    const activeSet = this._scratchEntitySet || (this._scratchEntitySet = new Set());
+
+    // 1. Spinning battle-axes & bouncing fireballs
+    activeSet.clear();
+    const projList = bowsyMarioState.projectiles;
+    for (let i = 0; i < projList.length; i++) activeSet.add(projList[i]);
+    for (const [p, mesh] of this.bowsyProjMeshes3D.entries()) {
+      if (!activeSet.has(p) || p.isDead) {
+        this.dynamicGroup.remove(mesh);
+        disposeHierarchy(mesh, true);
+        this.bowsyProjMeshes3D.delete(p);
+      }
+    }
+    for (let i = 0; i < projList.length; i++) {
+      const p = projList[i];
+      if (!p || p.isDead) continue;
+      let mesh = this.bowsyProjMeshes3D.get(p);
+      if (!mesh) {
+        mesh = p.kind === 'bowsy_axe' ? createBowsyAxeMesh3D() : createBowsyFireballMesh3D();
+        this.dynamicGroup.add(mesh);
+        this.bowsyProjMeshes3D.set(p, mesh);
+      }
+      mesh.position.set(to3DX(p.x), Math.max(0.18, to3DY(p.y)), to3DZ(p.z || 0));
+      if (p.kind === 'bowsy_axe') {
+        mesh.rotation.z = -(p.angle || 0);
+      } else {
+        mesh.rotation.set(p.angle || 0, (p.angle || 0) * 0.7, 0);
+        const sq = p.squashTimer > 0 ? (p.squashTimer / 0.14) * 0.3 : 0;
+        mesh.scale.set(1 + sq, 1 - sq, 1 + sq);
+      }
+    }
+
+    // 2. Purified cheerful Normal Mario celebration actors ("I am a Mario again!")
+    activeSet.clear();
+    const curedList = bowsyMarioState.curedMarios;
+    for (let i = 0; i < curedList.length; i++) activeSet.add(curedList[i]);
+    for (const [m, rig] of this.curedMarioRigs3D.entries()) {
+      if (!activeSet.has(m) || m.isDead) {
+        this.dynamicGroup.remove(rig.root);
+        disposeHierarchy(rig.root, true);
+        this.curedMarioRigs3D.delete(m);
+      }
+    }
+    for (let i = 0; i < curedList.length; i++) {
+      const m = curedList[i];
+      if (!m || m.isDead) continue;
+      let rig = this.curedMarioRigs3D.get(m);
+      if (!rig) {
+        rig = new BowsyMarioRig3D();
+        rig.setCuredMode(true);
+        this.dynamicGroup.add(rig.root);
+        this.curedMarioRigs3D.set(m, rig);
+      }
+      rig.root.position.set(to3DX(m.x), Math.max(0, to3DY(m.y)), to3DZ(m.z || 0));
+      rig.root.rotation.y = m.facing >= 0 ? Math.PI * 0.25 : -Math.PI * 0.25;
+      rig.update({
+        animTimer: m.age || 0,
+        isCured: true,
+        transformProgress: m.transformProgress,
+        dt
+      });
+    }
+  }
+
   createEnemyRig3D(enemy) {
+    if (enemy.type === 'bowsy_mario') return new BowsyMarioRig3D();
     if (enemy.type === 'mutated_enderman') return new MutatedEndermanRig3D();
     if (enemy.type === 'creaking_boss') return new CreakingBossRig3D();
     if (enemy.type === 'warden_boss') return new WardenBossRig3D();
@@ -4925,7 +5035,8 @@ export class Game3D {
         z.state?.includes('windup') ||
         z.state?.includes('telegraph') ||
         z.state === 'command_windup' ||
-        z.state === 'drop_windup'
+        z.state === 'drop_windup' ||
+        (z.type === 'bowsy_mario' && z.state === 'stomp_leap')
       );
       if (!isHeavyWindup && !isBossTelegraph) continue;
       activeSources.add(z);
@@ -4965,7 +5076,7 @@ export class Game3D {
       const blinkOrRollX = z.state === 'blink_windup'
         ? (Number.isFinite(z.rollTargetX) ? z.rollTargetX : (Number.isFinite(z.blinkTargetX) ? z.blinkTargetX : z.x))
         : z.rollTargetX;
-      const tx = z.leapTargetX !== undefined && (z.actionKind?.includes('leap') || z.actionKind === 'cat_pounce' || z.actionKind === 'mercenary_lunge')
+      const tx = z.leapTargetX !== undefined && (z.actionKind?.includes('leap') || z.actionKind === 'cat_pounce' || z.actionKind === 'mercenary_lunge' || z.actionKind === 'bowsy_stomp')
         ? z.leapTargetX
         : (z.state === 'lasso_windup' && Number.isFinite(z.lassoTargetX)
           ? z.lassoTargetX

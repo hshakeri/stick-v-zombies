@@ -38,7 +38,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.6';
+} from '../3d/js/campaign3d.js?v=11.7';
+import {
+  bowsyMarioState,
+  updateBowsyMarioWorld,
+  resetBowsyMarioWorld
+} from '../3d/js/bowsy_mario.js?v=1.0';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -55,7 +60,7 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.7';
-import { speech3d } from '../3d/js/speech3d.js?v=10.7';
+import { speech3d } from '../3d/js/speech3d.js?v=10.8';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -76,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.0';
+} from '../3d/js/gameplay_features.js?v=12.1';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -90,8 +95,12 @@ import {
   drawBossFloorTelegraphs2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.4';
-import { install2DBossAndWeaponRenderers } from './bosses2d.js?v=11.1';
+} from './arenas2d.js?v=11.5';
+import {
+  install2DBossAndWeaponRenderers,
+  drawBowsyMarioProjectiles2D,
+  drawCuredMarios2D
+} from './bosses2d.js?v=11.2';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -105,7 +114,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.4';
+} from '../3d/js/game_feel.js?v=1.5';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -229,7 +238,7 @@ function inferStyleForSpeaker(speakerKey, priority = 1) {
   }
   if (
     priority >= 4 ||
-    ['titan_boss', 'dark_lord', 'ender_dragon', 'warden_boss', 'creaking_boss', 'mutated_enderman'].includes(speakerKey)
+    ['titan_boss', 'dark_lord', 'ender_dragon', 'warden_boss', 'creaking_boss', 'mutated_enderman', 'bowsy_mario'].includes(speakerKey)
   ) {
     return 'shout';
   }
@@ -442,6 +451,7 @@ function ensure2DExpansionDOM() {
           <select id="creative-spawn-select" class="creative-select" aria-label="Select Boss or Zombie to Spawn">
             <optgroup label="★ STORY BOSSES">
               <option value="creaking_boss">🪵 The Creaking (Pale Garden)</option>
+              <option value="bowsy_mario">🍄🔥 Bowsy Mario (Mutated Bowser-Mario)</option>
               <option value="mutated_enderman">👾 Mutated Enderman (Far Lands · AvM 38–39)</option>
               <option value="warden_boss">🔊 The Warden (Ancient City)</option>
               <option value="ender_dragon">🐉 Ender Dragon</option>
@@ -1251,7 +1261,9 @@ export function install2DExpansion(game) {
         ? 'stalker'
         : (requested === 'creeking'
           ? 'creaking_boss'
-          : ((requested === 'mutant_enderman' || requested === 'glitched_enderman') ? 'mutated_enderman' : requested)));
+          : ((requested === 'mutant_enderman' || requested === 'glitched_enderman')
+            ? 'mutated_enderman'
+            : ((requested === 'bowser_mario' || requested === 'bowsymario' || requested === 'mario_boss') ? 'bowsy_mario' : requested))));
     sandbox.selectedSpawn = normalized;
 
     waves.isWaveActive = true;
@@ -1481,6 +1493,7 @@ export function install2DExpansion(game) {
       mega.bossRushActive = false;
       if (mega.p2.mode === 'versus') mega.stopP2Mode();
     }
+    resetBowsyMarioWorld();
     mega.stageElapsed = 0;
     mega.stageRankAwardedFor = -1;
     mega.lootDrops.length = 0;
@@ -1497,7 +1510,9 @@ export function install2DExpansion(game) {
   }
 
   function launchSecretBoss(bossType) {
-    const targetStage = bossType === 'herobrine_boss' ? 25 : 33;
+    const targetStage = bossType === 'herobrine_boss'
+      ? 25
+      : (bossType === 'bowsy_mario' ? 18 : 33);
     jumpToStage(targetStage, { freshStart: game.state === 'TITLE', creative: false, suppressModeReset: false });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
@@ -2220,6 +2235,14 @@ export function install2DExpansion(game) {
           sandbox.activeDamagePhase = null;
         }
 
+        updateBowsyMarioWorld(
+          simDt,
+          game.groundY,
+          player,
+          game.camera,
+          mega.p2?.active && !mega.p2.isDead ? [mega.p2] : null
+        );
+
         // Post-step Enemy Swept Platform Contact, Void/Crater Elimination & Lava Burn.
         // Hazard and void kills stay in the list marked dead; the next waves.update removes them,
         // so a boss still gets its death focus and the last kill still gets the wave-clear hitstop.
@@ -2512,6 +2535,7 @@ export function install2DExpansion(game) {
         } else {
           projectiles.draw(layerCtx, crowded);
         }
+        drawBowsyMarioProjectiles2D(layerCtx, crowded);
       });
       game.renderLayer('ink', (layerCtx) => combat.draw(layerCtx));
       game.renderLayer('depth-shadows', (layerCtx) => depth2d.drawEntityContactShadows(
@@ -2523,7 +2547,10 @@ export function install2DExpansion(game) {
         game.groundY,
         isOpenEdgeTheme(stageManager.theme)
       ));
-      game.renderLayer('enemies', (layerCtx) => waves.draw(layerCtx));
+      game.renderLayer('enemies', (layerCtx) => {
+        waves.draw(layerCtx);
+        if (bowsyMarioState.curedMarios.length > 0) drawCuredMarios2D(layerCtx, crowded);
+      });
       game.renderLayer('windup-alerts', (layerCtx) => {
         const list = waves.zombies;
         for (let i = 0; i < list.length; i++) {

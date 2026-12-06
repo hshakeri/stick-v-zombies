@@ -33,8 +33,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=11.6';
-import { speech3d } from '../3d/js/speech3d.js?v=10.7';
+} from '../3d/js/campaign3d.js?v=11.7';
+import {
+  BowsyMarioBoss,
+  bowsyMarioState,
+  updateBowsyMarioWorld,
+  resetBowsyMarioWorld,
+  pickItalianMarioVoice,
+  speakMarioItalianLine,
+  MARIO_CURED_LINE,
+  MARIO_CURED_BUBBLE
+} from '../3d/js/bowsy_mario.js?v=1.0';
+import { speech3d } from '../3d/js/speech3d.js?v=10.8';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -44,7 +54,11 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.4';
+} from '../2d/arenas2d.js?v=11.5';
+import {
+  drawBowsyMarioProjectiles2D,
+  drawCuredMarios2D
+} from '../2d/bosses2d.js?v=11.2';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -53,7 +67,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=11.9';
+} from '../2d/expansion2d.js?v=12.0';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -63,7 +77,7 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.3';
+} from '../3d/js/secret_bosses.js?v=11.4';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -73,7 +87,7 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=12.0';
+} from '../3d/js/gameplay_features.js?v=12.1';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -90,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=1.4';
+} from '../3d/js/game_feel.js?v=1.5';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -205,6 +219,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
     '3d/js/speech3d.js',
     '3d/js/purple_ally.js',
     '3d/js/secret_bosses.js',
+    '3d/js/bowsy_mario.js',
     '3d/js/gameplay_features.js',
     '3d/js/game_feel.js',
     '3d/js/quality.js',
@@ -238,8 +253,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=11\.0"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=11\.9"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=11\.1"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.0"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -880,11 +895,11 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
 
   // 2. Every single Creative spawn roster option + legacy aliases spawns visibly near Orange and updates/renders cleanly
   const allSpawnTypes = [
-    'creaking_boss', 'mutated_enderman', 'warden_boss', 'ender_dragon', 'mercenary_squad',
+    'creaking_boss', 'bowsy_mario', 'mutated_enderman', 'warden_boss', 'ender_dragon', 'mercenary_squad',
     'mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard',
     'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss',
     'walker', 'runner', 'brute', 'shieldbearer', 'crawler', 'boom_bug', 'spitter', 'stalker', 'warden',
-    'basic', 'necromancer', 'creeking', 'mutant_enderman', 'glitched_enderman'
+    'basic', 'necromancer', 'creeking', 'mutant_enderman', 'glitched_enderman', 'bowser_mario', 'bowsymario'
   ];
 
   for (const spawnType of allSpawnTypes) {
@@ -2096,11 +2111,12 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(computeStageRank(55, 50, 2).rank, 'B');
   assert.equal(computeStageRank(95, 110, 0).rank, 'C');
 
-  // 2. Boss Rush Mode: 14 rounds including Mutated Enderman (10) and ending with Herobrine (13) & Victim (14)
-  assert.equal(BOSS_RUSH_ROSTER.length, 14);
+  // 2. Boss Rush Mode: 15 rounds including Mutated Enderman (10), Bowsy Mario (13), Herobrine (14) & Victim (15)
+  assert.equal(BOSS_RUSH_ROSTER.length, 15);
   assert.equal(BOSS_RUSH_ROSTER[9].bossType, 'mutated_enderman');
-  assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'herobrine_boss');
-  assert.equal(BOSS_RUSH_ROSTER[13].bossType, 'victim_boss');
+  assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'bowsy_mario');
+  assert.equal(BOSS_RUSH_ROSTER[13].bossType, 'herobrine_boss');
+  assert.equal(BOSS_RUSH_ROSTER[14].bossType, 'victim_boss');
 
   mega.beginBossRush(controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
   assert.equal(mega.mode, 'boss_rush');
@@ -2108,9 +2124,9 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(waves.zombies.length, 1);
   assert.equal(waves.zombies[0].type, 'titan_boss', 'Boss Rush Round 1 must spawn Titan Undead');
 
-  // Jump straight to Round 13 (Herobrine) and clear -> advances to Round 14 (Victim) -> completes Boss Rush!
-  mega.loadBossRushRound(12, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
-  assert.equal(waves.zombies[0].type, 'herobrine_boss', 'Boss Rush Round 13 must spawn HerobrineBoss');
+  // Jump straight to Round 14 (Herobrine) and clear -> advances to Round 15 (Victim) -> completes Boss Rush!
+  mega.loadBossRushRound(13, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
+  assert.equal(waves.zombies[0].type, 'herobrine_boss', 'Boss Rush Round 14 must spawn HerobrineBoss');
   game.comboCam.cancel();
   waves.zombies[0].die(true);
   waves.zombies.length = 0;
@@ -2118,22 +2134,22 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
-  assert.equal(mega.bossRushIndex, 12, 'the next round waits for the boss-kill shot instead of cutting it');
+  assert.equal(mega.bossRushIndex, 13, 'the next round waits for the boss-kill shot instead of cutting it');
   runComboCam(game.comboCam, COMBO_CAM_DURATION.boss + 0.1, 0.1);
   assert.equal(game.comboCam.isActive, false);
   game.comboCam.setEnabled(false); // the rest of this test is about Boss Rush itself
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
-  assert.equal(mega.bossRushIndex, 13, 'Clearing Round 13 must advance to Round 14');
-  assert.equal(waves.zombies[0].type, 'victim_boss', 'Boss Rush Round 14 must spawn VictimBoss');
+  assert.equal(mega.bossRushIndex, 14, 'Clearing Round 14 must advance to Round 15');
+  assert.equal(waves.zombies[0].type, 'victim_boss', 'Boss Rush Round 15 must spawn VictimBoss');
 
   waves.zombies[0].die(true);
   waves.zombies.length = 0;
   mega.updateGameModes(0.1, game.stageManager, waves, game.player, game.groundY, game.camera, {
     jumpToStage: controller.jumpToStage
   });
-  assert.equal(mega.bossRushComplete, true, 'Clearing Round 14 must complete Boss Rush');
+  assert.equal(mega.bossRushComplete, true, 'Clearing Round 15 must complete Boss Rush');
   assert.equal(save.data.unlocks.bossRush, true);
   assert.ok(Number.isFinite(save.data.best.bossRushTime), 'Boss Rush completion must save best time');
 
@@ -3639,6 +3655,184 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     assert.equal(game.stageManager.currentStage, 26);
     assert.ok(waves.zombies.some((z) => z instanceof MutatedEndermanBoss), 'Boss Rush Round 10 must spawn Mutated Enderman');
   } finally {
+    resetGlobalSystems();
+  }
+});
+
+test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 Overdrive, Normal Mario transformation & Italian accent voice', () => {
+  resetGlobalSystems();
+  resetBowsyMarioWorld();
+  const { game, controller, ctx, calls } = create2DGameHarness();
+  const origSynth = globalThis.speechSynthesis;
+  const origUtter = globalThis.SpeechSynthesisUtterance;
+  try {
+    // 1. launchSecretBoss spawns Bowsy Mario on Stage 18 (Stronghold lava dungeon)
+    controller.launchSecretBoss('bowsy_mario');
+    assert.equal(game.stageManager.currentStage, 18);
+    assert.equal(game.stageManager.theme, 'stronghold');
+    const boss = waves.zombies.find((z) => z instanceof BowsyMarioBoss);
+    assert.ok(boss, 'launchSecretBoss must spawn BowsyMarioBoss');
+    assert.equal(boss.type, 'bowsy_mario');
+    assert.equal(boss.name, 'BOWSY MARIO');
+    assert.equal(boss.isBoss, true);
+    assert.equal(boss.maxHp, 1580);
+
+    // 2. Jump & Stomp (high arc + locked leapTargetX + slam hit + balanced telegraph/draw)
+    game.player.x = 180;
+    game.player.y = 0;
+    game.player.hp = game.player.maxHp = 200;
+    game.player.isRolling = false;
+    game.player.iFrames = 0;
+    boss.x = -260;
+    boss.startJumpStomp(game.player, game.camera);
+    assert.equal(boss.state, 'stomp_windup');
+    assert.equal(boss.leapTargetX, 180);
+    assert.equal(isAttackThreat(boss), true, 'stomp_windup must count as Perfect Dodge threat');
+    calls.save = 0;
+    calls.restore = 0;
+    drawBossFloorTelegraphs2D(ctx, [boss], 0, 0.4);
+    boss.draw(ctx, false);
+    assert.equal(calls.save, calls.restore, 'stomp_windup telegraph + draw must balance save/restore');
+
+    let sawAirborne = false;
+    let peakY = 0;
+    for (let i = 0; i < 40; i++) {
+      boss.update(0.035, 0, game.player, [], game.camera);
+      if (!boss.isGrounded && boss.y < -80) {
+        sawAirborne = true;
+        peakY = Math.min(peakY, boss.y);
+      }
+      if (boss.state === 'stomp_slam') break;
+    }
+    assert.equal(sawAirborne, true, 'Jump & Stomp must launch Bowsy Mario high into the air');
+    assert.ok(peakY < -180, `Jump arc must peak well above ground (got ${peakY})`);
+    assert.equal(boss.isGrounded, true, 'stomp_slam must land cleanly on groundY');
+    assert.ok(game.player.hp < 200, 'stomp landing on stationary player must deal stomp damage');
+    assert.match(String(game.player.lastDamageCause || ''), /ground-stomped by Bowsy Mario/);
+
+    // 3. Axe Throwing (2 spinning arcing axes in Phase 1)
+    resetBowsyMarioWorld();
+    boss.x = -300;
+    game.player.x = 240;
+    boss.startAxeThrow(game.player, game.camera);
+    assert.equal(boss.state, 'axe_windup');
+    assert.equal(boss.holdingAxe, true);
+    assert.equal(isAttackThreat(boss), true);
+    calls.save = 0;
+    calls.restore = 0;
+    boss.draw(ctx, false);
+    assert.equal(calls.save, calls.restore, 'axe_windup draw with held axe must balance save/restore');
+    for (let i = 0; i < 30; i++) boss.update(0.035, 0, game.player, [], game.camera);
+    const axes = bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_axe');
+    assert.equal(axes.length, 2, 'Phase 1 Axe Throw must spawn 2 spinning battle-axes');
+    const prevAngle = axes[0].angle;
+    updateBowsyMarioWorld(0.04, 0, { x: 900, y: 0, isDead: true }, game.camera);
+    assert.notEqual(axes[0].angle, prevAngle, 'thrown axe must spin continuously in flight');
+    calls.save = 0;
+    calls.restore = 0;
+    drawBowsyMarioProjectiles2D(ctx, false);
+    assert.equal(calls.save, calls.restore, 'drawBowsyMarioProjectiles2D must balance save/restore');
+
+    // 4. Bouncing Fireballs (3 in Phase 1, bounce cleanly off groundY!)
+    resetBowsyMarioWorld();
+    boss.state = 'idle';
+    boss.startFireballs(game.player, game.camera);
+    assert.equal(boss.state, 'fire_windup');
+    assert.equal(isAttackThreat(boss), true);
+    for (let i = 0; i < 32; i++) boss.update(0.035, 0, game.player, [], game.camera);
+    const fireballs = bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_fireball');
+    assert.equal(fireballs.length, 3, 'Phase 1 Fireballs must spawn 3 bouncing fireballs');
+    const probeFb = fireballs[0];
+    for (let i = 0; i < 60; i++) {
+      updateBowsyMarioWorld(0.03, 0, { x: 900, y: 0, isDead: true }, game.camera);
+      if (probeFb.bounceCount >= 2) break;
+    }
+    assert.ok(probeFb.bounceCount >= 2, `fireball must bounce multiple times off groundY (bounced ${probeFb.bounceCount}x)`);
+    calls.save = 0;
+    calls.restore = 0;
+    drawBowsyMarioProjectiles2D(ctx, true); // crowded mode
+    assert.equal(calls.save, calls.restore, 'crowded fireball draw must balance save/restore');
+
+    // 5. Phase 2 Overdrive at <= 50% HP + twin bouncing stomp embers
+    boss.takeDamage(820, 1, 200, true);
+    boss.update(0.016, 0, game.player, [], game.camera);
+    assert.equal(boss.phase, 2, 'Bowsy Mario must enter Phase 2 at <= 50% HP');
+    assert.equal(boss.state, 'phase_shift');
+    assert.equal(boss.vx, 0, 'phase_shift must hold Bowsy Mario still');
+    resetBowsyMarioWorld();
+    boss.stompResolved = false;
+    boss.resolveJumpStomp({ x: 900, y: 0, isDead: true }, game.camera);
+    assert.equal(bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_fireball').length, 2, 'Phase 2 stomp must burst 2 outward bouncing fireballs');
+
+    // 6. Italian accent voice selector & SpeechSynthesis utterance
+    const mockVoices = [
+      { name: 'Samantha', lang: 'en-US' },
+      { name: 'Alice', lang: 'it-IT' },
+      { name: 'Luca', lang: 'it-IT' }
+    ];
+    assert.equal(pickItalianMarioVoice(mockVoices)?.name, 'Luca', 'must prefer male Italian voice when available');
+    assert.equal(pickItalianMarioVoice([{ name: 'Alice', lang: 'it-IT' }])?.name, 'Alice');
+    assert.equal(pickItalianMarioVoice([{ name: 'Samantha', lang: 'en-US' }]), null);
+
+    const spoken = [];
+    globalThis.SpeechSynthesisUtterance = class MockUtterance {
+      constructor(text) { this.text = text; this.lang = ''; this.pitch = 1; this.rate = 1; this.volume = 1; this.voice = null; }
+    };
+    globalThis.speechSynthesis = {
+      getVoices: () => mockVoices,
+      cancel: () => {},
+      speak: (u) => spoken.push(u)
+    };
+
+    // 7. Defeating Bowsy Mario turns him into normal cheerful Mario & says "I am a Mario again!" in Italian accent
+    game.comboCam.cancel();
+    speech3d.reset();
+    boss.takeDamage(5000, 1, 400, true);
+    assert.equal(boss.isDead, true);
+    assert.equal(boss.isCured, true);
+    assert.equal(boss.state, 'cured');
+    assert.equal(bowsyMarioState.projectiles.length, 0, 'defeating Bowsy Mario must clear hazardous projectiles');
+    assert.equal(bowsyMarioState.curedMarios.length, 1, 'defeating Bowsy Mario must spawn normal cured Mario');
+    assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Bowsy Mario must trigger Combo Cam boss shot');
+    assert.equal(spoken.length, 1, 'must invoke speechSynthesis with Italian accent voice');
+    assert.equal(spoken[0].text, MARIO_CURED_LINE);
+    assert.equal(spoken[0].lang, 'it-IT');
+    assert.equal(spoken[0].voice?.name, 'Luca');
+    assert.ok(spoken[0].pitch > 1.2, 'Mario voice pitch should be bright and playful');
+    assert.ok(
+      speech3d.activeBubbles.some((b) => String(b.text || '').includes('I am a Mario again!')),
+      `speech3d must display "${MARIO_CURED_BUBBLE}" bubble`
+    );
+
+    // Step normal Mario hop & render cleanly
+    updateBowsyMarioWorld(0.05, 0, game.player, game.camera);
+    calls.save = 0;
+    calls.restore = 0;
+    drawCuredMarios2D(ctx, false);
+    assert.equal(calls.save, calls.restore, 'drawCuredMarios2D during transform must balance save/restore');
+    for (let i = 0; i < 20; i++) updateBowsyMarioWorld(0.04, 0, game.player, game.camera);
+    assert.equal(bowsyMarioState.curedMarios[0].transformProgress, 1);
+    calls.save = 0;
+    calls.restore = 0;
+    drawCuredMarios2D(ctx, false);
+    assert.equal(calls.save, calls.restore, 'drawCuredMarios2D post-transform must balance save/restore');
+
+    // 8. Death messages, badges & Boss Rush Round 13
+    assert.match(formatAttackerDeathMessage({ type: 'bowsy_mario', state: 'stomp_slam' }), /ground-stomped/);
+    assert.match(formatAttackerDeathMessage({ type: 'bowsy_mario', state: 'axe_attack' }), /Spinning Axe/);
+    assert.match(formatAttackerDeathMessage({ type: 'bowsy_mario', state: 'fire_attack' }), /Bouncing Fireball/);
+    assert.equal(speech3d.resolveBadge('bowsy_mario'), '🍄🔥 BOWSY MARIO');
+    assert.equal(speech3d.resolveBadge('cured_mario'), '🍄 MARIO');
+    assert.equal(speech3d.resolveStyle('bowsy_mario'), 'shout');
+    assert.equal(speakMarioItalianLine('I am a Mario again!'), true);
+
+    controller.mega.loadBossRushRound(12, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
+    assert.equal(game.stageManager.currentStage, 18);
+    assert.ok(waves.zombies.some((z) => z instanceof BowsyMarioBoss), 'Boss Rush Round 13 must spawn Bowsy Mario');
+  } finally {
+    globalThis.speechSynthesis = origSynth;
+    globalThis.SpeechSynthesisUtterance = origUtter;
+    resetBowsyMarioWorld();
     resetGlobalSystems();
   }
 });

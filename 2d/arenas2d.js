@@ -4121,6 +4121,40 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.restore();
     }
 
+    // 2c. Bowsy Mario Jump & Stomp landing ring + dashed arc preview
+    if (z.type === 'bowsy_mario' && (z.state === 'stomp_windup' || z.state === 'stomp_leap')) {
+      const tx = Number.isFinite(z.leapTargetX) ? z.leapTargetX : z.x;
+      ctx.save();
+      ctx.globalAlpha = pulse * 0.28;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.ellipse(tx, groundY - 4, 112, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(tx, groundY - 4, 112, 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(tx, groundY - 4, 66, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      if (z.state === 'stomp_windup') {
+        const midX = (z.x + tx) * 0.5;
+        const peakY = groundY - (z.leapArcHeight || 240);
+        ctx.globalAlpha = 0.48;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(z.x, groundY - 40);
+        ctx.quadraticCurveTo(midX, peakY, tx, groundY - 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
     // 3. Mercenary Hazard High-Voltage Target Ring
     if (z.type === 'mercenary_hazard' && z.state === 'ranged_windup') {
       ctx.save();

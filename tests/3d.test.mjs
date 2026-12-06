@@ -112,7 +112,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=11.3';
+import * as models3d from '../3d/js/models3d.js?v=11.4';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -122,6 +122,9 @@ const {
   WardenBossRig3D,
   CreakingBossRig3D,
   MutatedEndermanRig3D,
+  BowsyMarioRig3D,
+  createBowsyAxeMesh3D,
+  createBowsyFireballMesh3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
@@ -135,7 +138,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.7';
+} from '../3d/js/arena3d.js?v=11.8';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -151,9 +154,16 @@ import {
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=11.6';
+} from '../3d/js/campaign3d.js?v=11.7';
+import {
+  BowsyMarioBoss,
+  bowsyMarioState,
+  resetBowsyMarioWorld,
+  spawnBowsyAxe,
+  spawnBowsyFireball
+} from '../3d/js/bowsy_mario.js?v=1.0';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=12.9';
+import { Game3D } from '../3d/js/game3d.js?v=13.0';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -166,13 +176,13 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.3';
+} from '../3d/js/secret_bosses.js?v=11.4';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=12.0';
+} from '../3d/js/gameplay_features.js?v=12.1';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1402,7 +1412,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=10.7');
+    speech3dModule = await import('../3d/js/speech3d.js?v=10.8');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -5272,7 +5282,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=12.9"'), '3d/index.html must load game3d.js?v=12.9');
+  assert.ok(html.includes('src="js/game3d.js?v=13.0"'), '3d/index.html must load game3d.js?v=12.9');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6332,7 +6342,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.7');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.8');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6391,7 +6401,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=10.7');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=10.8');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6422,7 +6432,7 @@ test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Ana
 test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 3D Loot Drops & 3D P2 StickRig3D Sync/Disposal', () => {
   assert.equal(PLAYABLE_CHARACTERS.length, 8);
   assert.equal(BOSS_WEAPON_CATALOG.length, 8);
-  assert.equal(BOSS_RUSH_ROSTER.length, 14);
+  assert.equal(BOSS_RUSH_ROSTER.length, 15);
 
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
@@ -6602,7 +6612,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=10.7');
+  const mod = await import('../3d/js/speech3d.js?v=10.8');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6653,7 +6663,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=12.9');
+  const game3dModule = await import('../3d/js/game3d.js?v=13.0');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -7018,7 +7028,7 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
   const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=1.4');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=1.5');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7249,17 +7259,132 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
   const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
   assert.ok(css3d.includes('.mutated-enderman-boss'), '3d/css/style3d.css must style mutated-enderman-boss health bar');
   assert.ok(css2d.includes('.mutated-enderman-boss'), '2d/style2d.css must style mutated-enderman-boss health bar');
-  assert.equal(BOSS_RUSH_ROSTER.length, 14, 'BOSS_RUSH_ROSTER must include 14 rounds with Mutated Enderman');
+  assert.equal(BOSS_RUSH_ROSTER.length, 15, 'BOSS_RUSH_ROSTER must include 15 rounds with Mutated Enderman & Bowsy Mario');
   assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'mutated_enderman' && r.stage === 26));
+  assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'bowsy_mario' && r.stage === 18));
 
   // Death message attribution & speech3d badges
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=10.7');
+  const speechMod = await import('../3d/js/speech3d.js?v=10.8');
   assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
   assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
+});
+
+test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, spinning axe & bouncing fireball meshes, hit flash, telegraphs & clean disposal', async () => {
+  resetBowsyMarioWorld();
+  try {
+    const rig = new BowsyMarioRig3D();
+    assert.ok(rig.root && rig.hornL && rig.hornR, 'must build curved Bowser horns piercing red M cap');
+    assert.ok(rig.shellGroup && rig.tailGroup, 'must build green spiked Bowser shell and tail');
+    assert.ok(rig.faceScales && rig.armScaleGroups.length === 2, 'must build mottled green scaly patches on face and arms');
+    assert.equal(rig.cuffGroups.length, 2, 'must build black spiked wrist cuffs on both arms');
+    assert.equal(rig.clawGroups.length, 2, 'must build voxel Bowser claws on both hands');
+    assert.ok(rig.bowsyEyesGroup.visible && !rig.marioEyesGroup.visible, 'mutated form shows fierce yellow/red eyes');
+    assert.ok(rig.fangGroup.visible && !rig.marioSmile.visible, 'mutated form shows fangs');
+    assert.ok(rig.handAxe && rig.mouthFire, 'must include held battle-axe and mouth fireball glow');
+
+    // Animate jump-stomp, axe windup, fire windup
+    rig.update({ pose: 'jump', isGrounded: false, animTimer: 0.4, actionKind: 'bowsy_stomp', actionPhase: 0.5 });
+    rig.update({ pose: 'idle', animTimer: 0.7, actionKind: 'bowsy_axe', holdingAxe: true });
+    assert.equal(rig.handAxe.visible, true, 'holdingAxe must reveal 3D battle-axe in right hand');
+    rig.update({ pose: 'idle', animTimer: 1.0, actionKind: 'bowsy_fire', mouthFireCharge: 0.85, jawOpen: 0.95 });
+    assert.equal(rig.mouthFire.visible, true, 'mouthFireCharge must reveal fiery mouth ember');
+
+    // Hit flash stays white during rig.update
+    const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.0');
+    setRigFlash(rig, true);
+    rig.update({ pose: 'idle', animTimer: 1.2, hitFlash: true, isHurt: true });
+    assert.equal(rig.shellGreenMat.emissive.getHex(), 0xffffff, 'active hitFlash must preserve white emissive');
+    setRigFlash(rig, false);
+
+    // Seamless transformation into Normal Mario!
+    rig.update({ animTimer: 1.5, isCured: true, transformProgress: 1.0 });
+    assert.equal(rig.isCured, true);
+    assert.equal(rig.hornL.visible, false, 'cured Mario hides Bowser horns');
+    assert.equal(rig.hornR.visible, false);
+    assert.equal(rig.shellGroup.visible, false, 'cured Mario hides Bowser shell');
+    assert.equal(rig.tailGroup.visible, false, 'cured Mario hides Bowser tail');
+    assert.equal(rig.faceScales.visible, false, 'cured Mario hides green face scales');
+    assert.ok(rig.armScaleGroups.every((g) => !g.visible), 'cured Mario hides green arm scales');
+    assert.ok(rig.cuffGroups.every((g) => !g.visible), 'cured Mario hides spiked wrist cuffs');
+    assert.ok(rig.clawGroups.every((g) => !g.visible), 'cured Mario hides Bowser claws');
+    assert.equal(rig.bowsyEyesGroup.visible, false);
+    assert.equal(rig.marioEyesGroup.visible, true, 'cured Mario reveals bright blue friendly eyes');
+    assert.equal(rig.marioSmile.visible, true, 'cured Mario reveals cheerful smile');
+    assert.equal(rig.handMat.color.getHex(), 0xf8fafc, 'cured Mario wears white Mario gloves');
+    assert.equal(rig.starGroup.visible, true, 'cured Mario shows golden celebration stars');
+
+    // Clean disposal in BOTH mutated & cured modes (frees one-off M-cap canvas texture too)
+    verifyDisposeHierarchy(rig.root, false);
+    const mutatedRig = new BowsyMarioRig3D();
+    verifyDisposeHierarchy(mutatedRig.root, false);
+
+    // Custom 3D spinning axe & bouncing fireball meshes
+    const axeMesh = createBowsyAxeMesh3D();
+    const fbMesh = createBowsyFireballMesh3D();
+    assert.ok(axeMesh.children.length >= 6 && fbMesh.children.length >= 4);
+    verifyDisposeHierarchy(axeMesh, false);
+    verifyDisposeHierarchy(fbMesh, false);
+
+    // Game3D factory + syncBowsyMarioExtras3D + stomp telegraph ring + trophy miniature
+    const { game } = createHeadlessGame3DHarness('stronghold');
+    const boss = new BowsyMarioBoss(260, 0);
+    const built = game.createEnemyRig3D(boss);
+    assert.ok(built instanceof BowsyMarioRig3D, 'Game3D.createEnemyRig3D must return BowsyMarioRig3D');
+    verifyDisposeHierarchy(built.root, false);
+
+    const arena = new Arena3DBuilder(new THREE.Scene(), game.stageManager);
+    const mini = arena.createBossMiniature('BOWSY MARIO');
+    assert.ok(mini && mini.children.length > 0);
+    verifyDisposeHierarchy(mini, false);
+
+    // Stomp leap telegraph locks on leapTargetX
+    game._scratchEntitySet = new Set();
+    game.telegraphMeshes = new Map();
+    game.telegraphMeshPool = [];
+    boss.startJumpStomp({ x: -140, y: 0, facing: 1 }, game.camera2D);
+    waves.zombies.push(boss);
+    try {
+      game.syncTelegraphs3D();
+      const ring = game.telegraphMeshes.get(boss);
+      assert.ok(ring, 'stomp_windup must create 3D floor telegraph ring');
+      assert.ok(Math.abs(ring.position.x - to3DX(-140)) < 1e-4, 'stomp ring must sit at leapTargetX');
+    } finally {
+      waves.zombies.length = 0;
+      game.syncTelegraphs3D();
+    }
+
+    // syncBowsyMarioExtras3D spawns & cleans up 3D axe, fireball, and cured normal Mario rig
+    const axe = spawnBowsyAxe({ x: 40, y: -90, vx: 320, vy: -400 });
+    const fb = spawnBowsyFireball({ x: 80, y: -60, vx: 380, vy: -200 });
+    game.syncBowsyMarioExtras3D(0.016);
+    assert.equal(game.bowsyProjMeshes3D.size, 2, 'must spawn 3D meshes for axe & fireball');
+    assert.ok(game.bowsyProjMeshes3D.has(axe) && game.bowsyProjMeshes3D.has(fb));
+
+    boss.die(true);
+    game.syncBowsyMarioExtras3D(0.016);
+    assert.equal(game.bowsyProjMeshes3D.size, 0, 'defeating Bowsy Mario clears 3D projectile meshes');
+    assert.equal(game.curedMarioRigs3D.size, 1, 'defeating Bowsy Mario spawns cured Normal Mario 3D rig');
+    const [curedRig] = game.curedMarioRigs3D.values();
+    assert.equal(curedRig.isCured, true);
+
+    // HTML option, CSS classes & BOSS_WEIGHT_TURN_RATES entry
+    const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
+    assert.ok(html3d.includes('value="bowsy_mario"'), '3d/index.html must include bowsy_mario in Creative spawn select');
+    const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
+    const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
+    assert.ok(css3d.includes('.bowsy-mario-boss') && css3d.includes('.bowsy-boss-pill'));
+    assert.ok(css2d.includes('.bowsy-mario-boss') && css2d.includes('.bowsy-boss-pill'));
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=1.1');
+    assert.ok(BOSS_WEIGHT_TURN_RATES.bowsy_mario > 0, 'BOSS_WEIGHT_TURN_RATES must define bowsy_mario');
+
+    verifyDisposeHierarchy(game.dynamicGroup, false);
+  } finally {
+    resetBowsyMarioWorld();
+  }
 });
 
 import './sift-3d.test.mjs';

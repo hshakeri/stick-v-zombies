@@ -2963,5 +2963,668 @@ export class MutatedEndermanRig3D {
   }
 }
 
+// ============================================================================
+// 5d. BOWSY MARIO BOSS RIG + SPINNING AXE & BOUNCING FIREBALL MESHES
+//     Mutated Mario-into-Bowser voxel hybrid (red M cap pierced by curved
+//     Bowser horns, mottled green scaly patches, yellow-red eyes, mustache +
+//     fangs, blue overalls w/ gold buttons, spiked wrist cuffs, green spiked
+//     shell & tail). Transforms seamlessly into cheerful Normal Mario via
+//     setCuredMode(true)! Feet flush at y = 0.
+// ============================================================================
+function makeMarioCapEmblemTexture() {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 32;
+  const ctx = c.getContext?.('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#c81e1e';
+  ctx.fillRect(0, 0, 32, 32);
+  // Crisp white-silver Mario cap emblem circle
+  ctx.fillStyle = '#e5e7eb';
+  ctx.beginPath();
+  ctx.arc(16, 16, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // Pixelated bold dark-red "M"
+  ctx.fillStyle = '#991b1b';
+  ctx.fillRect(7, 9, 4, 15);
+  ctx.fillRect(21, 9, 4, 15);
+  ctx.fillRect(10, 11, 3, 5);
+  ctx.fillRect(19, 11, 3, 5);
+  ctx.fillRect(13, 14, 6, 5);
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Builds a chunky double-bladed voxel battle-axe for Bowsy Mario's axe throw. */
+export function createBowsyAxeMesh3D() {
+  const g = new THREE.Group();
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.75 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.25 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x334155, emissiveIntensity: 0.22, metalness: 0.72, roughness: 0.22 });
+  const edgeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.38, 0.16), handleMat);
+  const pommel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.24), goldMat);
+  pommel.position.y = -0.68;
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.26), goldMat);
+  collar.position.y = 0.42;
+
+  const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.12), steelMat);
+  bladeCore.position.y = 0.44;
+  const tipL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.1), steelMat);
+  tipL.position.set(-0.48, 0.44, 0);
+  const tipR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.1), steelMat);
+  tipR.position.set(0.48, 0.44, 0);
+  const glintL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.12), edgeMat);
+  glintL.position.set(-0.58, 0.44, 0);
+  const glintR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.12), edgeMat);
+  glintR.position.set(0.58, 0.44, 0);
+
+  g.add(shaft, pommel, collar, bladeCore, tipL, tipR, glintL, glintR);
+  return g;
+}
+
+/** Builds a blazing voxel fireball orb for Bowsy Mario's bouncing fireballs. */
+export function createBowsyFireballMesh3D() {
+  const g = new THREE.Group();
+  const outerMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88 });
+  const midMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const emberMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+  const outer = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), outerMat);
+  const mid = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), midMat);
+  mid.rotation.set(0.6, 0.7, 0.4);
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), coreMat);
+  const emberA = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), emberMat);
+  emberA.position.set(0.32, 0.14, 0.08);
+  const emberB = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), midMat);
+  emberB.position.set(-0.3, -0.12, -0.06);
+
+  g.add(outer, mid, core, emberA, emberB);
+  return g;
+}
+
+export class BowsyMarioRig3D {
+  constructor() {
+    this.root = new THREE.Group();
+    this.isCured = false;
+
+    // Materials (all unique non-shared so setRigFlash & disposeHierarchy stay clean)
+    this.redCapMat = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.58, metalness: 0.05 });
+    this.redShirtMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.62 });
+    this.blueOverallMat = new THREE.MeshStandardMaterial({ color: 0x254f8c, roughness: 0.68 });
+    this.goldBtnMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: 0.25, metalness: 0.55, roughness: 0.25 });
+    this.bootMat = new THREE.MeshStandardMaterial({ color: 0x4a2810, roughness: 0.78 });
+    this.skinMat = new THREE.MeshStandardMaterial({ color: 0xf0b37e, roughness: 0.68 });
+    this.handMat = new THREE.MeshStandardMaterial({ color: 0xd9b977, roughness: 0.65 });
+    this.hairMat = new THREE.MeshStandardMaterial({ color: 0x3b1d0c, roughness: 0.78 });
+    this.scaleDarkMat = new THREE.MeshStandardMaterial({ color: 0x4d7c22, roughness: 0.62 });
+    this.scaleBrightMat = new THREE.MeshStandardMaterial({ color: 0x76ad35, roughness: 0.58 });
+    this.shellGreenMat = new THREE.MeshStandardMaterial({ color: 0x3f7d20, roughness: 0.52 });
+    this.shellRimMat = new THREE.MeshStandardMaterial({ color: 0xede6d1, roughness: 0.55 });
+    this.tailBellyMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 });
+    this.hornMat = new THREE.MeshStandardMaterial({ color: 0xf3e5ab, roughness: 0.45 });
+    this.hornBaseMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.62 });
+    this.cuffMat = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.42, metalness: 0.35 });
+    this.studMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3, metalness: 0.2 });
+    this.eyeYellowMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    this.eyeRedMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+    this.eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.eyeBlueMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+    this.mouthDarkMat = new THREE.MeshBasicMaterial({ color: 0x1f0707 });
+    this.fireGlowMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.92 });
+    this.starMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+    const emblemTex = makeMarioCapEmblemTexture();
+    this.emblemMat = emblemTex
+      ? new THREE.MeshBasicMaterial({ map: emblemTex })
+      : new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+
+    // 1. Sturdy Blue Overall Legs & Dark-Brown Mario Boots (flush at y = 0)
+    const buildLeg = (side) => {
+      const g = new THREE.Group();
+      g.position.set(side * 0.34, 1.24, 0);
+      const pant = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.86, 0.52), this.blueOverallMat);
+      pant.position.y = -0.43;
+      pant.castShadow = true;
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.38, 0.68), this.bootMat);
+      boot.position.set(0, -1.05, 0.08);
+      boot.castShadow = true;
+      g.add(pant, boot);
+      return g;
+    };
+    this.legL = buildLeg(-1);
+    this.legR = buildLeg(1);
+    this.root.add(this.legL, this.legR);
+
+    // 2. Torso (Red Mario Shirt + Blue Overalls w/ Gold Buttons + Bowser Shell + Tail)
+    this.bodyPivot = new THREE.Group();
+    this.bodyPivot.position.set(0, 1.24, 0);
+    this.root.add(this.bodyPivot);
+
+    const shirt = new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.24, 0.72), this.redShirtMat);
+    shirt.position.set(0, 0.66, 0);
+    shirt.castShadow = true;
+
+    const overallPelvis = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.34, 0.74), this.blueOverallMat);
+    overallPelvis.position.set(0, 0.17, 0);
+    const overallBib = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.74, 0.78), this.blueOverallMat);
+    overallBib.position.set(0, 0.56, 0.02);
+    overallBib.castShadow = true;
+
+    const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.77), this.blueOverallMat);
+    strapL.position.set(-0.34, 1.0, 0.01);
+    const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.77), this.blueOverallMat);
+    strapR.position.set(0.34, 1.0, 0.01);
+
+    const btnL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.08), this.goldBtnMat);
+    btnL.position.set(-0.34, 0.82, 0.4);
+    const btnR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.08), this.goldBtnMat);
+    btnR.position.set(0.34, 0.82, 0.4);
+
+    this.bodyPivot.add(shirt, overallPelvis, overallBib, strapL, strapR, btnL, btnR);
+
+    // 2a. Massive Green Spiked Bowser Shell with Thick White Rim
+    this.shellGroup = new THREE.Group();
+    this.shellGroup.position.set(0, 0.72, -0.44);
+    const shellRim = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.48, 0.28), this.shellRimMat);
+    shellRim.castShadow = true;
+    const shellDome = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.28, 0.48), this.shellGreenMat);
+    shellDome.position.z = -0.26;
+    shellDome.castShadow = true;
+    const shellCap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.94, 0.24), this.scaleBrightMat);
+    shellCap.position.z = -0.54;
+    this.shellGroup.add(shellRim, shellDome, shellCap);
+
+    // 5 stepped ivory voxel shell spikes (center column + 2 side spikes)
+    const spikeCoords = [
+      [0, 0.52, -0.56, -0.52, 0],
+      [0, 0.02, -0.68, -0.08, 0],
+      [0, -0.46, -0.56, 0.36, 0],
+      [-0.42, 0.18, -0.52, -0.15, 0.48],
+      [0.42, 0.18, -0.52, -0.15, -0.48]
+    ];
+    for (let i = 0; i < spikeCoords.length; i++) {
+      const [sx, sy, sz, rx, ry] = spikeCoords[i];
+      const sg = new THREE.Group();
+      sg.position.set(sx, sy, sz);
+      sg.rotation.set(rx, ry, 0);
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.12), this.hornBaseMat);
+      const spBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.24), this.hornMat);
+      spBase.position.z = -0.14;
+      const spTip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.18), this.hornMat);
+      spTip.position.z = -0.32;
+      sg.add(collar, spBase, spTip);
+      this.shellGroup.add(sg);
+    }
+    this.bodyPivot.add(this.shellGroup);
+
+    // 2b. Spiked Green & Yellow Bowser Tail
+    this.tailGroup = new THREE.Group();
+    this.tailGroup.position.set(0, 0.22, -0.38);
+    const tSeg1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.54), this.shellGreenMat);
+    tSeg1.position.set(0, -0.12, -0.26);
+    tSeg1.rotation.x = 0.25;
+    const tBelly1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.52), this.tailBellyMat);
+    tBelly1.position.set(0, -0.26, -0.26);
+    tBelly1.rotation.x = 0.25;
+    const tSeg2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.48), this.scaleBrightMat);
+    tSeg2.position.set(0, -0.22, -0.68);
+    tSeg2.rotation.x = -0.15;
+    const tSp1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.11), this.hornMat);
+    tSp1.position.set(0, 0.08, -0.32);
+    const tSp2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.18, 0.09), this.hornMat);
+    tSp2.position.set(0, -0.02, -0.68);
+    this.tailGroup.add(tSeg1, tBelly1, tSeg2, tSp1, tSp2);
+    this.bodyPivot.add(this.tailGroup);
+
+    // 3. Bulky Arms (Torn Red Sleeves + Green Scaly Forearms + Spiked Cuffs + Clawed Hands)
+    this.armScaleGroups = [];
+    this.cuffGroups = [];
+    this.clawGroups = [];
+    const buildArm = (side) => {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.86, 1.14, 0.02);
+
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, 0.48), this.redShirtMat);
+      sleeve.position.y = -0.18;
+      sleeve.castShadow = true;
+      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.44), this.skinMat);
+      forearm.position.y = -0.64;
+      forearm.castShadow = true;
+
+      // 3D mottled green Bowser scale patches wrapping forearm
+      const scales = new THREE.Group();
+      const patchSpecs = [
+        [side * 0.21, -0.46, 0.08, 0.06, 0.2, 0.2],
+        [side * 0.21, -0.7, -0.08, 0.06, 0.22, 0.2],
+        [0, -0.56, 0.21, 0.22, 0.24, 0.06],
+        [side * 0.1, -0.78, 0.21, 0.18, 0.18, 0.06],
+        [-side * 0.06, -0.6, -0.21, 0.24, 0.28, 0.06],
+        [side * 0.14, -0.42, -0.14, 0.18, 0.14, 0.18]
+      ];
+      for (let i = 0; i < patchSpecs.length; i++) {
+        const [px, py, pz, pw, ph, pd] = patchSpecs[i];
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(pw, ph, pd),
+          i % 2 === 0 ? this.scaleDarkMat : this.scaleBrightMat
+        );
+        m.position.set(px, py, pz);
+        scales.add(m);
+      }
+      this.armScaleGroups.push(scales);
+
+      // Black spiked Bowser wrist cuff with white voxel studs
+      const cuff = new THREE.Group();
+      cuff.position.y = -0.9;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.54), this.cuffMat);
+      cuff.add(band);
+      const studPos = [
+        [-0.16, 0, 0.28], [0.16, 0, 0.28],
+        [-0.16, 0, -0.28], [0.16, 0, -0.28],
+        [0.28, 0, -0.14], [0.28, 0, 0.14],
+        [-0.28, 0, -0.14], [-0.28, 0, 0.14]
+      ];
+      const studGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+      for (let s = 0; s < studPos.length; s++) {
+        const st = new THREE.Mesh(studGeo, this.studMat);
+        st.position.set(studPos[s][0], studPos[s][1], studPos[s][2]);
+        cuff.add(st);
+      }
+      this.cuffGroups.push(cuff);
+
+      // Blocky fist (tan-green mutated hand -> clean white Mario glove when cured!)
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.46), this.handMat);
+      hand.position.y = -1.14;
+      hand.castShadow = true;
+
+      // Sharp voxel Bowser claws under fingers
+      const claws = new THREE.Group();
+      const clawGeo = new THREE.BoxGeometry(0.08, 0.18, 0.09);
+      for (const cx of [-0.14, 0, 0.14]) {
+        const cl = new THREE.Mesh(clawGeo, this.hornMat);
+        cl.position.set(cx, -1.36, 0.14);
+        cl.rotation.x = -0.35;
+        claws.add(cl);
+      }
+      this.clawGroups.push(claws);
+
+      arm.add(sleeve, forearm, scales, cuff, hand, claws);
+      return arm;
+    };
+    this.armL = buildArm(-1);
+    this.armR = buildArm(1);
+
+    // Held spinning battle-axe (shown during axe_windup / axe_attack)
+    this.handAxe = createBowsyAxeMesh3D();
+    this.handAxe.position.set(0.08, -1.25, 0.48);
+    this.handAxe.rotation.x = Math.PI * 0.42;
+    this.handAxe.visible = false;
+    this.armR.add(this.handAxe);
+
+    this.bodyPivot.add(this.armL, this.armR);
+
+    // 4. Voxel Head (Mario Face + Green Scaly Patches + Mustache + Fangs + Red M Cap + Horns)
+    this.headPivot = new THREE.Group();
+    this.headPivot.position.set(0, 1.32, 0.04);
+    this.bodyPivot.add(this.headPivot);
+
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.98, 1.02), this.skinMat);
+    skull.position.set(0, 0.49, 0);
+    skull.castShadow = true;
+
+    // Brown Mario hair (back of head + classic sideburns)
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.62, 0.34), this.hairMat);
+    hairBack.position.set(0, 0.56, -0.36);
+    const burnL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.24), this.hairMat);
+    burnL.position.set(-0.51, 0.56, 0.14);
+    const burnR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.24), this.hairMat);
+    burnR.position.set(0.51, 0.56, 0.14);
+
+    // Mottled green Bowser scale patches on forehead, cheeks & chin (matching concept art)
+    this.faceScales = new THREE.Group();
+    const facePatchSpecs = [
+      // Forehead patch between cap & brows
+      [-0.18, 0.82, 0.515, 0.22, 0.14, 0.04],
+      [0.06, 0.84, 0.515, 0.26, 0.14, 0.04],
+      [0.24, 0.78, 0.515, 0.14, 0.12, 0.04],
+      // Left cheek green spread
+      [-0.4, 0.44, 0.515, 0.2, 0.28, 0.04],
+      [-0.32, 0.22, 0.515, 0.24, 0.18, 0.04],
+      [-0.535, 0.34, 0.24, 0.04, 0.28, 0.28],
+      // Right cheek green spread
+      [0.42, 0.36, 0.515, 0.18, 0.24, 0.04],
+      [0.34, 0.18, 0.515, 0.2, 0.14, 0.04],
+      [0.535, 0.3, 0.22, 0.04, 0.24, 0.24],
+      // Chin tint
+      [0, 0.08, 0.515, 0.34, 0.12, 0.04]
+    ];
+    for (let i = 0; i < facePatchSpecs.length; i++) {
+      const [px, py, pz, pw, ph, pd] = facePatchSpecs[i];
+      const patch = new THREE.Mesh(
+        new THREE.BoxGeometry(pw, ph, pd),
+        i % 2 === 0 ? this.scaleDarkMat : this.scaleBrightMat
+      );
+      patch.position.set(px, py, pz);
+      this.faceScales.add(patch);
+    }
+
+    // Protruding blocky peach Mario nose
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.24), this.skinMat);
+    nose.position.set(0, 0.42, 0.6);
+
+    // Classic thick dark-brown stepped Mario mustache
+    const stacheCenter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.12), this.hairMat);
+    stacheCenter.position.set(0, 0.28, 0.55);
+    const stacheL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.12), this.hairMat);
+    stacheL.position.set(-0.34, 0.34, 0.54);
+    const stacheR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.12), this.hairMat);
+    stacheR.position.set(0.34, 0.34, 0.54);
+
+    // Fierce Bowsy Eyes (yellow glowing sclera + red pupils + angry furrowed brows)
+    this.bowsyEyesGroup = new THREE.Group();
+    const eyeScleraL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.05), this.eyeYellowMat);
+    eyeScleraL.position.set(-0.24, 0.58, 0.51);
+    const eyeIrisL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.07), this.eyeRedMat);
+    eyeIrisL.position.set(-0.22, 0.58, 0.515);
+    const eyeScleraR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.05), this.eyeYellowMat);
+    eyeScleraR.position.set(0.24, 0.58, 0.51);
+    const eyeIrisR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.07), this.eyeRedMat);
+    eyeIrisR.position.set(0.22, 0.58, 0.515);
+    const browL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.11, 0.12), this.hairMat);
+    browL.position.set(-0.24, 0.72, 0.54);
+    browL.rotation.z = -0.38;
+    const browR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.11, 0.12), this.hairMat);
+    browR.position.set(0.24, 0.72, 0.54);
+    browR.rotation.z = 0.38;
+    this.bowsyEyesGroup.add(eyeScleraL, eyeIrisL, eyeScleraR, eyeIrisR, browL, browR);
+
+    // Friendly Normal Mario Eyes (shown after defeat cure!)
+    this.marioEyesGroup = new THREE.Group();
+    this.marioEyesGroup.visible = false;
+    const mWhiteL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), this.eyeWhiteMat);
+    mWhiteL.position.set(-0.23, 0.58, 0.51);
+    const mBlueL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 0.07), this.eyeBlueMat);
+    mBlueL.position.set(-0.22, 0.58, 0.515);
+    const mWhiteR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), this.eyeWhiteMat);
+    mWhiteR.position.set(0.23, 0.58, 0.51);
+    const mBlueR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 0.07), this.eyeBlueMat);
+    mBlueR.position.set(0.22, 0.58, 0.515);
+    const mBrowL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), this.hairMat);
+    mBrowL.position.set(-0.24, 0.74, 0.53);
+    const mBrowR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), this.hairMat);
+    mBrowR.position.set(0.24, 0.74, 0.53);
+    this.marioEyesGroup.add(mWhiteL, mBlueL, mWhiteR, mBlueR, mBrowL, mBrowR);
+
+    // Growling Fanged Mouth + Fireball Ember Core (Bowsy mode)
+    this.mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), this.mouthDarkMat);
+    this.mouthCavity.position.set(0, 0.17, 0.5);
+    this.fangGroup = new THREE.Group();
+    const fangL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.07), this.eyeWhiteMat);
+    fangL.position.set(-0.12, 0.18, 0.53);
+    const fangR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.07), this.eyeWhiteMat);
+    fangR.position.set(0.12, 0.18, 0.53);
+    this.fangGroup.add(fangL, fangR);
+
+    this.mouthFire = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.24), this.fireGlowMat);
+    this.mouthFire.position.set(0, 0.16, 0.58);
+    this.mouthFire.visible = false;
+
+    // Cheerful Normal Mario Smile (Cured mode!)
+    this.marioSmile = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.07), this.eyeWhiteMat);
+    this.marioSmile.position.set(0, 0.17, 0.52);
+    this.marioSmile.visible = false;
+
+    // Red Mario Cap with Front Brim + Crisp Pixel "M" Emblem
+    const capCrown = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.44, 1.14), this.redCapMat);
+    capCrown.position.set(0, 1.06, 0.02);
+    capCrown.castShadow = true;
+    const capTop = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 1.04), this.redCapMat);
+    capTop.position.set(0, 1.32, 0.0);
+    const capBrim = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.14, 0.42), this.redCapMat);
+    capBrim.position.set(0, 0.9, 0.68);
+    capBrim.castShadow = true;
+    const emblemPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.emblemMat);
+    emblemPlane.position.set(0, 1.12, 0.6);
+
+    // Dual Curved Ivory Bowser Horns Piercing the Sides of Mario's Cap!
+    const buildHorn = (side) => {
+      const hg = new THREE.Group();
+      hg.position.set(side * 0.58, 1.12, 0.04);
+      const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.22), this.hornBaseMat);
+      const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.2), this.hornMat);
+      seg1.position.set(side * 0.14, 0.08, 0);
+      const seg2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.18), this.hornMat);
+      seg2.position.set(side * 0.26, 0.26, 0);
+      const seg3 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.14), this.hornMat);
+      seg3.position.set(side * 0.24, 0.48, 0);
+      hg.add(tuft, seg1, seg2, seg3);
+      return hg;
+    };
+    this.hornL = buildHorn(-1);
+    this.hornR = buildHorn(1);
+
+    this.headPivot.add(
+      skull, hairBack, burnL, burnR, this.faceScales,
+      nose, stacheCenter, stacheL, stacheR,
+      this.bowsyEyesGroup, this.marioEyesGroup,
+      this.mouthCavity, this.fangGroup, this.mouthFire, this.marioSmile,
+      capCrown, capTop, capBrim, emblemPlane,
+      this.hornL, this.hornR
+    );
+
+    // 5. Golden Purification Sparkle Stars (visible in cured Normal Mario mode!)
+    this.starGroup = new THREE.Group();
+    this.starGroup.visible = false;
+    this.stars = [];
+    const starGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    for (let s = 0; s < 6; s++) {
+      const st = new THREE.Mesh(starGeo, this.starMat);
+      this.starGroup.add(st);
+      this.stars.push(st);
+    }
+    this.root.add(this.starGroup);
+
+    // Hulking boss scale in mutated Bowsy Mario form
+    this.root.scale.setScalar(1.18);
+  }
+
+  /** Toggles cleanly between mutated Bowsy Mario and purified cheerful Normal Mario! */
+  setCuredMode(cured) {
+    const on = Boolean(cured);
+    this.isCured = on;
+    this.shellGroup.visible = !on;
+    this.tailGroup.visible = !on;
+    this.faceScales.visible = !on;
+    this.hornL.visible = !on;
+    this.hornR.visible = !on;
+    this.bowsyEyesGroup.visible = !on;
+    this.marioEyesGroup.visible = on;
+    this.fangGroup.visible = !on;
+    this.mouthCavity.visible = !on;
+    this.marioSmile.visible = on;
+    this.starGroup.visible = on;
+    if (on) {
+      this.handAxe.visible = false;
+      this.mouthFire.visible = false;
+      this.handMat.color.setHex(0xf8fafc); // Crisp white Mario gloves!
+      this.skinMat.color.setHex(0xf7c59f); // Healthy warm peach skin!
+    } else {
+      this.handMat.color.setHex(0xd9b977);
+      this.skinMat.color.setHex(0xf0b37e);
+    }
+    for (let i = 0; i < this.armScaleGroups.length; i++) this.armScaleGroups[i].visible = !on;
+    for (let i = 0; i < this.cuffGroups.length; i++) this.cuffGroups[i].visible = !on;
+    for (let i = 0; i < this.clawGroups.length; i++) this.clawGroups[i].visible = !on;
+  }
+
+  update({
+    pose = 'idle',
+    animTimer = 0,
+    isGrounded = true,
+    isHurt = false,
+    hitFlash = false,
+    isAwakened = false,
+    isFrozen = false,
+    actionKind = null,
+    actionPhase = 0,
+    jawOpen = 0.14,
+    coilCharge = 0,
+    holdingAxe = false,
+    mouthFireCharge = 0,
+    stridePhase = null,
+    flinchTimer = 0,
+    isCured = false,
+    transformProgress = 1
+  } = {}) {
+    if (isCured !== this.isCured) this.setCuredMode(isCured);
+
+    // Purified Normal Mario happy celebration animation ("I am a Mario again!")
+    if (this.isCured) {
+      const p = Math.max(0, Math.min(1, transformProgress ?? 1));
+      const scale = 1.18 - p * 0.34;
+      this.root.scale.setScalar(scale);
+      this.bodyPivot.position.y = 1.24;
+      this.bodyPivot.rotation.set(0, 0, Math.sin(animTimer * 4.5) * 0.05);
+      this.headPivot.rotation.set(-0.08, Math.sin(animTimer * 3.5) * 0.12, Math.sin(animTimer * 6) * 0.07);
+      // Right hand raised high waving happily! Left hand on hip/cheering
+      this.armR.rotation.set(-2.55, 0, -0.45 + Math.sin(animTimer * 10) * 0.42);
+      this.armL.rotation.set(-0.35, 0, 0.38);
+      this.legL.rotation.x = Math.sin(animTimer * 7) * 0.18;
+      this.legR.rotation.x = -Math.sin(animTimer * 7) * 0.18;
+      // Golden flash right during the first 0.55s curse-break morph
+      const glow = p < 1 ? (1 - p) * 0.9 : 0;
+      this.redShirtMat.emissive.setHex(glow > 0.02 ? 0xfde047 : 0x000000);
+      this.redShirtMat.emissiveIntensity = glow;
+      this.redCapMat.emissive.setHex(glow > 0.02 ? 0xfde047 : 0x000000);
+      this.redCapMat.emissiveIntensity = glow;
+      for (let s = 0; s < this.stars.length; s++) {
+        const ang = animTimer * 2.8 + (s * Math.PI * 2) / 6;
+        const rad = 1.05 + (1 - p) * 0.8;
+        this.stars[s].position.set(
+          Math.cos(ang) * rad,
+          0.9 + ((animTimer * 0.9 + s / 6) % 1) * 2.6,
+          Math.sin(ang) * rad
+        );
+        this.stars[s].rotation.set(animTimer * 4, animTimer * 3, 0);
+      }
+      return;
+    }
+
+    const phase = Math.max(0, Math.min(1, actionPhase || 0));
+    const isStomp = actionKind === 'bowsy_stomp';
+    const isAxe = actionKind === 'bowsy_axe';
+    const isFire = actionKind === 'bowsy_fire';
+    const isRoar = actionKind === 'bowsy_roar';
+
+    // Respect rig_feel3d setRigFlash when white hit-flash is active
+    if (!hitFlash && !this._flashOn) {
+      if (isHurt) {
+        this.shellGreenMat.emissive.setHex(0xf97316);
+        this.shellGreenMat.emissiveIntensity = 0.7;
+        this.redShirtMat.emissive.setHex(0xfacc15);
+        this.redShirtMat.emissiveIntensity = 0.45;
+      } else if (isFrozen) {
+        this.shellGreenMat.emissive.setHex(0x38bdf8);
+        this.shellGreenMat.emissiveIntensity = 0.45;
+        this.redShirtMat.emissive.setHex(0x38bdf8);
+        this.redShirtMat.emissiveIntensity = 0.35;
+      } else if (isAwakened) {
+        const pulse = 0.25 + Math.sin(animTimer * 11) * 0.12;
+        this.shellGreenMat.emissive.setHex(0xb91c1c);
+        this.shellGreenMat.emissiveIntensity = pulse;
+        this.redShirtMat.emissive.setHex(0xdc2626);
+        this.redShirtMat.emissiveIntensity = pulse;
+      } else {
+        this.shellGreenMat.emissive.setHex(0x000000);
+        this.shellGreenMat.emissiveIntensity = 0;
+        this.redShirtMat.emissive.setHex(0x000000);
+        this.redShirtMat.emissiveIntensity = 0;
+      }
+    }
+
+    // Growling jaw scale & fiery mouth ember
+    const jaw = Math.max(0.08, Math.min(1, jawOpen || 0.14));
+    this.mouthCavity.scale.y = 0.65 + jaw * 1.35;
+    this.mouthFire.visible = Boolean(mouthFireCharge > 0.08);
+    if (this.mouthFire.visible) {
+      const fs = 0.55 + Math.min(1, mouthFireCharge) * 0.95 + Math.sin(animTimer * 28) * 0.12;
+      this.mouthFire.scale.setScalar(fs);
+    }
+
+    // Held axe visibility & windup spin glint
+    this.handAxe.visible = Boolean(holdingAxe);
+
+    // Tail wag
+    this.tailGroup.rotation.y = Math.sin(animTimer * (isAwakened ? 7.5 : 4.2)) * 0.28;
+
+    // Legs & heavy stomp swagger
+    const sp = Number.isFinite(stridePhase) ? stridePhase : animTimer * 7.5;
+    const isMoving = isGrounded && (pose === 'walk' || pose === 'run' || pose === 'zombie_walk');
+    const stride = isMoving ? Math.sin(sp) * 0.58 : 0;
+    const crouchDrop = Math.max(0, Math.min(1, coilCharge || 0)) * 0.32;
+    const flinchLean = flinchTimer > 0 ? -0.18 : 0;
+
+    this.root.scale.set(
+      1.18 * (1 + crouchDrop * 0.35),
+      1.18 * (1 - crouchDrop * 0.32),
+      1.18 * (1 + crouchDrop * 0.2)
+    );
+
+    if (!isGrounded) {
+      // Mid-air Mario/Bowser jump-stomp silhouette!
+      this.legL.rotation.x = -0.68;
+      this.legR.rotation.x = 0.45;
+      this.bodyPivot.position.y = 1.24;
+      this.bodyPivot.rotation.set(0.28, 0, 0);
+      this.armL.rotation.set(-2.25, 0, 0.45);
+      this.armR.rotation.set(-2.25, 0, -0.45);
+      this.headPivot.rotation.set(0.18, 0, 0);
+    } else if (isStomp) {
+      this.legL.rotation.x = 0;
+      this.legR.rotation.x = 0;
+      this.bodyPivot.position.y = 1.24 - crouchDrop * 0.45;
+      this.bodyPivot.rotation.set(0.32, 0, 0);
+      this.armL.rotation.set(-0.6, 0, 0.55);
+      this.armR.rotation.set(-0.6, 0, -0.55);
+      this.headPivot.rotation.set(-0.15, 0, 0);
+    } else if (isAxe) {
+      this.legL.rotation.x = -0.2;
+      this.legR.rotation.x = 0.2;
+      this.bodyPivot.position.y = 1.24;
+      const swing = holdingAxe ? -2.35 : (-2.35 + phase * 3.1);
+      this.bodyPivot.rotation.set(0.08, holdingAxe ? -0.35 : 0.25, 0);
+      this.armR.rotation.set(swing, 0, -0.25);
+      this.armL.rotation.set(-0.45, 0, 0.35);
+      this.headPivot.rotation.set(0, 0, 0);
+    } else if (isFire || isRoar) {
+      this.legL.rotation.x = -0.15;
+      this.legR.rotation.x = 0.15;
+      this.bodyPivot.position.y = 1.24;
+      this.bodyPivot.rotation.set(isRoar ? -0.22 : 0.14, 0, 0);
+      this.armL.rotation.set(-1.15, 0, 0.65);
+      this.armR.rotation.set(-1.15, 0, -0.65);
+      this.headPivot.rotation.set(isRoar ? -0.25 : 0.08, 0, Math.sin(animTimer * 18) * 0.06);
+    } else {
+      this.legL.rotation.x = stride;
+      this.legR.rotation.x = -stride;
+      const bob = isMoving ? Math.abs(Math.cos(sp)) * 0.1 : Math.sin(animTimer * 3.5) * 0.03;
+      this.bodyPivot.position.y = 1.24 + bob;
+      this.bodyPivot.rotation.set(0.14 + flinchLean, 0, isMoving ? Math.sin(sp) * 0.06 : 0);
+      this.armL.rotation.set(-stride * 0.7 - 0.24, 0, 0.24);
+      this.armR.rotation.set(stride * 0.7 - 0.24, 0, -0.24);
+      this.headPivot.rotation.set(0.02, 0, Math.sin(animTimer * 2.8) * 0.04);
+    }
+  }
+}
+
 
 

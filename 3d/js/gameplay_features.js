@@ -16,9 +16,10 @@ import { audio } from '../../js/engine/audio.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { save } from '../../js/systems/save.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d } from './speech3d.js?v=10.7';
+import { speech3d } from './speech3d.js?v=10.8';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.3';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.4';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.0';
 import { getComboCam } from './combo_cam.js?v=1.2';
 import {
   toySfx,
@@ -98,7 +99,8 @@ const BOSS_TO_WEAPONS = Object.freeze({
   mercenary_primal: ['stone_spear'],
   mercenary_hazard: ['hazard_sign'],
   victim_boss: ['toolbar_staff', 'pixel_bazooka', 'stone_spear', 'hazard_sign'],
-  herobrine_boss: ['vira_blades', 'staff']
+  herobrine_boss: ['vira_blades', 'staff'],
+  bowsy_mario: ['staff', 'stone_spear']
 });
 
 // ============================================================================
@@ -257,8 +259,9 @@ export const BOSS_RUSH_ROSTER = Object.freeze([
   { round: 10, stage: 26, bossType: 'mutated_enderman', label: 'MUTATED ENDERMAN' },
   { round: 11, stage: 33, bossType: 'mercenary_squad', label: 'ROCKET CORP MERCENARIES' },
   { round: 12, stage: 34, bossType: 'h4c3r', label: 'H4C3R' },
-  { round: 13, stage: 25, bossType: 'herobrine_boss', label: 'SECRET: HEROBRINE' },
-  { round: 14, stage: 33, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
+  { round: 13, stage: 18, bossType: 'bowsy_mario', label: 'SECRET: BOWSY MARIO' },
+  { round: 14, stage: 25, bossType: 'herobrine_boss', label: 'SECRET: HEROBRINE' },
+  { round: 15, stage: 33, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
 ]);
 
 export const ENDLESS_MUTATORS = Object.freeze([
@@ -390,7 +393,7 @@ export function installSecretBossesOnWaves(waves) {
 
   const origSpawnZombie = waves.spawnZombie.bind(waves);
   waves.spawnZombie = (type, player, groundY, camera) => {
-    if (type !== 'herobrine_boss' && type !== 'victim_boss') {
+    if (type !== 'herobrine_boss' && type !== 'victim_boss' && type !== 'bowsy_mario') {
       return origSpawnZombie(type, player, groundY, camera);
     }
     const spawnX = Number.isFinite(waves._creativeSpawnX)
@@ -398,24 +401,34 @@ export function installSecretBossesOnWaves(waves) {
       : clamp((player?.x || 0) + ((player?.x || 0) > 0 ? -360 : 360), -860, 860);
     const boss = type === 'herobrine_boss'
       ? new HerobrineBoss(spawnX, groundY)
-      : new VictimBoss(spawnX, groundY);
+      : (type === 'bowsy_mario' ? new BowsyMarioBoss(spawnX, groundY) : new VictimBoss(spawnX, groundY));
     waves.zombies.push(boss);
     waves.bossZombie = boss;
     audio.playBossRoar?.();
-    camera?.addShake?.(0.55);
-    particles.addShockwave(boss.x, boss.y - 45, 210, boss.accentColor || '#ffffff', 12);
+    camera?.addShake?.(0.58);
+    particles.addShockwave(boss.x, boss.y - 45, 220, boss.accentColor || '#ffffff', 12);
+    const banner = type === 'herobrine_boss'
+      ? '👁️ SECRET BOSS: HEROBRINE! 👁️'
+      : (type === 'bowsy_mario' ? '🍄🔥 SECRET BOSS: BOWSY MARIO! 🔥🍄' : '🕵️ SECRET BOSS: VICTIM! 🕵️');
+    const line = type === 'herobrine_boss'
+      ? 'HEROBRINE HAS ENTERED THE CANVAS.'
+      : (type === 'bowsy_mario' ? "GWAHAHA! IT'S-A ME... BOWSY MARIO!!" : 'WELCOME TO ROCKET CORP.');
+    const style = type === 'victim_boss' ? 'pixel' : 'shout';
+    const badge = type === 'herobrine_boss'
+      ? '👁️ HEROBRINE'
+      : (type === 'bowsy_mario' ? '🍄🔥 BOWSY MARIO' : '🕵️ VICTIM');
     particles.addTextBanner(
       boss.x,
-      boss.y - 140,
-      type === 'herobrine_boss' ? '👁️ SECRET BOSS: HEROBRINE! 👁️' : '🕵️ SECRET BOSS: VICTIM! 🕵️',
+      boss.y - 148,
+      banner,
       boss.accentColor || '#ffffff'
     );
     speech3d.spawnSpeechBubble(
       boss,
-      type === 'herobrine_boss' ? 'HEROBRINE HAS ENTERED THE CANVAS.' : 'WELCOME TO ROCKET CORP.',
+      line,
       {
-        style: type === 'herobrine_boss' ? 'shout' : 'pixel',
-        badge: type === 'herobrine_boss' ? '👁️ HEROBRINE' : '🕵️ VICTIM',
+        style,
+        badge,
         mood: '💀',
         priority: 5,
         trauma: 0.9,
@@ -2375,6 +2388,13 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     vb.setAttribute('data-secret-boss', 'victim_boss');
     vb.textContent = '🕵️ SECRET: Victim';
     quickPills.appendChild(vb);
+
+    const bm = document.createElement('button');
+    bm.type = 'button';
+    bm.className = 'quick-stage-btn secret-boss-pill bowsy-boss-pill';
+    bm.setAttribute('data-secret-boss', 'bowsy_mario');
+    bm.textContent = '🍄🔥 SECRET: Bowsy Mario';
+    quickPills.appendChild(bm);
   }
 
   // 3. Playable Character Select Bar on Main Menu (inserted right above .level-selector-banner)
@@ -2412,8 +2432,14 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     const optV = document.createElement('option');
     optV.value = 'victim_boss';
     optV.textContent = '🕵️ Victim — Rocket Corp CEO (Secret Boss)';
+    const optB = document.createElement('option');
+    optB.value = 'bowsy_mario';
+    optB.textContent = '🍄🔥 Bowsy Mario (Secret Boss)';
     firstOptgroup.prepend(optV);
     firstOptgroup.prepend(optH);
+    if (!spawnSelect.querySelector('option[value="bowsy_mario"]')) {
+      firstOptgroup.prepend(optB);
+    }
   }
 
   // 5. HUD Weapon Hot-Swap Chip (Key T) + Mode Status Pill inside .hud-skills / .hud-center

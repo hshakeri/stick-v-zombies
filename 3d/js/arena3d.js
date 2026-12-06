@@ -8,8 +8,9 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D,
-  MutatedEndermanRig3D
-} from './models3d.js?v=11.3';
+  MutatedEndermanRig3D,
+  BowsyMarioRig3D
+} from './models3d.js?v=11.4';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
@@ -3752,6 +3753,11 @@ export class Arena3DBuilder {
     if (label.includes('ENDERMAN') || label.includes('MUTATED')) {
       const rig = new MutatedEndermanRig3D();
       rig.root.scale.setScalar(0.34);
+      return rig.root;
+    }
+    if (label.includes('BOWSY') || label.includes('MARIO')) {
+      const rig = new BowsyMarioRig3D();
+      rig.root.scale.setScalar(0.45);
       return rig.root;
     }
     if (label.includes('MERCENAR') || label.includes('ROCKET')) {
