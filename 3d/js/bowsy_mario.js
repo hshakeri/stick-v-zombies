@@ -30,7 +30,7 @@ import {
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=1.2';
+} from './boss_motion.js?v=1.3';
 
 const LEFT = -960;
 const RIGHT = 960;

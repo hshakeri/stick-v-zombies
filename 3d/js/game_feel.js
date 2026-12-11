@@ -7,15 +7,17 @@
 // ============================================================================
 import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { Zombie } from '../../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../../js/entities/dark_lord.js?v=9.9';
 import { KingOrange } from '../../js/entities/king_orange.js?v=9.9';
 import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
 import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.0';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=1.2';
+import { installBossMotion } from './boss_motion.js?v=1.3';
 
 // Fairness tuning
+export const VIRABOT_AIM_TIME = 0.4;          // a Virabot holds still and shows "!" this long before each dart (s)
 export const MAX_CONCURRENT_WINDUPS = 2;      // ordinary enemies winding up an attack at once
 export const WINDUP_OVERFLOW_DELAY = 0.25;    // extra wait for an attacker over that cap (s)
 export const WAVE_BREATHER_ALIVE = 2;         // next pack waits until at most this many remain...
@@ -56,6 +58,67 @@ export function installGameFeel({ waves = null, camera = null } = {}) {
   installHitBudget({ audio, particles, camera });
   scaleEnemyShakeByDistance(camera);
   installBossMotion({ ZombieClass: Zombie, DarkLordClass: DarkLord, KingOrangeClass: KingOrange, H4C3RClass: H4C3R });
+  installVirabotAim(projectiles);
+}
+
+/**
+ * Virabots fired their darts with no tell, so up close a dart landed about
+ * 0.13 s after it left (the fight sim flagged it). Now a Virabot that decides
+ * to shoot holds still for VIRABOT_AIM_TIME under the usual "!" wind-up alert,
+ * then fires along the line it aimed. A hit, stun or hook pull during the aim
+ * spoils the shot. The aim is a windupTimer, so the alerts, Perfect Dodge and
+ * the threat checks treat it like any other wind-up.
+ */
+export function installVirabotAim(pm) {
+  if (!pm || pm._virabotAimInstalled) return false;
+  if (typeof pm.updateViraBot !== 'function' || typeof pm.spawnViraDart !== 'function') return false;
+  pm._virabotAimInstalled = true;
+  const origUpdate = pm.updateViraBot;
+  const origSpawnDart = pm.spawnViraDart;
+  let deciding = null; // the Virabot whose own update is running
+
+  pm.spawnViraDart = function spawnViraDartAfterAim(x, y, vx, vy, damage, owner) {
+    const bot = deciding;
+    if (!bot) return origSpawnDart.call(this, x, y, vx, vy, damage, owner);
+    // The Virabot chose to shoot: aim first. No shot sound until it fires.
+    bot.windupTimer = VIRABOT_AIM_TIME;
+    bot._windupTotal = VIRABOT_AIM_TIME;
+    bot._aimShot = { dx: x - bot.x, dy: y - bot.y, vx, vy, damage, owner };
+    return false;
+  };
+
+  pm.updateViraBot = function updateViraBotWithAim(bot, dt, groundY, player, friendlyTargets) {
+    const aiming = Boolean(bot && !bot.isDead && bot.windupTimer > 0);
+    const wasGrounded = Boolean(bot && bot.y >= groundY);
+    deciding = bot || null;
+    try {
+      origUpdate.call(this, bot, dt, groundY, player, friendlyTargets);
+    } finally {
+      deciding = null;
+    }
+    if (!bot || bot.isDead || !(bot.windupTimer > 0)) return;
+    if (aiming && (bot.stunTimer > 0 || bot.hurtTimer > 0 || bot.hookPullTimer > 0)) {
+      bot.windupTimer = 0;
+      bot._aimShot = null;
+      return;
+    }
+    // Plant and aim, from the frame the aim starts: no walking, no hop.
+    bot.vx = 0;
+    if (wasGrounded && bot.vy < 0) {
+      bot.vy = 0;
+      bot.isGrounded = true;
+    }
+    if (!aiming) return;
+    bot.windupTimer -= (Number(dt) || 0) * (bot.freezeTimer > 0 ? 0.45 : 1);
+    if (bot.windupTimer > 0) return;
+    bot.windupTimer = 0;
+    const shot = bot._aimShot;
+    bot._aimShot = null;
+    if (shot && origSpawnDart.call(this, bot.x + shot.dx, bot.y + shot.dy, shot.vx, shot.vy, shot.damage, shot.owner)) {
+      audio.createNoiseBurst?.(0.08, 0.25, 2500);
+    }
+  };
+  return true;
 }
 
 // True while waves.update runs the enemies (see installWaveBreather).

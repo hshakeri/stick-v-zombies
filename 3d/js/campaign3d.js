@@ -19,7 +19,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=1.2';
+} from './boss_motion.js?v=1.3';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -479,7 +479,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#1e293b',
     scale: 1.24,
     weaponType: 'toolbar_staff',
-    maxHp: 460,
+    maxHp: 790,
     speed: 235,
     introLine: 'TARGET LOCATED.',
     attackLine: 'PAUSE. CONTAIN.',
@@ -490,7 +490,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#e2e8f0',
     scale: 1.22,
     weaponType: 'pixel_bazooka',
-    maxHp: 430,
+    maxHp: 730,
     speed: 215,
     introLine: '8-BIT LOCKED ON!',
     attackLine: 'PIXEL BARRAGE!',
@@ -501,7 +501,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#92400e',
     scale: 1.32,
     weaponType: 'stone_spear',
-    maxHp: 520,
+    maxHp: 900,
     speed: 250,
     introLine: 'ROOOAAAR!!',
     attackLine: 'HUNT! SPEAR!',
@@ -512,13 +512,16 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#111827',
     scale: 1.22,
     weaponType: 'hazard_sign',
-    maxHp: 430,
+    maxHp: 730,
     speed: 225,
     introLine: '⚠ CAUTION: DANGER!',
     attackLine: '⚠ HIGH VOLTAGE!',
     defeatLine: '⚠ SYSTEM FAULT!'
   }
 });
+
+// The squad's health bar spans all four members.
+const MERCENARY_SQUAD_MAX_HP = Object.values(MERCENARY_PROFILES).reduce((sum, p) => sum + p.maxHp, 0);
 
 const _MERC_KEYS = ['lunge', 'ranged'];
 const _MERC_WEIGHTS = [1, 1];
@@ -771,7 +774,7 @@ export class MercenaryBoss {
         if (!this.attackHit && canHitPlayer(player)) {
           if (Math.abs(player.x - this.x) < 58 && Math.abs(player.y - this.y) < 75) {
             this.attackHit = true;
-            const dmg = this.type === 'mercenary_primal' ? 22 : 18;
+            const dmg = this.type === 'mercenary_primal' ? 26 : 22;
             player._pendingDamageCause = formatAttackerDeathMessage(this);
             player.takeDamage(dmg, this.facing, 420);
             particles.createHitSparks(player.x, player.y - 35, 8, '#ff6b00');
@@ -869,7 +872,7 @@ export class MercenaryBoss {
       particles.createHitSparks(hx, this.groundY - 25, 10, '#facc15');
       if (canHitPlayer(player) && Math.abs(player.x - hx) < 76 && Math.abs(player.y - this.groundY) < 70) {
         player._pendingDamageCause = 'The Second Coming was electrocuted by Hazard';
-        player.takeDamage(19, player.x >= hx ? 1 : -1, 380);
+        player.takeDamage(22, player.x >= hx ? 1 : -1, 380);
       }
       camera?.addShake?.(0.18);
     } else {
@@ -2031,8 +2034,8 @@ export class MutatedEndermanBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1560,
-      hp: 1560,
+      maxHp: 1950,
+      hp: 1950,
       radius: 44,
       height: 162,
       color: '#e879f9',
@@ -3921,7 +3924,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       Object.assign(proxy, lead); // lead has no _squad* / _alive / _lead keys, so they survive
       proxy.isDead = false;
       proxy.hp = totalHp;
-      proxy.maxHp = 460 + 430 + 520 + 430; // Combined max HP of Agent + Ballista + Primal + Hazard
+      proxy.maxHp = MERCENARY_SQUAD_MAX_HP;
       proxy.name = proxy._squadName;
       waveDirector.bossZombie = proxy;
     } else if (squad && waveDirector.bossZombie === squad && !squad.isDead) {

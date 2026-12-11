@@ -33,7 +33,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=11.8';
+} from '../3d/js/campaign3d.js?v=11.9';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -43,7 +43,7 @@ import {
   speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=1.1';
+} from '../3d/js/bowsy_mario.js?v=1.2';
 import { speech3d } from '../3d/js/speech3d.js?v=10.9';
 
 import {
@@ -58,7 +58,7 @@ import {
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=11.3';
+} from '../2d/bosses2d.js?v=11.4';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -67,7 +67,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=12.1';
+} from '../2d/expansion2d.js?v=12.2';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -77,7 +77,7 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.5';
+} from '../3d/js/secret_bosses.js?v=11.6';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -87,7 +87,7 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=12.2';
+} from '../3d/js/gameplay_features.js?v=12.3';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -104,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=1.6';
+} from '../3d/js/game_feel.js?v=1.7';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -254,7 +254,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.1"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.2"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -3549,7 +3549,7 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     assert.equal(boss.type, 'mutated_enderman');
     assert.equal(boss.name, 'MUTATED ENDERMAN');
     assert.equal(boss.isBoss, true);
-    assert.equal(boss.maxHp, 1560);
+    assert.equal(boss.maxHp, 1950);
     assert.equal(boss.phase, 1);
 
     // 1. Void Blink Ambush (teleports behind player & matches Perfect Dodge threat regex)
@@ -3628,7 +3628,7 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     assert.equal(boss.facing, 1, 'boss must not flip facing when player hovers straight overhead');
 
     // 5. Phase 2 Glitch Overdrive at <= 50% HP + freeze/stun + defeat + combo cam
-    boss.takeDamage(800, 1, 200, true);
+    boss.takeDamage(Math.ceil(boss.maxHp * 0.55), 1, 200, true);
     boss.update(0.016, 0, game.player, [], game.camera);
     assert.equal(boss.phase, 2, 'boss must enter Phase 2 at <= 50% HP');
     assert.equal(boss.isAwakened, true);

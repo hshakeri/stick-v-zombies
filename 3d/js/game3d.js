@@ -83,12 +83,12 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.8';
+} from './campaign3d.js?v=11.9';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.1';
+} from './bowsy_mario.js?v=1.2';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -109,7 +109,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.2';
+} from './gameplay_features.js?v=12.3';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -126,9 +126,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.6';
+} from './game_feel.js?v=1.7';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.2';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.3';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
 import { installMusicDirector, senseCombatMusic } from './music_director.js?v=1.0';
 import {
@@ -983,10 +983,15 @@ export class Game3D {
     this.buildSpecialEffectMeshes();
   }
 
+  // Headless tests swap this for a stand-in; the game always draws with WebGL.
+  static createRenderer(options) {
+    return new THREE.WebGLRenderer(options);
+  }
+
   initThreeScene() {
     // MSAA only on low-density screens; high-DPI screens already look smooth and pay 4x the fill.
     const nativeDpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-    this.renderer = new THREE.WebGLRenderer({
+    this.renderer = Game3D.createRenderer({
       canvas: this.webglCanvas,
       antialias: nativeDpr < 1.5,
       powerPreference: 'high-performance'
@@ -5713,6 +5718,15 @@ export class Game3D {
       const screen = this.projectWorldToOverlay(z.x, z.y - (z.height || 60) - 26, z.z || 0);
       if (screen.visible === false) continue;
       drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(z) ?? 0, Math.max(0.7, Math.min(1.4, screen.scale || 1)));
+    }
+    // Virabots aiming a dart (installVirabotAim)
+    const alertShots = projectiles.projectiles;
+    for (let i = 0; i < alertShots.length; i++) {
+      const p = alertShots[i];
+      if (p.type !== 'virabot' || !isWindingUp(p)) continue;
+      const screen = this.projectWorldToOverlay(p.x, p.y - (p.height || 30) - 16, p.z || 0);
+      if (screen.visible === false) continue;
+      drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(p) ?? 0, 0.8 * Math.max(0.7, Math.min(1.4, screen.scale || 1)));
     }
     // Hit numbers and popups carry the lane of whoever they were spawned on
     // (installHitTextDepth); banners have none, so they use the player's lane under the combo cam.

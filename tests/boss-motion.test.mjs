@@ -65,6 +65,7 @@ if (typeof globalThis.window === 'undefined') {
 const THREE = await import('../3d/lib/three.module.min.js');
 const {
   BOSS_WEIGHT_TURN_RATES,
+  DARK_LORD_BLADE_WINDUP,
   ENDERMAN_GLITCH_CLEARANCE,
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
@@ -77,16 +78,16 @@ const {
   stepBossFlinch,
   stridePulse,
   triggerBossFlinch
-} = await import('../3d/js/boss_motion.js?v=1.2');
-const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=1.6');
-const { MutatedEndermanBoss, WardenBoss, CreakingBoss, EnderDragonBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=11.8');
-const { HerobrineBoss, VictimBoss } = await import('../3d/js/secret_bosses.js?v=11.5');
+} = await import('../3d/js/boss_motion.js?v=1.3');
+const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=1.7');
+const { MutatedEndermanBoss, WardenBoss, CreakingBoss, EnderDragonBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=11.9');
+const { HerobrineBoss, VictimBoss, HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=11.6');
 const { speech3d } = await import('../3d/js/speech3d.js?v=10.9');
 const { MutatedEndermanRig3D, WardenBossRig3D, CreakingBossRig3D, EnderDragonRig3D, CreeperLordRig3D, GiantCatRig3D } = await import('../3d/js/models3d.js?v=11.4');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.0');
 const { to3DX } = await import('../3d/js/arena3d.js?v=11.8');
-const { Game3D } = await import('../3d/js/game3d.js?v=13.1');
-const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=11.3');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.2');
+const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=11.4');
 const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
 const { DarkLord } = await import('../js/entities/dark_lord.js?v=9.9');
 const { KingOrange } = await import('../js/entities/king_orange.js?v=9.9');
@@ -1561,7 +1562,7 @@ test('M3 [MercenaryBoss Squad]: equilibrium spacing, Hazard 6 Hz flank, Ballista
   assert.equal(fm.state, 'lunge_active');
   assert.equal(fm.flinchTimer, 0);
 
-  // Fairness parity: Primal lunge 22, Agent lunge 18, Hazard ranged 19, wind-ups >= 0.54 / 0.52
+  // Damage (raised in the fight-sim balance pass): Primal lunge 26, Agent lunge 22, Hazard ranged 22; wind-ups >= 0.54 / 0.52
   let dmg = 0;
   const hitP = { x: 100, y: 0, z: 0, isDead: false, facing: 1, radius: 20, iFrames: 0, isRolling: false, isAwakened: false, takeDamage(a) { dmg = a; } };
   const pm = new MercenaryBoss(100, 0, 'mercenary_primal', 2);
@@ -1571,7 +1572,7 @@ test('M3 [MercenaryBoss Squad]: equilibrium spacing, Hazard 6 Hz flank, Ballista
   pm.attackHit = false;
   dmg = 0;
   pm.updateAI(0.01, hitP, null);
-  assert.equal(dmg, 22);
+  assert.equal(dmg, 26);
 
   const am = new MercenaryBoss(100, 0, 'mercenary_agent', 0);
   am.state = 'lunge_active';
@@ -1580,13 +1581,13 @@ test('M3 [MercenaryBoss Squad]: equilibrium spacing, Hazard 6 Hz flank, Ballista
   am.attackHit = false;
   dmg = 0;
   am.updateAI(0.05, hitP, null);
-  assert.equal(dmg, 18);
+  assert.equal(dmg, 22);
 
   const hm = new MercenaryBoss(250, 0, 'mercenary_hazard', 3);
   hm.rollTargetX = 100;
   dmg = 0;
   hm.fireSignatureRanged(hitP, null);
-  assert.equal(dmg, 19);
+  assert.equal(dmg, 22);
 });
 
 test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, EnderDragonRig3D altitude/bank/pitch/perch, and 3-ring breath telegraphs', () => {
@@ -1991,8 +1992,10 @@ test('M4 [DarkLord]: visual-only hover, grounded drawTelegraph, stun guard, damp
   const bl = new DarkLord(0, 0);
   bl.facing = 1;
   const hitP = { x: 40, y: 0, z: 0, isDead: false, facing: -1, hp: 200, maxHp: 200, iFrames: 0, isRolling: false, isAwakened: false, takeDamage(a) { this.hp -= a; } };
+  // The first slash waits out the whole readable wind-up (0.22 s before the fight-sim pass).
   bl.startBladeCombo(hitP, { addZoomPunch() {}, addShake() {} });
-  bl.updateAI(0.219, 0, hitP, { addShake() {} }, []);
+  assert.ok(DARK_LORD_BLADE_WINDUP >= 0.35);
+  bl.updateAI(DARK_LORD_BLADE_WINDUP - 0.001, 0, hitP, { addShake() {} }, []);
   assert.equal(hitP.hp, 200);
   bl.updateAI(0.002, 0, hitP, { addShake() {} }, []);
   assert.equal(hitP.hp, 174);
@@ -2443,7 +2446,12 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
     try {
       fb.startEnderBolts(fp, null);
       assert.ok(fb.stateDuration >= 0.45);
-      fb.updateAI(0.205, fp, null);
+      // The bolts leave his hand no sooner than 0.3 s into the cast.
+      const releaseAt = HEROBRINE_BOLT_CAST - HEROBRINE_BOLT_RELEASE;
+      assert.ok(releaseAt >= 0.3);
+      fb.updateAI(releaseAt - 0.01, fp, null);
+      assert.equal(dartDmgs.length, 0, 'no bolts before the release point');
+      fb.updateAI(0.02, fp, null);
       assert.ok(dartDmgs.length >= 3 && dartDmgs.every((d) => d === exp.boltD));
     } finally {
       projectiles.spawnViraDart = origSpawnDart;

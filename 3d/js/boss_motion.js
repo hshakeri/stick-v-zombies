@@ -16,6 +16,9 @@ export const ENDERMAN_GLITCH_CLEARANCE = 130;
 export const ENDERMAN_STARE_DWELL = 0.35;
 export const ENDERMAN_STARE_RANGE = 340;
 export const ENDERMAN_STARE_COOLDOWN = 4.0;
+// The Dark Lord's own blade wind-up (0.22 s) landed the first slash before a
+// player could react; the fight sim flagged it. Hold the wind-up this long.
+export const DARK_LORD_BLADE_WINDUP = 0.4;
 
 // Per-boss rates live in boss_registry.js; bosses without one use the default.
 export const BOSS_WEIGHT_TURN_RATES = Object.freeze({ ...BOSS_TURN_RATES, default: 12 });
@@ -561,6 +564,15 @@ function installDarkLordMotion(DarkLordClass) {
         _forcedRoll = -1;
         Math.random = _savedRandom;
       }
+    };
+  }
+
+  const origStartBladeCombo = proto.startBladeCombo;
+  if (typeof origStartBladeCombo === 'function') {
+    proto.startBladeCombo = function startBladeComboReadable(player, camera) {
+      const res = origStartBladeCombo.call(this, player, camera);
+      if (this.state === 'blade_windup') this.stateTimer = Math.max(this.stateTimer, DARK_LORD_BLADE_WINDUP);
+      return res;
     };
   }
 

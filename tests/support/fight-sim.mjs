@@ -1,0 +1,645 @@
+// ============================================================================
+// Headless fight simulator (test-only). Runs the real 2D game loop with no DOM,
+// no Three.js and no audio, and drives the player with a scripted bot.
+//
+// - runBossFight: loads one Boss Rush round (the boss alone on its own stage)
+//   and lets a bot fight it. The player cannot die (every hit is recorded and
+//   the HP topped back up), so one run measures both time-to-kill and the
+//   damage a real player would take.
+// - runStageSmoke: plays any stage for a few seconds and reports errors and
+//   NaN positions.
+//
+// Every hit records its source and its warning time: how long the attacker had
+// been visibly winding up or attacking, or how long a projectile had been in
+// flight, before the damage landed. A hit with almost no warning is one a
+// player could not react to.
+//
+// The 2D and 3D editions share these boss classes, so the numbers hold for both.
+// ============================================================================
+import { Game } from '../../js/main.js?v=9.9';
+import { Camera } from '../../js/engine/camera.js?v=9.9';
+import { input } from '../../js/engine/input.js?v=9.9';
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { speech as speech2d } from '../../js/engine/speech.js?v=9.9';
+import { Player } from '../../js/entities/player.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
+import { allies } from '../../js/entities/allies.js?v=9.9';
+import { StageManager } from '../../js/systems/stages.js?v=9.9';
+import { waves } from '../../js/systems/waves.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=9.9';
+import { shop } from '../../js/systems/shop.js?v=9.9';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=12.2';
+import { speech3d } from '../../3d/js/speech3d.js?v=10.9';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=12.3';
+import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.0';
+import { getComboCam } from '../../3d/js/combo_cam.js?v=1.2';
+import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=1.2';
+import { createCanvasMock, installStubDom } from './stub-dom.mjs';
+
+export { BOSS_RUSH_ROSTER };
+
+/** A hit landing less than this long after its tell is one nobody can react to. */
+export const REACTION_TIME = 0.25;
+const ENGAGE_GAP = 70;          // how close the bot walks before swinging
+const ATTACK_INTERVAL = 0.14;    // a fast but human button-mash
+const WEAPON_INTERVAL = 1.6;
+const DODGE_REACTION = 0.2;      // the dodger reacts this long after a tell appears
+const DODGE_RANGE = 300;
+const ROLL_LEAD = 0.3;            // a roll's i-frames last 0.4 s: start it just before impact
+const WALL_MARGIN = 900;
+
+// ---------------------------------------------------------------------------
+// Seeded randomness and a muted console, both restored after each run.
+// ---------------------------------------------------------------------------
+export function withSeededRandom(seed, fn) {
+  let state = seed >>> 0;
+  const origRandom = Math.random;
+  Math.random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  try {
+    return fn();
+  } finally {
+    Math.random = origRandom;
+  }
+}
+
+function captureConsole(fn) {
+  const errors = [];
+  const orig = { error: console.error, warn: console.warn, log: console.log };
+  console.error = (...args) => errors.push(args.map(formatArg).join(' '));
+  console.warn = () => {};
+  console.log = () => {};
+  try {
+    return { value: fn(), errors };
+  } finally {
+    Object.assign(console, orig);
+  }
+}
+
+function formatArg(a) {
+  if (a instanceof Error) return `${a.message}\n${(a.stack || '').split('\n').slice(1, 4).join('\n')}`;
+  return typeof a === 'string' ? a : String(a);
+}
+
+
+export function resetGlobalSystems() {
+  input.resetHeldInputs();
+  clearInput();
+  waves.stopWave();
+  waves.zombies.length = 0;
+  waves.spawnQueue.length = 0;
+  waves.bossZombie = null;
+  projectiles.reset();
+  allies.reset(true, false, false);
+  particles.reset();
+  speech2d.reset();
+  speech3d.reset();
+  shop.reset();
+  combat.resetRun(50);
+}
+
+/**
+ * One headless 2D game with the expansion installed (the full shipping update
+ * loop). With dom: true a stand-in document lets the HUD code run as well.
+ */
+export function createFightSim({ dom = false } = {}) {
+  if (dom) installStubDom();
+  const game = Object.create(Game.prototype);
+  game.canvas = { width: 1280, height: 720, clientWidth: 1280, clientHeight: 720 };
+  game.ctx = createCanvasMock();
+  game.state = 'TITLE';
+  game.groundY = 0;
+  game.camera = new Camera(game.canvas);
+  game.stageManager = new StageManager();
+  game.player = new Player(game.stageManager.entranceDoor.x + 30, game.groundY);
+  game.hudSyncTimer = 0;
+  game.lastStaticRender = 1;
+  game.hudCache = {};
+  game.reportedErrors = new Set();
+  game.reportedLayerErrors = new Set();
+  game.hostileTargets = [];
+  game.missionStripTimer = 0;
+  game.missionStripGrace = 0;
+  game.weaponPickup = null;
+  game.stageCheckpoint = null;
+  game.hideAllModals = () => {};
+  game.showModal = () => {};
+  game.syncContinueButton = () => {};
+  const controller = install2DExpansion(game);
+  return { game, controller };
+}
+
+// ---------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------
+const HELD = ['left', 'right', 'up', 'down', 'jump', 'attack', 'weapon', 'roll', 'block', 'grab', 'hook', 'super'];
+
+function clearInput() {
+  for (const k of HELD) {
+    input.actions[k] = false;
+    input.actions[`${k}Pressed`] = false;
+  }
+}
+
+function endFrameInput() {
+  for (const k of HELD) input.actions[`${k}Pressed`] = false;
+}
+
+// ---------------------------------------------------------------------------
+// What the player can see. Bosses move between named states: idle/walk/recovery
+// are neutral, everything else is part of an attack the player can watch. An
+// attack's tell starts when the enemy leaves a neutral state or enters a new
+// wind-up/telegraph state, and lasts through the strike that follows it.
+// ---------------------------------------------------------------------------
+const NEUTRAL_STATE = /^(idle|walk|recovery|recover|defeated)$/;
+const NEUTRAL_PHASE = /^(idle|recovery)$/;
+const TELL_START = /windup|telegraph/;
+
+/** The attack stage an enemy is visibly in, or null while it is neutral. */
+export function attackStage(z) {
+  if (!z || z.isDead) return null;
+  if (typeof z.state === 'string' && z.state) {
+    if (!NEUTRAL_STATE.test(z.state)) return z.state;
+    return isAttackThreat(z) ? (z.windupTimer > 0 ? 'windup' : 'threat') : null;
+  }
+  if (typeof z.actionPhase === 'string' && z.actionPhase) {
+    if (!NEUTRAL_PHASE.test(z.actionPhase)) return `${z.actionKind || 'move'}_${z.actionPhase}`;
+  }
+  if (isAttackThreat(z)) return z.windupTimer > 0 ? 'windup' : 'threat';
+  return null;
+}
+
+/** True while an enemy shows a tell or swings: the moments a player reads to dodge. */
+export function isShowingTell(z) {
+  return attackStage(z) !== null;
+}
+
+function attackLabel(z) {
+  if (!z) return 'unknown';
+  const stage = attackStage(z);
+  return `${z.type || z.constructor?.name || 'enemy'}:${stage || (typeof z.state === 'string' && z.state !== 'idle' ? z.state : 'contact')}`;
+}
+
+function isBossEntity(z) {
+  return Boolean(z && (z.isBoss || BOSS_ENTITY_IDS.has(String(z.type || '').toLowerCase())));
+}
+
+function hostileProjectiles() {
+  const out = [];
+  for (const p of projectiles.projectiles || []) if (p && p.isHostile && !p.pendingRemoval) out.push(p);
+  for (const h of projectiles.hazards || []) if (h && !h.pendingRemoval) out.push(h);
+  for (const b of bowsyMarioState.projectiles || []) if (b && !b.dead && !b.isDead) out.push(b);
+  for (const z of waves.zombies) {
+    // Bodies a boss sends out on its own, like Victim's wireframe clones.
+    if (z && Array.isArray(z.clones)) for (const c of z.clones) if (c && c.life > 0) out.push(c);
+  }
+  return out;
+}
+
+// One run at a time: the projectile hooks below read it.
+let activeRun = null;
+let projectileHooksInstalled = false;
+
+/** Enemies plus Virabots, which live in the projectile list but aim like enemies. */
+function attackers() {
+  const out = waves.zombies.slice();
+  for (const p of projectiles.projectiles || []) if (p && p.type === 'virabot' && !p.isDead) out.push(p);
+  return out;
+}
+
+/** The aiming Virabot a dart left from, if any. */
+function launchingVirabot(run, p) {
+  for (const bot of projectiles.projectiles || []) {
+    if (bot?.type !== 'virabot' || bot === p || !run.tells.has(bot)) continue;
+    if (Math.abs(bot.x - (p.x || 0)) < 40 && Math.abs(bot.y - (p.y || 0)) < 60) return bot;
+  }
+  return null;
+}
+
+function tagProjectile(p) {
+  const run = activeRun;
+  if (!run || !p || run.flights.has(p)) return;
+  const caster = run.game.player?._activeAttacker || launchingVirabot(run, p);
+  const seq = caster ? run.tells.get(caster) : null;
+  run.flights.set(p, {
+    born: seq ? seq.start : run.clock.t + run.clock.dt,
+    caster: caster ? (seq ? `${caster.type || 'enemy'}:${seq.stage}` : attackLabel(caster)) : null,
+    fromBoss: isBossEntity(caster)
+  });
+}
+
+function installProjectileHooks() {
+  if (projectileHooksInstalled) return;
+  projectileHooksInstalled = true;
+  const origAdd = projectiles.addProjectile.bind(projectiles);
+  projectiles.addProjectile = (p) => {
+    const ok = origAdd(p);
+    if (ok && p?.isHostile) tagProjectile(p);
+    return ok;
+  };
+  const origPool = projectiles.addAcidPool.bind(projectiles);
+  projectiles.addAcidPool = (pool) => {
+    origPool(pool);
+    tagProjectile(pool);
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Bots. 'brawler' walks in and attacks. 'dodger' does the same but backs off
+// from tells and rolls through strikes and close projectiles once it has had
+// a human reaction time to see them.
+// ---------------------------------------------------------------------------
+function pickTarget(player, preferBoss) {
+  let best = null;
+  let bestScore = Infinity;
+  for (const z of waves.zombies) {
+    if (!z || z.isDead || z.isCured || z.isFriendly) continue;
+    const d = Math.abs(z.x - player.x) + Math.abs((z.y || 0) - player.y) * 0.5;
+    const score = preferBoss && isBossEntity(z) ? d * 0.35 : d;
+    if (score < bestScore) {
+      bestScore = score;
+      best = z;
+    }
+  }
+  return best;
+}
+
+function makeBot(kind, run) {
+  return {
+    kind,
+    attackTimer: 0,
+    weaponTimer: WEAPON_INTERVAL,
+    dodges: 0,
+    step(dt, player) {
+      clearInput();
+      this.attackTimer -= dt;
+      this.weaponTimer -= dt;
+      const target = pickTarget(player, true);
+      if (!target) return;
+
+      if (this.kind === 'dodger' && this.evade(player)) return;
+
+      const dx = target.x - player.x;
+      const dist = Math.abs(dx);
+      const reach = ENGAGE_GAP + (target.width || 60) * 0.35;
+      if (dist > reach || (dx > 0 ? 1 : -1) !== player.facing) {
+        input.actions[dx > 0 ? 'right' : 'left'] = true;
+      }
+      const above = player.y - (target.y || 0);
+      if (above > 110 && dist < 220 && player.isGrounded) {
+        input.actions.jump = true;
+        input.actions.jumpPressed = true;
+      }
+      if (dist < reach + 40 && this.attackTimer <= 0) {
+        input.actions.attack = true;
+        input.actions.attackPressed = true;
+        this.attackTimer = ATTACK_INTERVAL;
+      }
+      if (dist < 420 && this.weaponTimer <= 0) {
+        input.actions.weapon = true;
+        input.actions.weaponPressed = true;
+        this.weaponTimer = WEAPON_INTERVAL;
+      }
+    },
+    /**
+     * Once a tell has been visible for a reaction time: stop attacking and back
+     * off, roll as the wind-up runs out (the closing ring tells a player when)
+     * or when a strike or a shot is about to land, and roll through instead of
+     * backing into a wall.
+     */
+    evade(player) {
+      const now = run.clock.t;
+      let away = 0;
+      let nearest = Infinity;
+      let roll = false;
+      let shot = false;
+      for (const z of attackers()) {
+        if (!z || z.isDead || z.isFriendly) continue;
+        const seq = run.tells.get(z);
+        if (!seq || now - seq.start < DODGE_REACTION) continue;
+        const dx = player.x - z.x;
+        const adx = Math.abs(dx);
+        if (adx > DODGE_RANGE || Math.abs((z.y || 0) - player.y) > 260) continue;
+        if (adx < nearest) {
+          nearest = adx;
+          away = dx >= 0 ? 1 : -1;
+        }
+        const left = windupRemaining(z);
+        if (left !== null ? left <= ROLL_LEAD && adx < 260 : adx < 170) roll = true;
+      }
+      for (const p of hostileProjectiles()) {
+        const f = run.flights.get(p);
+        if (!f || now - f.born < DODGE_REACTION) continue;
+        const dx = player.x - (p.x || 0);
+        const speed = Math.abs(p.vx || 0);
+        const closing = (p.vx || 0) * dx > 0;
+        if (!closing || speed < 1 || Math.abs((p.y || 0) - (player.y - 30)) > 120) continue;
+        if (Math.abs(dx) / speed <= ROLL_LEAD) {
+          roll = true;
+          shot = true;
+          if (!away) away = dx >= 0 ? 1 : -1;
+        }
+      }
+      if (!away) return false;
+      if (Math.abs(player.x) > WALL_MARGIN && Math.sign(player.x) === away) {
+        away = -away; // cornered: roll through the attacker
+        roll = roll || nearest < 260;
+      }
+      input.actions[away > 0 ? 'right' : 'left'] = true;
+      if (roll && player.rollCooldown <= 0 && !player.isRolling) {
+        input.actions.roll = true;
+        input.actions.rollPressed = true;
+        this.dodges++;
+      } else if (shot && player.isGrounded) {
+        // Roll still cooling down: hop over the shot instead.
+        input.actions.jump = true;
+        input.actions.jumpPressed = true;
+        this.dodges++;
+      }
+      return true;
+    }
+  };
+}
+
+/** Seconds left in an enemy's wind-up, or null when it is not winding up. */
+function windupRemaining(z) {
+  if (z.actionPhase === 'windup' && Number.isFinite(z.actionTimer)) return z.actionTimer;
+  if (typeof z.state === 'string' && TELL_START.test(z.state) && Number.isFinite(z.stateTimer)) return z.stateTimer;
+  if (z.windupTimer > 0) return z.windupTimer;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Hit recording. The player never dies: the wrapper measures the damage, then
+// restores HP so low-HP behaviour never kicks in and one run covers the fight.
+// ---------------------------------------------------------------------------
+function installHitRecorder(run) {
+  const { game, controller } = run;
+  const player = game.player;
+  if (player._fightSimRun) {
+    player._fightSimRun = run;
+    return;
+  }
+  player._fightSimRun = run;
+  const orig = player.takeDamage.bind(player);
+  player.takeDamage = function recordHit(amount, dir, power) {
+    const r = this._fightSimRun;
+    this.hp = this.maxHp;
+    const res = orig(amount, dir, power);
+    const dealt = this.maxHp - this.hp;
+    if (dealt > 0 && r) {
+      const phase = controller.sandbox.activeDamagePhase || 'other';
+      const attacker = this._activeAttacker;
+      const hitTime = r.clock.t + r.clock.dt;
+      let source;
+      let warning;
+      let fromBoss = false;
+      const sub = attacker && phase === 'enemies' ? nearestOwned(attacker, this) : null;
+      if (sub) {
+        const f = r.flights.get(sub);
+        source = `${attacker.type || 'enemy'}:clone`;
+        warning = f ? hitTime - f.born : 0;
+        fromBoss = isBossEntity(attacker);
+      } else if (attacker && phase === 'enemies') {
+        source = attackLabel(attacker);
+        const seq = r.tells.get(attacker);
+        warning = seq ? hitTime - seq.start : 0;
+        fromBoss = isBossEntity(attacker);
+      } else if (phase === 'projectiles' || phase === 'enemies' || (phase === 'other' && nearestProjectile(this, 140))) {
+        // Shots, including Bowsy's fireballs, which update outside the enemy pass.
+        const p = nearestProjectile(this);
+        const f = p ? r.flights.get(p) : null;
+        source = `projectile:${p?.type || p?.kind || '?'}${f?.caster ? ` (${f.caster})` : ''}`;
+        warning = f ? hitTime - f.born : 0;
+        fromBoss = Boolean(f?.fromBoss);
+      } else {
+        const cause = String(this._pendingDamageCause || this.lastDamageCause || '').replace(/^The Second Coming (was )?/, '');
+        source = phase === 'stage_hazards' ? `hazard${cause ? `:${cause}` : ''}` : `other${cause ? `:${cause}` : ''}`;
+        warning = Infinity;
+      }
+      r.hits.push({ t: hitTime, damage: dealt, source, warning, fromBoss });
+    }
+    this.isDead = false;
+    this.deathTimer = 0;
+    this.hp = this.maxHp;
+    return res;
+  };
+}
+
+/** A body the attacker sent out (a clone) touching the player, if any. */
+function nearestOwned(attacker, player) {
+  if (!Array.isArray(attacker.clones)) return null;
+  let best = null;
+  let bestD = 60;
+  for (const c of attacker.clones) {
+    const d = Math.abs((c.x || 0) - player.x);
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function nearestProjectile(player, maxDist = Infinity) {
+  let best = null;
+  let bestD = maxDist;
+  for (const p of hostileProjectiles()) {
+    const d = Math.hypot((p.x || 0) - player.x, (p.y || 0) - (player.y - 30));
+    if (d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
+/** After each frame: start, continue or end every enemy's tell, and tag new projectiles. */
+function trackTells(run) {
+  const now = run.clock.t;
+  for (const z of attackers()) {
+    if (!z) continue;
+    const stage = attackStage(z);
+    if (!stage) {
+      run.tells.delete(z);
+      continue;
+    }
+    const seq = run.tells.get(z);
+    if (!seq) {
+      run.tells.set(z, { start: now, stage });
+    } else if (stage !== seq.stage) {
+      if (TELL_START.test(stage) && !TELL_START.test(seq.stage)) seq.start = now;
+      seq.stage = stage;
+    }
+  }
+  for (const p of hostileProjectiles()) {
+    if (run.flights.has(p)) continue;
+    // Shots the manager hooks missed inherit the nearest attacking enemy's tell.
+    let born = now;
+    let caster = null;
+    let fromBoss = false;
+    let bestD = 420;
+    for (const z of waves.zombies) {
+      const seq = z && run.tells.get(z);
+      if (!seq) continue;
+      const d = Math.abs(z.x - (p.x || 0));
+      if (d < bestD) {
+        bestD = d;
+        born = Math.min(now, seq.start);
+        caster = attackLabel(z);
+        fromBoss = isBossEntity(z);
+      }
+    }
+    run.flights.set(p, { born, caster, fromBoss });
+  }
+}
+
+function hasNaN(obj) {
+  return !Number.isFinite(obj?.x) || !Number.isFinite(obj?.y);
+}
+
+// ---------------------------------------------------------------------------
+// Runs
+// ---------------------------------------------------------------------------
+/**
+ * Clears what one fight leaves behind that the stage reset keeps (camera shake
+ * and hitstop cooldown, the combo camera's cooldown, a Golden Shield, the stage
+ * toy clock), so a seed plays the same whatever ran before it.
+ */
+function resetCarryOver(sim) {
+  const { game, controller } = sim;
+  game.camera.clearTransient?.();
+  game.camera.shakePhase = 0;
+  game.camera._lastHitstop = 0;
+  const cam = getComboCam?.();
+  if (cam) {
+    cam.cancel?.();
+    cam.cooldown = 0;
+  }
+  controller.mega.goldenShieldTimer = 0;
+  controller.mega._toyStageTime = 0;
+}
+
+function beginRun(sim, dt) {
+  installProjectileHooks();
+  resetCarryOver(sim);
+  const run = {
+    game: sim.game,
+    controller: sim.controller,
+    clock: { t: 0, dt },
+    tells: new WeakMap(),
+    flights: new WeakMap(),
+    hits: []
+  };
+  activeRun = run;
+  installHitRecorder(run);
+  return run;
+}
+
+function stepFrame(run, brain, dt) {
+  brain.step(dt, run.game.player);
+  run.game.update(dt);
+  endFrameInput();
+  run.clock.t += dt;
+  trackTells(run);
+}
+
+/**
+ * Fights one Boss Rush round with a bot.
+ * @returns {{round, bossType, label, bot, seed, killed, ttk, damageTaken, hits, dodges, errors, nanFrames}}
+ */
+export function runBossFight(sim, { round, bot = 'brawler', seed = 1, dt = 1 / 30, maxTime = 150 } = {}) {
+  const entry = BOSS_RUSH_ROSTER[round - 1];
+  if (!entry) throw new Error(`No Boss Rush round ${round}`);
+  const { game, controller } = sim;
+  const { value, errors } = captureConsole(() => withSeededRandom(seed * 7919 + round, () => {
+    resetGlobalSystems();
+    game.state = 'TITLE';
+    controller.mega.mode = 'boss_rush';
+    controller.mega.loadBossRushRound(round - 1, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
+    controller.mega.bossRushActive = false; // one round only: never load the next one
+
+    const run = beginRun(sim, dt);
+    const brain = makeBot(bot, run);
+    const bosses = new Set(waves.zombies.filter(isBossEntity));
+    let nanFrames = 0;
+    let killedAt = null;
+    try {
+      while (run.clock.t < maxTime) {
+        stepFrame(run, brain, dt);
+        for (const z of waves.zombies) if (isBossEntity(z)) bosses.add(z);
+        if (hasNaN(game.player) || waves.zombies.some(hasNaN)) nanFrames++;
+        let alive = false;
+        for (const z of bosses) if (!z.isDead && z.hp > 0 && waves.zombies.includes(z)) alive = true;
+        if (bosses.size && !alive) {
+          killedAt = run.clock.t;
+          break;
+        }
+      }
+    } finally {
+      activeRun = null;
+      clearInput();
+    }
+    return { killed: killedAt !== null, ttk: killedAt, hits: run.hits, dodges: brain.dodges, nanFrames };
+  }));
+  const damageTaken = value.hits.reduce((s, h) => s + h.damage, 0);
+  return { round, bossType: entry.bossType, label: entry.label, bot, seed, ...value, damageTaken, errors };
+}
+
+/** Plays one stage for a few simulated seconds with the brawler and reports problems. */
+export function runStageSmoke(sim, stage, { seconds = 6, dt = 1 / 30, seed = 1, render = true } = {}) {
+  const { game, controller } = sim;
+  const { value, errors } = captureConsole(() => withSeededRandom(seed * 104729 + stage, () => {
+    resetGlobalSystems();
+    game.state = 'TITLE';
+    game.reportedErrors.clear();
+    game.reportedLayerErrors.clear();
+    controller.mega.mode = 'campaign';
+    controller.jumpToStage(stage, { freshStart: true, creative: false });
+    const run = beginRun(sim, dt);
+    const brain = makeBot('brawler', run);
+    let nanFrames = 0;
+    let frames = 0;
+    let maxEnemies = 0;
+    try {
+      while (run.clock.t < seconds) {
+        stepFrame(run, brain, dt);
+        frames++;
+        if (render && frames % 15 === 0) game.render();
+        if (waves.zombies.length > maxEnemies) maxEnemies = waves.zombies.length;
+        if (hasNaN(game.player) || waves.zombies.some(hasNaN) || (projectiles.projectiles || []).some(hasNaN)) nanFrames++;
+      }
+    } finally {
+      activeRun = null;
+      clearInput();
+    }
+    return {
+      frames,
+      nanFrames,
+      maxEnemies,
+      hits: run.hits,
+      state: game.state,
+      theme: game.stageManager.theme,
+      stageNumber: game.stageManager.currentStage,
+      reported: [...game.reportedErrors, ...game.reportedLayerErrors]
+    };
+  }));
+  return { stage, ...value, errors };
+}
+
+/** Median of a numeric list (NaN for an empty one). */
+export function median(xs) {
+  const s = xs.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!s.length) return NaN;
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/** Boss hits a player could not have reacted to (warning shorter than REACTION_TIME). */
+export function unreadableHits(result, { bossOnly = true } = {}) {
+  return result.hits.filter((h) => h.warning < REACTION_TIME && (!bossOnly || h.fromBoss));
+}

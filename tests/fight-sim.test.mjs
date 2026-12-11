@@ -1,0 +1,215 @@
+// ============================================================================
+// Headless fight simulator (tests/support/fight-sim.mjs). Scripted players
+// fight every Boss Rush boss and play every stage through the real 2D game
+// loop; the bosses are the same classes in 3D (tests/stage-smoke-3d.test.mjs
+// runs the 3D loop). These tests guard fairness and catch runtime errors; the
+// full balance table is `npm run sim`.
+// ============================================================================
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  BOSS_RUSH_ROSTER,
+  REACTION_TIME,
+  attackStage,
+  createFightSim,
+  median,
+  runBossFight,
+  runStageSmoke,
+  unreadableHits
+} from './support/fight-sim.mjs';
+import { waves } from '../js/systems/waves.js?v=9.9';
+import { projectiles } from '../js/entities/projectiles.js?v=9.9';
+import { VIRABOT_AIM_TIME, getWindupProgress, isWindingUp } from '../3d/js/game_feel.js?v=1.7';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.3';
+import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.3';
+import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=11.6';
+
+const sim = createFightSim({ dom: true });
+// Six brawler seeds steady the kill-time medians (squad fights vary most); the dodger needs fewer.
+const SEEDS = { brawler: [1, 2, 3, 4, 5, 6], dodger: [1, 2, 3] };
+const MAX_BOSS_HIT = 40; // no boss hit takes 40% of a fresh player's 100 HP
+
+const cache = new Map();
+function fightsFor(round) {
+  if (!cache.has(round)) {
+    const out = { brawler: [], dodger: [] };
+    for (const bot of ['brawler', 'dodger']) {
+      for (const seed of SEEDS[bot]) out[bot].push(runBossFight(sim, { round, bot, seed }));
+    }
+    cache.set(round, out);
+  }
+  return cache.get(round);
+}
+
+const brawlerTtk = (round) => median(fightsFor(round).brawler.map((r) => r.ttk));
+
+test('Fight sim: a tell runs from the wind-up through the strike; neutral states show none', () => {
+  assert.equal(attackStage({ state: 'idle' }), null);
+  assert.equal(attackStage({ state: 'walk' }), null);
+  assert.equal(attackStage({ state: 'recovery' }), null);
+  assert.equal(attackStage({ state: 'blade_windup' }), 'blade_windup');
+  assert.equal(attackStage({ state: 'blade_combo' }), 'blade_combo', 'the strike after a wind-up is part of the same tell');
+  assert.equal(attackStage({ actionPhase: 'windup', actionKind: 'titan_smash' }), 'titan_smash_windup');
+  assert.equal(attackStage({ actionPhase: 'recovery', actionKind: 'titan_smash' }), null);
+  assert.equal(attackStage({ windupTimer: 0.3 }), 'windup', 'ordinary zombies tell with windupTimer');
+  assert.equal(attackStage({ state: 'blade_windup', isDead: true }), null);
+});
+
+test('Fight sim: every Boss Rush boss falls to the scripted brawler without errors or NaN', () => {
+  for (const entry of BOSS_RUSH_ROSTER) {
+    const { brawler, dodger } = fightsFor(entry.round);
+    for (const r of brawler) {
+      assert.equal(r.killed, true, `${entry.label} (seed ${r.seed}) must be beatable within the time limit`);
+      assert.ok(r.ttk >= 6 && r.ttk <= 30, `${entry.label} (seed ${r.seed}) took ${r.ttk.toFixed(1)} s; expected 6–30 s`);
+    }
+    for (const r of [...brawler, ...dodger]) {
+      assert.deepEqual(r.errors, [], `${entry.label} (${r.bot}, seed ${r.seed}) logged errors`);
+      assert.equal(r.nanFrames, 0, `${entry.label} (${r.bot}, seed ${r.seed}) produced NaN positions`);
+    }
+  }
+});
+
+test('Fight sim: every attack in a boss fight, minions included, shows its tell for a reaction time first', () => {
+  for (const entry of BOSS_RUSH_ROSTER) {
+    const { brawler, dodger } = fightsFor(entry.round);
+    for (const r of [...brawler, ...dodger]) {
+      const fast = unreadableHits(r, { bossOnly: false }).map((h) => `${h.source} after ${h.warning.toFixed(2)} s`);
+      assert.deepEqual(fast, [], `${entry.label} (${r.bot}, seed ${r.seed}) hit with under ${REACTION_TIME} s of warning`);
+    }
+  }
+  // The attacks the sim flagged stay readable.
+  assert.ok(DARK_LORD_BLADE_WINDUP >= REACTION_TIME + 0.1, 'Dark Lord blade wind-up');
+  assert.ok(VIRABOT_AIM_TIME >= REACTION_TIME + 0.1, 'Virabot aim');
+  assert.ok(HEROBRINE_BOLT_CAST - HEROBRINE_BOLT_RELEASE >= 0.3, 'Herobrine bolts leave his hand 0.3 s into the cast');
+});
+
+test(`Fight sim: no single boss hit takes more than ${MAX_BOSS_HIT} HP`, () => {
+  for (const entry of BOSS_RUSH_ROSTER) {
+    const { brawler, dodger } = fightsFor(entry.round);
+    for (const r of [...brawler, ...dodger]) {
+      for (const h of r.hits) {
+        if (h.fromBoss) assert.ok(h.damage <= MAX_BOSS_HIT, `${entry.label}: ${h.source} dealt ${h.damage}`);
+      }
+    }
+  }
+});
+
+test('Fight sim: late bosses last as long as the rest, and the secret finale is among the longest', () => {
+  // Before the balance pass the Mutated Enderman, the Mercenary Squad,
+  // Herobrine and Victim were the quickest kills in the game (about 10 s
+  // against 12–15 s for the bosses before them).
+  const all = BOSS_RUSH_ROSTER.map((e) => brawlerTtk(e.round));
+  const typical = median(all);
+  for (const entry of BOSS_RUSH_ROSTER) {
+    if (entry.stage < 25) continue;
+    const ttk = brawlerTtk(entry.round);
+    assert.ok(ttk >= typical * 0.8, `${entry.label} falls in ${ttk.toFixed(1)} s; typical is ${typical.toFixed(1)} s`);
+  }
+  const finale = BOSS_RUSH_ROSTER.find((e) => e.bossType === 'victim_boss');
+  assert.ok(brawlerTtk(finale.round) >= typical, 'the secret finale lasts at least as long as a typical boss');
+});
+
+test('Stage smoke 2D: every stage plays 10 s with no errors, NaN positions or broken layers', () => {
+  for (let stage = 1; stage <= 35; stage++) {
+    const r = runStageSmoke(sim, stage, { seconds: 10 });
+    assert.deepEqual(r.errors, [], `stage ${stage} (${r.theme}) logged errors`);
+    assert.deepEqual(r.reported, [], `stage ${stage} (${r.theme}) reported layer or HUD errors`);
+    assert.equal(r.nanFrames, 0, `stage ${stage} (${r.theme}) produced NaN positions`);
+    assert.equal(r.state, 'PLAYING', `stage ${stage} (${r.theme}) is still playing`);
+    assert.ok(r.frames >= 299, `stage ${stage} ran its frames`);
+  }
+});
+
+test('Stage smoke 2D: an error inside the game loop is caught and reported, not swallowed', () => {
+  const broken = {
+    type: 'walker',
+    x: 0,
+    y: 0,
+    hp: 10,
+    maxHp: 10,
+    isDead: false,
+    update() { throw new Error('smoke canary'); },
+    draw() {},
+    takeDamage() { return 0; }
+  };
+  const origStart = waves.startWave.bind(waves);
+  waves.startWave = (...args) => {
+    const res = origStart(...args);
+    waves.zombies.push(broken);
+    return res;
+  };
+  try {
+    const r = runStageSmoke(sim, 1, { seconds: 1 });
+    assert.ok(r.errors.some((e) => e.includes('smoke canary')), 'the smoke run sees errors the loop logs');
+  } finally {
+    waves.startWave = origStart;
+    waves.zombies.length = 0;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Virabot aim (installVirabotAim in 3d/js/game_feel.js, installed by both editions)
+// ---------------------------------------------------------------------------
+function virabotRig() {
+  projectiles.reset();
+  projectiles.spawnViraBot(0, 0, 1, null);
+  const bot = projectiles.projectiles.find((p) => p.type === 'virabot');
+  const player = {
+    x: 400, y: 0, height: 60, facing: -1, isDead: false, isRolling: false, isAwakened: false,
+    iFrames: 0, hits: 0, takeDamage() { this.hits++; }
+  };
+  const camera = { addShake() {}, addHitstop() {}, isHitstopped: () => false };
+  const darts = () => projectiles.projectiles.filter((p) => p.type === 'vira_dart');
+  const step = (seconds, dt = 1 / 60) => {
+    for (let t = 0; t < seconds - 1e-9; t += dt) projectiles.update(dt, 0, [], player, camera, []);
+  };
+  step(0.6); // land
+  bot.shootTimer = 0.005;
+  return { bot, player, darts, step };
+}
+
+test('Virabot darts: a Virabot plants and shows its "!" for the aim time before it fires', () => {
+  const { bot, darts, step } = virabotRig();
+  step(1 / 60);
+  assert.equal(darts().length, 0, 'deciding to shoot starts an aim, not a dart');
+  assert.ok(isWindingUp(bot) && isAttackThreat(bot), 'the aim is a wind-up: alerts and Perfect Dodge see it');
+  assert.ok(getWindupProgress(bot) < 0.2);
+  const x0 = bot.x;
+  step(VIRABOT_AIM_TIME - 0.06);
+  assert.equal(darts().length, 0, 'no dart before the aim ends');
+  assert.equal(bot.x, x0, 'the Virabot holds still while it aims');
+  assert.ok(getWindupProgress(bot) > 0.8);
+  step(0.08);
+  assert.equal(darts().length, 1, 'the dart leaves when the aim ends');
+  assert.ok(darts()[0].vx > 0, 'along the line it aimed, toward the player');
+  assert.equal(isWindingUp(bot), false);
+  projectiles.reset();
+});
+
+test('Virabot darts: hitting a Virabot while it aims spoils the shot', () => {
+  const { bot, darts, step } = virabotRig();
+  step(0.1);
+  assert.ok(isWindingUp(bot));
+  bot.takeDamage(1, -1, 0);
+  step(VIRABOT_AIM_TIME + 0.2);
+  assert.equal(darts().length, 0, 'a hit cancels the aimed dart');
+  assert.equal(isWindingUp(bot), false);
+  projectiles.reset();
+});
+
+test('Virabot darts: the 2D alert layer draws "!" over an aiming Virabot', () => {
+  runStageSmoke(sim, 9, { seconds: 0.1, render: false });
+  const { bot } = virabotRig();
+  bot.windupTimer = VIRABOT_AIM_TIME / 2;
+  bot._windupTotal = VIRABOT_AIM_TIME;
+  const texts = [];
+  sim.game.ctx.fillText = (t) => texts.push(String(t));
+  try {
+    sim.game.render();
+  } finally {
+    delete sim.game.ctx.fillText;
+    projectiles.reset();
+  }
+  assert.ok(texts.includes('!'), 'an aiming Virabot gets the wind-up "!"');
+});

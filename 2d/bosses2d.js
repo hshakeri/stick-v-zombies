@@ -17,11 +17,11 @@ import {
   CreakingBoss,
   MutatedEndermanBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=11.8';
+} from '../3d/js/campaign3d.js?v=11.9';
 import {
   BowsyMarioBoss,
   bowsyMarioState
-} from '../3d/js/bowsy_mario.js?v=1.1';
+} from '../3d/js/bowsy_mario.js?v=1.2';
 
 const EXTRA_WEAPON_STATS = Object.freeze({
   toolbar_staff: {

@@ -12,7 +12,7 @@ import { audio } from '../js/engine/audio.js?v=9.9';
 import { particles } from '../js/engine/particles.js?v=9.9';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
-import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=11.5';
+import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=11.6';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=12.2';
+} from '../3d/js/gameplay_features.js?v=12.3';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -147,7 +147,7 @@ function createRecordingCtx() {
 // ----------------------------------------------------------------------------
 // T1 Minecart
 // ----------------------------------------------------------------------------
-test('Stage toys [T1]: a kicked minecart rams each enemy once per pass and cannot one-shot a 1450-HP boss', () => {
+test('Stage toys [T1]: a kicked minecart rams each enemy once per pass and cannot one-shot a high-HP boss', () => {
   const { mega, stageManager } = makeMega('overworld');
   const cart = toyOf(mega, 'minecart');
   const brute = makeTarget(cart.x + 140);

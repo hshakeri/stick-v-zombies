@@ -38,12 +38,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.8';
+} from '../3d/js/campaign3d.js?v=11.9';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.1';
+} from '../3d/js/bowsy_mario.js?v=1.2';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -81,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.2';
+} from '../3d/js/gameplay_features.js?v=12.3';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -100,7 +100,7 @@ import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=11.3';
+} from './bosses2d.js?v=11.4';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -114,7 +114,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.6';
+} from '../3d/js/game_feel.js?v=1.7';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -2546,6 +2546,12 @@ export function install2DExpansion(game) {
         for (let i = 0; i < list.length; i++) {
           const z = list[i];
           if (isWindingUp(z)) drawWindupAlert(layerCtx, z.x, z.y - (z.height || 60) - 24, getWindupProgress(z) ?? 0);
+        }
+        // Virabots aiming a dart (installVirabotAim)
+        const shots = projectiles.projectiles;
+        for (let i = 0; i < shots.length; i++) {
+          const p = shots[i];
+          if (p.type === 'virabot' && isWindingUp(p)) drawWindupAlert(layerCtx, p.x, p.y - (p.height || 30) - 14, getWindupProgress(p) ?? 0, 0.8);
         }
       });
       game.renderLayer('weapon-pickup', (layerCtx) => game.drawWeaponPickup(layerCtx));

@@ -17,11 +17,15 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   ENDERMAN_GLITCH_CLEARANCE
-} from './boss_motion.js?v=1.2';
+} from './boss_motion.js?v=1.3';
 
 const LEFT = -950;
 const RIGHT = 950;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+// Herobrine's bolts leave his hand this long before the cast ends. Released
+// 0.2 s in, a point-blank volley hit before a player could react (fight sim).
+export const HEROBRINE_BOLT_CAST = 0.55;
+export const HEROBRINE_BOLT_RELEASE = 0.22;
 const _HERO_KEYS = ['blink', 'pillars', 'bolts'];
 const _HERO_WEIGHTS = [1, 1, 1];
 const _VICTIM_KEYS = ['clones', 'lasso', 'box'];
@@ -60,8 +64,8 @@ export class HerobrineBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1450,
-      hp: 1450,
+      maxHp: 1800,
+      hp: 1800,
       radius: 30,
       height: 86,
       color: '#dc2626',
@@ -333,7 +337,7 @@ export class HerobrineBoss {
         this.vx = 0;
         this.pose = 'attack_uppercut';
         this.actionKind = 'herobrine_bolts';
-        if (!this.attackHit && this.stateTimer <= 0.25) {
+        if (!this.attackHit && this.stateTimer <= HEROBRINE_BOLT_RELEASE) {
           this.attackHit = true;
           const count = this.phase === 2 ? 4 : 3;
           for (let i = 0; i < count; i++) {
@@ -416,7 +420,7 @@ export class HerobrineBoss {
 
   startEnderBolts(player, camera) {
     this.state = 'bolts_cast';
-    this.stateDuration = this.stateTimer = 0.45;
+    this.stateDuration = this.stateTimer = HEROBRINE_BOLT_CAST;
     this.attackHit = false;
     camera?.addShake?.(0.15);
   }
@@ -602,8 +606,8 @@ export class VictimBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1520,
-      hp: 1520,
+      maxHp: 2000,
+      hp: 2000,
       radius: 30,
       height: 86,
       color: '#64748b',
