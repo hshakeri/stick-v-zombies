@@ -12,6 +12,7 @@ import {
   SPEECH_CORPUS
 } from '../../js/engine/speech.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
+import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.0';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
@@ -288,49 +289,7 @@ export const SPEAKER_BADGES = Object.freeze({
   'ally-purple': '🟣 PURPLE',
   king: '👑 KING',
   'ally-king': '👑 KING',
-  king_orange: '👑 KING ORANGE',
-  kingOrange: '👑 KING ORANGE',
-  agent: '🕶️ AGENT',
-  ballista: '🚀 BALLISTA',
-  primal: '🪓 PRIMAL',
-  hazard: '☣️ HAZARD',
-  titan: '🗿 TITAN',
-  dark_lord: '⚔️ DARK LORD',
-  darkLord: '⚔️ DARK LORD',
-  creeper_lord: '🧨 CREEPER LORD',
-  creeperLord: '🧨 CREEPER LORD',
-  giant_cat: '🐾 GIANT CAT',
-  giantCat: '🐾 GIANT CAT',
-  lucky_orb: '🔮 LUCKY ORB',
-  luckyOrb: '🔮 LUCKY ORB',
-  ender_dragon: '🐉 ENDER DRAGON',
-  enderDragon: '🐉 ENDER DRAGON',
-  warden_boss: '🔊 THE WARDEN',
-  the_warden: '🔊 THE WARDEN',
-  'THE WARDEN': '🔊 THE WARDEN',
-  creaking_boss: '🪵 THE CREAKING',
-  the_creaking: '🪵 THE CREAKING',
-  creaking: '🪵 THE CREAKING',
-  creeking: '🪵 THE CREAKING',
-  the_creeking: '🪵 THE CREAKING',
-  'THE CREAKING': '🪵 THE CREAKING',
-  mutated_enderman: '👾 MUTATED ENDERMAN',
-  mutant_enderman: '👾 MUTATED ENDERMAN',
-  glitched_enderman: '👾 MUTATED ENDERMAN',
-  far_lands_entity: '👾 MUTATED ENDERMAN',
-  'MUTATED ENDERMAN': '👾 MUTATED ENDERMAN',
-  h4c3r: '👾 H4C3R',
-  herobrine_boss: '👁️ HEROBRINE',
-  herobrine: '👁️ HEROBRINE',
-  victim_boss: '🕵️ VICTIM',
-  victim: '🕵️ VICTIM',
-  bowsy_mario: '🍄🔥 BOWSY MARIO',
-  bowser_mario: '🍄🔥 BOWSY MARIO',
-  bowsymario: '🍄🔥 BOWSY MARIO',
-  'BOWSY MARIO': '🍄🔥 BOWSY MARIO',
-  cured_mario: '🍄 MARIO',
-  mario: '🍄 MARIO',
-  MARIO: '🍄 MARIO',
+  ...BOSS_SPEAKER_BADGES,
   virabot: '👾 VIRABOT',
   zombie: '🧟 ZOMBIE',
   zombieGroan: '🧟 ZOMBIE'
@@ -1037,10 +996,11 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   resolveStyle(speakerType, options = {}) {
     if (options.style && BUBBLE_STYLES.includes(options.style)) return options.style;
     const s = String(speakerType || '').toLowerCase();
-    if (s === 'h4c3r' || s === 'virabot' || s === 'terminal') return 'cyber';
+    const voice = bossVoice(s);
+    if (voice) return voice;
+    if (s === 'virabot' || s === 'terminal') return 'cyber';
     if (s.includes('victim')) return 'pixel';
     if (s.includes('dragon') || s.includes('warden') || s.includes('creaking') || s.includes('creeking') ||
-        s.includes('herobrine') || s.includes('bowsy') || s.includes('bowser') ||
         s.includes('titan') || s.includes('dark_lord') || s.includes('darklord') ||
         s.includes('cat') || s.includes('creeper') || s.includes('orb') || s.includes('boss') ||
         s.includes('roar') || s.includes('shout') || s.includes('boom') || s.includes('nuke') ||
@@ -1067,19 +1027,11 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
 
   _getSpeakerPriority(speakerId) {
     const s = String(speakerId || '').replace(/^ally-/, '').replace(/^mercenary_/, '');
-    if (
-      s === 'campaign' || s === 'h4c3r' || s === 'ender_dragon' || s === 'enderDragon' ||
-      s === 'warden_boss' || s === 'the_warden' || s === 'THE WARDEN' ||
-      s === 'creaking_boss' || s === 'the_creaking' || s === 'creaking' || s === 'creeking' || s === 'the_creeking' || s === 'THE CREAKING' ||
-      s === 'mutated_enderman' || s === 'mutant_enderman' || s === 'glitched_enderman' || s === 'far_lands_entity' || s === 'MUTATED ENDERMAN' ||
-      s === 'herobrine_boss' || s === 'herobrine' || s === 'victim_boss' || s === 'victim' ||
-      s === 'bowsy_mario' || s === 'bowser_mario' || s === 'bowsymario' || s === 'BOWSY MARIO' ||
-      s === 'cured_mario' || s === 'mario' || s === 'MARIO' ||
-      s === 'titan'
-    ) return 5;
-    if (s === 'dark_lord' || s === 'darkLord' || s === 'king_orange' || s === 'kingOrange' || s === 'creeper_lord' || s === 'creeperLord' || s === 'giant_cat' || s === 'giantCat' || s === 'lucky_orb' || s === 'luckyOrb') return 4;
+    if (s === 'campaign') return 5;
+    const bossPriority = bossSpeechPriority(s);
+    if (bossPriority) return bossPriority;
     if (s === 'orange_awakened' || s === 'playerAwakened') return 3;
-    if (['red', 'blue', 'yellow', 'green', 'purple', 'agent', 'ballista', 'primal', 'hazard', 'cursor', 'chosen', 'king', 'virabot'].includes(s)) return 2;
+    if (['red', 'blue', 'yellow', 'green', 'purple', 'cursor', 'chosen', 'king', 'virabot'].includes(s)) return 2;
     return 1;
   }
 
@@ -2885,14 +2837,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       }
       case 'spawn_entity': {
         const ent = String(payload.entity || 'enemy').toLowerCase();
-        const BOSS_SET = new Set([
-          'ender_dragon', 'warden_boss', 'creaking_boss', 'creeking',
-          'mutated_enderman', 'mutant_enderman', 'glitched_enderman',
-          'mercenary_squad', 'mercenary_agent', 'mercenary_ballista',
-          'mercenary_primal', 'mercenary_hazard', 'h4c3r', 'king_orange',
-          'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss', 'herobrine_boss', 'herobrine', 'victim_boss', 'victim', 'bowsy_mario', 'bowser_mario', 'bowsymario', 'boss'
-        ]);
-        const isBoss = BOSS_SET.has(ent) || ent.includes('boss') || ent.includes('lord') || ent.includes('dragon') || ent.includes('titan') || ent.includes('mercenary') || ent.includes('h4c3r') || ent.includes('king');
+        const isBoss = ent === 'boss' || BOSS_ENTITY_IDS.has(ent) || ent.includes('boss') || ent.includes('lord') || ent.includes('dragon') || ent.includes('titan') || ent.includes('mercenary') || ent.includes('h4c3r') || ent.includes('king');
 
         const ALLY_SET = new Set(['red', 'blue', 'yellow', 'green', 'purple', 'cursor', 'chosen', 'chosen_one', 'king', 'ally']);
         const isAlly = ALLY_SET.has(ent) || ent.startsWith('ally');

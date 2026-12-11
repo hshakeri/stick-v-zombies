@@ -7,7 +7,7 @@ import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.8';
+import { speech3d as speech } from './speech3d.js?v=10.9';
 import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.0';
 import {
   dampVx,
@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   ENDERMAN_GLITCH_CLEARANCE
-} from './boss_motion.js?v=1.1';
+} from './boss_motion.js?v=1.2';
 
 const LEFT = -950;
 const RIGHT = 950;

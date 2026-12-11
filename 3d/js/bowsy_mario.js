@@ -21,7 +21,7 @@
 
 import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.8';
+import { speech3d as speech } from './speech3d.js?v=10.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { FACING_DEADZONE } from './crowd_motion.js?v=1.0';
 import {
@@ -30,7 +30,7 @@ import {
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=1.1';
+} from './boss_motion.js?v=1.2';
 
 const LEFT = -960;
 const RIGHT = 960;

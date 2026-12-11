@@ -38,12 +38,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.7';
+} from '../3d/js/campaign3d.js?v=11.8';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.0';
+} from '../3d/js/bowsy_mario.js?v=1.1';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -60,7 +60,7 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.7';
-import { speech3d } from '../3d/js/speech3d.js?v=10.8';
+import { speech3d } from '../3d/js/speech3d.js?v=10.9';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -81,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.1';
+} from '../3d/js/gameplay_features.js?v=12.2';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -100,7 +100,7 @@ import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=11.2';
+} from './bosses2d.js?v=11.3';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -114,7 +114,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.5';
+} from '../3d/js/game_feel.js?v=1.6';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -135,6 +135,8 @@ import {
   getHazardEdgeProximity
 } from '../3d/js/hazard_ai.js?v=1.1';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
+import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
+import { installMusicDirector, senseCombatMusic } from '../3d/js/music_director.js?v=1.0';
 
 // Fighters within this many px of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -232,17 +234,11 @@ function map2DSpeakerTo3D(speakerType, anchor) {
 }
 
 function inferStyleForSpeaker(speakerKey, priority = 1) {
-  if (speakerKey === 'h4c3r' || speakerKey === 'cursor') return 'cyber';
-  if (speakerKey.startsWith('mercenary_') || ['agent', 'ballista', 'primal', 'hazard'].includes(speakerKey)) {
-    return 'pixel';
-  }
-  if (
-    priority >= 4 ||
-    ['titan_boss', 'dark_lord', 'ender_dragon', 'warden_boss', 'creaking_boss', 'mutated_enderman', 'bowsy_mario'].includes(speakerKey)
-  ) {
-    return 'shout';
-  }
-  return 'comic';
+  if (speakerKey === 'cursor') return 'cyber';
+  const voice = bossVoice(speakerKey);
+  if (voice) return voice;
+  if (speakerKey.startsWith('mercenary_')) return 'pixel';
+  return priority >= 4 ? 'shout' : 'comic';
 }
 
 function ensure2DExpansionDOM() {
@@ -506,6 +502,7 @@ export function install2DExpansion(game) {
 
   install2DBossAndWeaponRenderers();
   installGameFeel({ waves, camera: game.camera });
+  const musicDirector = installMusicDirector(audio);
   installCameraFeel2D(game.camera);
   const comboCam = new ComboCam({ getPlayer: () => game.player });
   game.comboCam = comboCam;
@@ -1257,13 +1254,7 @@ export function install2DExpansion(game) {
     requested = requested || sandbox.selectedSpawn || 'creaking_boss';
     const normalized = requested === 'basic'
       ? 'walker'
-      : (requested === 'necromancer'
-        ? 'stalker'
-        : (requested === 'creeking'
-          ? 'creaking_boss'
-          : ((requested === 'mutant_enderman' || requested === 'glitched_enderman')
-            ? 'mutated_enderman'
-            : ((requested === 'bowser_mario' || requested === 'bowsymario' || requested === 'mario_boss') ? 'bowsy_mario' : requested))));
+      : (requested === 'necromancer' ? 'stalker' : resolveBossType(requested));
     sandbox.selectedSpawn = normalized;
 
     waves.isWaveActive = true;
@@ -1510,9 +1501,7 @@ export function install2DExpansion(game) {
   }
 
   function launchSecretBoss(bossType) {
-    const targetStage = bossType === 'herobrine_boss'
-      ? 25
-      : (bossType === 'bowsy_mario' ? 18 : 33);
+    const targetStage = secretBossStage(bossType);
     jumpToStage(targetStage, { freshStart: game.state === 'TITLE', creative: false, suppressModeReset: false });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
@@ -1915,6 +1904,7 @@ export function install2DExpansion(game) {
     // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
     comboCam.blocked = mega.mode === 'versus' || (mega.p2?.active === true && mega.p2.mode === 'versus');
     comboCam.update(dt);
+    senseCombatMusic(musicDirector, dt, game.player, waves, combat, comboCam.isActive);
     const simDt = (game.camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * comboCam.timeScale;
     game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
     game.updateMissionStrip(simDt);

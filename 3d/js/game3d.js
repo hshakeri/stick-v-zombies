@@ -10,7 +10,7 @@ import { shop } from '../../js/systems/shop.js?v=9.9';
 import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { allies } from '../../js/entities/allies.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.8';
+import { speech3d as speech } from './speech3d.js?v=10.9';
 import { save } from '../../js/systems/save.js?v=9.9';
 
 import {
@@ -83,12 +83,12 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.7';
+} from './campaign3d.js?v=11.8';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.0';
+} from './bowsy_mario.js?v=1.1';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -109,7 +109,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.1';
+} from './gameplay_features.js?v=12.2';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -126,9 +126,11 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.5';
+} from './game_feel.js?v=1.6';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.1';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.2';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
+import { installMusicDirector, senseCombatMusic } from './music_director.js?v=1.0';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -852,6 +854,7 @@ export class Game3D {
     this.groundY = 0;
     this.camera2D = new Camera(this.overlayCanvas);
     installGameFeel({ waves, camera: this.camera2D });
+    this.musicDirector = installMusicDirector(audio);
     installHitTextDepth(particles, () => this.player, () => waves.zombies);
     silence2DOnlyParticles(particles);
     this.qualityTier = 0;
@@ -1559,9 +1562,7 @@ export class Game3D {
   }
 
   launchSecretBoss(bossType) {
-    const targetStage = bossType === 'herobrine_boss'
-      ? 25
-      : (bossType === 'bowsy_mario' ? 18 : 33);
+    const targetStage = secretBossStage(bossType);
     this.jumpToStage(targetStage, { suppressModeReset: false });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
@@ -2644,13 +2645,7 @@ export class Game3D {
     const rawType = explicitType || this.getHudElement('creative-spawn-select')?.value || 'creaking_boss';
     const type = rawType === 'basic'
       ? 'walker'
-      : (rawType === 'necromancer'
-        ? 'stalker'
-        : (rawType === 'creeking'
-          ? 'creaking_boss'
-          : ((rawType === 'mutant_enderman' || rawType === 'glitched_enderman')
-            ? 'mutated_enderman'
-            : ((rawType === 'bowser_mario' || rawType === 'bowsymario' || rawType === 'mario_boss') ? 'bowsy_mario' : rawType))));
+      : (rawType === 'necromancer' ? 'stalker' : resolveBossType(rawType));
 
     waves.isWaveActive = true;
     waves.isWaveClearing = false;
@@ -3559,6 +3554,7 @@ export class Game3D {
       this.comboCam.blocked = this.mega?.mode === 'versus' || (this.mega?.p2?.active === true && this.mega.p2.mode === 'versus');
       this.comboCam.update(dt);
     }
+    senseCombatMusic(this.musicDirector, dt, this.player, waves, combat, this.comboCam?.isActive === true);
     const simDt = (this.camera2D.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (this.comboCam?.timeScale ?? 1);
     this.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
     this.updateMissionStrip(simDt);

@@ -13,7 +13,7 @@ import { KingOrange } from '../../js/entities/king_orange.js?v=9.9';
 import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
 import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.0';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=1.1';
+import { installBossMotion } from './boss_motion.js?v=1.2';
 
 // Fairness tuning
 export const MAX_CONCURRENT_WINDUPS = 2;      // ordinary enemies winding up an attack at once

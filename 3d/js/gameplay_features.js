@@ -16,11 +16,19 @@ import { audio } from '../../js/engine/audio.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { save } from '../../js/systems/save.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d } from './speech3d.js?v=10.8';
+import { speech3d } from './speech3d.js?v=10.9';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.4';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.0';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.5';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.1';
 import { getComboCam } from './combo_cam.js?v=1.2';
+import {
+  BOSS_RUSH_ROWS,
+  TROPHY_MONUMENT_ROWS,
+  BOSS_WEAPON_DROPS,
+  SECRET_BOSSES,
+  getBossRow,
+  secretBossPillLabel
+} from './boss_registry.js?v=1.0';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -90,18 +98,7 @@ export const BOSS_WEAPON_CATALOG = Object.freeze([
   { id: 'hazard_sign', name: 'High-Voltage Sign', icon: '⚠️', source: 'Hazard (Mercenaries)', color: '#facc15' }
 ]);
 
-const BOSS_TO_WEAPONS = Object.freeze({
-  dark_lord: ['vira_blades'],
-  king_orange: ['staff'],
-  lucky_orb: ['eraser'],
-  mercenary_agent: ['toolbar_staff'],
-  mercenary_ballista: ['pixel_bazooka'],
-  mercenary_primal: ['stone_spear'],
-  mercenary_hazard: ['hazard_sign'],
-  victim_boss: ['toolbar_staff', 'pixel_bazooka', 'stone_spear', 'hazard_sign'],
-  herobrine_boss: ['vira_blades', 'staff'],
-  bowsy_mario: ['staff', 'stone_spear']
-});
+const BOSS_TO_WEAPONS = BOSS_WEAPON_DROPS;
 
 // ============================================================================
 // 2. PLAYABLE STICKMAN CHARACTER ROSTER
@@ -246,23 +243,7 @@ export function getCharacterDef(id) {
 // ============================================================================
 // 3. BOSS RUSH ROSTER, ENDLESS MUTATORS & ROGUELIKE PERKS
 // ============================================================================
-export const BOSS_RUSH_ROSTER = Object.freeze([
-  { round: 1, stage: 5, bossType: 'titan_boss', label: 'TITAN UNDEAD' },
-  { round: 2, stage: 10, bossType: 'dark_lord', label: 'THE DARK LORD' },
-  { round: 3, stage: 11, bossType: 'king_orange', label: 'KING ORANGE' },
-  { round: 4, stage: 15, bossType: 'creeper_lord', label: 'CREEPER LORD' },
-  { round: 5, stage: 16, bossType: 'giant_cat', label: 'GIANT CAT' },
-  { round: 6, stage: 17, bossType: 'lucky_orb', label: 'THE LUCKY ORB' },
-  { round: 7, stage: 19, bossType: 'ender_dragon', label: 'ENDER DRAGON' },
-  { round: 8, stage: 21, bossType: 'warden_boss', label: 'THE WARDEN' },
-  { round: 9, stage: 22, bossType: 'creaking_boss', label: 'THE CREAKING' },
-  { round: 10, stage: 26, bossType: 'mutated_enderman', label: 'MUTATED ENDERMAN' },
-  { round: 11, stage: 33, bossType: 'mercenary_squad', label: 'ROCKET CORP MERCENARIES' },
-  { round: 12, stage: 34, bossType: 'h4c3r', label: 'H4C3R' },
-  { round: 13, stage: 18, bossType: 'bowsy_mario', label: 'SECRET: BOWSY MARIO' },
-  { round: 14, stage: 25, bossType: 'herobrine_boss', label: 'SECRET: HEROBRINE' },
-  { round: 15, stage: 33, bossType: 'victim_boss', label: 'SECRET FINALE: VICTIM' }
-]);
+export const BOSS_RUSH_ROSTER = BOSS_RUSH_ROWS;
 
 export const ENDLESS_MUTATORS = Object.freeze([
   { id: 'standard', name: 'STANDARD HORDE', icon: '🧟', desc: 'Classic escalating zombie waves.' },
@@ -292,20 +273,7 @@ export const P2_KEY_CODES = Object.freeze([
   'Slash', 'Period', 'Comma'
 ]);
 
-export const TROPHY_MONUMENT_BOSSES = Object.freeze([
-  { x: -924, stage: 5, bossType: 'titan_boss', label: 'Titan Undead' },
-  { x: -756, stage: 10, bossType: 'dark_lord', label: 'The Dark Lord' },
-  { x: -588, stage: 11, bossType: 'king_orange', label: 'King Orange' },
-  { x: -420, stage: 15, bossType: 'creeper_lord', label: 'Creeper Lord' },
-  { x: -252, stage: 16, bossType: 'giant_cat', label: 'Giant Cat' },
-  { x: -84, stage: 17, bossType: 'lucky_orb', label: 'The Lucky Orb' },
-  { x: 84, stage: 19, bossType: 'ender_dragon', label: 'Ender Dragon' },
-  { x: 252, stage: 21, bossType: 'warden_boss', label: 'The Warden' },
-  { x: 420, stage: 22, bossType: 'creaking_boss', label: 'The Creaking' },
-  { x: 588, stage: 26, bossType: 'mutated_enderman', label: 'Mutated Enderman' },
-  { x: 756, stage: 33, bossType: 'mercenary_squad', label: 'Rocket Corp Mercenaries' },
-  { x: 924, stage: 34, bossType: 'h4c3r', label: 'H4C3R' }
-]);
+export const TROPHY_MONUMENT_BOSSES = TROPHY_MONUMENT_ROWS;
 
 // Built once so the rematch prompt never allocates a string per frame.
 // Index-parallel with TROPHY_MONUMENT_BOSSES.
@@ -387,48 +355,43 @@ export function preserveCampaignSave(saveSystem, enter) {
 // ============================================================================
 // SECRET BOSS SPAWNER HOOK (Installs herobrine_boss & victim_boss into waves)
 // ============================================================================
+// Secret boss classes by type; their names, intros and stages live in boss_registry.js.
+const SECRET_BOSS_CLASSES = Object.freeze({
+  herobrine_boss: HerobrineBoss,
+  victim_boss: VictimBoss,
+  bowsy_mario: BowsyMarioBoss
+});
+
 export function installSecretBossesOnWaves(waves) {
   if (!waves || waves._secretBossesInstalled) return;
   waves._secretBossesInstalled = true;
 
   const origSpawnZombie = waves.spawnZombie.bind(waves);
   waves.spawnZombie = (type, player, groundY, camera) => {
-    if (type !== 'herobrine_boss' && type !== 'victim_boss' && type !== 'bowsy_mario') {
-      return origSpawnZombie(type, player, groundY, camera);
-    }
+    const BossClass = SECRET_BOSS_CLASSES[type];
+    if (!BossClass) return origSpawnZombie(type, player, groundY, camera);
+    const row = getBossRow(type);
     const spawnX = Number.isFinite(waves._creativeSpawnX)
       ? waves._creativeSpawnX
       : clamp((player?.x || 0) + ((player?.x || 0) > 0 ? -360 : 360), -860, 860);
-    const boss = type === 'herobrine_boss'
-      ? new HerobrineBoss(spawnX, groundY)
-      : (type === 'bowsy_mario' ? new BowsyMarioBoss(spawnX, groundY) : new VictimBoss(spawnX, groundY));
+    const boss = new BossClass(spawnX, groundY);
     waves.zombies.push(boss);
     waves.bossZombie = boss;
     audio.playBossRoar?.();
     camera?.addShake?.(0.58);
     particles.addShockwave(boss.x, boss.y - 45, 220, boss.accentColor || '#ffffff', 12);
-    const banner = type === 'herobrine_boss'
-      ? '👁️ SECRET BOSS: HEROBRINE! 👁️'
-      : (type === 'bowsy_mario' ? '🍄🔥 SECRET BOSS: BOWSY MARIO! 🔥🍄' : '🕵️ SECRET BOSS: VICTIM! 🕵️');
-    const line = type === 'herobrine_boss'
-      ? 'HEROBRINE HAS ENTERED THE CANVAS.'
-      : (type === 'bowsy_mario' ? "GWAHAHA! IT'S-A ME... BOWSY MARIO!!" : 'WELCOME TO ROCKET CORP.');
-    const style = type === 'victim_boss' ? 'pixel' : 'shout';
-    const badge = type === 'herobrine_boss'
-      ? '👁️ HEROBRINE'
-      : (type === 'bowsy_mario' ? '🍄🔥 BOWSY MARIO' : '🕵️ VICTIM');
     particles.addTextBanner(
       boss.x,
       boss.y - 148,
-      banner,
+      row.intro.banner,
       boss.accentColor || '#ffffff'
     );
     speech3d.spawnSpeechBubble(
       boss,
-      line,
+      row.intro.line,
       {
-        style,
-        badge,
+        style: row.voice || 'shout',
+        badge: row.badge,
         mood: '💀',
         priority: 5,
         trauma: 0.9,
@@ -2374,27 +2337,15 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
 
   // 2. Secret Boss Quick-Jump Pills inside .quick-stage-pills
   const quickPills = document.querySelector('.quick-stage-pills');
-  if (quickPills && !quickPills.querySelector('[data-secret-boss="herobrine_boss"]')) {
-    const hb = document.createElement('button');
-    hb.type = 'button';
-    hb.className = 'quick-stage-btn secret-boss-pill';
-    hb.setAttribute('data-secret-boss', 'herobrine_boss');
-    hb.textContent = '👁️ SECRET: Herobrine';
-    quickPills.appendChild(hb);
-
-    const vb = document.createElement('button');
-    vb.type = 'button';
-    vb.className = 'quick-stage-btn secret-boss-pill';
-    vb.setAttribute('data-secret-boss', 'victim_boss');
-    vb.textContent = '🕵️ SECRET: Victim';
-    quickPills.appendChild(vb);
-
-    const bm = document.createElement('button');
-    bm.type = 'button';
-    bm.className = 'quick-stage-btn secret-boss-pill bowsy-boss-pill';
-    bm.setAttribute('data-secret-boss', 'bowsy_mario');
-    bm.textContent = '🍄🔥 SECRET: Bowsy Mario';
-    quickPills.appendChild(bm);
+  if (quickPills && !quickPills.querySelector('[data-secret-boss]')) {
+    for (const row of SECRET_BOSSES) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `quick-stage-btn secret-boss-pill${row.pillClass ? ` ${row.pillClass}` : ''}`;
+      pill.setAttribute('data-secret-boss', row.type);
+      pill.textContent = secretBossPillLabel(row);
+      quickPills.appendChild(pill);
+    }
   }
 
   // 3. Playable Character Select Bar on Main Menu (inserted right above .level-selector-banner)

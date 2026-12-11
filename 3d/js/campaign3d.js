@@ -1,11 +1,12 @@
 import { particles } from '../../js/engine/particles.js?v=9.9';
 import { audio } from '../../js/engine/audio.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.8';
+import { speech3d as speech } from './speech3d.js?v=10.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
 import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=9.9';
 import { WAVE_RECIPES } from '../../js/systems/waves.js?v=9.9';
 import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.0';
+import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.0';
 import {
   dampVx,
   stridePulse,
@@ -18,7 +19,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=1.1';
+} from './boss_motion.js?v=1.2';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2809,50 +2810,11 @@ export function formatAttackerDeathMessage(attacker) {
   }
   const type = String(attacker.type || '').toLowerCase();
   const action = String(attacker.actionKind || attacker.state || '').toLowerCase();
+  const bossLine = bossDeathMessage(type, action);
+  if (bossLine) return bossLine;
   switch (type) {
     case 'boom_bug':
       return 'The Second Coming was blown up by Boom-Bug';
-    case 'creeper_lord':
-      return 'The Second Coming was blown up by Creeper Lord';
-    case 'warden_boss':
-      if (action.includes('sonic')) return "The Second Coming was obliterated by The Warden's Sonic Boom";
-      if (action.includes('slam')) return "The Second Coming was shattered by The Warden's Sculk Slam";
-      return 'The Second Coming was crushed by The Warden';
-    case 'creaking_boss':
-      if (action.includes('root')) return "The Second Coming was snared by The Creaking's Pale Roots";
-      if (action.includes('surge')) return "The Second Coming was overwhelmed by The Creaking's Heart Surge";
-      return 'The Second Coming blinked and was ambushed by The Creaking';
-    case 'mutated_enderman':
-      if (action.includes('chunk')) return "The Second Coming was crushed by Mutated Enderman's Far Lands Chunk";
-      if (action.includes('scream') || action.includes('rift')) return "The Second Coming was consumed by Mutated Enderman's Rift Scream";
-      return "The Second Coming was ambushed by Mutated Enderman's Void Blink";
-    case 'bowsy_mario':
-      if (action.includes('axe')) return "The Second Coming was chopped by Bowsy Mario's Spinning Axe";
-      if (action.includes('fire')) return "The Second Coming was scorched by Bowsy Mario's Bouncing Fireball";
-      return 'The Second Coming was ground-stomped by Bowsy Mario';
-    case 'ender_dragon':
-      if (action.includes('breath')) return "The Second Coming was roasted in Ender Dragon's Breath";
-      return 'The Second Coming was launched by Ender Dragon';
-    case 'mercenary_agent':
-      return 'The Second Coming was paused & erased by Agent';
-    case 'mercenary_ballista':
-      return "The Second Coming was blown up by Ballista's 8-Bit Bazooka";
-    case 'mercenary_primal':
-      return 'The Second Coming was speared by Primal';
-    case 'mercenary_hazard':
-      return 'The Second Coming was electrocuted by Hazard';
-    case 'titan_boss':
-      return 'The Second Coming was smashed by Titan Undead';
-    case 'dark_lord':
-      return 'The Second Coming was struck down by The Dark Lord';
-    case 'king_orange':
-      return "The Second Coming was blasted by King Orange's Command Staff";
-    case 'giant_cat':
-      return 'The Second Coming was swiped off the desktop by Giant Cat';
-    case 'lucky_orb':
-      return 'The Second Coming was crushed by The Lucky Orb';
-    case 'h4c3r':
-      return 'The Second Coming was deleted from the system by H4C3R';
     case 'brute':
       return 'The Second Coming was ground-slammed by Brute Zombie';
     case 'warden':
@@ -3562,20 +3524,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     stageManager.maxStage = 34;
     stageManager.currentStage = 34;
     stageManager.lavaHazards = [];
-    stageManager.desktopIcons = [
-      { x: -924, y: -105, label: 'TITAN', icon: 'T', color: '#8cff66' },
-      { x: -756, y: -105, label: 'DARK LORD', icon: 'DL', color: '#ff3344' },
-      { x: -588, y: -105, label: 'KING FREED', icon: 'KO', color: '#ff8a22' },
-      { x: -420, y: -105, label: 'CREEPER LORD', icon: 'CL', color: '#9be34b' },
-      { x: -252, y: -105, label: 'GIANT CAT', icon: 'CAT', color: '#ffb15f' },
-      { x: -84, y: -105, label: 'LUCKY ORB', icon: '●', color: '#ffe06b' },
-      { x: 84, y: -105, label: 'ENDER DRAGON', icon: 'ED', color: '#e879f9' },
-      { x: 252, y: -105, label: 'THE WARDEN', icon: 'WD', color: '#22d3ee' },
-      { x: 420, y: -105, label: 'THE CREAKING', icon: 'CK', color: '#f97316' },
-      { x: 588, y: -105, label: 'MUTATED ENDERMAN', icon: 'ME', color: '#e879f9' },
-      { x: 756, y: -105, label: 'MERCENARIES', icon: 'RC', color: '#ff6b00' },
-      { x: 924, y: -105, label: 'H4C3R', icon: 'H4', color: '#67e8f9' }
-    ];
+    stageManager.desktopIcons = makeTrophyDesktopIcons(-105);
   };
 
   // Extend WaveDirector for Stages 18..33

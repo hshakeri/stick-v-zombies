@@ -10,32 +10,15 @@ import { Zombie } from '../../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../../js/entities/dark_lord.js?v=9.9';
 import { KingOrange } from '../../js/entities/king_orange.js?v=9.9';
 import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
+import { BOSS_TURN_RATES } from './boss_registry.js?v=1.0';
 
 export const ENDERMAN_GLITCH_CLEARANCE = 130;
 export const ENDERMAN_STARE_DWELL = 0.35;
 export const ENDERMAN_STARE_RANGE = 340;
 export const ENDERMAN_STARE_COOLDOWN = 4.0;
 
-export const BOSS_WEIGHT_TURN_RATES = Object.freeze({
-  warden_boss: 7.5,
-  titan_boss: 8,
-  ender_dragon: 8.5,
-  creeper_lord: 9.5,
-  creaking_boss: 11,
-  mutated_enderman: 12,
-  king_orange: 11,
-  mercenary_ballista: 9,
-  mercenary_hazard: 11,
-  mercenary_agent: 14,
-  mercenary_primal: 16,
-  dark_lord: 15,
-  giant_cat: 14,
-  h4c3r: 15,
-  herobrine_boss: 16,
-  victim_boss: 13,
-  bowsy_mario: 10.5,
-  default: 12
-});
+// Per-boss rates live in boss_registry.js; bosses without one use the default.
+export const BOSS_WEIGHT_TURN_RATES = Object.freeze({ ...BOSS_TURN_RATES, default: 12 });
 
 // Pre-allocated attack key & weight tables (zero per-frame allocations).
 const TITAN_KEYS = Object.freeze(['titan_smash', 'titan_leap']);
