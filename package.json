@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/2d-updates.test.mjs tests/stage-toys.test.mjs tests/sift-2d.test.mjs tests/hazards.test.mjs tests/hud-combocam.test.mjs tests/crowd-feel.test.mjs tests/speech-feel.test.mjs tests/boss-motion.test.mjs",
-    "test:3d": "node --test tests/3d.test.mjs"
+    "test": "node --test tests/core.test.mjs tests/2d-updates.test.mjs tests/stage-toys.test.mjs tests/sift-2d.test.mjs tests/hazards.test.mjs tests/hud-combocam.test.mjs tests/crowd-feel.test.mjs tests/speech-feel.test.mjs tests/boss-motion.test.mjs tests/bump-version.test.mjs",
+    "test:3d": "node --test tests/3d.test.mjs tests/sift-3d.test.mjs",
+    "test:all": "npm test && npm run test:3d",
+    "bump": "node scripts/bump-version.mjs",
+    "check:versions": "node scripts/bump-version.mjs --check",
+    "check": "npm run check:versions && npm run test:all"
   },
   "engines": {
     "node": ">=20"

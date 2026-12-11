@@ -21,14 +21,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
+      - name: Check ?v= cache-busting bumps
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: node scripts/bump-version.mjs --check --base "$BASE_SHA"
+
       - name: Run regression tests
         run: npm test
+
+      - name: Run 3D regression tests
+        run: npm run test:3d
 
   deploy:
     needs: test

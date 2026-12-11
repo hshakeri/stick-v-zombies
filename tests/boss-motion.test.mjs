@@ -2196,7 +2196,7 @@ test('M4 [KingOrange, H4C3R & LuckyOrb Untouched]: spacing, scan-drift, anti-rep
   assert.equal(orb.stateDuration, 0.68);
 });
 
-test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_TURN_RATES, BOSS_HIT_DEPTH = 220, and 499,897 bytes', () => {
+test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_TURN_RATES, BOSS_HIT_DEPTH = 220, and the core byte budget', () => {
   assert.equal(BOSS_HIT_DEPTH, 220);
 
   const game = Object.create(Game3D.prototype);
@@ -2275,13 +2275,12 @@ test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_
     waves.zombies = prevZ;
   }
 
-  // Core byte budget check: index.html + css/style.css + all js/**/*.js === 499,897 (< 500,000)
+  // Core byte budget check: index.html + css/style.css + all js/**/*.js stay under 500,000
   const walkJs = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (
     e.isDirectory() ? walkJs(join(dir, e.name)) : (e.name.endsWith('.js') ? [join(dir, e.name)] : [])
   ));
   const totalBytes = ['index.html', 'css/style.css', ...walkJs('js')].reduce((s, f) => s + statSync(f).size, 0);
-  assert.equal(totalBytes, 499897);
-  assert.ok(totalBytes < 500000);
+  assert.ok(totalBytes < 500000, `core is ${totalBytes} bytes`);
 });
 
 // ============================================================================

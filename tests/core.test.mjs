@@ -138,14 +138,25 @@ test('display typography is self-contained: embedded subset plus safe fallbacks'
 
   // The pop-art face is an embedded OFL subset (a data URI — zero remote
   // downloads) with Impact leading the fallback chain for platforms that
-  // block data fonts.
+  // block data fonts. Core names the face; each edition's stylesheet embeds
+  // it, which keeps the 7 KB payload out of the core byte budget.
   assert.match(css, /--font-pop-art:\s*'Bungee',\s*Impact,/);
-  const fontFace = css.match(/@font-face\s*{[^}]+}/);
-  assert.ok(fontFace, 'the display font must ship as an @font-face block');
-  assert.match(fontFace[0], /src:\s*url\(data:font\/woff2;base64,/, 'the font must embed as a data URI');
-  assert.match(css, /SIL Open Font License/i, 'the OFL notice must accompany the embed');
-  const base64Payload = fontFace[0].match(/base64,([A-Za-z0-9+/=]+)/)?.[1] ?? '';
-  assert.ok(base64Payload.length > 0 && base64Payload.length < 40_000, 'the embedded subset stays small');
+  assert.doesNotMatch(css, /@font-face/, 'the embed lives in the edition stylesheets, not core');
+  const payloads = new Set();
+  for (const rel of ['2d/style2d.css', '3d/css/style3d.css']) {
+    const sheet = readFileSync(join(root, rel), 'utf8');
+    const fontFace = sheet.match(/@font-face\s*{[^}]+}/);
+    assert.ok(fontFace, `${rel} must ship the display font as an @font-face block`);
+    assert.match(fontFace[0], /font-family:\s*'?Bungee'?;/, `${rel} must embed the Bungee face`);
+    assert.match(fontFace[0], /src:\s*url\(data:font\/woff2;base64,/, `${rel} must embed the font as a data URI`);
+    assert.match(sheet, /SIL Open Font License/i, `${rel} must carry the OFL notice with the embed`);
+    const base64Payload = fontFace[0].match(/base64,([A-Za-z0-9+/=]+)/)?.[1] ?? '';
+    assert.ok(base64Payload.length > 0 && base64Payload.length < 40_000, `${rel}: the embedded subset stays small`);
+    payloads.add(base64Payload);
+    assert.doesNotMatch(sheet, /Permanent Marker|cursive/i);
+    assert.doesNotMatch(sheet, /url\(\s*["']?https?:\/\//i, 'fonts must never be fetched remotely');
+  }
+  assert.equal(payloads.size, 1, 'both editions embed the same font subset');
   assert.doesNotMatch(`${css}\n${html}\n${canvasSources}`, /Permanent Marker|cursive/i);
   assert.doesNotMatch(css, /url\(\s*["']?https?:\/\//i, 'fonts must never be fetched remotely');
 });

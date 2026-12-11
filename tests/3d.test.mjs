@@ -800,9 +800,11 @@ test('Tier 1 [F9.2] Asset-Free Release: 2D codebase contains zero external asset
   }
 });
 
-test('Tier 1 [F9.3] Module Versioning Integrity: 2D imports specify version ?v=9.9', () => {
+test('Tier 1 [F9.3] Module Versioning Integrity: 2D imports all use the release version that index.html loads', () => {
   const rootDir = fileURLToPath(new URL('../', import.meta.url));
   const jsFiles = listSourceFiles(join(rootDir, 'js'), '.js');
+  const release = readFileSync(join(rootDir, 'index.html'), 'utf8').match(/src="js\/main\.js\?v=([\d.]+)"/)?.[1];
+  assert.ok(release, 'index.html must load js/main.js with a ?v= release version');
   const importRegex = /from\s+['"](\.{1,2}\/[^'"]+\.js(?:\?[^'"]*)?)['"]/g;
 
   let checkedImports = 0;
@@ -811,7 +813,7 @@ test('Tier 1 [F9.3] Module Versioning Integrity: 2D imports specify version ?v=9
     for (const match of code.matchAll(importRegex)) {
       checkedImports += 1;
       assert.ok(
-        match[1].endsWith('.js?v=9.9'),
+        match[1].endsWith(`.js?v=${release}`),
         `${file} has an unversioned or mismatched import: ${match[1]}`
       );
     }
@@ -5282,7 +5284,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=13.0"'), '3d/index.html must load game3d.js?v=12.9');
+  assert.ok(html.includes('src="js/game3d.js?v=13.0"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
