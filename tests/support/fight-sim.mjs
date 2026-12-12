@@ -28,11 +28,12 @@ import { StageManager } from '../../js/systems/stages.js?v=9.9';
 import { waves } from '../../js/systems/waves.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { shop } from '../../js/systems/shop.js?v=9.9';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=12.4';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=12.5';
 import { speech3d } from '../../3d/js/speech3d.js?v=10.9';
 import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=12.3';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.0';
 import { getComboCam } from '../../3d/js/combo_cam.js?v=1.2';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=1.2';
 import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=1.2';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';
 
@@ -416,6 +417,12 @@ function installHitRecorder(run) {
         source = `projectile:${p?.type || p?.kind || (p && Number.isFinite(p.duration) && p.radius ? 'acid_pool' : '?')}${f?.caster ? ` (${f.caster})` : ''}`;
         warning = f ? hitTime - f.born : 0;
         fromBoss = Boolean(f?.fromBoss);
+      } else if (phase === 'stage_hazards' && laserOver(this, r)) {
+        // A stage laser: warned from when it started charging (or firing, if it never charged).
+        const laser = laserOver(this, r);
+        source = `hazard:laser`;
+        const since = r.lasers.get(laser);
+        warning = since === undefined ? 0 : hitTime - since;
       } else {
         const cause = String(this._pendingDamageCause || this.lastDamageCause || '').replace(/^The Second Coming (was )?/, '');
         source = phase === 'stage_hazards' ? `hazard${cause ? `:${cause}` : ''}` : `other${cause ? `:${cause}` : ''}`;
@@ -433,6 +440,15 @@ function installHitRecorder(run) {
     this.hp = this.maxHp;
     return res;
   };
+}
+
+/** The stage laser whose lane the player is standing in, if any (stages.js hit test). */
+function laserOver(player, run) {
+  const lasers = run.game.stageManager?.laserHazards || [];
+  for (const laser of lasers) {
+    if (player.x >= laser.x - 22 && player.x <= laser.x + laser.width + 22) return laser;
+  }
+  return null;
 }
 
 /** A body the attacker sent out (a clone) touching the player, if any. */
@@ -471,6 +487,12 @@ function nearestProjectile(player, maxDist = Infinity) {
 export const TELL_MEMORY = 0.1;
 function trackTells(run) {
   const now = run.clock.t;
+  // Stage lasers show they are dangerous while charging up or firing.
+  for (const laser of run.game.stageManager?.laserHazards || []) {
+    const showing = laserWarmup(laser) !== null || laser.timer < laser.activeDuration;
+    if (!showing) run.lasers.delete(laser);
+    else if (!run.lasers.has(laser)) run.lasers.set(laser, now);
+  }
   for (const z of attackers()) {
     if (!z) continue;
     const stage = attackStage(z);
@@ -545,6 +567,7 @@ function beginRun(sim, dt) {
     clock: { t: 0, dt },
     tells: new WeakMap(),
     flights: new WeakMap(),
+    lasers: new Map(),
     hits: []
   };
   activeRun = run;
@@ -556,8 +579,22 @@ function stepFrame(run, brain, dt) {
   brain.step(dt, run.game.player);
   run.game.update(dt);
   endFrameInput();
+  absorbDirectDamage(run);
   run.clock.t += dt;
   trackTells(run);
+}
+
+/**
+ * Some damage skips takeDamage (a void or lava plunge takes 40 HP straight off).
+ * Record it like any other hit and put the HP back, so the bot never dies.
+ */
+function absorbDirectDamage(run) {
+  const p = run.game.player;
+  if (!p || !(p.hp < p.maxHp)) return;
+  const cause = String(p.lastDamageCause || run.controller.sandbox.lastDamageCause || '').replace(/^The Second Coming (was )?/, '');
+  run.hits.push({ t: run.clock.t + run.clock.dt, damage: p.maxHp - p.hp, source: `hazard${cause ? `:${cause}` : ''}`, warning: Infinity, fromBoss: false });
+  p.hp = p.maxHp;
+  p.isDead = false;
 }
 
 /**
@@ -641,6 +678,39 @@ export function runStageSmoke(sim, stage, { seconds = 6, dt = 1 / 30, seed = 1, 
     };
   }));
   return { stage, ...value, errors };
+}
+
+/**
+ * Plays one stage until its exit opens (every wave cleared), up to maxTime, with
+ * a bot. Damage is what a real player would have taken (the bot cannot die).
+ * @returns {{stage, bot, seed, cleared, time, damage, hits, errors}}
+ */
+export function runStageToClear(sim, stage, { bot = 'brawler', seed = 1, dt = 1 / 30, maxTime = 240 } = {}) {
+  const { game, controller } = sim;
+  const { value, errors } = captureConsole(() => withSeededRandom(seed * 104729 + stage * 31, () => {
+    resetGlobalSystems();
+    game.state = 'TITLE';
+    controller.mega.mode = 'campaign';
+    controller.jumpToStage(stage, { freshStart: true, creative: false });
+    const run = beginRun(sim, dt);
+    const brain = makeBot(bot, run);
+    let clearedAt = null;
+    try {
+      while (run.clock.t < maxTime) {
+        stepFrame(run, brain, dt);
+        if (game.stageManager.exitDoor?.isOpen === true) {
+          clearedAt = run.clock.t;
+          break;
+        }
+      }
+    } finally {
+      activeRun = null;
+      clearInput();
+    }
+    return { cleared: clearedAt !== null, time: clearedAt ?? maxTime, hits: run.hits };
+  }));
+  const damage = value.hits.reduce((sum, h) => sum + h.damage, 0);
+  return { stage, bot, seed, ...value, damage, errors };
 }
 
 /** Median of a numeric list (NaN for an empty one). */

@@ -68,6 +68,24 @@ const HAZARD_FREEZE_SLOW = 0.45;
 const MOVE_EPS = 1;
 
 // applyHazardAvoidance result codes.
+// Stage lasers (Security Lasers, the YouTube Skip-Ad laser) switched on in a single
+// frame, and in 3D an idle laser was invisible, so a player standing in the lane
+// was hit with no warning. For the last LASER_WARMUP seconds before a beam fires,
+// both editions now show it charging (laserWarmup drives both renderers).
+export const LASER_WARMUP = 0.5;
+
+/** 0..1 through a laser's charge-up before it fires, or null when it is not about to fire. */
+export function laserWarmup(laser) {
+  if (!laser) return null;
+  const cycle = Number(laser.cycleDuration) || 0;
+  const active = Number(laser.activeDuration) || 0;
+  const t = Number(laser.timer) || 0;
+  if (cycle <= 0 || t < active) return null;
+  const start = Math.max(active, cycle - LASER_WARMUP);
+  if (t < start) return null;
+  return Math.max(0, Math.min(1, (t - start) / Math.max(1e-6, cycle - start)));
+}
+
 export const HAZARD_AVOID_NONE = 0;
 /** Started a hop over a pool this frame. */
 export const HAZARD_AVOID_HOP = 1;

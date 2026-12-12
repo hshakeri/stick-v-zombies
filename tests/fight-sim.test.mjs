@@ -16,8 +16,12 @@ import {
   median,
   runBossFight,
   runStageSmoke,
+  runStageToClear,
   unreadableHits
 } from './support/fight-sim.mjs';
+import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.2';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=11.6';
+import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.0';
 import { waves } from '../js/systems/waves.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
 import {
@@ -225,7 +229,7 @@ test('Virabot darts: the 2D alert layer draws "!" over an aiming Virabot', () =>
 // ---------------------------------------------------------------------------
 // Ordinary enemies (installEnemyTells / armAcidPools in 3d/js/game_feel.js)
 // ---------------------------------------------------------------------------
-test('Stage fairness: no enemy in any stage hits before a player could react', () => {
+test('Stage fairness: no enemy or laser in any stage hits before a player could react', () => {
   // Before: crawler dashes and stalker leaps landed with 0-0.13 s of warning,
   // and acid pools burned on the frame they appeared.
   for (let stage = 1; stage <= 34; stage++) {
@@ -305,4 +309,57 @@ test('Enemy tells: no bite or kick winds up faster than a reaction time; acid po
   projectiles.addAcidPool(pool);
   assert.ok(pool.tickTimer >= ACID_POOL_ARM_TIME, 'a fresh pool waits before its first burn');
   projectiles.reset();
+});
+
+// ---------------------------------------------------------------------------
+// Stage lasers and the stage difficulty curve
+// ---------------------------------------------------------------------------
+test('Stage lasers: a beam charges up for half a second before it fires, and 2D draws the charge', () => {
+  const laser = { x: -100, y: -38, width: 200, height: 10, timer: 0, cycleDuration: 3, activeDuration: 1.5, damage: 20 };
+  assert.equal(laserWarmup(laser), null, 'firing');
+  laser.timer = 2;
+  assert.equal(laserWarmup(laser), null, 'idle, not about to fire');
+  laser.timer = 3 - LASER_WARMUP + 0.01;
+  assert.ok(laserWarmup(laser) < 0.1, 'charging starts');
+  laser.timer = 2.99;
+  assert.ok(laserWarmup(laser) > 0.95, 'nearly charged just before it fires');
+  assert.ok(LASER_WARMUP >= REACTION_TIME * 2, 'the charge lasts well over a reaction time');
+
+  const drawn = [];
+  const ctx = { save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke: () => drawn.push('beam'), arc() {}, fill: () => drawn.push('emitters') };
+  drawLaserWarmups2D(ctx, [laser]);
+  assert.deepEqual(drawn, ['beam', 'emitters']);
+  drawn.length = 0;
+  laser.timer = 2;
+  drawLaserWarmups2D(ctx, [laser]);
+  assert.deepEqual(drawn, [], 'nothing extra while idle');
+});
+
+test('Stage lasers 2D: a real frame draws the charge-up over the stage', () => {
+  runStageSmoke(sim, 4, { seconds: 0.1, render: false });
+  const laser = sim.game.stageManager.laserHazards[0];
+  assert.ok(laser, 'stage 4 has a laser');
+  laser.timer = laser.cycleDuration - 0.1; // about to fire
+  const arcs = [];
+  sim.game.ctx.arc = (x, y) => arcs.push([Math.round(x), Math.round(y)]);
+  try {
+    sim.game.render();
+  } finally {
+    delete sim.game.ctx.arc;
+  }
+  assert.ok(arcs.some(([x, y]) => x === Math.round(laser.x - 4) && y === Math.round(laser.y)), 'the emitters glow');
+});
+
+test('Stage curve: a careful player takes at most 80 damage from any wave stage', () => {
+  // Measured before this pass: wave stages cost a careful player 0-60; the spikes a
+  // face-tanking bot showed on stages 4, 8, 14 and 28 were lasers firing with no warning.
+  const bossStages = new Set(BOSS_REGISTRY.filter((row) => !row.secret).map((row) => row.stage));
+  for (let stage = 1; stage <= 34; stage++) {
+    if (bossStages.has(stage)) continue;
+    const damage = [1, 2].map((seed) => {
+      const r = runStageToClear(sim, stage, { bot: 'dodger', seed, maxTime: 120 });
+      return r.hits.filter((h) => !/^hazard|^other/.test(h.source)).reduce((sum, h) => sum + h.damage, 0);
+    });
+    assert.ok(median(damage) <= 80, `stage ${stage}: a careful player took ${damage.join(' / ')} from enemies`);
+  }
 });

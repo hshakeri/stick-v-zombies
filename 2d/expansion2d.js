@@ -93,9 +93,10 @@ import {
   drawExpandedStageBackground2D,
   drawExpandedTrophyIcons2D,
   drawBossFloorTelegraphs2D,
+  drawLaserWarmups2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.5';
+} from './arenas2d.js?v=11.6';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
@@ -133,7 +134,7 @@ import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.1';
+} from '../3d/js/hazard_ai.js?v=1.2';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
 import { installMusicDirector, senseCombatMusic } from '../3d/js/music_director.js?v=1.1';
@@ -2523,6 +2524,7 @@ export function install2DExpansion(game) {
       });
       game.renderLayer('stage-toys', (layerCtx) => mega.drawStageToys2D(layerCtx, stageManager.stageTime, game.groundY));
       game.renderLayer('boss-telegraphs', (layerCtx) => drawBossFloorTelegraphs2D(layerCtx, waves.zombies, game.groundY, stageManager.stageTime));
+      game.renderLayer('laser-warmups', (layerCtx) => drawLaserWarmups2D(layerCtx, stageManager.laserHazards));
       game.renderLayer('projectiles', (layerCtx) => {
         const savedSketchBlocks = projectiles.sketchBlocks;
         if (savedSketchBlocks?.length) {

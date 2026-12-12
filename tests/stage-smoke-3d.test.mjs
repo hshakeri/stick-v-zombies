@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=13.5');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.6');
 const { input } = await import('../js/engine/input.js?v=9.9');
 const { waves } = await import('../js/systems/waves.js?v=9.9');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.0');
@@ -186,4 +186,27 @@ test('Stage smoke 3D: the overlay draws "!" over an aiming Virabot', () => {
     projectiles.reset();
   }
   assert.ok(texts.includes('!'), 'an aiming Virabot gets the wind-up "!" in 3D');
+});
+
+test('Stage lasers 3D: an idle lane shows faintly, a charging beam blinks in, a firing beam is solid', async () => {
+  const { LASER_WARMUP } = await import('../3d/js/hazard_ai.js?v=1.2');
+  game.jumpToStage(4);
+  const l = game.arena3D.laserMeshes[0];
+  assert.ok(l, 'stage 4 has a laser');
+  const set = (timer) => {
+    l.data.timer = timer;
+    game.arena3D.update(1 / 60);
+    // arena3D.update advances nothing on the laser itself; the stage manager owns its timer.
+    l.data.timer = timer;
+    game.arena3D.update(0);
+  };
+  set(l.data.activeDuration + 0.05); // idle
+  assert.equal(l.beam.visible, false);
+  assert.ok(l.crossBeam.visible && l.crossBeam.material.opacity > 0 && l.crossBeam.material.opacity < 0.1, 'idle lane is faint');
+  set(l.data.cycleDuration - LASER_WARMUP * 0.1); // nearly charged
+  assert.equal(l.beam.visible, true, 'the charging beam shows');
+  assert.ok(l.beamMat.opacity < 0.92, 'but not at full strength');
+  set(0.1); // firing
+  assert.equal(l.beam.visible, true);
+  assert.equal(l.beamMat.opacity, 0.92);
 });

@@ -9,6 +9,7 @@ import {
   isOpenEdgeTheme
 } from '../3d/js/physics3d.js?v=10.7';
 import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.0';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=1.2';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'command_block',
@@ -4020,6 +4021,36 @@ export function drawExpandedTrophyIcons2D(stageManager, ctx, groundY) {
 // ----------------------------------------------------------------------------
 // 2D Floor Telegraph Rings & Danger Lanes for Expanded Campaign Bosses
 // ----------------------------------------------------------------------------
+/**
+ * A stage laser charging up (hazard_ai laserWarmup): the dashed lane brightens and
+ * blinks and both emitters glow for the half second before the beam fires.
+ */
+export function drawLaserWarmups2D(ctx, lasers) {
+  if (!ctx || !lasers || lasers.length === 0) return;
+  for (let i = 0; i < lasers.length; i++) {
+    const laser = lasers[i];
+    const w = laserWarmup(laser);
+    if (w === null) continue;
+    const blink = Math.sin(w * Math.PI * 7) > 0 ? 1 : 0.35;
+    ctx.save();
+    ctx.globalAlpha = (0.3 + 0.6 * w) * blink;
+    ctx.strokeStyle = '#ff2244';
+    ctx.lineWidth = 2 + 4 * w;
+    ctx.beginPath();
+    ctx.moveTo(laser.x, laser.y);
+    ctx.lineTo(laser.x + laser.width, laser.y);
+    ctx.stroke();
+    ctx.globalAlpha = 0.35 + 0.55 * w;
+    ctx.fillStyle = '#ff5577';
+    const r = 5 + 6 * w;
+    ctx.beginPath();
+    ctx.arc(laser.x - 4, laser.y, r, 0, Math.PI * 2);
+    ctx.arc(laser.x + laser.width + 4, laser.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) {
   if (!Array.isArray(zombies) || zombies.length === 0) return;
   const pulse = 0.45 + Math.sin(stageTime * 16) * 0.25;

@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.8';
+} from './arena3d.js?v=11.9';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -46,7 +46,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.1';
+} from './hazard_ai.js?v=1.2';
 import {
   getCooldownLabel,
   getSiftTide,

@@ -15,6 +15,7 @@ import {
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
 import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.0';
+import { laserWarmup } from './hazard_ai.js?v=1.2';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 const EMPTY_MONITOR_BEAT = Object.freeze({});
@@ -5483,13 +5484,28 @@ export class Arena3DBuilder {
       item.mesh.position.y = to3DY(item.data.y - item.data.height / 2);
     }
 
-    // Sync lasers
+    // Sync lasers: firing, charging up (laserWarmup: a blinking beam that brightens), or idle
+    // (only a faint lane strip, like the 2D dashed line, so the danger zone always shows).
     const lasers = this.laserMeshes;
     for (let i = 0; i < lasers.length; i++) {
       const l = lasers[i];
       const isActive = l.data.timer < l.data.activeDuration;
-      l.beam.visible = isActive;
-      l.crossBeam.visible = isActive;
+      const warm = isActive ? null : laserWarmup(l.data);
+      const crossMat = l.crossBeam.material;
+      l.crossBeam.visible = true;
+      if (isActive) {
+        l.beam.visible = true;
+        l.beamMat.opacity = 0.92;
+        crossMat.opacity = 0.25;
+      } else if (warm !== null) {
+        const blink = Math.sin(warm * Math.PI * 7) > 0 ? 1 : 0.35;
+        l.beam.visible = true;
+        l.beamMat.opacity = (0.2 + 0.55 * warm) * blink;
+        crossMat.opacity = 0.06 + 0.16 * warm;
+      } else {
+        l.beam.visible = false;
+        crossMat.opacity = 0.05;
+      }
     }
 
     // Sync 3D Animated Lava Sea (Stage 7 Nether Core)
