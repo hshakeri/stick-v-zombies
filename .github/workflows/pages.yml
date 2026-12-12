@@ -41,15 +41,27 @@ jobs:
       - name: Run 3D regression tests
         run: npm run test:3d
 
-  deploy:
+  build:
     needs: test
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install the minifier (esbuild, pinned in package-lock.json)
+        run: npm ci
+
+      - name: Build the site with every JS and CSS file minified on its own
+        run: node scripts/build-site.mjs
+
+      - name: Run the runtime tests against the minified build
+        run: node scripts/test-site.mjs
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -57,8 +69,15 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
 
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

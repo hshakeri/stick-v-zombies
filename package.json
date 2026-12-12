@@ -10,9 +10,14 @@
     "bump": "node scripts/bump-version.mjs && node scripts/sync-preloads.mjs",
     "check:versions": "node scripts/bump-version.mjs --check && node scripts/sync-preloads.mjs --check",
     "check": "npm run check:versions && npm run test:all",
-    "sim": "node scripts/fight-report.mjs"
+    "sim": "node scripts/fight-report.mjs",
+    "build:site": "node scripts/build-site.mjs",
+    "test:site": "node scripts/build-site.mjs && node scripts/test-site.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

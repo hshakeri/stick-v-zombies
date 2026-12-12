@@ -54,3 +54,32 @@ test('Startup 3D: the entry comes first, then the biggest downloads, so the long
   assert.deepEqual(preloads, expectedPreloads().map((l) => l.match(/href="([^"]+)"/)[1]));
   assert.equal(preloads[1], 'lib/three.module.min.js', 'three.js, the largest file, starts right after the entry');
 });
+
+// ---------------------------------------------------------------------------
+// The 2D page (index.html) preloads its startup graph the same way: two entry
+// scripts (the core js/main.js and the 2D layer 2d/expansion2d.js) and the
+// shared 3d/js modules the 2D layer imports.
+// ---------------------------------------------------------------------------
+const PAGE_DIR_2D = ROOT;
+const html2d = readFileSync(join(PAGE_DIR_2D, 'index.html'), 'utf8');
+const preloads2d = [...html2d.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
+const entries2d = [...html2d.matchAll(/<script type="module" src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const graph2dFiles = new Map();
+for (const src of entries2d) {
+  for (const m of staticImportGraph(join(PAGE_DIR_2D, src.split('?')[0]))) if (!graph2dFiles.has(m.file)) graph2dFiles.set(m.file, m);
+}
+
+test('Startup 2D: both entry scripts and every module they import are preloaded, once', () => {
+  assert.equal(entries2d.length, 2);
+  assert.deepEqual(preloads2d.slice(0, 2), entries2d, 'the entry scripts come first, in page order');
+  assert.equal(preloads2d.length, graph2dFiles.size, `${graph2dFiles.size} startup modules, ${preloads2d.length} preloads`);
+  assert.equal(new Set(preloads2d).size, preloads2d.length, 'no module is preloaded twice');
+  const preloaded = new Set(preloads2d.map((href) => resolve(PAGE_DIR_2D, href.split('?')[0])));
+  for (const file of graph2dFiles.keys()) assert.ok(preloaded.has(file), `${file.replace(ROOT, '')} is preloaded`);
+  for (const href of preloads2d.slice(2)) {
+    const [path, q = ''] = href.split('?');
+    assert.equal(q ? `?${q}` : '', graph2dFiles.get(resolve(PAGE_DIR_2D, path))?.query, `${href} matches how it is imported`);
+  }
+  assert.ok(!preloads2d.some((h) => h.includes('three')), 'the 2D page never loads three.js');
+  assert.deepEqual(preloads2d, expectedPreloads(ROOT, 'index.html').map((l) => l.match(/href="([^"]+)"/)[1]));
+});

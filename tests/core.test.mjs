@@ -78,7 +78,7 @@ test('every import of the same module uses one ?v= string across 2D, 3D, HTML en
   // Browsers and Node ESM treat `x.js?v=1` and `x.js?v=2` as two modules, which
   // duplicates singletons and caches; this guards the whole repo, not just js/.
   const root = fileURLToPath(new URL('../', import.meta.url));
-  const skipDirs = new Set(['node_modules', '.git', 'legacy', 'lib']);
+  const skipDirs = new Set(['node_modules', '.git', 'legacy', 'lib', '_site', '_site_test']); // _site*: local builds (scripts/build-site.mjs)
   const files = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
