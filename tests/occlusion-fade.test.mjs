@@ -16,7 +16,7 @@ const {
   OcclusionFader,
   segmentHitsBox
 } = await import('../3d/js/occlusion_fade.js?v=1.0');
-const { Game3D } = await import('../3d/js/game3d.js?v=14.1');
+const { Game3D } = await import('../3d/js/game3d.js?v=14.2');
 const { input } = await import('../js/engine/input.js?v=10.1');
 const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=12.4');
 

@@ -124,6 +124,7 @@ function strip(game, chapter, heading, title, line, hint, duration) {
 
 export function showBriefing(game, stage, prefix, is3D = false) {
   const manager = game.stageManager;
+  if (game.route?.sideMode && !manager.isTrophyRoom) return;
   const scene = ROUTE[stage - 1];
   if (!scene) return;
   const chapter = CHAPTERS[scene.chapter - 1];
@@ -163,10 +164,19 @@ export class CampaignRoute {
   newRun(options = {}) {
     const prior = this.save.data.checkpoint?.stage;
     this.protectThrough = options.fromMap && prior > options.stage ? prior : 0;
+    this.sideMode = Boolean(options.creative || options.suppressModeReset || options.secretBoss);
+  }
+
+  // A creative toggle can grant upgrades that outlast the toggle. Keep this
+  // attempt separate through retries, jumps and purchases until a fresh run.
+  enterSideMode() {
+    this.sideMode = true;
+    this.stop();
+    el('mission-strip')?.classList?.remove('active');
   }
 
   protects(stage) {
-    if (stage <= this.protectThrough) return true;
+    if (this.sideMode || stage <= this.protectThrough) return true;
     this.protectThrough = 0;
     return false;
   }
@@ -185,13 +195,15 @@ export class CampaignRoute {
 
   begin(creative) {
     this.stop();
+    this.mega.perkPickerOpen = false;
     const manager = this.game.stageManager;
     if (manager.isTrophyRoom) {
       this.music?.setStage?.(35);
       return;
     }
     this.scene = ROUTE[manager.currentStage - 1];
-    if (!this.scene || creative || this.mega.mode !== 'campaign') return;
+    if (creative || this.mega.mode !== 'campaign') this.sideMode = true;
+    if (!this.scene || this.sideMode) return;
     this.active = true;
     this.cleared = false;
     this.finalStats = null;

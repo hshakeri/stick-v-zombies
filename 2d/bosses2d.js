@@ -17,7 +17,7 @@ import {
   CreakingBoss,
   MutatedEndermanBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=12.2';
+} from '../3d/js/campaign3d.js?v=12.3';
 import {
   BowsyMarioBoss,
   bowsyMarioState

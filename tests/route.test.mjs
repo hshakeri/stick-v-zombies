@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SaveSystem } from '../js/systems/save.js?v=10.1';
-import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=12.2';
+import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=12.3';
 import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.6';
 import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.0';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=1.0';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=1.1';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';
 import { scoreForStage } from '../3d/js/score.js?v=1.0';
 
@@ -80,6 +80,32 @@ test('replaying an earlier map stage protects Continue but leaves retry and late
   assert.equal(route.protects(1), false);
 });
 
+test('side modes never replace Continue even after disabling creative, retrying or jumping', () => {
+  const { route, save, manager, mega } = setup(5);
+  save.data.checkpoint = { stage: 17 };
+  for (const options of [{ creative: true }, { secretBoss: true }, { suppressModeReset: true }]) {
+    route.newRun(options);
+    assert.ok(route.protects(5), '2D takes a checkpoint before resetting the stage state');
+    route.begin(false);
+    assert.ok(route.protects(34), '3D takes a checkpoint after resetting the stage state');
+    assert.equal(route.active, false);
+  }
+  route.newRun();
+  route.begin(false);
+  assert.equal(route.active, true);
+  route.enterSideMode();
+  mega.perkPickerOpen = true;
+  manager.currentStage++;
+  route.begin(false);
+  assert.equal(mega.perkPickerOpen, false);
+  assert.equal(route.active, false);
+  assert.ok(route.protects(6));
+  route.newRun({ fromCheckpoint: true });
+  route.begin(false);
+  assert.equal(route.active, true);
+  assert.equal(route.protects(17), false);
+});
+
 test('a clear is recorded exactly once, using stage-local dodges, before walking to the exit', () => {
   const { game, manager, save, mega, route, music } = setup(4);
   mega.perfectDodgeCount = 7;
@@ -112,8 +138,10 @@ test('no stars for sandboxes, a canceled run, side modes, a double KO or a troph
     assert.equal(music.value, 0);
   }
   mega.mode = 'campaign';
+  route.newRun();
   route.begin(true);
   route.finish(34, 'S', 40);
+  route.newRun();
   route.begin(false);
   route.stop();
   route.finish(34, 'S', 40);

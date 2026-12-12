@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { WaveDirector } from '../js/systems/waves.js?v=10.1';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.0';
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=12.2';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=12.3';
 import { paceEncounter } from '../3d/js/encounters.js?v=1.0';
 import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.6';
 import { createFightSim, runStageSmoke, unreadableHits } from './support/fight-sim.mjs';

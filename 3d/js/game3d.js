@@ -1,4 +1,4 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.0';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.1';
 import * as THREE from '../lib/three.module.min.js';
 import { audio } from '../../js/engine/audio.js?v=10.1';
 import { input } from '../../js/engine/input.js?v=10.1';
@@ -84,7 +84,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.2';
+} from './campaign3d.js?v=12.3';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
@@ -1630,7 +1630,7 @@ export class Game3D {
 
   launchSecretBoss(bossType) {
     const targetStage = secretBossStage(bossType);
-    this.jumpToStage(targetStage, { suppressModeReset: false });
+    this.jumpToStage(targetStage, { secretBoss: true });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
     waves.bossZombie = null;
@@ -1648,6 +1648,8 @@ export class Game3D {
   }
 
   jumpToStage(stageNum, options = {}) {
+    if (options.secretBoss || options.suppressModeReset || this.creativeMode) this.route?.enterSideMode();
+    else if (this.state === 'TITLE') return this.startGame({ stage: stageNum });
     this.hideAllModals();
     this.state = 'PLAYING';
     this.lastDamageCause = '';
@@ -2114,7 +2116,7 @@ export class Game3D {
   toggleCreativeMode(forceState) {
     this.creativeMode = typeof forceState === 'boolean' ? forceState : !this.creativeMode;
     if (this.creativeMode) {
-      this.route?.stop();
+      this.route?.enterSideMode();
       this.creativeGodMode = true;
       combat.ink = Math.max(combat.ink, 99999);
       this.player.hp = this.player.maxHp;
@@ -3071,7 +3073,7 @@ export class Game3D {
     // ------------------------------------------------------------------------
     // F3.2: Stage Objective Clear Reaction
     // ------------------------------------------------------------------------
-    if (this.stageManager?.isObjectiveComplete && !this.lastStageObjectiveComplete) {
+    if (this.stageManager?.isObjectiveComplete && !this.stageManager.isTrophyRoom && !this.lastStageObjectiveComplete) {
       this.lastStageObjectiveComplete = true;
       speech.onCombatEvent?.('stage_clear', {
         stage: this.stageManager.currentStage,
@@ -3823,7 +3825,11 @@ export class Game3D {
       onStageExit: (nextStage) => {
         this.stageManager.resolveStageExit(
           nextStage,
-          () => (this.stageManager.isTrophyRoom ? this.completeGame() : this.enterTrophyRoom()),
+          () => {
+            if (this.stageManager.isTrophyRoom) this.completeGame();
+            else if (this.route?.sideMode) this.visitTrophyRoom();
+            else this.enterTrophyRoom();
+          },
           (stage) => this.advanceStage(stage)
         );
       },

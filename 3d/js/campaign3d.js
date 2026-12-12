@@ -2625,7 +2625,7 @@ export const CAMPAIGN_BEATS_3D = Object.freeze({
   10: Object.freeze({
     act: 'II - THE SHOWDOWN (AVA 8)',
     mission: 'DEFEAT THE DARK LORD AT THE LAKE',
-    clearText: 'SHOWDOWN WON!',
+    clearText: 'RESTORE KEY 2/3!',
     clue: 'VIRABOT LAB SECURED',
     bossLabel: 'THE DARK LORD',
     allyReaction: Object.freeze({ ally: 'chosen', line: 'THE SHOWDOWN IS OVER.' })

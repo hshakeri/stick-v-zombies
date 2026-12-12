@@ -16,7 +16,7 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.0';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.1';
 import { audio } from '../js/engine/audio.js?v=10.1';
 import { input } from '../js/engine/input.js?v=10.1';
 import { particles } from '../js/engine/particles.js?v=10.1';
@@ -38,7 +38,7 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.2';
+} from '../3d/js/campaign3d.js?v=12.3';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
@@ -102,7 +102,7 @@ import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=11.7';
+} from './bosses2d.js?v=11.8';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -1446,7 +1446,7 @@ export function install2DExpansion(game) {
   }
 
   function setCreativeMode(enabled) {
-    if (enabled) game.route?.stop();
+    if (enabled) game.route?.enterSideMode();
     sandbox.enabled = Boolean(enabled);
     if (!sandbox.enabled) {
       sandbox.flight = false;
@@ -1522,7 +1522,7 @@ export function install2DExpansion(game) {
 
   function launchSecretBoss(bossType) {
     const targetStage = secretBossStage(bossType);
-    jumpToStage(targetStage, { freshStart: game.state === 'TITLE', creative: false, suppressModeReset: false });
+    jumpToStage(targetStage, { freshStart: game.state === 'TITLE', creative: false, secretBoss: true });
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
     waves.bossZombie = null;
@@ -1553,6 +1553,7 @@ export function install2DExpansion(game) {
   function jumpToStage(stageValue, options = {}) {
     const requested = Number(stageValue);
     if (!Number.isFinite(requested)) return;
+    if (options.secretBoss || options.suppressModeReset) game.route?.enterSideMode();
     if (typeof window !== 'undefined') audio.init?.();
 
     if (options.creative !== undefined) {
@@ -1571,7 +1572,7 @@ export function install2DExpansion(game) {
 
     const targetStage = clamp(Math.trunc(requested), 1, 34);
     if (game.state === 'TITLE' || options.freshStart) {
-      game.startGame({ stage: targetStage, creative: sandbox.enabled, suppressModeReset: Boolean(options.suppressModeReset) });
+      game.startGame({ stage: targetStage, creative: sandbox.enabled, secretBoss: options.secretBoss, suppressModeReset: Boolean(options.suppressModeReset) });
     } else {
       game.advanceStage(targetStage, { suppressModeReset: Boolean(options.suppressModeReset) });
     }
@@ -2322,7 +2323,11 @@ export function install2DExpansion(game) {
       onStageExit: (nextStage) => {
         stageManager.resolveStageExit(
           nextStage,
-          () => (stageManager.isTrophyRoom ? game.completeGame() : game.enterTrophyRoom()),
+          () => {
+            if (stageManager.isTrophyRoom) game.completeGame();
+            else if (game.route?.sideMode) visitTrophyRoom();
+            else game.enterTrophyRoom();
+          },
           (st) => game.advanceStage(st)
         );
       },

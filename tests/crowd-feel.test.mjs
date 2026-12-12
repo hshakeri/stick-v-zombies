@@ -530,7 +530,7 @@ test('2D stick figures no longer re-roll their line boil every frame they move',
 });
 
 test('Office walkers keep their tie and short step in both editions without changing attack poses', async (t) => {
-  const { Game3D } = await import('../3d/js/game3d.js?v=14.1');
+  const { Game3D } = await import('../3d/js/game3d.js?v=14.2');
   const roll = t.mock.method(Math, 'random', () => 0.1);
   const office = new Zombie(100, 0, 'walker');
   const runner = new Zombie(100, 0, 'runner');
