@@ -138,6 +138,7 @@ import {
   mountVibrationToggle,
   senseCombatJuice
 } from './combat_juice.js?v=1.0';
+import { OcclusionFader } from './occlusion_fade.js?v=1.0';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -197,6 +198,7 @@ const _camFinalPos = new THREE.Vector3();
 const _camFinalLook = new THREE.Vector3();
 const CAMERA_BASE_FOV = 48;
 const _comboOccluders = [];
+const _occlusionTargets = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
 // Inside the side walls (x ±29.4, 1.1 tall). The front is open: the follow camera
 // itself sits well past the front rail, which is too low to block a camera at 0.6+.
 const COMBO_CAM_BOUNDS_3D = Object.freeze({ minX: -28.2, maxX: 28.2, floorY: 0 });
@@ -925,6 +927,14 @@ export class Game3D {
 
     this.initThreeScene();
     this.arena3D = new Arena3DBuilder(this.scene, this.stageManager);
+    // Scenery between the camera and the player turns see-through; a rebuild first gets every
+    // original material back, so the old arena is disposed with its own materials.
+    this.occlusionFader = new OcclusionFader();
+    const rebuildArena = this.arena3D.rebuildForStage.bind(this.arena3D);
+    this.arena3D.rebuildForStage = (...args) => {
+      this.occlusionFader.restoreAll();
+      return rebuildArena(...args);
+    };
 
     // Entity 3D Mesh Maps
     this.enemyRigs = new Map();
@@ -4739,6 +4749,54 @@ export class Game3D {
 
     // 10. Update 3D Camera
     this.updateCamera3D(dt);
+    this.updateOcclusionFade(dt);
+  }
+
+  /** Fades the props, blocks and stage toys that hide the player from the camera (occlusion_fade.js). */
+  updateOcclusionFade(dt) {
+    const fader = this.occlusionFader;
+    const arena = this.arena3D;
+    if (!fader || !arena?.group || !this.player || !this.camera3D) return;
+    const kids = arena.group.children;
+    const blocks = this.creativeBlocks || [];
+    const toys = this.stageToyMeshes3D;
+    const sig = this._occlusionSig || (this._occlusionSig = { n: -1, first: -1, last: -1, blocks: -1, lastBlock: -1, toys: -1 });
+    const first = kids.length ? kids[0].id : 0;
+    const last = kids.length ? kids[kids.length - 1].id : 0;
+    const lastBlock = blocks.length ? (blocks[blocks.length - 1]?.mesh?.id || 0) : 0;
+    const toyCount = toys ? toys.size : 0;
+    if (sig.n !== kids.length || sig.first !== first || sig.last !== last
+      || sig.blocks !== blocks.length || sig.lastBlock !== lastBlock || sig.toys !== toyCount) {
+      sig.n = kids.length;
+      sig.first = first;
+      sig.last = last;
+      sig.blocks = blocks.length;
+      sig.lastBlock = lastBlock;
+      sig.toys = toyCount;
+      const list = [];
+      const moving = new Set();
+      for (let i = 0; i < kids.length; i++) if (kids[i] !== arena.floorGroup) list.push(kids[i]);
+      for (let i = 0; i < blocks.length; i++) if (blocks[i]?.mesh) list.push(blocks[i].mesh);
+      if (toys) {
+        for (const mesh of toys.values()) {
+          list.push(mesh);
+          moving.add(mesh);
+        }
+      }
+      for (const mp of arena.movingPlatformMeshes || []) if (mp?.mesh) moving.add(mp.mesh);
+      for (const prop of arena.floatingProps || []) moving.add(prop);
+      fader.setCandidates(list, moving);
+    }
+    const px = to3DX(this.player.x);
+    const py = to3DY(this.player.y);
+    const pz = to3DZ(this.player.z || 0);
+    _occlusionTargets[0].x = px;
+    _occlusionTargets[0].y = py + 1.2; // chest
+    _occlusionTargets[0].z = pz;
+    _occlusionTargets[1].x = px;
+    _occlusionTargets[1].y = py + 2.1; // head
+    _occlusionTargets[1].z = pz;
+    fader.update(dt, this.camera3D.position, _occlusionTargets);
   }
 
   syncMega3DEntities(dt = 0.016) {

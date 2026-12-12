@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=13.3');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.4');
 const { input } = await import('../js/engine/input.js?v=9.9');
 const { waves } = await import('../js/systems/waves.js?v=9.9');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.0');
