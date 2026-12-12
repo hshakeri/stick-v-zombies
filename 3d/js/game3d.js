@@ -126,7 +126,7 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.7';
+} from './game_feel.js?v=1.8';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.3';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';

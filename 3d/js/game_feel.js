@@ -18,6 +18,9 @@ import { installBossMotion } from './boss_motion.js?v=1.3';
 
 // Fairness tuning
 export const VIRABOT_AIM_TIME = 0.4;          // a Virabot holds still and shows "!" this long before each dart (s)
+export const MIN_ENEMY_WINDUP = 0.3;          // no ordinary enemy's bite or kick winds up faster than this (s)
+export const ENEMY_LUNGE_TELL = 0.3;          // crawlers, runners, stalkers and spitters crouch this long before a dash, leap or spit (s)
+export const ACID_POOL_ARM_TIME = 0.3;        // a fresh acid pool waits this long before it burns (s)
 export const MAX_CONCURRENT_WINDUPS = 2;      // ordinary enemies winding up an attack at once
 export const WINDUP_OVERFLOW_DELAY = 0.25;    // extra wait for an attacker over that cap (s)
 export const WAVE_BREATHER_ALIVE = 2;         // next pack waits until at most this many remain...
@@ -59,6 +62,91 @@ export function installGameFeel({ waves = null, camera = null } = {}) {
   scaleEnemyShakeByDistance(camera);
   installBossMotion({ ZombieClass: Zombie, DarkLordClass: DarkLord, KingOrangeClass: KingOrange, H4C3RClass: H4C3R });
   installVirabotAim(projectiles);
+  installEnemyTells(Zombie);
+  armAcidPools(projectiles);
+}
+
+/**
+ * Ordinary enemies that hit with no warning (the fight sim measured it in the
+ * normal stages): crawlers dashed in from 175 px the instant they were ready,
+ * runners and stalkers leapt from close range (stalkers landing 0.13 s after
+ * leaving the ground), spitters spat point-blank, and crawler bites wound up
+ * for 0.18 s. Now:
+ * - a dash, leap or spit starts with ENEMY_LUNGE_TELL of crouching under the
+ *   usual "!" alert (a windupTimer with no bite target), then goes as before;
+ * - no bite or kick winds up faster than MIN_ENEMY_WINDUP.
+ * A hit during the crouch cancels it like any wind-up, and the next attempt
+ * crouches again.
+ */
+export function installEnemyTells(ZombieClass = Zombie) {
+  const proto = ZombieClass?.prototype;
+  if (!proto || Object.hasOwn(proto, '_enemyTellsInstalled') || typeof proto.update !== 'function') return false;
+  proto._enemyTellsInstalled = true;
+  const origUpdate = proto.update;
+  proto.update = function updateWithTells(dt, groundY, player, sketchBlocks, camera, platforms, zombies, friendlyTargets) {
+    if (this.isDead || this.isBoss) return origUpdate.call(this, dt, groundY, player, sketchBlocks, camera, platforms, zombies, friendlyTargets);
+    const step = Number(dt) > 0 ? Number(dt) : 0;
+    if (this._lungeCleared > 0) this._lungeCleared = Math.max(0, this._lungeCleared - step);
+    // A crouch cut short by a hit (takeDamage clears windupTimer) earns nothing.
+    if (this._lungeTell && !(this.windupTimer > 0)) this._lungeTell = false;
+    const wasWinding = this.windupTimer > 0;
+    if (!this._lungeTell && !(this._lungeCleared > 0) && lungeDue(this, player, friendlyTargets, step)) {
+      this.windupTimer = ENEMY_LUNGE_TELL;
+      this.windupTarget = null; // no bite when the crouch ends: the dash, leap or spit follows
+      this._lungeTell = true;
+    }
+    const res = origUpdate.call(this, dt, groundY, player, sketchBlocks, camera, platforms, zombies, friendlyTargets);
+    if (this._lungeTell) {
+      if (this.windupTimer > 0) {
+        this.pose = 'crouch';
+      } else {
+        this._lungeTell = false;
+        this._lungeCleared = 0.15; // the core lunges on its next update if the target is still in reach
+      }
+    } else if (!wasWinding && this.windupTimer > 0 && this.windupTimer < MIN_ENEMY_WINDUP) {
+      this.windupTimer = MIN_ENEMY_WINDUP;
+    }
+    if (this.crawlerDashTimer > 0 || this.leapActive) this._lungeCleared = 0;
+    return res;
+  };
+  return true;
+}
+
+/** True when the core is about to dash, leap or spit this update (mirrors zombies.js). */
+function lungeDue(z, player, friendlyTargets, dt) {
+  const kind = z.behavior;
+  if (kind !== 'crawler' && kind !== 'runner' && kind !== 'spitter') return false;
+  if (z.windupTimer > 0 || z.crawlerDashTimer > 0 || z.leapActive) return false;
+  if (z.hookPullTimer > 0 || z.hurtTimer > 0 || z.stunTimer > 0) return false;
+  if (z.actionPhase && z.actionPhase !== 'idle') return false;
+  if ((z.attackCooldown || 0) - dt > 0) return false;
+  const target = typeof z.selectCombatTarget === 'function' ? z.selectCombatTarget(player, friendlyTargets) : player;
+  if (!target || !Number.isFinite(target.x)) return false;
+  const dist = Math.hypot(target.x - z.x, (target.y || 0) - z.y);
+  if (kind === 'crawler') return z.isGrounded !== false && dist > 48 && dist <= 175;
+  if (kind === 'runner') return z.isGrounded !== false && dist > 50 && dist <= 180;
+  const pref = z.preferredDist || 280;
+  const facing = target.x - z.x >= 0 ? 1 : -1;
+  const retreatBlocked = (z.x <= -ZOMBIE_BOUND + 8 && facing > 0) || (z.x >= ZOMBIE_BOUND - 8 && facing < 0);
+  if (dist < pref - 60 && !retreatBlocked) return false;
+  return dist <= pref + 80;
+}
+const ZOMBIE_BOUND = 1060; // ZOMBIE_ARENA_BOUND in js/entities/zombies.js
+
+/**
+ * A spitter's acid blob that landed at the player's feet burned on the same
+ * frame the pool appeared. Pools now wait ACID_POOL_ARM_TIME before their first
+ * tick, so a player who sees the splash can step out.
+ */
+export function armAcidPools(pm) {
+  if (!pm || pm._acidPoolsArmed || typeof pm.addAcidPool !== 'function') return false;
+  pm._acidPoolsArmed = true;
+  const origAdd = pm.addAcidPool;
+  pm.addAcidPool = function addArmedAcidPool(pool) {
+    if (pool && Number.isFinite(pool.tickTimer)) pool.tickTimer = Math.max(pool.tickTimer, ACID_POOL_ARM_TIME);
+    return origAdd.call(this, pool);
+  };
+  return true;
 }
 
 /**

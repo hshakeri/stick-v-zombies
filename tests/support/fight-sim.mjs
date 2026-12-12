@@ -28,7 +28,7 @@ import { StageManager } from '../../js/systems/stages.js?v=9.9';
 import { waves } from '../../js/systems/waves.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { shop } from '../../js/systems/shop.js?v=9.9';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=12.3';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=12.4';
 import { speech3d } from '../../3d/js/speech3d.js?v=10.9';
 import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=12.3';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.0';
@@ -413,7 +413,7 @@ function installHitRecorder(run) {
         // Shots, including Bowsy's fireballs, which update outside the enemy pass.
         const p = nearestProjectile(this);
         const f = p ? r.flights.get(p) : null;
-        source = `projectile:${p?.type || p?.kind || '?'}${f?.caster ? ` (${f.caster})` : ''}`;
+        source = `projectile:${p?.type || p?.kind || (p && Number.isFinite(p.duration) && p.radius ? 'acid_pool' : '?')}${f?.caster ? ` (${f.caster})` : ''}`;
         warning = f ? hitTime - f.born : 0;
         fromBoss = Boolean(f?.fromBoss);
       } else {
@@ -421,7 +421,12 @@ function installHitRecorder(run) {
         source = phase === 'stage_hazards' ? `hazard${cause ? `:${cause}` : ''}` : `other${cause ? `:${cause}` : ''}`;
         warning = Infinity;
       }
-      r.hits.push({ t: hitTime, damage: dealt, source, warning, fromBoss });
+      const hit = { t: hitTime, damage: dealt, source, warning, fromBoss };
+      // Unattributed hits keep where they came from, for diagnosis.
+      if (source.endsWith('?') || source.startsWith('other')) {
+        hit.stack = (new Error().stack || '').split('\n').slice(2, 7).map((l) => l.trim().replace(/\(.*\/([^/?]+)\?v=[\d.]+:(\d+):\d+\)/, '($1:$2)')).join(' < ');
+      }
+      r.hits.push(hit);
     }
     this.isDead = false;
     this.deathTimer = 0;
@@ -458,21 +463,28 @@ function nearestProjectile(player, maxDist = Infinity) {
   return best;
 }
 
-/** After each frame: start, continue or end every enemy's tell, and tag new projectiles. */
+/**
+ * After each frame: start, continue or end every enemy's tell, and tag new
+ * projectiles. A tell is remembered for TELL_MEMORY after it ends, so a dash,
+ * leap or spit launched on the next update still counts its crouch.
+ */
+export const TELL_MEMORY = 0.1;
 function trackTells(run) {
   const now = run.clock.t;
   for (const z of attackers()) {
     if (!z) continue;
     const stage = attackStage(z);
+    const seq = run.tells.get(z);
     if (!stage) {
-      run.tells.delete(z);
+      if (seq && seq.endedAt === undefined) seq.endedAt = now;
+      if (seq && now - seq.endedAt > TELL_MEMORY) run.tells.delete(z);
       continue;
     }
-    const seq = run.tells.get(z);
-    if (!seq) {
+    if (!seq || (seq.endedAt !== undefined && now - seq.endedAt > TELL_MEMORY)) {
       run.tells.set(z, { start: now, stage });
-    } else if (stage !== seq.stage) {
-      if (TELL_START.test(stage) && !TELL_START.test(seq.stage)) seq.start = now;
+    } else {
+      if (seq.endedAt !== undefined) seq.endedAt = undefined; // picked up straight after its tell
+      else if (stage !== seq.stage && TELL_START.test(stage) && !TELL_START.test(seq.stage)) seq.start = now;
       seq.stage = stage;
     }
   }

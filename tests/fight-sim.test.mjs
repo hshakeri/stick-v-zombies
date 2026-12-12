@@ -20,7 +20,15 @@ import {
 } from './support/fight-sim.mjs';
 import { waves } from '../js/systems/waves.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
-import { VIRABOT_AIM_TIME, getWindupProgress, isWindingUp } from '../3d/js/game_feel.js?v=1.7';
+import {
+  ACID_POOL_ARM_TIME,
+  ENEMY_LUNGE_TELL,
+  MIN_ENEMY_WINDUP,
+  VIRABOT_AIM_TIME,
+  getWindupProgress,
+  isWindingUp
+} from '../3d/js/game_feel.js?v=1.8';
+import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.3';
 import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.3';
 import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=11.6';
@@ -212,4 +220,89 @@ test('Virabot darts: the 2D alert layer draws "!" over an aiming Virabot', () =>
     projectiles.reset();
   }
   assert.ok(texts.includes('!'), 'an aiming Virabot gets the wind-up "!"');
+});
+
+// ---------------------------------------------------------------------------
+// Ordinary enemies (installEnemyTells / armAcidPools in 3d/js/game_feel.js)
+// ---------------------------------------------------------------------------
+test('Stage fairness: no enemy in any stage hits before a player could react', () => {
+  // Before: crawler dashes and stalker leaps landed with 0-0.13 s of warning,
+  // and acid pools burned on the frame they appeared.
+  for (let stage = 1; stage <= 34; stage++) {
+    for (const seed of [1, 2]) {
+      const r = runStageSmoke(sim, stage, { seconds: 30, seed, render: false });
+      const fast = unreadableHits(r, { bossOnly: false }).map((h) => `${h.source} after ${h.warning.toFixed(2)} s`);
+      assert.deepEqual(fast, [], `stage ${stage} (seed ${seed}) hit with under ${REACTION_TIME} s of warning`);
+    }
+  }
+});
+
+function enemyRig(type, targetX) {
+  const z = new Zombie(0, 0, type, 1);
+  z.isGrounded = true;
+  z.attackCooldown = 0;
+  const player = { x: targetX, y: 0, facing: -1, isDead: false, isRolling: false, iFrames: 0, hits: 0, takeDamage() { this.hits++; } };
+  const step = (seconds, dt = 1 / 60) => {
+    for (let t = 0; t < seconds - 1e-9; t += dt) {
+      z.update(dt, 0, player, [], { addShake() {}, addHitstop() {} }, [], [z], []);
+      z.y = 0;
+      z.vy = 0;
+      z.isGrounded = true;
+    }
+  };
+  return { z, player, step };
+}
+
+test('Enemy tells: a crawler crouches under "!" before it dashes, and a hit makes it crouch again', () => {
+  const { z, player, step } = enemyRig('crawler', 140);
+  step(1 / 60);
+  assert.ok(isWindingUp(z), 'in dash range it winds up first');
+  assert.equal(z.pose, 'crouch');
+  assert.equal(z.crawlerDashTimer, 0, 'no dash yet');
+  step(ENEMY_LUNGE_TELL - 0.05);
+  assert.equal(z.crawlerDashTimer, 0, 'still crouching');
+  assert.equal(player.hits, 0);
+  step(0.1);
+  assert.ok(z.crawlerDashTimer > 0 || player.hits > 0, 'then it dashes');
+
+  const again = enemyRig('crawler', 140);
+  again.step(0.1);
+  again.z.takeDamage(1, 1, 0);
+  again.z.hurtTimer = 0;
+  again.z.attackCooldown = 0;
+  again.step(1 / 60);
+  assert.ok(isWindingUp(again.z) && again.z.crawlerDashTimer === 0, 'a hit cancels the crouch and the next try crouches again');
+});
+
+test('Enemy tells: runners and stalkers crouch before leaping; spitters before spitting', () => {
+  for (const type of ['runner', 'stalker']) {
+    const { z, step } = enemyRig(type, 120);
+    step(1 / 60);
+    assert.ok(isWindingUp(z) && !z.leapActive, `${type} crouches first`);
+    step(ENEMY_LUNGE_TELL + 0.05);
+    assert.ok(z.leapActive || z.vy < 0 || z.attackCooldown > 0, `${type} then leaps`);
+  }
+  const spits = [];
+  const spitter = enemyRig('spitter', 280);
+  spitter.z.spitAcid = function (target) {
+    spits.push(target);
+    this.attackCooldown = 2;
+  };
+  spitter.step(1 / 60);
+  assert.ok(isWindingUp(spitter.z) && spits.length === 0, 'a spitter rears back first');
+  spitter.step(ENEMY_LUNGE_TELL + 0.05);
+  assert.equal(spits.length, 1, 'then spits once');
+});
+
+test('Enemy tells: no bite or kick winds up faster than a reaction time; acid pools arm first', () => {
+  for (const type of ['walker', 'crawler', 'runner']) {
+    const { z, step } = enemyRig(type, 30); // already in bite range
+    step(1 / 60);
+    assert.ok(z.windupTimer >= MIN_ENEMY_WINDUP - 1 / 60, `${type} bite wind-up ${z.windupTimer.toFixed(2)} s`);
+  }
+  assert.ok(MIN_ENEMY_WINDUP >= REACTION_TIME && ENEMY_LUNGE_TELL >= REACTION_TIME);
+  const pool = { x: 0, y: 0, radius: 35, damage: 8, duration: 3.5, maxDuration: 3.5, tickTimer: 0 };
+  projectiles.addAcidPool(pool);
+  assert.ok(pool.tickTimer >= ACID_POOL_ARM_TIME, 'a fresh pool waits before its first burn');
+  projectiles.reset();
 });

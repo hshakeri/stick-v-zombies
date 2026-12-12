@@ -79,14 +79,14 @@ const {
   stridePulse,
   triggerBossFlinch
 } = await import('../3d/js/boss_motion.js?v=1.3');
-const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=1.7');
+const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=1.8');
 const { MutatedEndermanBoss, WardenBoss, CreakingBoss, EnderDragonBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=11.9');
 const { HerobrineBoss, VictimBoss, HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=11.6');
 const { speech3d } = await import('../3d/js/speech3d.js?v=10.9');
 const { MutatedEndermanRig3D, WardenBossRig3D, CreakingBossRig3D, EnderDragonRig3D, CreeperLordRig3D, GiantCatRig3D } = await import('../3d/js/models3d.js?v=11.4');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.0');
 const { to3DX } = await import('../3d/js/arena3d.js?v=11.8');
-const { Game3D } = await import('../3d/js/game3d.js?v=13.4');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.5');
 const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=11.4');
 const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
 const { DarkLord } = await import('../js/entities/dark_lord.js?v=9.9');

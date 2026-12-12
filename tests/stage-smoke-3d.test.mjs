@@ -10,12 +10,12 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=13.4');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.5');
 const { input } = await import('../js/engine/input.js?v=9.9');
 const { waves } = await import('../js/systems/waves.js?v=9.9');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.0');
 const { projectiles } = await import('../js/entities/projectiles.js?v=9.9');
-const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=1.7');
+const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=1.8');
 
 // Everything the game asks of THREE.WebGLRenderer, doing nothing.
 const stubRenderer = new Proxy({
