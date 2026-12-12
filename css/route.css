@@ -89,6 +89,7 @@
   padding: 6px 15px; font: 800 14px/1.25 system-ui; pointer-events: none; z-index: 23; opacity: 0;
 }
 #mission-strip.active + #route-toast { visibility: hidden; }
+#game-container.combo-cam-on :is(#mission-strip, #route-toast) { visibility: hidden; }
 #mission-strip {
   --ink: #58d9ff;
   border-color: var(--ink);

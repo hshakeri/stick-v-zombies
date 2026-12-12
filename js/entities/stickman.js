@@ -19,7 +19,9 @@ export class StickFigureRenderer {
 	const reveal = Math.max(0, Math.min(1, drawProgress));
 	const hasActionPhase = Number.isFinite(actionPhase);
 	const easedActionPhase = hasActionPhase ? smoothstep(actionPhase) : 0;
-	const authoredLean = hasActionPhase && (pose === 'weapon_slash' || pose?.startsWith('attack'))
+	const clip = hasActionPhase && !isHurt && !this.isZombie && state.contactPhase > 0 && state.contactPhase < 1 && STRIKES[pose];
+	const frame = clip ? strikeTime(actionPhase, state.contactPhase) : 0;
+	const authoredLean = !clip && hasActionPhase && (pose === 'weapon_slash' || pose?.startsWith('attack'))
 	  ? -0.07 + easedActionPhase * 0.15
 	  : 0;
 	ctx.save();
@@ -41,9 +43,11 @@ export class StickFigureRenderer {
 	ctx.lineWidth = this.strokeWidth;
 	ctx.lineCap = 'round';
 	ctx.lineJoin = 'round';
-	const bones = this.computePoseBones(pose, animTimer, isGrounded, isHurt, state.stridePhase, state.rollAngle);
+	const bones = clip
+	  ? strikeBones(this.boneScratch, clip, frame)
+	  : this.computePoseBones(pose, animTimer, isGrounded, isHurt, state.stridePhase, state.rollAngle);
 	if (weaponType === 'pencil' && pose === 'idle' && !isHurt) bones.handR.y -= 7;
-	if (hasActionPhase) applyActionEnvelope(bones, easedActionPhase);
+	if (!clip && hasActionPhase) applyActionEnvelope(bones, easedActionPhase);
 	applyLineBoil(bones, animTimer, x);
 	if (reveal >= 0.12) this.drawLimb(ctx, bones.hip, bones.kneeL, bones.footL);
 	if (reveal >= 0.26) this.drawLimb(ctx, bones.hip, bones.kneeR, bones.footR);
@@ -160,8 +164,12 @@ export class StickFigureRenderer {
 		angle = hasActionPhase ? -1.12 + easedActionPhase * 2.47 : 1.35;
 	  } else if (pose.startsWith('attack')) {
 		angle = -1.1;
+		if (clip && weaponType === 'pencil') {
+		  angle = pose === 'attack_cross' ? 1.27 : -.95;
+		  if (pose === 'attack_uppercut') angle = 1.28 - .8 * smoothstep(frame - 1);
+		}
 	  }
-	  this.drawWeapon(ctx, bones.handR, weaponType, angle, isAwakened);
+	  this.drawWeapon(ctx, bones.handR, weaponType, angle, isAwakened, !!clip);
 	  if (weaponType === 'vira_blades') {
 		this.drawWeapon(ctx, bones.handL, weaponType, -angle * 0.85, isAwakened);
 	  }
@@ -175,11 +183,12 @@ export class StickFigureRenderer {
 	ctx.lineTo(end.x, end.y);
 	ctx.stroke();
   }
-  drawWeapon(ctx, handPos, weaponType, angle, isAwakened) {
+  drawWeapon(ctx, handPos, weaponType, angle, isAwakened, striking) {
 	ctx.save();
 	ctx.translate(handPos.x, handPos.y);
 	ctx.rotate(angle);
 	if (weaponType === 'pencil') {
+	  if (striking) ctx.translate(0, -14);
 	  ctx.fillStyle = isAwakened ? '#fff176' : '#ffb74d';
 	  ctx.fillRect(-7, -68, 4, 68);
 	  ctx.fillStyle = isAwakened ? '#ffee33' : '#ff9800';
@@ -284,6 +293,7 @@ export class StickFigureRenderer {
 	  setPoint(bones.footR, 4, 0);
 	  return bones;
 	}
+	if (STATIC_LIMBS[pose]) setLimbs(bones, STATIC_LIMBS[pose]);
 	switch (pose) {
 	  case 'zombie_idle': {
 		const bob = Math.sin(timer * 3) * 3;
@@ -418,121 +428,32 @@ export class StickFigureRenderer {
 	  case 'attack_jab': {
 		bones.head.x += 4;
 		bones.shoulder.x += 4;
-		setPoint(bones.elbowL, 16, -42);
-		setPoint(bones.handL, 34, -42);
-		setPoint(bones.elbowR, -8, -34);
-		setPoint(bones.handR, 4, -38);
-		setPoint(bones.footL, 14, 0);
-		setPoint(bones.footR, -12, 0);
 		break;
 	  }
 	  case 'attack_cross': {
 		bones.head.x += 8;
 		bones.neck.x += 10;
-		setPoint(bones.elbowL, 2, -38);
-		setPoint(bones.handL, 8, -42);
-		setPoint(bones.elbowR, 22, -40);
-		setPoint(bones.handR, 44, -38);
-		setPoint(bones.kneeL, 10, -10);
-		setPoint(bones.footL, 16, 0);
-		setPoint(bones.kneeR, -10, -12);
-		setPoint(bones.footR, -18, 0);
 		break;
 	  }
 	  case 'attack_kick': {
 		bones.head.x -= 10;
 		bones.neck.x -= 6;
-		setPoint(bones.elbowL, -14, -38);
-		setPoint(bones.handL, -8, -46);
-		setPoint(bones.elbowR, 10, -32);
-		setPoint(bones.handR, 14, -20);
-		setPoint(bones.kneeL, 18, -36);
-		setPoint(bones.footL, 42, -48);
-		setPoint(bones.kneeR, -4, -10);
-		setPoint(bones.footR, -6, 0);
 		break;
 	  }
-	  case 'attack_axe_kick': {
-		bones.head.x += 14;
-		bones.head.y -= 10;
-		bones.neck.x += 12;
-		bones.hip.x += 6;
-		setPoint(bones.elbowL, -16, -48);
-		setPoint(bones.handL, -24, -58);
-		setPoint(bones.elbowR, 14, -44);
-		setPoint(bones.handR, 22, -52);
-		setPoint(bones.kneeL, 28, -45);
-		setPoint(bones.footL, 38, 8);
-		setPoint(bones.kneeR, -12, -10);
-		setPoint(bones.footR, -16, 0);
-		break;
-	  }
-	  case 'attack_spin': {
-		const spin = Math.sin(timer * 20);
-		bones.head.y -= 8;
-		bones.hip.y -= 12;
-		setPoint(bones.kneeL, spin * 28, -30);
-		setPoint(bones.footL, spin * 46, -32);
-		setPoint(bones.kneeR, -spin * 24, -22);
-		setPoint(bones.footR, -spin * 36, -16);
-		setPoint(bones.elbowL, -spin * 18, -45);
-		setPoint(bones.handL, -spin * 28, -45);
-		setPoint(bones.elbowR, spin * 18, -45);
-		setPoint(bones.handR, spin * 28, -45);
-		break;
-	  }
-	  case 'attack_uppercut': {
-		bones.head.x += 6;
-		bones.head.y -= 14;
-		bones.neck.y -= 10;
-		setPoint(bones.elbowL, -14, -32);
-		setPoint(bones.handL, -12, -20);
-		setPoint(bones.elbowR, 16, -55);
-		setPoint(bones.handR, 20, -80);
-		setPoint(bones.kneeL, -4, -14);
-		setPoint(bones.footL, -6, -4);
-		setPoint(bones.kneeR, 12, -24);
-		setPoint(bones.footR, 16, -14);
-		break;
-	  }
+	  case 'attack_axe_kick':
+	  case 'attack_spin':
+	  case 'attack_uppercut':
+	  case 'attack_air_flurry':
+		return strikeBones(bones, STRIKES[pose], 2);
 	  case 'attack_drill_thrust': {
 		bones.head.x += 20;
 		bones.neck.x += 18;
 		bones.hip.x += 10;
-		setPoint(bones.elbowL, 14, -36);
-		setPoint(bones.handL, 26, -36);
-		setPoint(bones.elbowR, 30, -34);
-		setPoint(bones.handR, 48, -34);
-		setPoint(bones.kneeL, 16, -6);
-		setPoint(bones.footL, 24, 0);
-		setPoint(bones.kneeR, -14, -8);
-		setPoint(bones.footR, -22, 0);
 		break;
 	  }
 	  case 'attack_vault_kick': {
 		bones.head.x += 16;
 		bones.head.y += 6;
-		setPoint(bones.elbowL, 8, -20);
-		setPoint(bones.handL, 14, 0);
-		setPoint(bones.elbowR, -12, -35);
-		setPoint(bones.handR, -18, -45);
-		setPoint(bones.kneeL, 32, -14);
-		setPoint(bones.footL, 50, -10);
-		setPoint(bones.kneeR, 28, -22);
-		setPoint(bones.footR, 46, -18);
-		break;
-	  }
-	  case 'attack_air_flurry': {
-		const alt = Math.sin(timer * 25);
-		bones.head.x += 8;
-		setPoint(bones.elbowL, -16, -38);
-		setPoint(bones.handL, -22, -30);
-		setPoint(bones.elbowR, 12, -38);
-		setPoint(bones.handR, 18, -30);
-		setPoint(bones.kneeL, 20 + alt * 12, -24);
-		setPoint(bones.footL, 42 + alt * 18, -22);
-		setPoint(bones.kneeR, 14 - alt * 10, -14);
-		setPoint(bones.footR, 28 - alt * 16, -10);
 		break;
 	  }
 	  case 'attack_slide': {
@@ -540,14 +461,6 @@ export class StickFigureRenderer {
 		setPoint(bones.neck, -8, -20);
 		setPoint(bones.shoulder, bones.neck.x, bones.neck.y);
 		setPoint(bones.hip, 0, -10);
-		setPoint(bones.elbowL, -18, -14);
-		setPoint(bones.handL, -24, -2);
-		setPoint(bones.elbowR, 4, -18);
-		setPoint(bones.handR, 12, -8);
-		setPoint(bones.kneeL, 22, -4);
-		setPoint(bones.footL, 40, 0);
-		setPoint(bones.kneeR, -8, -6);
-		setPoint(bones.footR, -14, 0);
 		break;
 	  }
 	  case 'dive_kick': {
@@ -555,24 +468,10 @@ export class StickFigureRenderer {
 		setPoint(bones.neck, 8, -28);
 		setPoint(bones.shoulder, bones.neck.x, bones.neck.y);
 		setPoint(bones.hip, -6, -16);
-		setPoint(bones.kneeL, 18, -6);
-		setPoint(bones.footL, 34, 0);
-		setPoint(bones.kneeR, 4, -14);
-		setPoint(bones.footR, -4, -20);
-		setPoint(bones.elbowL, -14, -24);
-		setPoint(bones.handL, -22, -18);
-		setPoint(bones.elbowR, -6, -26);
-		setPoint(bones.handR, -14, -20);
 		break;
 	  }
 	  case 'weapon_slash': {
 		bones.head.x += 6;
-		setPoint(bones.elbowL, 6, -36);
-		setPoint(bones.handL, 16, -38);
-		setPoint(bones.elbowR, 18, -32);
-		setPoint(bones.handR, 30, -24);
-		setPoint(bones.footL, 14, 0);
-		setPoint(bones.footR, -12, 0);
 		break;
 	  }
 	  case 'awakening_god': {
@@ -598,22 +497,84 @@ export class StickFigureRenderer {
 	return bones;
   }
 }
+const LIMBS = ['kneeL','footL','kneeR','footR','elbowL','handL','elbowR','handR'];
+const REST = [-6,-8,-8,0,6,-8,8,0,-10,-30,-12,-15,10,-30,12,-15];
+const STATIC_LIMBS = {
+  attack_jab: [-6,-8, 14,0, 6,-8, -12,0, 16,-42, 34,-42, -8,-34, 4,-38],
+  attack_cross: [10,-10, 16,0, -10,-12, -18,0, 2,-38, 8,-42, 22,-40, 44,-38],
+  attack_kick: [18,-36, 42,-48, -4,-10, -6,0, -14,-38, -8,-46, 10,-32, 14,-20],
+  attack_drill_thrust: [16,-6, 24,0, -14,-8, -22,0, 14,-36, 26,-36, 30,-34, 48,-34],
+  attack_vault_kick: [32,-14, 50,-10, 28,-22, 46,-18, 8,-20, 14,0, -12,-35, -18,-45],
+  attack_slide: [22,-4, 40,0, -8,-6, -14,0, -18,-14, -24,-2, 4,-18, 12,-8],
+  dive_kick: [18,-6, 34,0, 4,-14, -4,-20, -14,-24, -22,-18, -6,-26, -14,-20],
+  weapon_slash: [-6,-8, 14,0, 6,-8, -12,0, 6,-36, 16,-38, 18,-32, 30,-24]
+};
+function setLimbs(bones, xy) {
+  for (let i = 0; i < LIMBS.length; i++) setPoint(bones[LIMBS[i]], xy[i*2], xy[i*2+1]);
+}
+// Both rigs use guard, chamber, contact, follow-through and recovery.
+export function strikeTime(phase, contact) {
+  const t = phase < contact ? phase / contact : 1 + (phase - contact) / (1 - contact);
+  return t < .45 ? smoothstep(t / .45)
+	: t < 1 ? 1 + smoothstep((t - .45) / .55)
+	: t < 1.36 ? 2 + smoothstep((t - 1) / .36)
+	: 3 + smoothstep((t - 1.36) / .64);
+}
+// Hip, left knee/foot, right knee/foot, neck, left elbow/fist, right elbow/fist.
+const STRIKE_KEYS = ['hip', ...LIMBS.slice(0,4), 'neck', ...LIMBS.slice(4)];
+const guard = [0,-21, 13,-12,16,0, -7,-9,-16,0, 5,-45, 15,-34,24,-46, -9,-36,-16,-25];
+const tuck = [2,-24, 17,-32,9,-18, -6,-14,-19,-19, -3,-47, 9,-37,19,-44, -16,-40,-23,-29];
+const STRIKES = {
+  attack_jab: [guard,
+	[-2,-20, 13,-11,16,0, -7,-8,-16,0, 1,-44, 8,-32,20,-42, -12,-37,-19,-26],
+	[5,-20, 18,-12,16,0, -5,-10,-16,0, 14,-43, 32,-43,50,-45, 0,-36,-10,-25],
+	[7,-19, 19,-11,16,0, -4,-10,-16,0, 17,-42, 35,-40,52,-41, 3,-35,-7,-24], guard],
+  attack_cross: [guard,
+	[-3,-18, 13,-9,16,0, -7,-7,-16,0, -1,-42, 12,-34,23,-40, -9,-30,5,-25],
+	[8,-18, 21,-10,16,0, -4,-10,-16,0, 21,-39, 10,-30,23,-27, 39,-40,58,-43],
+	[9,-17, 22,-10,16,0, -3,-9,-16,0, 24,-36, 9,-31,20,-22, 42,-35,60,-36], guard],
+  attack_kick: [guard,
+	[2,-24, 18,-31,12,-16, 3,-11,-6,0, -3,-47, 9,-37,19,-44, -16,-40,-23,-29],
+	[8,-24, 26,-34,45,-44, 6,-11,-6,0, -2,-46, 12,-37,24,-48, -16,-40,-24,-30],
+	[9,-23, 25,-35,42,-49, 6,-10,-6,0, -4,-44, 11,-36,22,-46, -18,-40,-26,-29], guard],
+  attack_axe_kick: [guard,
+	[3,-25, 11,-44,18,-65, 4,-12,-6,0, -9,-46, 5,-36,17,-42, -22,-42,-31,-52],
+	[8,-23, 26,-31,47,-37, 6,-10,-6,0, 3,-47, 17,-38,27,-46, -13,-45,-24,-55],
+	[8,-20, 28,-18,46,-9, 5,-9,-6,0, 17,-42, 26,-31,35,-38, 1,-40,-13,-48], guard],
+  attack_spin: [guard,
+	[0,-28, -14,-32,-29,-26, 12,-18,3,-11, 7,-50, 21,-45,32,-50, -7,-40,-15,-49],
+	[8,-36, 28,-42,49,-50, -9,-25,-25,-27, -9,-53, 7,-47,17,-56, -24,-49,-37,-56],
+	[9,-31, 29,-31,48,-28, -4,-20,-19,-23, -8,-48, 7,-40,18,-46, -22,-41,-34,-47], guard],
+  attack_uppercut: [guard,
+	[-3,-15, 12,-11,16,0, -8,-6,-16,0, 6,-37, 16,-27,27,-38, -7,-27,6,-18],
+	[6,-27, 18,-32,12,-15, -3,-13,-16,-7, 10,-51, -5,-43,-11,-30, 27,-56,35,-73],
+	[7,-29, 24,-36,17,-19, -4,-15,-18,-11, 5,-53, -9,-45,-18,-33, 22,-63,30,-81], tuck],
+  attack_slide: [guard,
+	[1,-14, 13,-13,19,0, -7,-7,-17,0, -8,-34, 5,-29,16,-33, -19,-25,-24,-14],
+	[5,-9, 24,-5,43,0, -5,-6,-17,0, -12,-23, 2,-20,14,-27, -26,-19,-37,-12],
+	[6,-8, 26,-4,45,0, -5,-5,-17,0, -13,-21, 2,-19,14,-24, -28,-18,-41,-12], guard],
+  attack_air_flurry: [tuck, tuck,
+	[9,-25, 30,-22,49,-17, 1,-13,-14,-20, -6,-45, 8,-37,18,-48, -21,-43,-31,-54],
+	[8,-22, 27,-16,46,-7, 3,-10,-12,-17, -4,-43, 10,-35,21,-44, -20,-40,-30,-49], tuck]
+};
+function strikeBones(b, clip, t) {
+  const i = Math.min(3, Math.floor(t));
+  const a = clip[i], z = clip[i+1];
+  b.headRadius = 14;
+  const blend = t - i;
+  for (let j = 0; j < STRIKE_KEYS.length; j++) {
+	const k = j * 2;
+	setPoint(b[STRIKE_KEYS[j]], a[k] + (z[k] - a[k]) * blend, a[k+1] + (z[k+1] - a[k+1]) * blend);
+  }
+  setPoint(b.shoulder, b.neck.x, b.neck.y);
+  setPoint(b.head, b.neck.x + (b.neck.x - b.hip.x) * .3, b.neck.y - 17);
+  return b;
+}
 function createBoneScratch() {
-  return {
-	headRadius: 14,
-	head: { x: 0, y: -62 },
-	neck: { x: 0, y: -45 },
-	shoulder: { x: 0, y: -45 },
-	hip: { x: 0, y: -20 },
-	kneeL: { x: -6, y: -8 },
-	footL: { x: -8, y: 0 },
-	kneeR: { x: 6, y: -8 },
-	footR: { x: 8, y: 0 },
-	elbowL: { x: -10, y: -30 },
-	handL: { x: -12, y: -15 },
-	elbowR: { x: 10, y: -30 },
-	handR: { x: 12, y: -15 }
-  };
+  const b = {};
+  for (const key of BOIL_BONE_KEYS) b[key] = { x: 0, y: 0 };
+  resetBoneScratch(b);
+  return b;
 }
 function setPoint(point, x, y) {
   point.x = x;
@@ -629,18 +590,11 @@ function applyActionEnvelope(bones, phase) {
   const reach = 0.72 + envelope * 0.36;
   const lift = 0.86 + envelope * 0.14;
   const hip = bones.hip;
-  scalePointFromHip(bones.handL, hip, reach, lift);
-  scalePointFromHip(bones.handR, hip, reach, lift);
-  scalePointFromHip(bones.footL, hip, reach, lift);
-  scalePointFromHip(bones.footR, hip, reach, lift);
-  scalePointFromHip(bones.elbowL, hip, reach, lift);
-  scalePointFromHip(bones.elbowR, hip, reach, lift);
-  scalePointFromHip(bones.kneeL, hip, reach, lift);
-  scalePointFromHip(bones.kneeR, hip, reach, lift);
-}
-function scalePointFromHip(point, hip, reach, lift) {
-  point.x = hip.x + (point.x - hip.x) * reach;
-  point.y = hip.y + (point.y - hip.y) * lift;
+  for (const key of LIMBS) {
+	const p = bones[key];
+	p.x = hip.x + (p.x - hip.x) * reach;
+	p.y = hip.y + (p.y - hip.y) * lift;
+  }
 }
 function resetBoneScratch(bones) {
   bones.headRadius = 14;
@@ -648,14 +602,7 @@ function resetBoneScratch(bones) {
   setPoint(bones.neck, 0, -45);
   setPoint(bones.shoulder, 0, -45);
   setPoint(bones.hip, 0, -20);
-  setPoint(bones.kneeL, -6, -8);
-  setPoint(bones.footL, -8, 0);
-  setPoint(bones.kneeR, 6, -8);
-  setPoint(bones.footR, 8, 0);
-  setPoint(bones.elbowL, -10, -30);
-  setPoint(bones.handL, -12, -15);
-  setPoint(bones.elbowR, 10, -30);
-  setPoint(bones.handR, 12, -15);
+  setLimbs(bones, REST);
 }
 function smoothstep(value) {
   const t = Math.max(0, Math.min(1, value));

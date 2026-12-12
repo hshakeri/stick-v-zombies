@@ -1,3 +1,4 @@
+import { strikeTime } from '../../js/entities/stickman.js?v=10.2';
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 
@@ -246,6 +247,65 @@ export function buildVoxelWeaponMesh(weaponType) {
     group.add(pole, triangle, bang);
   }
   return group;
+}
+
+// The player's move clock drives these angles, even when the simulation stops
+// on a hit. Each row uses POSE_KEYS order: body, legs, then arms (in radians).
+// Keep the pencil hand behind kicks so the silhouette reads at close range.
+const guard = [ .10, 0, .02, 0,   .92,.91,-.06,.84,   .68,1.72, -1.01,.65 ];
+const tuck = [ -.20,.08,.06, 0,   1.98,1.98, .38,1.68,   .60,1.40, -1.06,.70 ];
+const STRIKES = {
+  attack_jab: [guard,
+    [ .06,.09,-.03,0,   0,0,0,0,   .45,1.90, -.94,.71 ],
+    [ .36,-.15,.14,0,   0,0,0,0,   1.57,.11, -1.24,.48 ],
+    [ .42,-.18,.16,0,   0,0,0,0,   1.49,.16, -1.17,.58 ], guard],
+  attack_cross: [guard,
+    [ -.02,.10,-.03,0,   0,0,0,0,   .76,1.60, -.55,1.40 ],
+    [ .48,-.22,.19,0,   0,0,0,0,   -.81,1.63, 1.60,.08 ],
+    [ .57,-.27,.21,0,   0,0,0,0,   -.95,1.78, 1.48,.16 ], guard],
+  attack_kick: [guard,
+    [ -.10,.04,.03,0,   1.97,1.73,.34,.91,   .58,1.48, -.73,.90 ],
+    [ -.40,.23,.20,0,   2.06,.09,-.20,.34,   .73,1.54, -1.27,.63 ],
+    [ -.46,.28,.21,0,   2.22,.18,-.19,.36,   .85,1.38, -1.40,.53 ], guard],
+  attack_axe_kick: [guard,
+    [ -.43,.25,.06,0,   2.78,.14,.15,.66,   .54,1.44, -1.40,.49 ],
+    [ -.07,.12,.20,0,   1.96,.07,-.16,.38,   .74,1.32, -1.69,.41 ],
+    [ .41,-.13,.21,0,   1.12,.09,-.09,.61,   .84,1.21, -1.92,.51 ], guard],
+  attack_spin: [guard,
+    [ -.12,.10,.03,.07,   1.59,1.76,.12,1.38,   .65,1.17, -.92,.76 ],
+    [ -.69,.40,.25,.22,   2.10,.10,-1.00,.78,   .93,1.32, -1.73,.22 ],
+    [ -.53,.33,.28,.13,   1.62,.16,-.67,.91,   1.08,1.19, -1.39,.38 ], guard],
+  attack_uppercut: [guard,
+    [ .35,-.06,-.04,0,   1.40,1.34,.24,1.49,   .79,1.55, -.55,1.24 ],
+    [ .12,-.18,.17,.06,   1.89,1.60,-.30,.37,   -.69,1.24, 1.97,.66 ],
+    [ -.09,-.20,.21,.09,   2.05,1.77,-.49,.39,   -.97,1.16, 2.16,.52 ], tuck],
+  attack_air_flurry: [tuck,
+    [ -.24,.16,.06,0,   2.12,1.95,.09,1.75,   .78,1.34, -1.13,.73 ],
+    [ -.51,.32,.24,0,   1.45,.09,.29,2.16,   .89,1.27, -1.66,.50 ],
+    [ -.33,.26,.26,0,   1.08,.11,.41,2.01,   .94,1.12, -1.48,.49 ], tuck],
+  attack_slide: [guard,
+    [ -.33,.15,.02,0,   1.42,1.56,.19,1.79,   .73,1.32, -.84,.32 ],
+    [ -.87,.53,.18,0,   1.34,.09,.29,2.28,   .67,1.04, -1.22,.42 ],
+    [ -.93,.56,.19,0,   1.33,.15,.36,2.32,   .72,1.12, -1.41,.44 ], guard]
+};
+
+function sampleStrike(out, clip, t) {
+  const i = Math.min(3, Math.floor(t));
+  const a = clip[i], b = clip[i + 1];
+  for (let j = 0; j < POSE_KEYS.length; j++) {
+    out[POSE_KEYS[j]] = a[j] + (b[j] - a[j]) * (t - i);
+  }
+  if (clip === STRIKES.attack_jab || clip === STRIKES.attack_cross) {
+    // Two equal 0.4-unit segments per leg. Solve both knees around fixed
+    // heels as the hips move over the front foot and the rear leg extends.
+    const height = .61 - out.hipZ * .16;
+    const front = .46 - out.hipZ, rear = -.32 - out.hipZ;
+    out.kneeL = 2 * Math.acos(Math.min(1, Math.hypot(front, height) / .8));
+    out.kneeR = 2 * Math.acos(Math.min(1, Math.hypot(rear, height) / .8));
+    out.thighL = Math.atan2(front, height) + out.kneeL * .5;
+    out.thighR = Math.atan2(rear, height) + out.kneeR * .5;
+  }
+  return out;
 }
 
 export class StickRig3D {
@@ -856,7 +916,13 @@ export class StickRig3D {
     }
 
     const safeDt = (dt >= 0.004 && dt <= 0.05) ? dt : (Number.isFinite(dt) ? (dt < 0.004 ? 0.004 : 0.05) : 0.016);
-    const target = this.computeNaturalPoseAngles(pose, animTimer, isGrounded, isHurt, actionKind, actionPhase, state.stridePhase, state.rollAngle);
+    const contact = state.contactPhase;
+    const clip = !isHurt && !this.isZombie && contact > 0 && contact < 1 && Number.isFinite(actionPhase) && STRIKES[pose];
+    const spinning = clip === STRIKES.attack_spin;
+    const turnMounts = spinning || this.lastPose === 'attack_spin';
+    const frame = clip ? strikeTime(actionPhase, contact) : 0;
+    const target = clip ? sampleStrike(this._targetPose, clip, frame)
+      : this.computeNaturalPoseAngles(pose, animTimer, isGrounded, isHurt, actionKind, actionPhase, state.stridePhase, state.rollAngle);
     const isExitingRoll = (this.lastPose === 'roll' && pose !== 'roll');
     if (!this.poseAngles) {
       this.poseAngles = {
@@ -867,7 +933,8 @@ export class StickRig3D {
     }
     const a = this.poseAngles;
 
-    if (pose === 'roll' || isExitingRoll) {
+    // A smoothing filter here would still be winding up when the hit lands.
+    if ((clip && frame >= 1) || pose === 'roll' || isExitingRoll) {
       a.torsoLean = target.torsoLean;
       a.headTilt  = target.headTilt;
       a.hipZ      = target.hipZ;
@@ -942,6 +1009,12 @@ export class StickRig3D {
         LINE_RADIUS - Math.min(minRelFootY, relKneeLY, relKneeRY,
           armFloor(a.uArmL, a.elbowL), armFloor(a.uArmR, a.elbowR))
       );
+    } else if (clip) {
+      // Let strikes bend lower than the standing shoulder-height clamp.
+      const floor = LINE_RADIUS - Math.min(minRelFootY, relKneeLY, relKneeRY);
+      const lift = spinning ? Math.min(frame, 1, 4 - frame)
+        : (clip === STRIKES.attack_air_flurry || !isGrounded ? 1 : 0);
+      hipY = floor + Math.max(0, .82 + a.liftY - floor) * lift;
     } else if (pose === 'elytra_glide') {
       hipY = 1.05;
     } else if (pose === 'crouch' || this.zombieType === 'crawler') {
@@ -1017,15 +1090,33 @@ export class StickRig3D {
     // 8: FArmR
     b[48] = zSep * 1.4; b[49] = eRY; b[50] = eRZ; b[51] = zSep * 2.0; b[52] = hRY; b[53] = hRZ;
 
+    // Turn the local skeleton through the wind-up, presenting the full
+    // profile precisely at contact. Leave the world root and player aim alone.
+    let turn = 0;
+    if (spinning) {
+      const p = Math.max(0, Math.min(1, actionPhase / contact));
+      turn = p < 1 ? Math.PI * 2 * p * p * (3 - 2 * p)
+        : .49 * Math.sin(Math.max(0, frame - 2) * Math.PI * .5);
+      const c = Math.cos(turn), s = Math.sin(turn);
+      for (let i = 0; i < b.length; i += 3) {
+        const x = b[i], z = b[i + 2] - hipZ;
+        b[i] = x * c + z * s;
+        b[i + 2] = hipZ + z * c - x * s;
+      }
+      hp.x = (hp.z - hipZ) * s;
+      hp.z = hipZ + (hp.z - hipZ) * c;
+      cp.x = (cp.z - hipZ) * s;
+      cp.z = hipZ + (cp.z - hipZ) * c;
+    }
     this._applySegments();
 
     // 5. Hand Weapon Mounts follow the hand position and forearm angle naturally
     if (this.weaponMeshR) this.weaponMeshR.visible = !rolling;
     if (this.weaponMeshL) this.weaponMeshL.visible = !rolling;
     const lp = this.handL.position;
-    lp.x = -zSep * 2.0; lp.y = hLY; lp.z = hLZ;
+    lp.x = b[39]; lp.y = hLY; lp.z = b[41];
     const rp = this.handR.position;
-    rp.x = zSep * 2.0; rp.y = hRY; rp.z = hRZ;
+    rp.x = b[51]; rp.y = hRY; rp.z = b[53];
 
     let weaponPitch = fAngleR * 0.65 + 0.15;
     if (pose === 'weapon_slash') {
@@ -1033,8 +1124,20 @@ export class StickRig3D {
     } else if (pose[0] === 'a' && pose[1] === 't') {
       weaponPitch = fAngleR * 0.75 + 0.35;
     }
-    this.handR.rotation.x = weaponPitch;
-    this.handL.rotation.x = fAngleL * 0.65 + 0.15;
+    if (this.currentWeaponType === 'pencil' && this.weaponMeshR) {
+      // Shift the grip near the eraser to clear the head and torso.
+      this.weaponMeshR.position.y = clip ? .5 : 0;
+      if (clip === STRIKES.attack_uppercut) weaponPitch = 1.3 - .85 * Math.max(0, Math.min(1, frame - 1));
+      else if (clip && pose !== 'attack_cross') weaponPitch = -.88;
+    }
+    if (turnMounts) {
+      this.chest.rotation.y = turn;
+      this.handR.rotation.set(weaponPitch, turn, 0, 'YXZ');
+      this.handL.rotation.set(fAngleL * 0.65 + 0.15, turn, 0, 'YXZ');
+    } else {
+      this.handR.rotation.x = weaponPitch;
+      this.handL.rotation.x = fAngleL * 0.65 + 0.15;
+    }
 
     // 6. Articulated Minecraft Elytra wings (smooth spread/fold + airflow flutter)
     if (this.elytraGroup && this.elytraWingL && this.elytraWingR) {

@@ -1,8 +1,8 @@
-import { combat } from './combat.js?v=10.1';
-import { audio } from '../engine/audio.js?v=10.1';
-import { allies } from '../entities/allies.js?v=10.1';
-import { weapons } from '../entities/weapons.js?v=10.1';
-import { particles } from '../engine/particles.js?v=10.1';
+import { combat } from './combat.js?v=10.2';
+import { audio } from '../engine/audio.js?v=10.2';
+import { allies } from '../entities/allies.js?v=10.2';
+import { weapons } from '../entities/weapons.js?v=10.2';
+import { particles } from '../engine/particles.js?v=10.2';
 export class ShopSystem {
   constructor() {
 	this.upgrades = [

@@ -16,14 +16,15 @@
 // multiplies its simulation step by `timeScale` and blends its normal camera
 // toward the pose from getComboCamPose3D / getComboCamFrame2D by `blend`.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=10.1';
-import { waves } from '../../js/systems/waves.js?v=10.1';
+import { combat } from '../../js/systems/combat.js?v=10.2';
+import { waves } from '../../js/systems/waves.js?v=10.2';
+import { STRIKE_LIFETIME } from './strike_art.js?v=1.0';
 
 export const COMBO_CAM_MIN_CHAIN = 4;       // hit counter needed when the finisher lands (launcher + meteor dive = 4)
 export const COMBO_CAM_COOLDOWN = 8;        // real seconds between finisher cams (boss kills skip it)
 export const COMBO_CAM_SLOW_SCALE = 0.25;   // world speed at the heart of the beat
 export const COMBO_CAM_DURATION = Object.freeze({ finisher: 1.0, boss: 1.6 });
-const BLEND_IN = 0.16;                      // camera swing in (real seconds)
+const BLEND_IN = 0.13;                      // close in while the strike is still extended
 const BLEND_OUT = 0.34;                     // camera swing back
 const SLOW_IN = 0.05;                       // slow motion bites almost at once...
 const SLOW_OUT = 0.3;                       // ...and lets go over the swing back
@@ -52,6 +53,10 @@ export class ComboCam {
     this.getPlayer = getPlayer;
     this.blocked = false; // set by the edition in modes where it must stay off (versus)
     this.shot = null;
+    this.impact = null;
+    this.stride = 0;
+    this.depth = 0;
+    this.speed = 0;
     this.cooldown = 0;
     this.blend = 0;
     this.timeScale = 1;
@@ -66,6 +71,39 @@ export class ComboCam {
   /** 0..1 progress through the current shot (drives the camera sweep). */
   get progress() {
     return this.shot ? clamp(this.shot.t / this.shot.duration, 0, 1) : 0;
+  }
+
+  // A soft nudge towards an ordinary hit. No extra slow motion or shake.
+  get punch() {
+    const hit = this.impact;
+    if (!hit || this.shot || !this.enabled || this.reducedMotion || this.blocked) return 0;
+    const t = hit.age / STRIKE_LIFETIME;
+    return smooth(t / 0.22) * (1 - smooth((t - 0.22) / 0.78)) * (hit.strong ? 1 : 0.56);
+  }
+
+  // Retime only the visible follow-through. A new action takes the player
+  // back immediately, even if it finishes before the camera has pulled out.
+  strikePose(player) {
+    const shot = this.shot;
+    const strike = shot?.strike;
+    if (!strike || player !== shot.player) return null;
+    if (player.isDead || player.isHurt || player.isRolling || player.diveKick ||
+        player.isFiringLaser || player.isElytraGliding || player.facing !== shot.facing ||
+        (player.activeMove && player.activeMove !== strike.move) ||
+        (!player.activeMove && player.pose !== 'idle' && player.pose !== strike.pose &&
+          player.pose !== 'jump_fall' && player.pose !== 'jump_rise')) {
+      shot.strike = null;
+      shot.focusEnd = Math.min(shot.duration, shot.t + BLEND_OUT);
+      return null;
+    }
+    const t = this.progress;
+    const through = 0.36 * t + 0.64 * smooth((t - 0.78) / 0.22);
+    strike.phase = lerp(strike.contactPhase, 1, through);
+    // Carry the hip through the kick, then absorb the landing. This offset
+    // only moves the drawing. World position, reach and input stay untouched.
+    const drive = this.reducedMotion ? 0 : smooth(shot.t / 0.09) * (1 - smooth((t - 0.28) / 0.56));
+    strike.dx = strike.reach * drive;
+    return strike;
   }
 
   /**
@@ -97,6 +135,20 @@ export class ComboCam {
     const dt = clamp(Number(realDt) || 0, 0, MAX_STEP);
     this.lastDt = dt;
     const shot = this.shot;
+    const hero = this.getPlayer?.();
+    if (this.blocked || this.reducedMotion || hero?.isDead) {
+      this.impact = null;
+      this.stride = this.depth = this.speed = 0;
+    } else {
+      if (this.impact && (this.impact.age += dt) >= STRIKE_LIFETIME) this.impact = null;
+      // Normal play: look into a run and give dashes some breathing room.
+      const k = 1 - Math.exp(-8 * dt);
+      const vx = clamp((hero?.vx || 0) / 400, -1, 1);
+      const vz = clamp((hero?.vz || 0) / 380, -1, 1);
+      this.stride = lerp(this.stride, vx, k);
+      this.depth = lerp(this.depth, vz, k);
+      this.speed = lerp(this.speed, Math.min(1, Math.hypot(vx, vz)), k);
+    }
     if (!shot) {
       this.cooldown = Math.max(0, this.cooldown - dt);
       this.blend = 0;
@@ -110,7 +162,10 @@ export class ComboCam {
       return;
     }
     const remaining = shot.duration - shot.t;
-    this.blend = this.reducedMotion ? 0 : smooth(shot.t / BLEND_IN) * smooth(remaining / BLEND_OUT);
+    // Interrupted strikes and distant kills release the close-up early.
+    // The gameplay clock and the player's protection keep their usual length.
+    const focusLeft = (shot.focusEnd ?? shot.duration) - shot.t;
+    this.blend = this.reducedMotion ? 0 : smooth(shot.t / BLEND_IN) * smooth(focusLeft / BLEND_OUT);
     const slow = smooth(shot.t / SLOW_IN) * smooth(remaining / SLOW_OUT);
     this.timeScale = 1 - (1 - COMBO_CAM_SLOW_SCALE) * slow;
   }
@@ -118,6 +173,8 @@ export class ComboCam {
   /** Ends the shot at once (pause, death, stage change). The cooldown is kept. */
   cancel() {
     this.shot = null;
+    this.impact = null;
+    this.stride = this.depth = this.speed = 0;
     this.blend = 0;
     this.timeScale = 1;
   }
@@ -130,7 +187,7 @@ export class ComboCam {
   /** Letterbox bars show for the shot and start retracting as the camera swings back. */
   get barsOn() {
     const shot = this.shot;
-    return Boolean(shot) && shot.duration - shot.t > BLEND_OUT;
+    return Boolean(shot) && (shot.focusEnd ?? shot.duration) - shot.t > BLEND_OUT;
   }
 }
 
@@ -176,30 +233,70 @@ const hpOf = (z) => (z && Number.isFinite(z.hp) ? z.hp : 0);
 export function wrapComboFinisher(player, getCam = getComboCam) {
   if (!player || player._comboFinisherWrapped || typeof player.applyMoveContact !== 'function') return player;
   player._comboFinisherWrapped = true;
-  const origContact = player.applyMoveContact;
-  player.applyMoveContact = function applyMoveContactWithComboCam(move, ...rest) {
-    const id = move?.definition?.id;
+  function track(move, def, targets, apply) {
     const cam = getCam?.();
-    if (!FINISHER_MOVE_IDS.has(id) || !cam?.enabled || cam.blocked) return origContact.call(this, move, ...rest);
-    const targets = id === 'air_chase' ? [move.target] : (Array.isArray(move.targets) ? move.targets : []);
+    if (!cam || cam.blocked || !def) return apply();
+    const id = def.id;
     const before = targets.map(hpOf);
     const comboBefore = combat.combo || 0;
-    const res = origContact.call(this, move, ...rest);
+    const prior = cam.shot;
+    const res = apply();
     const combo = combat.combo || 0;
-    if (combo > comboBefore && combo >= COMBO_CAM_MIN_CHAIN) {
-      let target = null;
-      let best = 0;
-      for (let i = 0; i < targets.length; i++) {
-        const dealt = before[i] - hpOf(targets[i]);
-        if (dealt > best) {
-          best = dealt;
-          target = targets[i];
-        }
+    // Only the victim that actually lost health can anchor a strike. This
+    // excludes whiffs, shield blocks and foes outside the player's 3D lane.
+    let target = null;
+    let best = 0;
+    for (let i = 0; i < targets.length; i++) {
+      const dealt = before[i] - hpOf(targets[i]);
+      if (dealt <= 0) continue;
+      if (cam.shot !== prior && cam.shot?.target === targets[i]) {
+        target = targets[i]; // the kill hook already opened the boss shot
+        break;
       }
-      cam.trigger('finisher', { player: this, target });
+      if (dealt > best) {
+        best = dealt;
+        target = targets[i];
+      }
+    }
+    if (!target) return res;
+    if (FINISHER_MOVE_IDS.has(id) && combo > comboBefore && combo >= COMBO_CAM_MIN_CHAIN) {
+      cam.trigger('finisher', { player, target });
+    }
+    const shot = cam.shot;
+    const opensShot = shot && shot !== prior && shot.target === target && shot.player === player;
+    if (opensShot) {
+      shot.indirect = false;
+      shot.focusEnd = shot.duration;
+      shot.dive = !!def.meteor;
+      const gap = (target.x - player.x) * shot.facing;
+      const reach = FINISHER_MOVE_IDS.has(id) ? shot.facing * clamp(gap - 45, 0, 34) : 0;
+      shot.strike = { move, pose: def.pose, contactPhase: move ? def.contactTime / def.duration : 0.36, reach, phase: 0, dx: 0 };
+    }
+    if (!cam.reducedMotion) {
+      cam.impact = {
+        x: target.x, y: target.y - (target.height || 60) * 0.52, z: target.z || 0,
+        age: 0, target, facing: player.facing, id, air: !!def.meteor,
+        strong: Boolean(opensShot || def.impactTier === 'heavy')
+      };
     }
     return res;
+  }
+
+  const origContact = player.applyMoveContact;
+  player.applyMoveContact = function applyMoveContactWithComboCam(move, ...rest) {
+    if (move?.action === 'javelin') return origContact.call(this, move, ...rest);
+    const targets = move?.target ? [move.target] : (Array.isArray(move?.targets) ? move.targets : []);
+    return track(move, move?.definition, targets, () => origContact.call(this, move, ...rest));
   };
+  // A dive kick clears its attack flags before the landing deals damage.
+  // Use the planted low kick as its landing, with no new gameplay move.
+  const slam = player.applyGroundSlamDamage;
+  if (typeof slam === 'function') {
+    const landing = { id: 'ground_slam', pose: 'attack_slide', impactTier: 'heavy', meteor: true };
+    player.applyGroundSlamDamage = function (targets, ...rest) {
+      return track(null, landing, Array.isArray(targets) ? targets : [], () => slam.call(this, targets, ...rest));
+    };
+  }
   return player;
 }
 
@@ -221,7 +318,12 @@ export function installComboCamHooks(getCam = getComboCam, combatSystem = combat
       const enemies = getEnemies?.() || [];
       const lastBoss = !enemies.some((z) => z && z !== enemy && z.isBoss && !z.isDead && z.hp > 0);
       const cam = getCam?.();
-      if (lastBoss) cam?.trigger('boss', { player: cam.getPlayer?.(), target: enemy });
+      if (lastBoss && cam?.trigger('boss', { player: cam.getPlayer?.(), target: enemy })) {
+        // Direct strikes claim this shot on the way out of applyMoveContact.
+        // For allies, traps and projectiles, stay on the boss's defeat.
+        cam.shot.indirect = true;
+        cam.shot.focusEnd = 0.8;
+      }
     }
     return res;
   };
@@ -341,15 +443,20 @@ export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = 
   const targetKnown = Number.isFinite(tx) && Number.isFinite(ty) && Number.isFinite(tz);
   const targetHeight = Number.isFinite(th) && th > 0 ? th : FIGURE_HEIGHT_3D;
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
-  let fov = boss ? 44 : 40;
+  const t = cam?.progress || 0;
+  const dive = shot?.dive;
+  // A quick push on contact, then open the lens as the bodies separate.
+  const release = smooth((t - 0.24) / 0.66);
+  let fov = (boss ? 43 : 39) + 4 * release;
   if (ratio < 1) fov = Math.max(fov, 52); // portrait screens get a wider lens
   const tanV = Math.tan((fov * Math.PI) / 360);
   const tanH = tanV * ratio;
   const maxDist = ratio < 1 ? 24 : 14;
-  // Start behind the player's shoulder and sweep toward the front.
-  const sweep = smooth(cam?.progress || 0);
-  const yawStart = -facing * (boss ? 0.95 : 0.8);
-  const yawEnd = -facing * (boss ? 0.4 : 0.3);
+  // Trace the kick from behind the shoulder to a clean side silhouette.
+  // A dive takes the reverse line, dropping in from above.
+  const sweep = smooth((t - 0.04) / 0.8);
+  const yawStart = -facing * (dive ? 0.24 : boss ? 1.02 : 0.89);
+  const yawEnd = -facing * (dive ? 0.91 : 0.08);
   const yaw = lerp(yawStart, yawEnd, sweep);
   const lookShare = boss ? 0.55 : 0.5; // where the camera aims, up the subject's height
   const targetMargin = Math.max(SIDE_MARGIN_3D, targetHeight * 0.35); // half a big boss's width
@@ -359,7 +466,7 @@ export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = 
   let high = py + FIGURE_HEIGHT_3D;
   let spread = 0;
   let subjects = COMBO_SUBJECT_HERO;
-  let near = targetKnown && Math.abs(tx - px) < NEAR_GAP_X && Math.abs(tz - pz) < NEAR_GAP_Z && Math.abs(ty - py) < NEAR_GAP_Y;
+  let near = !shot?.indirect && targetKnown && Math.abs(tx - px) < NEAR_GAP_X && Math.abs(tz - pz) < NEAR_GAP_Z && Math.abs(ty - py) < NEAR_GAP_Y;
   if (near) {
     // Both must fit between the bars, the nearer one included, for the whole
     // sweep within the distance cap; otherwise the pair shot is dropped (no
@@ -398,7 +505,7 @@ export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = 
   const span = high - low;
   const halfV = span * lookShare + 0.6;
   const floorY = Number.isFinite(bounds.floorY) ? bounds.floorY : 0;
-  const framing = (boss ? 8.4 : 6.2) + spread * 0.45 + Math.max(0, span - FIGURE_HEIGHT_3D) * 0.9;
+  const framing = (boss ? 7.9 : 5.9) + 1.45 * release + spread * 0.42 + Math.max(0, span - FIGURE_HEIGHT_3D) * 0.9;
   const fitWidth = (spread * 0.5 + 1.4) / tanH;
   let fit;
   if (subjects === COMBO_SUBJECT_TARGET) fit = subjectFitDist(0, 0, yaw, halfV, targetMargin, tanV, tanH);
@@ -419,7 +526,8 @@ export function getComboCamPose3D(cam, { px, py, pz, tx = null, ty = null, tz = 
   out.x = clamp(cx + ox, minX, maxX);
   out.z = clamp(cz + oz, bounds.minZ ?? -Infinity, maxZ);
   // At least 0.6 above the floor so the near plane (0.5) never slices through it.
-  out.y = Math.max(floorY + 0.6, low + (boss ? 0.75 : 0.6));
+  const rise = dive ? (1 - sweep) * Math.min(3.4, span * 0.72) : 0.78 * release;
+  out.y = Math.max(floorY + 0.6, low + (boss ? 0.75 : 0.6) + rise);
   const reach = Math.hypot(out.x - cx, out.z - cz);
   if (reach < dist * 0.8) {
     // Still boxed in: rise and widen the lens rather than crowd the fighters.
@@ -567,7 +675,7 @@ export function getComboCamFrame2D(cam, { px, py, tx = null, ty = null, th = nul
   const facing = shot?.facing || 1;
   const boss = shot?.kind === 'boss';
   const targetKnown = Number.isFinite(tx) && Number.isFinite(ty);
-  const near = targetKnown && Math.abs(tx - px) < 320 && Math.abs(ty - py) < 260;
+  const near = !shot?.indirect && targetKnown && Math.abs(tx - px) < 320 && Math.abs(ty - py) < 260;
   const targetTop = targetKnown ? ty - (Number.isFinite(th) && th > 0 ? th : 60) - 20 : 0;
   let top = py - 90;
   let bottom = py;
@@ -584,9 +692,14 @@ export function getComboCamFrame2D(cam, { px, py, tx = null, ty = null, th = nul
     bottom = ty;
   }
   out.spanY = bottom - top;
-  out.y = (top + bottom) * 0.5 - 10;
-  out.zoom = boss ? 1.2 : 1.32;
-  out.roll = -facing * lerp(0.045, 0.02, smooth(cam?.progress || 0));
+  const t = cam?.progress || 0;
+  const dive = shot?.dive;
+  const sweep = smooth((t - 0.08) / 0.72);
+  const push = smooth(t / 0.22) * (1 - smooth((t - 0.22) / 0.64));
+  out.x += facing * lerp(-5, 14, sweep);
+  out.y = (top + bottom) * 0.5 - (dive ? lerp(19, 0, sweep) : lerp(4, 13, sweep));
+  out.zoom = (boss ? 1.38 : 1.65) + (boss ? 0.49 : 0.72) * push;
+  out.roll = (dive ? facing : -facing) * lerp(0.073, -0.025, sweep);
   return out;
 }
 
@@ -604,11 +717,23 @@ const DEFAULT_VIEW_2D = Object.freeze({ width: 1280, height: 720 });
 export function beginComboCamFrame2D(camera, cam) {
   const blend = cam?.blend || 0;
   const shot = cam?.shot;
-  if (!camera || !shot || !(blend > 0) || saved2D.active) return false;
+  const punch = cam?.punch || 0;
+  if (!camera || saved2D.active || (!punch && (!shot?.player || !(blend > 0)))) return false;
+  saved2D.active = true;
+  saved2D.x = camera.x;
+  saved2D.y = camera.y;
+  saved2D.zoom = camera.zoom;
+  saved2D.rotation = camera.shakeRotation;
+  if (punch) {
+    camera.x += clamp(cam.impact.x - camera.x, -100, 100) * 0.14 * punch;
+    camera.y += 10 * punch;
+    camera.zoom *= 1 + 0.046 * punch;
+    camera.clampToArena?.();
+    return true;
+  }
   const hero = shot.player;
-  if (!hero) return false;
   const foe = shot.target || null;
-  input2D.px = hero.x;
+  input2D.px = hero.x + (cam.strikePose(hero)?.dx || 0);
   input2D.py = hero.y;
   input2D.tx = foe?.x ?? null;
   input2D.ty = foe?.y ?? null;
@@ -624,11 +749,6 @@ export function beginComboCamFrame2D(camera, cam) {
   goal2D.zoom = Math.max(minZoom, Math.min(base * frame.zoom, fitY, fitX));
   goal2D.roll = frame.roll;
   const eased = easeComboCamPose(shot, goal2D, cam.lastDt, FRAME2D_KEYS, 'eased2D');
-  saved2D.active = true;
-  saved2D.x = camera.x;
-  saved2D.y = camera.y;
-  saved2D.zoom = camera.zoom;
-  saved2D.rotation = camera.shakeRotation;
   const zoomGoal = eased.zoom - (camera.zoomPunch || 0); // effective zoom = zoom + punch
   camera.x += (eased.x - camera.x) * blend;
   camera.y += (eased.y - camera.y) * blend;

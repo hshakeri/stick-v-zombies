@@ -9,26 +9,26 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=10.1';
-import { Camera } from '../js/engine/camera.js?v=10.1';
-import { input } from '../js/engine/input.js?v=10.1';
-import { particles } from '../js/engine/particles.js?v=10.1';
-import { Player } from '../js/entities/player.js?v=10.1';
-import { projectiles } from '../js/entities/projectiles.js?v=10.1';
-import { Zombie } from '../js/entities/zombies.js?v=10.1';
-import { StageManager } from '../js/systems/stages.js?v=10.1';
-import { waves } from '../js/systems/waves.js?v=10.1';
+import { Game } from '../js/main.js?v=10.2';
+import { Camera } from '../js/engine/camera.js?v=10.2';
+import { input } from '../js/engine/input.js?v=10.2';
+import { particles } from '../js/engine/particles.js?v=10.2';
+import { Player } from '../js/entities/player.js?v=10.2';
+import { projectiles } from '../js/entities/projectiles.js?v=10.2';
+import { Zombie } from '../js/entities/zombies.js?v=10.2';
+import { StageManager } from '../js/systems/stages.js?v=10.2';
+import { waves } from '../js/systems/waves.js?v=10.2';
 
 import {
   THE_SIFT_SANCTUM_BLOCKS,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.3';
+} from '../3d/js/campaign3d.js?v=12.4';
 import {
   getHazardBurnTopY,
   isInHazardFootprint
 } from '../3d/js/physics3d.js?v=10.8';
 import { clampShadowBlur } from '../3d/js/quality.js?v=1.1';
-import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.2';
+import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.3';
 import {
   SIFT_FERRY_BODY_2D,
   SIFT_FERRY_FRAME_2D,
@@ -37,7 +37,7 @@ import {
   drawCustomStagePlatforms2D,
   drawExpandedStageBackground2D,
   drawMinecraftLavaFeatures2D
-} from '../2d/arenas2d.js?v=12.0';
+} from '../2d/arenas2d.js?v=12.1';
 import { Depth2DRenderer } from '../2d/depth2d.js?v=11.3';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -695,7 +695,7 @@ test('Sift 2D: depth planes bake once per stage (no per-frame key) and rebake wh
 // 10. Full 2D frame: governor tier 1 + 8 enemies through game.render()
 // ----------------------------------------------------------------------------
 test('Sift 2D: a full 2D frame at governor tier 1 with 8 enemies keeps the Ichor cues and draws no blur', async () => {
-  const { install2DExpansion } = await import('../2d/expansion2d.js?v=13.1');
+  const { install2DExpansion } = await import('../2d/expansion2d.js?v=13.2');
   input.resetHeldInputs();
   waves.stopWave();
   waves.zombies.length = 0;

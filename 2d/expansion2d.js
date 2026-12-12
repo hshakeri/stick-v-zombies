@@ -17,17 +17,17 @@
 // ============================================================================
 
 import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=10.1';
-import { input } from '../js/engine/input.js?v=10.1';
-import { particles } from '../js/engine/particles.js?v=10.1';
-import { Player } from '../js/entities/player.js?v=10.1';
-import { waves } from '../js/systems/waves.js?v=10.1';
-import { combat } from '../js/systems/combat.js?v=10.1';
-import { shop } from '../js/systems/shop.js?v=10.1';
-import { projectiles } from '../js/entities/projectiles.js?v=10.1';
-import { allies } from '../js/entities/allies.js?v=10.1';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.1';
-import { save } from '../js/systems/save.js?v=10.1';
+import { audio } from '../js/engine/audio.js?v=10.2';
+import { input } from '../js/engine/input.js?v=10.2';
+import { particles } from '../js/engine/particles.js?v=10.2';
+import { Player } from '../js/entities/player.js?v=10.2';
+import { waves } from '../js/systems/waves.js?v=10.2';
+import { combat } from '../js/systems/combat.js?v=10.2';
+import { shop } from '../js/systems/shop.js?v=10.2';
+import { projectiles } from '../js/entities/projectiles.js?v=10.2';
+import { allies } from '../js/entities/allies.js?v=10.2';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.2';
+import { save } from '../js/systems/save.js?v=10.2';
 
 import {
   OVERWORLD_OUTPOST_BLOCKS,
@@ -38,12 +38,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.3';
+} from '../3d/js/campaign3d.js?v=12.4';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.5';
+} from '../3d/js/bowsy_mario.js?v=1.6';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -60,14 +60,14 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.1';
+import { speech3d } from '../3d/js/speech3d.js?v=11.2';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=11.5';
+} from '../3d/js/purple_ally.js?v=11.6';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -81,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.6';
+} from '../3d/js/gameplay_features.js?v=12.7';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -97,12 +97,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=12.0';
+} from './arenas2d.js?v=12.1';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=11.8';
+} from './bosses2d.js?v=11.9';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -115,7 +115,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=2.2';
+} from '../3d/js/game_feel.js?v=2.3';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -128,13 +128,13 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.4';
+} from '../3d/js/combo_cam.js?v=1.5';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.3';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.5';
+} from '../3d/js/hazard_ai.js?v=1.6';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.2';
@@ -143,9 +143,10 @@ import {
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=1.2';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.2';
+} from '../3d/js/combat_juice.js?v=1.3';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.3';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
+import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.1';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
@@ -2525,12 +2526,15 @@ export function install2DExpansion(game) {
       game.renderLayer('allies', (layerCtx) => allies.draw(layerCtx, crowded));
       const playerDrawn = game.renderLayer('player', (layerCtx) => {
         drawFootwork(layerCtx, game.player);
-        game.player.draw(layerCtx);
+        game.player.draw(layerCtx, comboCam.strikePose(game.player));
         mega.drawPlayerCharacterOverlay2D(layerCtx, game.player);
       });
       if (!playerDrawn) game.renderLayer('player-fallback', (layerCtx) => game.drawFallbackPlayer(layerCtx));
       game.renderLayer('player2', (layerCtx) => mega.drawP22D(layerCtx));
-      game.renderLayer('effects', (layerCtx) => particles.draw(layerCtx));
+      game.renderLayer('effects', (layerCtx) => {
+        drawStrikeArt(layerCtx, comboCam.impact);
+        particles.draw(layerCtx, comboCam.blend);
+      });
       game.renderLayer('foreground-depth', (layerCtx) => depth2d.drawForegroundBokeh(
         layerCtx,
         stageManager,
@@ -2549,7 +2553,7 @@ export function install2DExpansion(game) {
       game.renderLayer('enemy-guides', (layerCtx) => waves.drawScreenIndicators?.(layerCtx, game.camera, width, height));
       game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
     }
-    game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));
+    if (comboCam.blend < 0.05) game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));
   };
 
   // Combo cam: the whole frame (world and screen-space guides alike) is drawn

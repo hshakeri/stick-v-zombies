@@ -246,7 +246,7 @@ export class ParticleSystem {
 	trimOldest(this.damageTexts, this.maxDamageTexts);
 	trimOldest(this.limbDebris, this.maxLimbDebris);
   }
-  draw(ctx) {
+  draw(ctx, focus = 0) {
 	if (this.splatterEnabled && this.splatterStains.length > 0) {
 	  ctx.save();
 	  for (const stain of this.splatterStains) {
@@ -267,7 +267,7 @@ export class ParticleSystem {
 	  ctx.beginPath();
 	  ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
 	  ctx.strokeStyle = sw.color;
-	  ctx.globalAlpha = alpha;
+	  ctx.globalAlpha = alpha * (1 - 0.66 * focus);
 	  ctx.lineWidth = sw.thickness * (1 - progress);
 	  ctx.stroke();
 	  ctx.restore();
@@ -398,8 +398,7 @@ export class ParticleSystem {
 	  }
 	  ctx.restore();
 	}
-	for (const c of this.comicPopups) {
-	  const progress = 1 - c.life / c.maxLife;
+	if (focus < 0.05) for (const c of this.comicPopups) {
 	  const alpha = c.life < 0.2 ? c.life / 0.2 : 1.0;
 	  ctx.save();
 	  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -435,13 +434,15 @@ export class ParticleSystem {
 	  ctx.restore();
 	}
 	for (const t of this.damageTexts) {
+	  if (t.isBanner && focus > 0.05) continue;
 	  const progress = 1 - t.life / t.maxLife;
 	  const alpha = 1 - Math.pow(progress, 2);
 	  ctx.save();
 	  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-	  ctx.translate(t.x, t.y);
+	  ctx.translate(t.x, t.y - (t.isBanner ? 0 : 42 * focus));
 	  const scale = t.isCrit ? Math.max(1, 1.6 - progress * 0.6) : Math.max(0.8, 1.2 - progress * 0.4);
-	  ctx.scale(scale, scale);
+	  const s = scale * (1 - 0.28 * focus);
+	  ctx.scale(s, s);
 	  ctx.font = t.isCrit
 		? "900 22px 'Bungee',Impact,sans-serif"
 		: "bold 16px 'Trebuchet MS', sans-serif";

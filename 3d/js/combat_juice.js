@@ -20,8 +20,8 @@
 //   (about two a second at most), and off with reduced effects or
 //   prefers-reduced-motion.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=10.1';
-import { particles } from '../../js/engine/particles.js?v=10.1';
+import { combat } from '../../js/systems/combat.js?v=10.2';
+import { particles } from '../../js/engine/particles.js?v=10.2';
 
 export const JUICE_VIBRATION_SETTING = 'vibration';
 export const HAPTIC_PHONE_GAP_MS = 70;

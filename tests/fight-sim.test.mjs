@@ -19,11 +19,11 @@ import {
   runStageToClear,
   unreadableHits
 } from './support/fight-sim.mjs';
-import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.5';
-import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.0';
+import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.6';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.1';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.0';
-import { waves } from '../js/systems/waves.js?v=10.1';
-import { projectiles } from '../js/entities/projectiles.js?v=10.1';
+import { waves } from '../js/systems/waves.js?v=10.2';
+import { projectiles } from '../js/entities/projectiles.js?v=10.2';
 import {
   ACID_POOL_ARM_TIME,
   ENEMY_LUNGE_TELL,
@@ -31,11 +31,11 @@ import {
   VIRABOT_AIM_TIME,
   getWindupProgress,
   isWindingUp
-} from '../3d/js/game_feel.js?v=2.2';
-import { Zombie } from '../js/entities/zombies.js?v=10.1';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.6';
-import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.6';
-import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=11.9';
+} from '../3d/js/game_feel.js?v=2.3';
+import { Zombie } from '../js/entities/zombies.js?v=10.2';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.7';
+import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.7';
+import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=12.0';
 
 const sim = createFightSim({ dom: true });
 // Six brawler seeds steady the kill-time medians (squad fights vary most); the dodger needs fewer.

@@ -10,17 +10,17 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.1';
-import { particles } from '../../js/engine/particles.js?v=10.1';
-import { audio } from '../../js/engine/audio.js?v=10.1';
-import { combat } from '../../js/systems/combat.js?v=10.1';
-import { save } from '../../js/systems/save.js?v=10.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.1';
-import { speech3d } from './speech3d.js?v=11.1';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.5';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.9';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.5';
-import { getComboCam } from './combo_cam.js?v=1.4';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.2';
+import { particles } from '../../js/engine/particles.js?v=10.2';
+import { audio } from '../../js/engine/audio.js?v=10.2';
+import { combat } from '../../js/systems/combat.js?v=10.2';
+import { save } from '../../js/systems/save.js?v=10.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.2';
+import { speech3d } from './speech3d.js?v=11.2';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.6';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.0';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.6';
+import { getComboCam } from './combo_cam.js?v=1.5';
 import { titleArt } from './title_art.js?v=1.0';
 import {
   BOSS_RUSH_ROWS,
@@ -44,7 +44,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.2';
+} from './stage_toy_fx.js?v=1.3';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;

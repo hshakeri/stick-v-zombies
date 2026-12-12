@@ -1,18 +1,18 @@
 import { CampaignRoute, showBriefing } from './route_ui.js?v=1.1';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=10.1';
-import { input } from '../../js/engine/input.js?v=10.1';
-import { Camera } from '../../js/engine/camera.js?v=10.1';
-import { particles } from '../../js/engine/particles.js?v=10.1';
-import { Player } from '../../js/entities/player.js?v=10.1';
-import { waves } from '../../js/systems/waves.js?v=10.1';
-import { combat } from '../../js/systems/combat.js?v=10.1';
-import { shop } from '../../js/systems/shop.js?v=10.1';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.1';
-import { allies } from '../../js/entities/allies.js?v=10.1';
-import { speech3d as speech } from './speech3d.js?v=11.1';
-import { save } from '../../js/systems/save.js?v=10.1';
+import { audio } from '../../js/engine/audio.js?v=10.2';
+import { input } from '../../js/engine/input.js?v=10.2';
+import { Camera } from '../../js/engine/camera.js?v=10.2';
+import { particles } from '../../js/engine/particles.js?v=10.2';
+import { Player } from '../../js/entities/player.js?v=10.2';
+import { waves } from '../../js/systems/waves.js?v=10.2';
+import { combat } from '../../js/systems/combat.js?v=10.2';
+import { shop } from '../../js/systems/shop.js?v=10.2';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.2';
+import { allies } from '../../js/entities/allies.js?v=10.2';
+import { speech3d as speech } from './speech3d.js?v=11.2';
+import { save } from '../../js/systems/save.js?v=10.2';
 
 import {
   Arena3DBuilder,
@@ -21,7 +21,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.4';
+} from './arena3d.js?v=12.5';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -48,7 +48,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.5';
+} from './hazard_ai.js?v=1.6';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -56,7 +56,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.2';
+} from './stage_toy_fx.js?v=1.3';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -73,7 +73,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.5';
+} from './models3d.js?v=11.6';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -84,18 +84,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.3';
+} from './campaign3d.js?v=12.4';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.5';
+} from './bowsy_mario.js?v=1.6';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.5';
+} from './purple_ally.js?v=11.6';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -110,7 +110,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.6';
+} from './gameplay_features.js?v=12.7';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -127,9 +127,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.2';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.2';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.6';
+} from './game_feel.js?v=2.3';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.3';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.7';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
 import { installMusicDirector } from './music_director.js?v=1.2';
 import {
@@ -137,10 +137,11 @@ import {
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.2';
+} from './combat_juice.js?v=1.3';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.1';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.2';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.3';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
+import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -172,7 +173,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.4';
+} from './combo_cam.js?v=1.5';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -4161,8 +4162,11 @@ export class Game3D {
       if (e.hp < e.lastHp3D) {
         // Every enemy class flashes on a hit (only Zombie and the Dark Lord marked it themselves).
         markHitFlash(e);
-        // Spawn 3D voxel hit burst when damaged!
-        this.spawnVoxelBurst(e.x, e.y - (e.height || 60) * 0.5, e.z, e.color || '#4ade80', e.hp <= 0 ? 18 : 7);
+        // In close-up, thin chips fly out along the strike instead of
+        // covering the point of contact with a cluster of full-size cubes.
+        const hit = this.comboCam?.impact;
+        const contact = hit?.target === e && hit.age < 0.1 ? hit : null;
+        this.spawnVoxelBurst(e.x, e.y - (e.height || 60) * 0.5, e.z, e.color || '#4ade80', e.hp <= 0 ? 18 : 7, contact);
         if (e.hp <= 0) e._deathBurst3D = true;
         e.lastHp3D = e.hp;
       }
@@ -4350,7 +4354,7 @@ export class Game3D {
     });
   }
 
-  spawnVoxelBurst(x, y, z, hexColor = '#ff7700', count = 8) {
+  spawnVoxelBurst(x, y, z, hexColor = '#ff7700', count = 8, contact = null) {
     // A crowd hit spawns many bursts in one frame: past the frame budget each gets a few cubes.
     const want = (this._voxelFrameSpawned || 0) >= VOXEL_FRAME_BUDGET ? Math.min(count, 3) : count;
     // When full, recycle the oldest (nearly faded) cubes instead of dropping the newest burst,
@@ -4392,7 +4396,8 @@ export class Game3D {
         p = { mesh: cube, vx: 0, vy: 0, vz: 0, life: 0 };
       }
       p.mesh.material = mat;
-      p.mesh.scale.setScalar(size);
+      if (contact) p.mesh.scale.set(size * 0.35, size * 0.62, size * 0.27);
+      else p.mesh.scale.setScalar(size);
       p.mesh.position.set(x3, y3, z3);
       p.mesh.rotation.set(0, 0, 0);
       if (!p.mesh.parent) this.dynamicGroup.add(p.mesh);
@@ -4404,6 +4409,12 @@ export class Game3D {
       p.vy = 3.0 + Math.random() * 6.5;
       p.vz = Math.sin(angle) * speed;
       p.life = 0.55 + Math.random() * 0.35;
+      if (contact) {
+        p.vx += contact.facing * 3.6;
+        p.vy -= contact.air ? 10 : 1.5;
+        p.life *= 0.55;
+        p.mesh.rotation.z = angle;
+      }
       this.voxelParticles.push(p);
     }
 
@@ -4650,7 +4661,8 @@ export class Game3D {
       this.dirLight.target.position.set(px, 0, pz);
       this.dirLight.position.set(px + 14, 28, pz + 18);
     }
-    this.playerRig.root.position.set(px, py, pz);
+    const strike = this.comboCam?.strikePose?.(this.player);
+    this.playerRig.root.position.set(px + to3DX(strike?.dx || 0), py, pz);
     this.playerRig.root.rotation.y = this.player.yaw ?? (this.player.facing >= 0 ? Math.PI / 2 : -Math.PI / 2);
 
     const isPureZRun = !this.player.isDead && this.player.isGrounded !== false &&
@@ -4668,9 +4680,9 @@ export class Game3D {
 
     applySquash3D(this.playerRig.root, this.player);
     // Post-hit invulnerability flicker (not during your own rolls).
-    this.playerRig.root.visible = !this.player.blinkOff;
+    this.playerRig.root.visible = Boolean(strike) || !this.player.blinkOff;
     this.playerRig.update({
-      pose: playerPose,
+      pose: strike?.pose ?? playerPose,
       animTimer: this.player.animTimer,
       stridePhase: this.player.footwork?.phase,
       rollAngle: this.player.rollAngle,
@@ -4679,7 +4691,8 @@ export class Game3D {
       hitFlash: isHitFlashing(this.player),
       isAwakened: this.player.isAwakened,
       weaponType: (this.creativeMode && this.creativeWeaponOverride) ? this.creativeWeaponOverride : (this.player.weaponType || 'pencil'),
-      actionPhase: this.player.moveProgress || (this.player.diveKick ? Math.max(0, Math.min(1, 1 - (this.player.diveKickTimer || 0.5) / 0.5)) : 0),
+      actionPhase: strike?.phase ?? (this.player.moveProgress || (this.player.diveKick ? Math.max(0, Math.min(1, 1 - (this.player.diveKickTimer || 0.5) / 0.5)) : 0)),
+      contactPhase: strike?.contactPhase ?? this.player.contactPhase,
       wingSpread: this.player.hasElytra ? this.player.wingSpread : null,
       dt
     });
@@ -4691,6 +4704,16 @@ export class Game3D {
     this.syncPlayerShadow(isOverFloor);
     this.playerLight.position.set(px, py + 2.5, pz + 1.2);
     this.playerLight.intensity = this.player.isAwakened ? 3.2 : 1.1;
+    // Let the existing warm key light catch the other fighter and the floor.
+    const hit = this.comboCam?.impact;
+    if (hit && hit.age < 0.24) {
+      const glow = (1 - hit.age / 0.24) ** 2;
+      const light = this.playerLight.position;
+      light.x += (to3DX(hit.x) - light.x) * glow;
+      light.y += (to3DY(hit.y) - light.y) * glow;
+      light.z += (to3DZ(hit.z) - pz) * glow;
+      this.playerLight.intensity += (hit.strong ? 8 : 3) * glow;
+    }
 
     // 3. Sync Vector Hook 3D Line
     if (this.player.hookVisualTimer > 0 && this.player.hookLines && this.player.hookLines.length > 0) {
@@ -5589,7 +5612,13 @@ export class Game3D {
 
     // Hit zoom-punch pulls the camera in a touch (the 2D camera already does this).
     const zoomPunch = Math.max(-0.1, Math.min(0.1, this.camera2D.zoomPunch || 0));
-    const camDistZ = (mode === 'ISOMETRIC_3D' ? 17.5 : (mode === 'SIDE_25D' ? 15.5 : 14.8)) * (1 - zoomPunch * 1.5);
+    const motion = this.comboCam;
+    const stride = motion?.stride || 0;
+    const depth = motion?.depth || 0;
+    const speed = motion?.speed || 0;
+    const punch = motion?.punch || 0;
+    const camDistZ = (mode === 'ISOMETRIC_3D' ? 17.5 : (mode === 'SIDE_25D' ? 15.5 : 14.8)) *
+      (1 - zoomPunch * 1.5 + speed * 0.075 - punch * 0.065);
     const halfFovRad = (CAMERA_BASE_FOV * Math.PI) / 360;
     const halfHeight = camDistZ * Math.tan(halfFovRad);
     const halfWidth = halfHeight * (this.camera3D.aspect || 1.6);
@@ -5600,14 +5629,19 @@ export class Game3D {
     const maxWallOffset = Math.min(3.6, Math.max(1.2, halfWidth - 2.4));
     const wallStopX = arenaMaxX - maxWallOffset;
     // A small lead in the facing direction shows more of what is ahead.
-    const leadX = (this.player.facing >= 0 ? 1 : -1) * 0.6;
+    const leadX = (this.player.facing >= 0 ? 1 : -1) * 0.6 + stride * 0.92;
     const camX = Math.max(-wallStopX, Math.min(wallStopX, px + leadX));
 
     // Frame vertically at the stick figure's midpoint (py + 1.15) so the full figure
     // from feet (py + 0) to head (py + 2.4) is always centered and completely visible.
     const centerY = py + 1.15;
 
-    _camLookTarget.set(camX, centerY, pz);
+    _camLookTarget.set(camX, centerY, pz + depth * 0.94);
+    if (punch) {
+      const hit = motion.impact;
+      _camLookTarget.x += (to3DX(hit.x) - camX) * 0.22 * punch;
+      _camLookTarget.z += (to3DZ(hit.z) - pz) * 0.22 * punch;
+    }
 
     if (mode === 'ISOMETRIC_3D') {
       _camDesiredPos.set(camX, centerY + 7.2, pz + camDistZ);
@@ -5615,7 +5649,7 @@ export class Game3D {
       _camDesiredPos.set(camX, centerY + 1.1, pz + camDistZ);
     } else {
       // CHASE_3D (Default 3D Arena Brawler Camera)
-      _camDesiredPos.set(camX, centerY + 2.8, pz + camDistZ);
+      _camDesiredPos.set(camX - stride * 0.95, centerY + 2.8 + speed * 0.55 - punch * 0.48, pz + camDistZ);
     }
 
     // Frame-rate-independent smoothing; vertical follow is softer mid-air so jumps don't bob the view.
@@ -5646,7 +5680,7 @@ export class Game3D {
       const foe = shot.target || null; // a defeated enemy's rig is gone, but its last position still frames the shot
       // One reusable input object, refilled each frame (no per-frame literal).
       const camInput = comboCamInput3D;
-      camInput.px = to3DX(hero.x);
+      camInput.px = to3DX(hero.x + (shot.strike?.dx || 0));
       camInput.py = to3DY(hero.y);
       camInput.pz = to3DZ(hero.z || 0);
       camInput.tx = foe ? to3DX(foe.x) : null;
@@ -5760,7 +5794,7 @@ export class Game3D {
     if (!Number.isFinite(surface)) return;
     const lift = Math.min(1, Math.max(0, surface - p.y) / 260);
     blob.visible = true;
-    blob.position.set(to3DX(p.x), to3DY(surface) + 0.04, to3DZ(p.z || 0));
+    blob.position.set(to3DX(p.x + (this.comboCam?.shot?.strike?.dx || 0)), to3DY(surface) + 0.04, to3DZ(p.z || 0));
     blob.scale.setScalar(1 - 0.45 * lift);
     blob.material.opacity = 0.42 - 0.25 * lift;
   }
@@ -5814,6 +5848,7 @@ export class Game3D {
     const cameraAdapter = this.cameraAdapter;
     drawImpactFlash(ctx, this.juice, width, height);
     drawFootwork(ctx, this.player, this);
+    drawStrikeArt(ctx, this.comboCam?.impact, this);
 
     // Draw floating damage numbers, text banners, & comic KABOOM popups projected in 3D
     ctx.save();
@@ -5842,6 +5877,7 @@ export class Game3D {
     if (damageTexts) {
       for (let i = 0; i < damageTexts.length; i++) {
         const ft = damageTexts[i];
+        if (ft.isBanner && this.comboCam?.blend > 0.05) continue;
         const screen = this.projectWorldToOverlay(ft.x, ft.y, Number.isFinite(ft.z) ? ft.z : overlayTextZ);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife || 1)));
@@ -5858,7 +5894,7 @@ export class Game3D {
       }
     }
     const comicPopups = particles.comicPopups;
-    if (comicPopups) {
+    if (comicPopups && !(this.comboCam?.blend > 0.05)) {
       for (let i = 0; i < comicPopups.length; i++) {
         const pop = comicPopups[i];
         const screen = this.projectWorldToOverlay(pop.x, pop.y, Number.isFinite(pop.z) ? pop.z : overlayTextZ);
@@ -5938,7 +5974,7 @@ export class Game3D {
       waves.drawScreenIndicators?.(ctx, cameraAdapter, width, height);
       this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
     }
-    speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);
+    if (!(this.comboCam?.blend > 0.05)) speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);
   }
 
   getHudElement(id) {

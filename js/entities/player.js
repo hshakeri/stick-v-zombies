@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=10.1';
-import { particles } from '../engine/particles.js?v=10.1';
-import { audio } from '../engine/audio.js?v=10.1';
-import { projectiles } from './projectiles.js?v=10.1';
-import { weapons } from './weapons.js?v=10.1';
-import { allies } from './allies.js?v=10.1';
-import { combat } from '../systems/combat.js?v=10.1';
-import { speech } from '../engine/speech.js?v=10.1';
+import { StickFigureRenderer } from './stickman.js?v=10.2';
+import { particles } from '../engine/particles.js?v=10.2';
+import { audio } from '../engine/audio.js?v=10.2';
+import { projectiles } from './projectiles.js?v=10.2';
+import { weapons } from './weapons.js?v=10.2';
+import { allies } from './allies.js?v=10.2';
+import { combat } from '../systems/combat.js?v=10.2';
+import { speech } from '../engine/speech.js?v=10.2';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -1179,7 +1179,11 @@ particles.createHitSparks(this.x, this.y - 30, 25, '#ff7700');
 particles.addShockwave(this.x, this.y - 20, 100, '#ff7700', 8);
 particles.addTextBanner(this.x, this.y - 60, '💀 DEFEATED! 💀', '#ff2244');
  }
- draw(ctx) {
+ get contactPhase() {
+const def = this.activeMove?.definition;
+return def && def.contactTime / def.duration;
+ }
+ draw(ctx, strike) {
 if (this.isDead) {
   this.renderer.draw(ctx, {
 	x: this.x,
@@ -1212,12 +1216,12 @@ for (const ghost of this.ghostTrails) {
 }
 this.drawHookPreview(ctx);
 this.drawVectorHook(ctx);
-if (this.blinkOff) return;
+if (!strike && this.blinkOff) return;
 this.renderer.draw(ctx, {
-  x: this.x,
+  x: this.x + (strike?.dx || 0),
   y: this.y,
   facing: this.facing,
-  pose: this.pose,
+  pose: strike?.pose ?? this.pose,
   animTimer: this.animTimer,
   stridePhase: this.footwork?.phase,
   rollAngle: this.rollAngle,
@@ -1230,7 +1234,8 @@ this.renderer.draw(ctx, {
   squashX: this.squashX,
   squashY: this.squashY,
   leanAngle: this.leanAngle * this.facing,
-  actionPhase: this.activeMove ? this.moveProgress : null,
+  actionPhase: strike?.phase ?? (this.activeMove ? this.moveProgress : null),
+  contactPhase: strike?.contactPhase ?? this.contactPhase,
   drawProgress: this.spawnProgress
 });
 if (this.isAwakened && this.isFiringLaser && this.pose !== 'roll') {

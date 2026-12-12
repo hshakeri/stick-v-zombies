@@ -1,8 +1,8 @@
-import { StickFigureRenderer } from './stickman.js?v=10.1';
-import { particles } from '../engine/particles.js?v=10.1';
-import { audio } from '../engine/audio.js?v=10.1';
-import { projectiles } from './projectiles.js?v=10.1';
-import { speech } from '../engine/speech.js?v=10.1';
+import { StickFigureRenderer } from './stickman.js?v=10.2';
+import { particles } from '../engine/particles.js?v=10.2';
+import { audio } from '../engine/audio.js?v=10.2';
+import { projectiles } from './projectiles.js?v=10.2';
+import { speech } from '../engine/speech.js?v=10.2';
 const ALLY_ARENA_BOUND = 1030;
 const ALLY_READY_TIME = 0.55;
 const clampAllyX=x=>Math.max(-ALLY_ARENA_BOUND,Math.min(ALLY_ARENA_BOUND,x));

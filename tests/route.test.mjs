@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SaveSystem } from '../js/systems/save.js?v=10.1';
-import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=12.3';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.6';
+import { SaveSystem } from '../js/systems/save.js?v=10.2';
+import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=12.4';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.7';
 import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.0';
 import { CampaignRoute } from '../3d/js/route_ui.js?v=1.1';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';

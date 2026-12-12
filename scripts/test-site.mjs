@@ -26,6 +26,9 @@ export const RUNTIME_TESTS = [
   'tests/debug-overlay.test.mjs',
   'tests/debug-overlay-2d.test.mjs',
   'tests/crowd-feel.test.mjs',
+  'tests/strike-art.test.mjs',
+  'tests/strike-poses.test.mjs',
+  'tests/strike-camera.test.mjs',
   'tests/speech-feel.test.mjs',
   'tests/stage-smoke-3d.test.mjs',   // every 3D stage and secret boss
   'tests/occlusion-fade.test.mjs'
