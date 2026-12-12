@@ -6693,19 +6693,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
   assert.equal(tex.isShared, true);
 });
 
-test('3d/index.html modulepreload links use the exact versions the modules are imported with', () => {
-  const html = readFileSync(new URL('../3d/index.html', import.meta.url), 'utf8');
-  const sources = [html, ...['game3d', 'arena3d', 'models3d', 'campaign3d', 'gameplay_features']
-    .map((name) => readFileSync(new URL(`../3d/js/${name}.js`, import.meta.url), 'utf8'))].join('\n');
-  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.ok(preloads.length >= 4, 'the big 3D modules are preloaded');
-  for (const href of preloads) {
-    const versioned = href.match(/([\w.]+\.js)\?v=([0-9.]+)$/);
-    if (!versioned) continue;
-    const used = new RegExp(`${versioned[1].replace(/\./g, '\\.')}\\?v=${versioned[2].replace('.', '\\.')}['"]`);
-    assert.match(sources.replace(href, ''), used, `${href} must match how the module is imported (or it downloads twice)`);
-  }
-});
+// The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
   const { ComboCam } = await import('../3d/js/combo_cam.js?v=1.2');
