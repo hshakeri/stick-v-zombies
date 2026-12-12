@@ -115,7 +115,16 @@ export class MusicDirector {
   }
 
   /** Queue a musical moment for the next beat ('boss', 'phase', 'bossDown', 'clear'). */
+  /** Calls fn(kind) as each cue is detected (the combat juice listens for boss moments). */
+  addCueListener(fn) {
+    if (typeof fn !== 'function') return;
+    if (!this.cueListeners) this.cueListeners = [];
+    this.cueListeners.push(fn);
+  }
+
   cue(kind) {
+    const listeners = this.cueListeners;
+    if (listeners) for (let i = 0; i < listeners.length; i++) listeners[i](kind);
     const rank = { clear: 1, phase: 2, boss: 3, bossDown: 4 };
     if (!this.pendingCue || rank[kind] >= rank[this.pendingCue]) this.pendingCue = kind;
   }

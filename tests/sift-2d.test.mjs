@@ -695,7 +695,7 @@ test('Sift 2D: depth planes bake once per stage (no per-frame key) and rebake wh
 // 10. Full 2D frame: governor tier 1 + 8 enemies through game.render()
 // ----------------------------------------------------------------------------
 test('Sift 2D: a full 2D frame at governor tier 1 with 8 enemies keeps the Ichor cues and draws no blur', async () => {
-  const { install2DExpansion } = await import('../2d/expansion2d.js?v=12.2');
+  const { install2DExpansion } = await import('../2d/expansion2d.js?v=12.3');
   input.resetHeldInputs();
   waves.stopWave();
   waves.zombies.length = 0;

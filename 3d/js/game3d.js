@@ -130,7 +130,14 @@ import {
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.3';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
-import { installMusicDirector, senseCombatMusic } from './music_director.js?v=1.0';
+import { installMusicDirector, senseCombatMusic } from './music_director.js?v=1.1';
+import {
+  drawImpactFlash,
+  installCombatJuice,
+  listenToMusic,
+  mountVibrationToggle,
+  senseCombatJuice
+} from './combat_juice.js?v=1.0';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -853,8 +860,11 @@ export class Game3D {
 
     this.groundY = 0;
     this.camera2D = new Camera(this.overlayCanvas);
+    // Before installGameFeel, so the hit budget wraps the juiced punch sound.
+    this.juice = installCombatJuice({ audio, camera: this.camera2D, save });
     installGameFeel({ waves, camera: this.camera2D });
     this.musicDirector = installMusicDirector(audio);
+    listenToMusic(this.juice, this.musicDirector);
     installHitTextDepth(particles, () => this.player, () => waves.zombies);
     silence2DOnlyParticles(particles);
     this.qualityTier = 0;
@@ -864,6 +874,7 @@ export class Game3D {
     cancelComboCamOnSnap(this.camera2D);
     this.comboLetterbox = createComboLetterbox(document);
     mountComboCamToggle(this.comboCam, save);
+    mountVibrationToggle(this.juice, save);
     // Touch players have no Tab key and the HUD camera button is hidden on coarse pointers,
     // so the pause menu carries a camera switch too.
     this.mountPauseCameraButton();
@@ -3560,6 +3571,7 @@ export class Game3D {
       this.comboCam.update(dt);
     }
     senseCombatMusic(this.musicDirector, dt, this.player, waves, combat, this.comboCam?.isActive === true);
+    senseCombatJuice(this.juice, dt, this.player);
     const simDt = (this.camera2D.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (this.comboCam?.timeScale ?? 1);
     this.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
     this.updateMissionStrip(simDt);
@@ -5707,6 +5719,7 @@ export class Game3D {
     ctx.clearRect(0, 0, width, height);
 
     const cameraAdapter = this.cameraAdapter;
+    drawImpactFlash(ctx, this.juice, width, height);
 
     // Draw floating damage numbers, text banners, & comic KABOOM popups projected in 3D
     ctx.save();

@@ -136,7 +136,14 @@ import {
 } from '../3d/js/hazard_ai.js?v=1.1';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
-import { installMusicDirector, senseCombatMusic } from '../3d/js/music_director.js?v=1.0';
+import { installMusicDirector, senseCombatMusic } from '../3d/js/music_director.js?v=1.1';
+import {
+  drawImpactFlash,
+  installCombatJuice,
+  listenToMusic,
+  mountVibrationToggle,
+  senseCombatJuice
+} from '../3d/js/combat_juice.js?v=1.0';
 
 // Fighters within this many px of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -501,8 +508,11 @@ export function install2DExpansion(game) {
   game._expansion2DInstalled = true;
 
   install2DBossAndWeaponRenderers();
+  // Before installGameFeel, so the hit budget wraps the juiced punch sound.
+  const juice = installCombatJuice({ audio, camera: game.camera, save });
   installGameFeel({ waves, camera: game.camera });
   const musicDirector = installMusicDirector(audio);
+  listenToMusic(juice, musicDirector);
   installCameraFeel2D(game.camera);
   const comboCam = new ComboCam({ getPlayer: () => game.player });
   game.comboCam = comboCam;
@@ -510,6 +520,7 @@ export function install2DExpansion(game) {
   cancelComboCamOnSnap(game.camera);
   const comboLetterbox = createComboLetterbox(globalThis.document);
   mountComboCamToggle(comboCam, save, globalThis.document);
+  mountVibrationToggle(juice, save, globalThis.document);
   installZombieHitFlash2D();
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves);
@@ -1905,6 +1916,7 @@ export function install2DExpansion(game) {
     comboCam.blocked = mega.mode === 'versus' || (mega.p2?.active === true && mega.p2.mode === 'versus');
     comboCam.update(dt);
     senseCombatMusic(musicDirector, dt, game.player, waves, combat, comboCam.isActive);
+    senseCombatJuice(juice, dt, game.player);
     const simDt = (game.camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * comboCam.timeScale;
     game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
     game.updateMissionStrip(simDt);
@@ -2574,6 +2586,7 @@ export function install2DExpansion(game) {
     } finally {
       game.camera.restore(ctx);
     }
+    game.renderLayer('impact-flash', (layerCtx) => drawImpactFlash(layerCtx, juice, width, height));
 
     // Edge arrows sit out the combo cam's zoomed beat, as in 3D (they would pop in for 1 s
     // as enemies leave the tighter frame).
