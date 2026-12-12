@@ -10,12 +10,12 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=13.7');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.8');
 const { input } = await import('../js/engine/input.js?v=9.9');
 const { waves } = await import('../js/systems/waves.js?v=9.9');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.0');
 const { projectiles } = await import('../js/entities/projectiles.js?v=9.9');
-const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=1.9');
+const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=2.0');
 
 // Everything the game asks of THREE.WebGLRenderer, doing nothing.
 const stubRenderer = new Proxy({
@@ -237,4 +237,28 @@ test('Dark Lord 3D: a meteor plunge onto a platform crashes through to the floor
   } finally {
     waves.zombies.length = 0;
   }
+});
+
+test('Palette 3D: the colour-blind set turns floor rings, beacons and stage lasers yellow and blue', async () => {
+  const { setTelegraphPalette } = await import('../3d/js/telegraph_palette.js?v=1.0');
+  const { SHARED_TELEGRAPH_MAT, SHARED_ARRIVAL_BEACON_MAT } = await import('../3d/js/game3d.js?v=13.8');
+  assert.ok(game.playerSettings, 'the 3D game carries its settings');
+  game.jumpToStage(4);
+  const laser = game.arena3D.laserMeshes[0];
+  try {
+    game.arena3D.update(0);
+    assert.equal(SHARED_TELEGRAPH_MAT.color.getHex(), 0xff2244);
+    assert.equal(laser.beamMat.color.getHex(), 0xff1744);
+    setTelegraphPalette('colorblind');
+    game.arena3D.update(0);
+    assert.equal(SHARED_TELEGRAPH_MAT.color.getHex(), 0xffd400, 'floor rings');
+    assert.equal(SHARED_ARRIVAL_BEACON_MAT.color.getHex(), 0x56b4e9, 'arrival beacons');
+    assert.equal(laser.beamMat.color.getHex(), 0xffd400, 'laser beam');
+    assert.equal(laser.crossBeam.material.color.getHex(), 0xffd400, 'laser lane strip');
+  } finally {
+    setTelegraphPalette('default');
+    game.arena3D.update(0);
+  }
+  assert.equal(SHARED_TELEGRAPH_MAT.color.getHex(), 0xff2244);
+  assert.equal(laser.beamMat.color.getHex(), 0xff1744);
 });

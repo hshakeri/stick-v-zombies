@@ -16,6 +16,7 @@ import {
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
 import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.0';
 import { laserWarmup } from './hazard_ai.js?v=1.3';
+import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 const EMPTY_MONITOR_BEAT = Object.freeze({});
@@ -5487,11 +5488,16 @@ export class Arena3DBuilder {
     // Sync lasers: firing, charging up (laserWarmup: a blinking beam that brightens), or idle
     // (only a faint lane strip, like the 2D dashed line, so the danger zone always shows).
     const lasers = this.laserMeshes;
+    const laserHex = telegraphPalette().laser3D;
     for (let i = 0; i < lasers.length; i++) {
       const l = lasers[i];
       const isActive = l.data.timer < l.data.activeDuration;
       const warm = isActive ? null : laserWarmup(l.data);
       const crossMat = l.crossBeam.material;
+      if (l.beamMat.color.getHex() !== laserHex) {
+        l.beamMat.color.setHex(laserHex);
+        crossMat.color.setHex(laserHex);
+      }
       l.crossBeam.visible = true;
       if (isActive) {
         l.beam.visible = true;

@@ -10,6 +10,7 @@ import {
 } from '../3d/js/physics3d.js?v=10.8';
 import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.0';
 import { laserWarmup } from '../3d/js/hazard_ai.js?v=1.3';
+import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'command_block',
@@ -4027,6 +4028,7 @@ export function drawExpandedTrophyIcons2D(stageManager, ctx, groundY) {
  */
 export function drawLaserWarmups2D(ctx, lasers) {
   if (!ctx || !lasers || lasers.length === 0) return;
+  const pal = telegraphPalette();
   for (let i = 0; i < lasers.length; i++) {
     const laser = lasers[i];
     const w = laserWarmup(laser);
@@ -4034,14 +4036,12 @@ export function drawLaserWarmups2D(ctx, lasers) {
     const blink = Math.sin(w * Math.PI * 7) > 0 ? 1 : 0.35;
     ctx.save();
     ctx.globalAlpha = (0.3 + 0.6 * w) * blink;
-    ctx.strokeStyle = '#ff2244';
-    ctx.lineWidth = 2 + 4 * w;
     ctx.beginPath();
     ctx.moveTo(laser.x, laser.y);
     ctx.lineTo(laser.x + laser.width, laser.y);
-    ctx.stroke();
+    strokeTelegraph(ctx, pal.laser, 2 + 4 * w, pal);
     ctx.globalAlpha = 0.35 + 0.55 * w;
-    ctx.fillStyle = '#ff5577';
+    ctx.fillStyle = pal.laserGlow;
     const r = 5 + 6 * w;
     ctx.beginPath();
     ctx.arc(laser.x - 4, laser.y, r, 0, Math.PI * 2);
@@ -4051,9 +4051,40 @@ export function drawLaserWarmups2D(ctx, lasers) {
   }
 }
 
+/**
+ * A stage laser in the colour-blind palette, firing or idle: yellow with a dark
+ * outline (the core draws it red, which barely shows on the red Firewall floor).
+ */
+export function drawLaserColorblind2D(ctx, laser, pal = telegraphPalette()) {
+  if (!ctx || !laser) return;
+  ctx.save();
+  if (laser.timer < laser.activeDuration) {
+    ctx.fillStyle = pal.outline || '#101014';
+    ctx.fillRect(laser.x, laser.y - laser.height / 2 - 3, laser.width, laser.height + 6);
+    ctx.fillStyle = pal.laser;
+    ctx.fillRect(laser.x, laser.y - laser.height / 2, laser.width, laser.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(laser.x, laser.y - 1.5, laser.width, 3);
+  } else {
+    ctx.globalAlpha = 0.55;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(laser.x, laser.y);
+    ctx.lineTo(laser.x + laser.width, laser.y);
+    strokeTelegraph(ctx, pal.laser, 2, pal);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = '#444';
+  ctx.fillRect(laser.x - 8, laser.y - 8, 8, 16);
+  ctx.fillRect(laser.x + laser.width, laser.y - 8, 8, 16);
+  ctx.restore();
+}
+
 export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) {
   if (!Array.isArray(zombies) || zombies.length === 0) return;
   const pulse = 0.45 + Math.sin(stageTime * 16) * 0.25;
+  const pal = telegraphPalette();
 
   for (let i = 0; i < zombies.length; i++) {
     const z = zombies[i];
@@ -4064,13 +4095,9 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       (z.state === 'breath_windup' || z.state === 'slam_windup' || z.state === 'roots_windup' || z.state === 'chunk_windup') &&
       z.dropXs
     ) {
-      const color = (z.type === 'ender_dragon' || z.type === 'mutated_enderman')
-        ? '#e879f9'
-        : (z.type === 'warden_boss' ? '#22d3ee' : '#f97316');
+      const color = pal.ring(z.type);
       ctx.save();
-      ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = 3;
       for (let k = 0; k < z.dropXs.length; k++) {
         const bx = z.dropXs[k];
         ctx.globalAlpha = pulse * 0.25;
@@ -4078,17 +4105,11 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
         ctx.ellipse(bx, groundY - 4, 72, 14, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 0.85;
-        ctx.beginPath();
-        ctx.ellipse(bx, groundY - 4, 72, 14, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        strokeTelegraph(ctx, color, 3, pal);
         if (z.type === 'mutated_enderman') {
-          ctx.strokeStyle = '#22d3ee';
-          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.ellipse(bx, groundY - 4, 48, 9, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 3;
+          strokeTelegraph(ctx, pal.accent, 1.8, pal);
         }
       }
       ctx.restore();
@@ -4101,9 +4122,7 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       z.state === 'blink_windup' ||
       z.state === 'sonic_windup'
     ) {
-      const color = (z.type === 'ender_dragon' || z.type === 'mutated_enderman')
-        ? '#e879f9'
-        : (z.type === 'warden_boss' ? '#22d3ee' : '#f97316');
+      const color = pal.ring(z.type);
       const startX = z.x;
       const endX = z.state === 'sonic_windup'
         ? z.x + (z.facing || 1) * 760
@@ -4111,24 +4130,23 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       const left = Math.min(startX, endX);
       const width = Math.max(40, Math.abs(endX - startX));
       const laneY = z.state === 'sonic_windup' ? groundY - 72 : groundY - 18;
+      const laneH = z.state === 'sonic_windup' ? 32 : 16;
 
       ctx.save();
       ctx.globalAlpha = pulse * 0.32;
       ctx.fillStyle = color;
-      ctx.fillRect(left, laneY, width, z.state === 'sonic_windup' ? 32 : 16);
+      ctx.fillRect(left, laneY, width, laneH);
       ctx.globalAlpha = 0.88;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.5;
       ctx.setLineDash([12, 8]);
-      ctx.strokeRect(left, laneY, width, z.state === 'sonic_windup' ? 32 : 16);
+      ctx.beginPath();
+      ctx.rect(left, laneY, width, laneH);
+      strokeTelegraph(ctx, color, 2.5, pal);
       ctx.setLineDash([]);
       // Bright teleport arrival reticle for Mutated Enderman Void Blink
       if (z.type === 'mutated_enderman' && z.state === 'blink_windup') {
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.ellipse(endX, groundY - 4, 62, 13, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        strokeTelegraph(ctx, pal.accent, 3, pal);
       }
       ctx.restore();
     }
@@ -4137,17 +4155,13 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
     if (z.type === 'mutated_enderman' && z.state === 'scream_windup') {
       ctx.save();
       ctx.globalAlpha = pulse * 0.22;
-      ctx.fillStyle = '#e879f9';
+      ctx.fillStyle = pal.ring(z.type);
       ctx.beginPath();
       ctx.ellipse(z.x, groundY - 4, 215, 22, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 0.86;
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 2.5;
       ctx.setLineDash([10, 7]);
-      ctx.beginPath();
-      ctx.ellipse(z.x, groundY - 4, 215, 22, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeTelegraph(ctx, pal.accent, 2.5, pal);
       ctx.setLineDash([]);
       ctx.restore();
     }
@@ -4157,21 +4171,15 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       const tx = Number.isFinite(z.leapTargetX) ? z.leapTargetX : z.x;
       ctx.save();
       ctx.globalAlpha = pulse * 0.28;
-      ctx.fillStyle = '#f97316';
+      ctx.fillStyle = pal.stompFill;
       ctx.beginPath();
       ctx.ellipse(tx, groundY - 4, 112, 18, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(tx, groundY - 4, 112, 18, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2;
+      strokeTelegraph(ctx, pal.stompRing, 3, pal);
       ctx.beginPath();
       ctx.ellipse(tx, groundY - 4, 66, 11, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeTelegraph(ctx, pal.stompInner, 2, pal);
       if (z.state === 'stomp_windup') {
         const midX = (z.x + tx) * 0.5;
         const peakY = groundY - (z.leapArcHeight || 240);
@@ -4180,6 +4188,8 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
         ctx.beginPath();
         ctx.moveTo(z.x, groundY - 40);
         ctx.quadraticCurveTo(midX, peakY, tx, groundY - 8);
+        ctx.strokeStyle = pal.stompInner;
+        ctx.lineWidth = 2;
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -4189,14 +4199,12 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
     // 3. Mercenary Hazard High-Voltage Target Ring
     if (z.type === 'mercenary_hazard' && z.state === 'ranged_windup') {
       ctx.save();
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3;
       ctx.globalAlpha = 0.9;
       ctx.beginPath();
       ctx.ellipse(z.rollTargetX, groundY - 4, 74, 14, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      strokeTelegraph(ctx, pal.caution, 3, pal);
       ctx.font = "900 14px 'Bungee', Impact, sans-serif";
-      ctx.fillStyle = '#facc15';
+      ctx.fillStyle = pal.caution;
       ctx.textAlign = 'center';
       ctx.fillText('⚠', z.rollTargetX, groundY - 22);
       ctx.restore();

@@ -1,0 +1,465 @@
+// ============================================================================
+// Player settings for both editions: music and sound-effect volume, key
+// remapping and the attack-warning palette, kept in the save file and edited
+// from a Settings panel opened from the pause menu.
+//
+// - Volume scales the core SoundEngine's music and effects buses (bgmGain and
+//   sfxGain, js/engine/audio.js). The engine builds them on the first click,
+//   so the volumes are applied again right after audio.init().
+// - Key remapping: a player picks a key for an action. A capture-phase
+//   listener turns that key into the action's built-in key (Attack is J, Roll
+//   is L, ...) before anything else sees it, so the core input, both
+//   editions' input layers and every hotkey handler agree without knowing
+//   about remapping. The usual keys keep working; a bound key does only its
+//   new action. Gamepad and mouse buttons are not remapped.
+// - Palette: see telegraph_palette.js.
+// ============================================================================
+import {
+  TELEGRAPH_PALETTES,
+  TELEGRAPH_PALETTE_SETTING,
+  setTelegraphPalette,
+  telegraphPalette
+} from './telegraph_palette.js?v=1.0';
+
+export const MUSIC_VOLUME_SETTING = 'musicVolume';
+export const SFX_VOLUME_SETTING = 'sfxVolume';
+export const KEY_BINDINGS_SETTING = 'keyBindings';
+
+// The bus levels js/engine/audio.js init() sets; a volume of 1 keeps them.
+export const BASE_MUSIC_GAIN = 0.35;
+export const BASE_SFX_GAIN = 0.85;
+
+/**
+ * Actions a key can be bound to, the keys they already have, and the built-in
+ * key a bound key presses for them (per edition where they differ: in 3D, W
+ * and S walk in depth and the up action is W).
+ */
+export const REMAPPABLE_ACTIONS = Object.freeze([
+  { id: 'left', label: 'Move left', usual: 'A, ←', key: 'KeyA' },
+  { id: 'right', label: 'Move right', usual: 'D, →', key: 'KeyD' },
+  { id: 'up', label: 'Up (3D: step back)', usual: '↑ (3D: W, ↑)', key: { '2d': 'ArrowUp', '3d': 'KeyW' } },
+  { id: 'down', label: 'Down (3D: step forward)', usual: 'S, ↓', key: 'KeyS' },
+  { id: 'jump', label: 'Jump', usual: 'Space (2D: ↑)', key: 'Space' },
+  { id: 'attack', label: 'Attack', usual: 'J, Q, Z, left click', key: 'KeyJ' },
+  { id: 'weapon', label: 'Weapon', usual: 'K, X, right click (2D: W)', key: 'KeyK' },
+  { id: 'roll', label: 'Roll', usual: 'Shift, L', key: 'KeyL' },
+  { id: 'block', label: 'Block', usual: 'E, V', key: 'KeyE' },
+  { id: 'grab', label: 'Grab', usual: 'F, G', key: 'KeyF' },
+  { id: 'hook', label: 'Hook', usual: 'H', key: 'KeyH' },
+  { id: 'super', label: 'Super', usual: 'R', key: 'KeyR' }
+]);
+const ACTION_BY_ID = new Map(REMAPPABLE_ACTIONS.map((a) => [a.id, a]));
+
+// Keys that stay what they are: Escape cancels and pauses, Tab moves focus
+// (and switches the 3D camera), P pauses.
+const RESERVED_KEYS = new Set(['Escape', 'Tab', 'KeyP', 'MetaLeft', 'MetaRight', 'ContextMenu']);
+
+// event.key for each built-in key a bound key can press.
+const EVENT_KEYS = {
+  KeyA: 'a', KeyD: 'd', KeyS: 's', KeyW: 'w', ArrowUp: 'ArrowUp', Space: ' ',
+  KeyJ: 'j', KeyK: 'k', KeyL: 'l', KeyE: 'e', KeyF: 'f', KeyH: 'h', KeyR: 'r'
+};
+
+const clampVolume = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+};
+
+/** True when a key code may be bound to an action. */
+export function isBindableKey(code) {
+  return typeof code === 'string' && code.length > 0 && !RESERVED_KEYS.has(code) && !/^F\d+$/.test(code);
+}
+
+/** A short name for a key code: 'KeyU' -> 'U', 'ArrowLeft' -> '←', 'ShiftLeft' -> 'Left Shift'. */
+export function keyLabel(code) {
+  if (!code) return '';
+  const arrows = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+  if (arrows[code]) return arrows[code];
+  let m = /^Key([A-Z])$/.exec(code);
+  if (m) return m[1];
+  m = /^Digit(\d)$/.exec(code);
+  if (m) return m[1];
+  m = /^Numpad(.+)$/.exec(code);
+  if (m) return `Num ${m[1]}`;
+  m = /^(Shift|Control|Alt)(Left|Right)$/.exec(code);
+  if (m) return `${m[2]} ${m[1] === 'Control' ? 'Ctrl' : m[1]}`;
+  return code;
+}
+
+function setGain(audio, node, value) {
+  if (!node?.gain) return;
+  try {
+    node.gain.setValueAtTime(value, audio.ctx.currentTime);
+  } catch (e) {
+    node.gain.value = value;
+  }
+}
+
+export class PlayerSettings {
+  /**
+   * @param {object} opts { save (SaveSystem), audio (SoundEngine), input (InputManager), edition: '2d' | '3d' }
+   */
+  constructor({ save = null, audio = null, input = null, edition = '2d' } = {}) {
+    this.save = save;
+    this.audio = audio;
+    this.input = input;
+    this.edition = edition === '3d' ? '3d' : '2d';
+    this.musicVolume = clampVolume(save?.getSetting?.(MUSIC_VOLUME_SETTING, 1));
+    this.sfxVolume = clampVolume(save?.getSetting?.(SFX_VOLUME_SETTING, 1));
+    this.bindings = {};
+    const stored = save?.getSetting?.(KEY_BINDINGS_SETTING, null);
+    if (stored && typeof stored === 'object') {
+      for (const [action, code] of Object.entries(stored)) {
+        if (ACTION_BY_ID.has(action) && isBindableKey(code) && !this.actionForKey(code)) this.bindings[action] = code;
+      }
+    }
+    /** The action waiting for a key while the panel listens for one, else null. */
+    this.capturing = null;
+    setTelegraphPalette(save?.getSetting?.(TELEGRAPH_PALETTE_SETTING, 'default'));
+    this.hookAudio();
+  }
+
+  // --- Volume ---------------------------------------------------------------
+  setMusicVolume(value) {
+    this.musicVolume = clampVolume(value);
+    this.save?.setSetting?.(MUSIC_VOLUME_SETTING, this.musicVolume);
+    this.applyVolumes();
+    return this.musicVolume;
+  }
+
+  setSfxVolume(value) {
+    this.sfxVolume = clampVolume(value);
+    this.save?.setSetting?.(SFX_VOLUME_SETTING, this.sfxVolume);
+    this.applyVolumes();
+    return this.sfxVolume;
+  }
+
+  /** Sets the music and effects bus levels; false until the audio engine has started. */
+  applyVolumes() {
+    const a = this.audio;
+    if (!a?.ctx) return false;
+    setGain(a, a.bgmGain, BASE_MUSIC_GAIN * this.musicVolume);
+    setGain(a, a.sfxGain, BASE_SFX_GAIN * this.sfxVolume);
+    return true;
+  }
+
+  /** The engine builds its buses on the first click: apply the volumes right after. */
+  hookAudio() {
+    const a = this.audio;
+    if (!a || typeof a.init !== 'function') return;
+    a._playerSettings = this;
+    if (!a._volumeHooked) {
+      const origInit = a.init.bind(a);
+      a.init = (...args) => {
+        const res = origInit(...args);
+        a._playerSettings?.applyVolumes();
+        return res;
+      };
+      a._volumeHooked = true;
+    }
+    this.applyVolumes();
+  }
+
+  // --- Attack-warning palette -----------------------------------------------
+  get paletteId() {
+    return telegraphPalette().id;
+  }
+
+  setPalette(id) {
+    const palette = setTelegraphPalette(id);
+    this.save?.setSetting?.(TELEGRAPH_PALETTE_SETTING, palette.id);
+    return palette;
+  }
+
+  // --- Keys -----------------------------------------------------------------
+  keyFor(action) {
+    return this.bindings[action] || null;
+  }
+
+  actionForKey(code) {
+    for (const action in this.bindings) if (this.bindings[action] === code) return action;
+    return null;
+  }
+
+  /** The built-in key a key bound to `action` presses in this edition. */
+  builtInKey(action) {
+    const def = ACTION_BY_ID.get(action);
+    if (!def) return null;
+    return typeof def.key === 'string' ? def.key : def.key[this.edition];
+  }
+
+  /** Binds `code` to `action` (taking it from any other action). False for reserved keys. */
+  bindKey(action, code) {
+    if (!ACTION_BY_ID.has(action) || !isBindableKey(code)) return false;
+    for (const other in this.bindings) if (this.bindings[other] === code) delete this.bindings[other];
+    this.bindings[action] = code;
+    this.persistBindings();
+    return true;
+  }
+
+  clearKey(action) {
+    if (!(action in this.bindings)) return;
+    delete this.bindings[action];
+    this.persistBindings();
+  }
+
+  resetKeys() {
+    this.bindings = {};
+    this.persistBindings();
+  }
+
+  persistBindings() {
+    this.save?.setSetting?.(KEY_BINDINGS_SETTING, { ...this.bindings });
+    // A key held while its meaning changed would otherwise stay stuck down.
+    this.input?.resetHeldInputs?.();
+  }
+}
+
+/**
+ * Turns bound keys into their actions' built-in keys before anyone else hears
+ * them: a capture-phase listener on `target` (the window) stops the real
+ * event and sends the built-in key in its place. Keys typed into form fields
+ * and keys the settings panel is waiting for pass through untouched.
+ */
+export function installKeyRemap(settings, target = globalThis.window, { EventCtor = globalThis.KeyboardEvent } = {}) {
+  if (!settings || !target?.addEventListener) return null;
+  let relaying = false;
+  const relay = (e) => {
+    if (relaying || settings.capturing || !e?.code) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const action = settings.actionForKey(e.code);
+    if (!action) return;
+    const code = settings.builtInKey(action);
+    if (!code || code === e.code || typeof EventCtor !== 'function') return;
+    e.stopImmediatePropagation?.();
+    e.preventDefault?.();
+    const relayed = new EventCtor(e.type, {
+      code,
+      key: EVENT_KEYS[code] || code,
+      bubbles: true,
+      cancelable: true,
+      repeat: Boolean(e.repeat)
+    });
+    const to = typeof e.target?.dispatchEvent === 'function' ? e.target : target;
+    relaying = true;
+    try {
+      to.dispatchEvent(relayed);
+    } finally {
+      relaying = false;
+    }
+  };
+  target.addEventListener('keydown', relay, true);
+  target.addEventListener('keyup', relay, true);
+  return relay;
+}
+
+// ---------------------------------------------------------------------------
+// The Settings panel.
+// ---------------------------------------------------------------------------
+const PANEL_CSS = `
+#settings-modal .settings-box{max-width:520px;gap:12px;overflow-y:auto}
+#settings-modal .settings-row{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:10px;font-size:14px}
+#settings-modal input[type=range]{width:100%;accent-color:#ffd166}
+#settings-modal .settings-head{font-family:var(--font-pop-art);font-size:13px;color:#ffd166;margin-top:6px}
+#settings-modal .settings-note{font-size:12px;color:#b8bdd6;line-height:1.4}
+#settings-modal .settings-choice{display:flex;gap:8px;flex-wrap:wrap}
+#settings-modal .settings-choice button[aria-pressed=true]{outline:3px solid #ffd166;outline-offset:1px}
+#settings-modal .settings-swatch{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;vertical-align:-2px;border:2px solid transparent}
+#settings-modal .settings-keys{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;font-size:13px}
+#settings-modal .settings-keys small{color:#9aa0bf}
+#settings-modal .settings-key{min-width:116px;padding:6px 10px;font-size:13px}
+#settings-modal .settings-key.listening{background:#ffd166;color:#111}
+#settings-modal .settings-clear{padding:6px 10px;font-size:13px}
+#settings-modal .settings-clear:disabled{opacity:.35;cursor:default}
+@media (max-width:520px){#settings-modal .settings-row{grid-template-columns:1fr 44px}#settings-modal .settings-row label{grid-column:1/-1}}
+`;
+
+function el(doc, tag, props = {}, children = []) {
+  const node = doc.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'text') node.textContent = v;
+    else if (k === 'className') node.className = v;
+    else if (k === 'style') node.style.cssText = v;
+    else node.setAttribute(k, v);
+  }
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
+/**
+ * Adds a "Settings" button to the pause menu and the panel it opens. Returns
+ * { button, modal, open, close, refresh } or null when the page has no pause
+ * menu.
+ */
+export function mountSettingsPanel(settings, doc = globalThis.document) {
+  if (!settings || !doc?.getElementById || !doc.createElement) return null;
+  if (doc.getElementById('btn-settings')) return doc._settingsPanel || null;
+  const pauseModal = doc.getElementById('pause-modal');
+  const anchor = doc.getElementById('btn-restart-game') || doc.getElementById('btn-effects-toggle');
+  if (!pauseModal?.after || !anchor) return null;
+
+  if (!doc.getElementById('settings-panel-style')) {
+    const style = el(doc, 'style', { id: 'settings-panel-style' });
+    style.textContent = PANEL_CSS;
+    (doc.head || doc.body)?.append?.(style);
+  }
+
+  const button = el(doc, 'button', { id: 'btn-settings', type: 'button', className: anchor.className || 'secondary-btn', text: '⚙️ Settings' });
+  button.setAttribute('title', 'Music and sound volume, controls and attack-warning colours');
+  if (anchor.id === 'btn-restart-game' && anchor.before) anchor.before(button);
+  else anchor.after(button);
+
+  // Volume sliders.
+  const slider = (id, label, get, set) => {
+    const out = el(doc, 'output', { for: id, text: `${Math.round(get() * 100)}%` });
+    const input = el(doc, 'input', { id, type: 'range', min: '0', max: '100', step: '5' });
+    input.value = String(Math.round(get() * 100));
+    input.addEventListener('input', () => {
+      set(Number(input.value) / 100);
+      out.textContent = `${Math.round(get() * 100)}%`;
+    });
+    return { row: el(doc, 'div', { className: 'settings-row' }, [el(doc, 'label', { for: id, text: label }), input, out]), input, out };
+  };
+  const music = slider('settings-music', '🎵 Music', () => settings.musicVolume, (v) => settings.setMusicVolume(v));
+  const sfx = slider('settings-sfx', '🔊 Sound effects', () => settings.sfxVolume, (v) => settings.setSfxVolume(v));
+  sfx.input.addEventListener('change', () => settings.audio?.playJump?.());
+
+  // Attack-warning palette.
+  const paletteButtons = Object.values(TELEGRAPH_PALETTES).map((p) => {
+    const swatches = [p.ring('warden_boss'), p.laser, p.accent].map((color) => {
+      const s = el(doc, 'span', { className: 'settings-swatch', 'aria-hidden': 'true' });
+      s.style.background = color;
+      if (p.outline) s.style.borderColor = p.outline;
+      return s;
+    });
+    const b = el(doc, 'button', { type: 'button', className: 'secondary-btn', 'data-palette': p.id }, [...swatches, p.label]);
+    b.addEventListener('click', () => {
+      settings.setPalette(p.id);
+      refresh();
+    });
+    return b;
+  });
+
+  // Key bindings.
+  const keyRows = REMAPPABLE_ACTIONS.map((action) => {
+    const name = el(doc, 'span', {}, [action.label, ' ', el(doc, 'small', { text: `(${action.usual})` })]);
+    const keyBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn settings-key', 'data-action': action.id });
+    const clearBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn settings-clear', 'aria-label': `Clear the key for ${action.label}`, text: '✕' });
+    keyBtn.addEventListener('click', () => {
+      settings.capturing = settings.capturing === action.id ? null : action.id;
+      refresh();
+    });
+    clearBtn.addEventListener('click', () => {
+      settings.clearKey(action.id);
+      settings.capturing = null;
+      refresh();
+    });
+    return { action, name, keyBtn, clearBtn };
+  });
+  const keyGrid = el(doc, 'div', { className: 'settings-keys' });
+  for (const r of keyRows) keyGrid.append(r.name, r.keyBtn, r.clearBtn);
+  const status = el(doc, 'div', { className: 'settings-note', role: 'status', 'aria-live': 'polite' });
+  const resetBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn', text: 'Reset keys' });
+  resetBtn.addEventListener('click', () => {
+    settings.resetKeys();
+    settings.capturing = null;
+    status.textContent = 'Keys reset.';
+    refresh();
+  });
+
+  const done = el(doc, 'button', { type: 'button', className: 'primary-btn', id: 'settings-done', text: 'Done' });
+  const box = el(doc, 'div', { className: 'modal-box settings-box' }, [
+    el(doc, 'div', { className: 'modal-title', id: 'settings-title', text: '⚙️ SETTINGS' }),
+    el(doc, 'div', { className: 'settings-head', text: 'VOLUME' }),
+    music.row,
+    sfx.row,
+    el(doc, 'div', { className: 'settings-head', text: 'ATTACK WARNINGS' }),
+    el(doc, 'div', { className: 'settings-note', text: 'Colour-blind safe draws every danger zone in yellow with a dark outline and marks landing spots in blue.' }),
+    el(doc, 'div', { className: 'settings-choice' }, paletteButtons),
+    el(doc, 'div', { className: 'settings-head', text: 'CONTROLS' }),
+    el(doc, 'div', { className: 'settings-note', text: 'Pick a key for any action. The usual keys keep working; gamepad and mouse buttons stay the same.' }),
+    keyGrid,
+    status,
+    resetBtn,
+    done
+  ]);
+  const modal = el(doc, 'div', { id: 'settings-modal', className: 'modal-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' }, [box]);
+  pauseModal.after(modal);
+
+  function refresh() {
+    music.input.value = String(Math.round(settings.musicVolume * 100));
+    music.out.textContent = `${Math.round(settings.musicVolume * 100)}%`;
+    sfx.input.value = String(Math.round(settings.sfxVolume * 100));
+    sfx.out.textContent = `${Math.round(settings.sfxVolume * 100)}%`;
+    for (const b of paletteButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-palette') === settings.paletteId));
+    for (const r of keyRows) {
+      const listening = settings.capturing === r.action.id;
+      const code = settings.keyFor(r.action.id);
+      r.keyBtn.textContent = listening ? 'Press a key…' : (code ? keyLabel(code) : 'Set key');
+      r.keyBtn.classList.toggle('listening', listening);
+      r.keyBtn.setAttribute('aria-label', listening
+        ? `Press a key for ${r.action.label}, or Escape to cancel`
+        : `${r.action.label}: ${code ? keyLabel(code) : 'no extra key'}. Change`);
+      r.clearBtn.disabled = !code;
+    }
+  }
+
+  const isOpen = () => modal.classList.contains('active');
+  function open() {
+    settings.capturing = null;
+    status.textContent = '';
+    refresh();
+    modal.classList.add('active');
+    // Start at the top: focusing a control lower down would scroll the panel past the volume sliders.
+    box.scrollTop = 0;
+    music.input.focus?.({ preventScroll: true });
+  }
+  function close() {
+    settings.capturing = null;
+    modal.classList.remove('active');
+    settings.input?.resetHeldInputs?.();
+    button.focus?.();
+  }
+  button.addEventListener('click', open);
+  done.addEventListener('click', close);
+
+  // While the panel is open: the next key goes to the action waiting for one,
+  // Escape closes the panel (or cancels the wait) instead of resuming the game,
+  // and P does not unpause behind it.
+  const onKey = (e) => {
+    if (!isOpen()) return;
+    if (settings.capturing) {
+      e.preventDefault?.();
+      e.stopImmediatePropagation?.();
+      if (e.code === 'Escape') {
+        settings.capturing = null;
+        status.textContent = '';
+      } else if (isBindableKey(e.code)) {
+        const label = REMAPPABLE_ACTIONS.find((a) => a.id === settings.capturing)?.label;
+        const taken = settings.actionForKey(e.code);
+        settings.bindKey(settings.capturing, e.code);
+        status.textContent = `${keyLabel(e.code)} now does ${label}${taken && taken !== settings.capturing ? ` (it no longer does ${ACTION_BY_ID.get(taken).label})` : ''}.`;
+        settings.capturing = null;
+      } else {
+        status.textContent = `${keyLabel(e.code)} can't be used: it pauses or moves focus.`;
+      }
+      refresh();
+      return;
+    }
+    if (e.code === 'Escape') {
+      e.preventDefault?.();
+      e.stopImmediatePropagation?.();
+      close();
+    } else if (e.code === 'KeyP') {
+      e.stopImmediatePropagation?.();
+    }
+  };
+  const win = doc.defaultView || globalThis.window;
+  win?.addEventListener?.('keydown', onKey, true);
+
+  refresh();
+  const api = { button, modal, open, close, refresh, onKey };
+  doc._settingsPanel = api;
+  return api;
+}

@@ -54,7 +54,7 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.7';
+} from '../2d/arenas2d.js?v=11.8';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
@@ -67,7 +67,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=12.6';
+} from '../2d/expansion2d.js?v=12.7';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -104,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=1.9';
+} from '../3d/js/game_feel.js?v=2.0';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -254,7 +254,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.6"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.7"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {

@@ -20,7 +20,7 @@ import {
   unreadableHits
 } from './support/fight-sim.mjs';
 import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.3';
-import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=11.7';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=11.8';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.0';
 import { waves } from '../js/systems/waves.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -31,7 +31,7 @@ import {
   VIRABOT_AIM_TIME,
   getWindupProgress,
   isWindingUp
-} from '../3d/js/game_feel.js?v=1.9';
+} from '../3d/js/game_feel.js?v=2.0';
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.4';
 import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.4';

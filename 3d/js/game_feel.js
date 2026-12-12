@@ -15,6 +15,7 @@ import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
 import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.0';
 import { installHitBudget } from './hit_budget.js?v=1.0';
 import { installBossMotion } from './boss_motion.js?v=1.4';
+import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 
 // Fairness tuning
 export const VIRABOT_AIM_TIME = 0.4;          // a Virabot holds still and shows "!" this long before each dart (s)
@@ -719,7 +720,10 @@ function shouldHoldPack(waves, head) {
   return alive > WAVE_BREATHER_ALIVE;
 }
 
-/** Comic "!" over an enemy that is winding up; grows and turns red as the hit nears. */
+/**
+ * Comic "!" over an enemy that is winding up; grows and changes colour as the
+ * hit nears (yellow to red, or yellow to sky blue in the colour-blind palette).
+ */
 export function drawWindupAlert(ctx, x, y, progress, scale = 1) {
   if (!ctx || !Number.isFinite(x) || !Number.isFinite(y)) return;
   const p = Math.max(0, Math.min(1, progress || 0));
@@ -731,7 +735,8 @@ export function drawWindupAlert(ctx, x, y, progress, scale = 1) {
   ctx.textBaseline = 'bottom';
   ctx.lineWidth = 4;
   ctx.strokeStyle = '#000000';
-  ctx.fillStyle = p > 0.6 ? '#ff2d55' : '#ffd400';
+  const pal = telegraphPalette();
+  ctx.fillStyle = p > 0.6 ? pal.alertLate : pal.alertEarly;
   ctx.strokeText('!', x, y);
   ctx.fillText('!', x, y);
   ctx.restore();

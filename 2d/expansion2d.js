@@ -94,9 +94,10 @@ import {
   drawExpandedTrophyIcons2D,
   drawBossFloorTelegraphs2D,
   drawLaserWarmups2D,
+  drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.7';
+} from './arenas2d.js?v=11.8';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
@@ -115,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.9';
+} from '../3d/js/game_feel.js?v=2.0';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -145,6 +146,8 @@ import {
   mountVibrationToggle,
   senseCombatJuice
 } from '../3d/js/combat_juice.js?v=1.0';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.0';
+import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 // Fighters within this many px of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -522,6 +525,20 @@ export function install2DExpansion(game) {
   const comboLetterbox = createComboLetterbox(globalThis.document);
   mountComboCamToggle(comboCam, save, globalThis.document);
   mountVibrationToggle(juice, save, globalThis.document);
+  // Volume, key remapping and the attack-warning palette (pause menu > Settings).
+  const playerSettings = new PlayerSettings({ save, audio, input, edition: '2d' });
+  game.playerSettings = playerSettings;
+  installKeyRemap(playerSettings, globalThis.window);
+  mountSettingsPanel(playerSettings, globalThis.document);
+  // The core draws stage lasers red; the colour-blind palette draws them yellow with an outline.
+  const origDrawLaserHazards = game.stageManager.drawLaserHazards?.bind(game.stageManager);
+  if (origDrawLaserHazards) {
+    game.stageManager.drawLaserHazards = (ctx) => {
+      const pal = telegraphPalette();
+      if (!pal.outline) return origDrawLaserHazards(ctx);
+      for (const laser of game.stageManager.laserHazards || []) drawLaserColorblind2D(ctx, laser, pal);
+    };
+  }
   installZombieHitFlash2D();
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves);

@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.0';
+} from './arena3d.js?v=12.1';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -126,7 +126,7 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.9';
+} from './game_feel.js?v=2.0';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.4';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
@@ -138,6 +138,8 @@ import {
   mountVibrationToggle,
   senseCombatJuice
 } from './combat_juice.js?v=1.0';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.0';
+import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
 import {
   DEATH_VOXELS,
@@ -303,6 +305,15 @@ export const SHARED_TELEPORT_RING_MAT = new THREE.MeshBasicMaterial({
   depthWrite: false
 });
 SHARED_TELEPORT_RING_MAT.isShared = true;
+
+/** Colours the shared warning materials (floor rings, arrival beacons, ghosts) from the palette. */
+export function applyTelegraphPalette3D(palette) {
+  if (!palette) return;
+  SHARED_TELEGRAPH_MAT.color.setHex(palette.ring3D);
+  SHARED_TELEPORT_RING_MAT.color.setHex(palette.teleport3D);
+  SHARED_ARRIVAL_BEACON_MAT.color.setHex(palette.beacon3D);
+  SHARED_AFTERIMAGE_GHOST_MAT.color.setHex(palette.ghost3D);
+}
 
 const _boxCrushScratchXs = new Float32Array(3);
 
@@ -877,6 +888,12 @@ export class Game3D {
     this.comboLetterbox = createComboLetterbox(document);
     mountComboCamToggle(this.comboCam, save);
     mountVibrationToggle(this.juice, save);
+    // Volume, key remapping and the attack-warning palette (pause menu > Settings).
+    this.playerSettings = new PlayerSettings({ save, audio, input, edition: '3d' });
+    installKeyRemap(this.playerSettings, typeof window !== 'undefined' ? window : null);
+    if (typeof document !== 'undefined') mountSettingsPanel(this.playerSettings, document);
+    applyTelegraphPalette3D(telegraphPalette());
+    onTelegraphPaletteChange(applyTelegraphPalette3D);
     // Touch players have no Tab key and the HUD camera button is hidden on coarse pointers,
     // so the pause menu carries a camera switch too.
     this.mountPauseCameraButton();
