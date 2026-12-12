@@ -252,7 +252,17 @@ test('Juice kills: a burst of kills climbs in pitch and earns one multi-KO sting
   particles.comicPopups.length = popups;
 });
 
-test('Juice sounds: punches vary in pitch and climb with the combo; new sounds are rate-limited', () => {
+test('Juice sounds: punches vary in pitch and climb with the combo; new sounds are rate-limited', (t) => {
+  // Seeded: with Math.random the mean of 20 random pitches missed the tolerance about 1 run in 20.
+  let seed = 12345;
+  const origRandom = Math.random;
+  Math.random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+  t.after(() => { Math.random = origRandom; });
   const tones = [];
   const param = () => ({ setValueAtTime(v) { this.v = v; tones.at(-1).start ??= v; }, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
   const ctx = {
