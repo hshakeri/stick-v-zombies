@@ -16,7 +16,7 @@ import {
   isBindableKey,
   keyLabel,
   mountSettingsPanel
-} from '../3d/js/player_settings.js?v=1.0';
+} from '../3d/js/player_settings.js?v=1.1';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,

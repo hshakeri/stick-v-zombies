@@ -1,0 +1,121 @@
+// ============================================================================
+// The per-frame steps both editions share, in one place.
+//
+// A frame in either edition runs:
+//   1. beginFrame: camera, combo cam, music and juice sensing, the world time
+//      scale (hitstop and combo-cam slow motion), the HUD timer and the
+//      mission strip. Returns simDt, the world's time step this frame.
+//   2. The edition's own player and enemy physics (2D lanes, or 3D depth
+//      lanes and voids): these really differ and stay in each edition.
+//   3. updateWorld: the stage (its hazards and exit), projectiles, allies,
+//      the mega features (ally synergies, stage toys, loot, player 2, game
+//      modes), combat and particles.
+//   4. The edition's own extras (speech, weapon pickups).
+//
+// Before this module the two editions each carried a copy of steps 1 and 3,
+// and the copies had drifted: 3D ignored the system "reduce motion" setting
+// for the combo cam, and an error in any one 3D subsystem dropped the rest of
+// that frame. Each subsystem now runs on its own guard in both editions: an
+// error is logged once per message and the rest of the frame still runs.
+// ============================================================================
+import { particles } from '../../js/engine/particles.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=9.9';
+import { allies } from '../../js/entities/allies.js?v=9.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
+import { waves } from '../../js/systems/waves.js?v=9.9';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.0';
+import { senseCombatMusic } from './music_director.js?v=1.1';
+import { senseCombatJuice } from './combat_juice.js?v=1.0';
+
+/**
+ * Runs fn; logs a throw as "<label> error:" (once per distinct message per
+ * `seen` set) instead of letting one subsystem stop the whole frame.
+ */
+export function guardStep(label, fn, seen = null) {
+  try {
+    return fn();
+  } catch (err) {
+    const key = `${label}:${err?.message ?? err}`;
+    if (!seen || !seen.has(key)) {
+      seen?.add(key);
+      console.error(`${label} error:`, err);
+    }
+    return undefined;
+  }
+}
+
+/**
+ * Step 1. `frame` = { game (hudSyncTimer, updateMissionStrip), camera, comboCam,
+ * musicDirector, juice, player, mega }. Returns simDt.
+ */
+export function beginFrame(frame, dt) {
+  const { game, camera, comboCam, player, mega } = frame;
+  camera.update(dt, player, waves.zombies.length);
+  if (comboCam) {
+    // The system "reduce motion" setting lowers camera.motionScale; Reduced Effects does too.
+    comboCam.reducedMotion = particles.reducedEffects === true || camera.motionScale < 0.5;
+    // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
+    comboCam.blocked = mega?.mode === 'versus' || (mega?.p2?.active === true && mega.p2.mode === 'versus');
+    comboCam.update(dt);
+  }
+  senseCombatMusic(frame.musicDirector, dt, player, waves, combat, comboCam?.isActive === true);
+  senseCombatJuice(frame.juice, dt, player);
+  const simDt = (camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (comboCam?.timeScale ?? 1);
+  game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
+  game.updateMissionStrip(simDt);
+  return simDt;
+}
+
+/**
+ * Step 3. `frame` as for beginFrame plus { stageManager, groundY }; `opts`:
+ *   hostileTargets, platforms (for player 2),
+ *   setPhase(name|null): where the edition records which system is dealing damage,
+ *   onStageExit(nextStage), onMonument(monument) (a stage toy that jumps to a
+ *   stage), jumpToStage(stage, opts), onOfferPerks(perks),
+ *   onSpawnRainTNT(x), beforeProjectiles() (e.g. player shots lighting TNT),
+ *   seen: a Set that keeps repeated errors from flooding the console.
+ */
+export function updateWorld(frame, simDt, opts) {
+  const { camera, player, mega, stageManager, groundY } = frame;
+  const { hostileTargets, platforms, setPhase = () => {}, seen = null } = opts;
+
+  guardStep('Stage update', () => {
+    setPhase('stage_hazards');
+    try {
+      stageManager.update(simDt, player, waves, opts.onStageExit, camera);
+    } finally {
+      setPhase(null);
+    }
+  }, seen);
+
+  if (opts.beforeProjectiles) guardStep('Projectile strikes', opts.beforeProjectiles, seen);
+  guardStep('Projectiles update', () => {
+    setPhase('projectiles');
+    try {
+      projectiles.update(simDt, groundY, hostileTargets, player, camera, allies.getCombatTargets?.() || []);
+    } finally {
+      setPhase(null);
+    }
+  }, seen);
+
+  guardStep('Allies update', () => allies.update(simDt, groundY, hostileTargets, player, camera), seen);
+
+  if (mega) {
+    guardStep('Mega features update', () => {
+      mega.updateAllySynergies(simDt, allies, player, hostileTargets, camera, groundY);
+      mega.updateStageToys(simDt, player, hostileTargets, camera, stageManager, groundY, opts.onMonument);
+      mega.updateLootDrops(simDt, player, waves.zombies, allies, groundY, camera);
+      mega.updateP2(simDt, player, hostileTargets, groundY, platforms, camera);
+      mega.updateGameModes(simDt, stageManager, waves, player, groundY, camera, {
+        jumpToStage: opts.jumpToStage,
+        onOfferPerks: opts.onOfferPerks,
+        onSpawnRainTNT: opts.onSpawnRainTNT
+      });
+    }, seen);
+    // Player 2's pressed keys are cleared even when a game mode threw.
+    guardStep('Player 2 input', () => mega.endP2Frame(), seen);
+  }
+
+  guardStep('Combat update', () => combat.update(simDt, player), seen);
+  guardStep('Particles update', () => particles.update(simDt), seen);
+}

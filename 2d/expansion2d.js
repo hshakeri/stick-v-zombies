@@ -104,7 +104,6 @@ import {
   drawCuredMarios2D
 } from './bosses2d.js?v=11.5';
 import {
-  HITSTOP_TIME_SCALE,
   installGameFeel,
   installCameraFeel2D,
   installZombieHitFlash2D,
@@ -138,15 +137,16 @@ import {
 } from '../3d/js/hazard_ai.js?v=1.3';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
-import { installMusicDirector, senseCombatMusic } from '../3d/js/music_director.js?v=1.1';
+import { installMusicDirector } from '../3d/js/music_director.js?v=1.1';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
-  mountVibrationToggle,
-  senseCombatJuice
+  mountVibrationToggle
 } from '../3d/js/combat_juice.js?v=1.0';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.0';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.0';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.1';
+import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 // Fighters within this many px of a pool edge light up its warning cue.
@@ -529,7 +529,27 @@ export function install2DExpansion(game) {
   const playerSettings = new PlayerSettings({ save, audio, input, edition: '2d' });
   game.playerSettings = playerSettings;
   installKeyRemap(playerSettings, globalThis.window);
-  mountSettingsPanel(playerSettings, globalThis.document);
+  // Optional debug overlay (?debug, F3, or Settings > Device): frame times, quality, device.
+  const debugOverlay = installDebugOverlay({
+    edition: '2d',
+    save,
+    getInfo: () => ({
+      // game.stageManager, not the local below: the overlay can ask before that line runs.
+      state: game.state,
+      stage: game.stageManager?.currentStage,
+      theme: game.stageManager?.theme,
+      quality: { tier: game.quality2D?.tier ?? 0, max: 2, pinned: particles.reducedEffects === true },
+      enemies: waves.zombies.length,
+      projectiles: projectiles.projectiles?.length ?? 0,
+      particles: particles.particles?.length ?? 0,
+      allies: allies.activeAllies?.length ?? 0,
+      canvas: game.canvas
+        ? { w: game.canvas.width, h: game.canvas.height, ratio: game.canvas.width / Math.max(1, game.canvas.clientWidth || game.canvas.width) }
+        : null
+    })
+  });
+  game.debugOverlay = debugOverlay;
+  mountSettingsPanel(playerSettings, globalThis.document, { debugOverlay });
   // The core draws stage lasers red; the colour-blind palette draws them yellow with an outline.
   const origDrawLaserHazards = game.stageManager.drawLaserHazards?.bind(game.stageManager);
   if (origDrawLaserHazards) {
@@ -1927,17 +1947,15 @@ export function install2DExpansion(game) {
   // --------------------------------------------------------------------------
   // Enhanced 2D Update Loop (Creative, Swept CCD, Void Plunge, Lava, Speech3D)
   // --------------------------------------------------------------------------
+  // The frame steps both editions share live in frame_pipeline.js; this edition runs
+  // its own player and enemy physics between beginFrame and updateWorld.
+  const frame = { game, camera: game.camera, comboCam, musicDirector, juice, mega, stageManager, groundY: game.groundY, player: null };
+  const frameErrors = new Set();
+  const setDamagePhase = (name) => { sandbox.activeDamagePhase = name; };
   game.update = (dt) => {
-    game.camera.update(dt, game.player, waves.zombies.length);
-    comboCam.reducedMotion = particles.reducedEffects === true || game.camera.motionScale < 0.5;
-    // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
-    comboCam.blocked = mega.mode === 'versus' || (mega.p2?.active === true && mega.p2.mode === 'versus');
-    comboCam.update(dt);
-    senseCombatMusic(musicDirector, dt, game.player, waves, combat, comboCam.isActive);
-    senseCombatJuice(juice, dt, game.player);
-    const simDt = (game.camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * comboCam.timeScale;
-    game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
-    game.updateMissionStrip(simDt);
+    frame.player = game.player;
+    frame.groundY = game.groundY;
+    const simDt = beginFrame(frame, dt);
 
     const player = decoratePlayerInstance(game.player);
     const theme = stageManager.theme;
@@ -2339,74 +2357,32 @@ export function install2DExpansion(game) {
       console.error('Waves update error:', e);
     }
 
-    sandbox.activeDamagePhase = 'stage_hazards';
-    try {
-      stageManager.update(simDt, player, waves, (nextStage) => {
+    updateWorld(frame, simDt, {
+      hostileTargets,
+      platforms: currentPlatforms,
+      setPhase: setDamagePhase,
+      seen: frameErrors,
+      onStageExit: (nextStage) => {
         stageManager.resolveStageExit(
           nextStage,
           () => (stageManager.isTrophyRoom ? game.completeGame() : game.enterTrophyRoom()),
           (st) => game.advanceStage(st)
         );
-      }, game.camera);
-    } catch (e) {
-      console.error('Stage update error:', e);
-    } finally {
-      sandbox.activeDamagePhase = null;
-    }
-
-    sandbox.activeDamagePhase = 'projectiles';
-    try {
-      const pList = projectiles.projectiles || [];
-      for (let i = 0; i < pList.length; i++) {
-        const p = pList[i];
-        if (p && !p.isHostile && !p.pendingRemoval) {
-          triggerCreativeBlockStrike(p.x, p.y, (p.radius || 14) + 38);
+      },
+      // Player shots light TNT and crack Lucky Blocks on the way.
+      beforeProjectiles: () => {
+        const pList = projectiles.projectiles || [];
+        for (let i = 0; i < pList.length; i++) {
+          const p = pList[i];
+          if (p && !p.isHostile && !p.pendingRemoval) triggerCreativeBlockStrike(p.x, p.y, (p.radius || 14) + 38);
         }
-      }
-      projectiles.update(
-        simDt,
-        game.groundY,
-        hostileTargets,
-        player,
-        game.camera,
-        allies.getCombatTargets?.() || []
-      );
-    } catch (e) {
-      console.error('Projectiles update error:', e);
-    } finally {
-      sandbox.activeDamagePhase = null;
-    }
+      },
+      onMonument: (monument) => jumpToStage(monument.stage, { freshStart: false }),
+      jumpToStage,
+      onOfferPerks: (perks) => megaUI?.showPerkModal(perks),
+      onSpawnRainTNT: (x) => placeCreativeBlock('tnt_block', { x, y: game.groundY - 260, silent: true })
+    });
 
-    try {
-      allies.update(simDt, game.groundY, hostileTargets, player, game.camera);
-    } catch (e) {
-      console.error('Allies update error:', e);
-    }
-
-    try {
-      mega.updateAllySynergies(simDt, allies, player, hostileTargets, game.camera, game.groundY);
-      mega.updateStageToys(simDt, player, hostileTargets, game.camera, stageManager, game.groundY, (monument) => {
-        jumpToStage(monument.stage, { freshStart: false });
-      });
-      mega.updateLootDrops(simDt, player, waves.zombies, allies, game.groundY, game.camera);
-      mega.updateP2(simDt, player, hostileTargets, game.groundY, currentPlatforms, game.camera);
-      mega.updateGameModes(simDt, stageManager, waves, player, game.groundY, game.camera, {
-        jumpToStage,
-        onOfferPerks: (perks) => megaUI?.showPerkModal(perks),
-        onSpawnRainTNT: (x) => placeCreativeBlock('tnt_block', { x, y: game.groundY - 260, silent: true })
-      });
-      mega.endP2Frame();
-    } catch (e) {
-      console.error('Mega features update error:', e);
-    }
-
-    try {
-      combat.update(simDt, player);
-    } catch (e) {
-      console.error('Combat update error:', e);
-    }
-
-    // 6. Combo Milestone & Low-HP Clutch Speech Banter
     if (combat.combo >= 10) {
       const tier = combat.combo >= 30 ? 30 : (combat.combo >= 20 ? 20 : 10);
       if (tier > sandbox.lastComboMilestone) {
@@ -2436,12 +2412,6 @@ export function install2DExpansion(game) {
         anchor: player,
         bypassCooldown: true
       });
-    }
-
-    try {
-      particles.update(simDt);
-    } catch (e) {
-      console.error('Particles update error:', e);
     }
 
     try {
@@ -2490,7 +2460,10 @@ export function install2DExpansion(game) {
     const frameNow = globalThis.performance?.now?.() ?? 0;
     if (game.state === 'PLAYING') {
       quality.setPinnedLow(particles.reducedEffects === true);
-      if (lastRenderAt > 0) quality.sample(frameNow - lastRenderAt);
+      if (lastRenderAt > 0) {
+        quality.sample(frameNow - lastRenderAt);
+        debugOverlay.frame(frameNow - lastRenderAt);
+      }
       lastRenderAt = frameNow;
     } else {
       lastRenderAt = 0;

@@ -290,9 +290,10 @@ function el(doc, tag, props = {}, children = []) {
 /**
  * Adds a "Settings" button to the pause menu and the panel it opens. Returns
  * { button, modal, open, close, refresh } or null when the page has no pause
- * menu.
+ * menu. With a debugOverlay (debug_overlay.js) it also gets a Device section
+ * that turns the overlay on and off (phones have no F3 key).
  */
-export function mountSettingsPanel(settings, doc = globalThis.document) {
+export function mountSettingsPanel(settings, doc = globalThis.document, { debugOverlay = null } = {}) {
   if (!settings || !doc?.getElementById || !doc.createElement) return null;
   if (doc.getElementById('btn-settings')) return doc._settingsPanel || null;
   const pauseModal = doc.getElementById('pause-modal');
@@ -368,6 +369,16 @@ export function mountSettingsPanel(settings, doc = globalThis.document) {
     refresh();
   });
 
+  // Device: the debug overlay (frame rate, frame times, device details, Copy report).
+  let debugBtn = null;
+  if (debugOverlay) {
+    debugBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn', id: 'settings-debug-overlay' });
+    debugBtn.addEventListener('click', () => {
+      debugOverlay.toggle();
+      refresh();
+    });
+  }
+
   const done = el(doc, 'button', { type: 'button', className: 'primary-btn', id: 'settings-done', text: 'Done' });
   const box = el(doc, 'div', { className: 'modal-box settings-box' }, [
     el(doc, 'div', { className: 'modal-title', id: 'settings-title', text: '⚙️ SETTINGS' }),
@@ -382,6 +393,9 @@ export function mountSettingsPanel(settings, doc = globalThis.document) {
     keyGrid,
     status,
     resetBtn,
+    debugBtn && el(doc, 'div', { className: 'settings-head', text: 'DEVICE' }),
+    debugBtn && el(doc, 'div', { className: 'settings-note', text: 'The debug overlay shows the frame rate, frame times, quality level and device details, with a button that copies them (F3, or ?debug in the address).' }),
+    debugBtn,
     done
   ]);
   const modal = el(doc, 'div', { id: 'settings-modal', className: 'modal-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' }, [box]);
@@ -402,6 +416,10 @@ export function mountSettingsPanel(settings, doc = globalThis.document) {
         ? `Press a key for ${r.action.label}, or Escape to cancel`
         : `${r.action.label}: ${code ? keyLabel(code) : 'no extra key'}. Change`);
       r.clearBtn.disabled = !code;
+    }
+    if (debugBtn) {
+      debugBtn.textContent = `🛠️ Debug overlay: ${debugOverlay.enabled ? 'ON' : 'OFF'}`;
+      debugBtn.setAttribute('aria-pressed', String(Boolean(debugOverlay.enabled)));
     }
   }
 

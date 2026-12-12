@@ -16,7 +16,7 @@
 // runtime tests against the result (scripts/test-site.mjs).
 // ============================================================================
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -24,13 +24,16 @@ import { gzipSync } from 'node:zlib';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Tracked paths that are not part of the site. */
-const LEAVE_OUT = [/^tests\//, /^scripts\//, /^\.github\//, /^package(-lock)?\.json$/, /^\.gitignore$/, /^README\.md$/];
+const LEAVE_OUT = [/^tests\//, /^scripts\//, /^\.github\//, /^\.claude\//, /^package(-lock)?\.json$/, /^\.gitignore$/, /^README\.md$/];
 /** Files copied byte for byte: already minified, or archived old builds. */
 const COPY_AS_IS = [/\.min\.js$/, /^legacy\//];
 
+/** Tracked files plus new ones git does not ignore (so a build before committing is complete). */
 export function siteFiles(root = ROOT) {
-  const out = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
-  return out.split('\0').filter((f) => f && !LEAVE_OUT.some((re) => re.test(f)));
+  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' });
+  return [...new Set(out.split('\0'))]
+    .filter((f) => f && !LEAVE_OUT.some((re) => re.test(f)) && existsSync(join(root, f)))
+    .sort();
 }
 
 /** The minified text of one file, or null when it is copied unchanged. */

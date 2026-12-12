@@ -265,6 +265,8 @@ test('Music director installs once on the shared audio engine and both editions 
   for (const file of ['2d/expansion2d.js', '3d/js/game3d.js']) {
     const src = read(file);
     assert.match(src, /installMusicDirector\(audio\)/, `${file} installs the director`);
-    assert.match(src, /senseCombatMusic\([^)]*\bdt\b[^)]*waves, combat/, `${file} feeds it real dt every frame`);
+    assert.match(src, /beginFrame\(frame, dt\)/, `${file} runs the shared frame start every frame`);
+    assert.match(src, /(?:frame\.musicDirector = this\.musicDirector|const frame = \{[^}]*\bmusicDirector\b)/, `${file} hands the pipeline its director`);
   }
+  assert.match(read('3d/js/frame_pipeline.js'), /senseCombatMusic\(frame\.musicDirector, dt, player, waves, combat/, 'the pipeline feeds it real dt');
 });

@@ -312,10 +312,13 @@ test('Juice wiring: both editions install it before the hit budget, feed it ever
     const feel = src.indexOf(`installGameFeel({ waves, camera: ${cameraRef} })`);
     assert.ok(install > 0 && install < feel, `${file} installs the juice before installGameFeel`);
     assert.match(src, /listenToMusic\((?:this\.)?juice, (?:this\.)?musicDirector\)/);
-    assert.match(src, /senseCombatJuice\((?:this\.)?juice, dt, (?:game|this)\.player\)/);
+    // Fed every frame through the shared frame pipeline (3d/js/frame_pipeline.js).
+    assert.match(src, /beginFrame\(frame, dt\)/, `${file} runs the shared frame start`);
+    assert.match(src, /(?:frame\.juice = this\.juice|const frame = \{[^}]*\bjuice\b)/, `${file} hands the pipeline its juice`);
     assert.match(src, /drawImpactFlash\((?:layerCtx|ctx), (?:this\.)?juice, width, height\)/);
     assert.match(src, /mountVibrationToggle\((?:this\.)?juice, save/);
   }
+  assert.match(read('3d/js/frame_pipeline.js'), /senseCombatJuice\(frame\.juice, dt, player\)/, 'the pipeline feeds it real dt');
 });
 
 test('Juice toggle: the pause-menu button flips vibration and remembers it', () => {

@@ -74,12 +74,14 @@ if (typeof globalThis.window === 'undefined') {
 }
 
 const THREE = await import('../3d/lib/three.module.min.js');
-const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=12.1');
+const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=12.2');
 const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=12.0');
 const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=10.8');
 const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=1.0');
 
-const ARENA_SRC = readFileSync(new URL('../3d/js/arena3d.js', import.meta.url), 'utf8');
+// The arena is split across arena3d.js and its parts; read them as one source.
+const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js', 'arena3d_themes_world.js', 'arena3d_themes_desktop.js', 'arena3d_backdrops.js']
+  .map((f) => readFileSync(new URL(`../3d/js/${f}`, import.meta.url), 'utf8')).join('\n');
 
 // Fighters reach z = -PLAYER_CLAMP_Z / 34; decor below fighter height keeps its
 // front face a quarter unit behind that.

@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.1';
+} from './arena3d.js?v=12.2';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -130,15 +130,16 @@ import {
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.4';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
-import { installMusicDirector, senseCombatMusic } from './music_director.js?v=1.1';
+import { installMusicDirector } from './music_director.js?v=1.1';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
-  mountVibrationToggle,
-  senseCombatJuice
+  mountVibrationToggle
 } from './combat_juice.js?v=1.0';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.0';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.1';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.0';
+import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
 import {
@@ -891,7 +892,27 @@ export class Game3D {
     // Volume, key remapping and the attack-warning palette (pause menu > Settings).
     this.playerSettings = new PlayerSettings({ save, audio, input, edition: '3d' });
     installKeyRemap(this.playerSettings, typeof window !== 'undefined' ? window : null);
-    if (typeof document !== 'undefined') mountSettingsPanel(this.playerSettings, document);
+    // Optional debug overlay (?debug, F3, or Settings > Device): frame times, quality, renderer, device.
+    this.debugOverlay = installDebugOverlay({
+      edition: '3d',
+      save,
+      getInfo: () => {
+        const info = this.renderer?.info;
+        return {
+          state: this.state,
+          stage: this.stageManager?.currentStage,
+          theme: this.stageManager?.theme,
+          quality: { tier: this.qualityTier ?? 0, max: 3, pinned: particles.reducedEffects === true },
+          enemies: waves.zombies.length,
+          projectiles: projectiles.projectiles?.length ?? 0,
+          particles: particles.particles?.length ?? 0,
+          allies: allies.activeAllies?.length ?? 0,
+          render: info ? { calls: info.render?.calls, triangles: info.render?.triangles, textures: info.memory?.textures, geometries: info.memory?.geometries } : null,
+          canvas: this.renderer?.domElement ? { w: this.renderer.domElement.width, h: this.renderer.domElement.height, ratio: this.renderer.getPixelRatio?.() ?? 1 } : null
+        };
+      }
+    });
+    if (typeof document !== 'undefined') mountSettingsPanel(this.playerSettings, document, { debugOverlay: this.debugOverlay });
     applyTelegraphPalette3D(telegraphPalette());
     onTelegraphPaletteChange(applyTelegraphPalette3D);
     // Touch players have no Tab key and the HUD camera button is hidden on coarse pointers,
@@ -3522,6 +3543,7 @@ export class Game3D {
     if (this.state === 'PLAYING' && this.quality) {
       this.quality.setPinnedLow(particles.reducedEffects === true);
       this.quality.sample(frameMs);
+      this.debugOverlay?.frame(frameMs);
     }
     try {
       input.update();
@@ -3590,18 +3612,18 @@ export class Game3D {
 
   update(dt) {
     this.decoratePlayer3D(this.player);
-    this.camera2D.update(dt, this.player, waves.zombies.length);
-    if (this.comboCam) {
-      this.comboCam.reducedMotion = particles.reducedEffects === true;
-      // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
-      this.comboCam.blocked = this.mega?.mode === 'versus' || (this.mega?.p2?.active === true && this.mega.p2.mode === 'versus');
-      this.comboCam.update(dt);
-    }
-    senseCombatMusic(this.musicDirector, dt, this.player, waves, combat, this.comboCam?.isActive === true);
-    senseCombatJuice(this.juice, dt, this.player);
-    const simDt = (this.camera2D.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (this.comboCam?.timeScale ?? 1);
-    this.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
-    this.updateMissionStrip(simDt);
+    // The frame steps both editions share live in frame_pipeline.js; this edition runs
+    // its own player and enemy physics (depth lanes, voids) between beginFrame and updateWorld.
+    const frame = this._frame || (this._frame = { game: this });
+    frame.camera = this.camera2D;
+    frame.comboCam = this.comboCam || null;
+    frame.musicDirector = this.musicDirector;
+    frame.juice = this.juice;
+    frame.mega = this.mega || null;
+    frame.stageManager = this.stageManager;
+    frame.groundY = this.groundY;
+    frame.player = this.player;
+    const simDt = beginFrame(frame, dt);
 
     // Creative Mode God Mode: Infinite HP, Infinite Ink, Full Super, Zero Cooldowns
     if (this.creativeMode && this.creativeGodMode) {
@@ -3802,58 +3824,31 @@ export class Game3D {
       }
     }
 
-    this.activeDamagePhase = 'stage_hazards';
-    try {
-      this.stageManager.update(simDt, this.player, waves, (nextStage) => {
+    updateWorld(frame, simDt, {
+      hostileTargets,
+      platforms: allPlatforms,
+      setPhase: (name) => { this.activeDamagePhase = name; },
+      seen: this._frameErrors || (this._frameErrors = new Set()),
+      onStageExit: (nextStage) => {
         this.stageManager.resolveStageExit(
           nextStage,
           () => (this.stageManager.isTrophyRoom ? this.completeGame() : this.enterTrophyRoom()),
           (stage) => this.advanceStage(stage)
         );
-      }, this.camera2D);
-    } finally {
-      this.activeDamagePhase = null;
-    }
-
-    // Player projectiles (EX Javelins, Command Staff bolts, Iron Anvils) ignite TNT & crack Lucky Blocks!
-    if (this.creativeBlocks.length > 0 && Array.isArray(projectiles.projectiles)) {
-      for (const pr of projectiles.projectiles) {
-        if (!pr || pr.isHostile || pr.pendingRemoval || pr.isDead) continue;
-        this.triggerCreativeBlockStrike3D(pr.x, pr.y, pr.z ?? (this.player.z || 0), (pr.radius || 14) + 42);
-      }
-    }
-
-    this.activeDamagePhase = 'projectiles';
-    try {
-      projectiles.update(
-        simDt,
-        this.groundY,
-        hostileTargets,
-        this.player,
-        this.camera2D,
-        allies.getCombatTargets?.() || []
-      );
-    } finally {
-      this.activeDamagePhase = null;
-    }
-
-    allies.update(simDt, this.groundY, hostileTargets, this.player, this.camera2D);
-    if (this.mega) {
-      this.mega.updateAllySynergies(simDt, allies, this.player, hostileTargets, this.camera2D, this.groundY);
-      this.mega.updateStageToys(simDt, this.player, hostileTargets, this.camera2D, this.stageManager, this.groundY, (monument) => {
-        this.jumpToStage(monument.stage);
-      });
-      this.mega.updateLootDrops(simDt, this.player, waves.zombies, allies, this.groundY, this.camera2D);
-      this.mega.updateP2(simDt, this.player, hostileTargets, this.groundY, allPlatforms, this.camera2D);
-      this.mega.updateGameModes(simDt, this.stageManager, waves, this.player, this.groundY, this.camera2D, {
-        jumpToStage: (st, opts) => this.jumpToStage(st, opts),
-        onOfferPerks: (perks) => this.megaUI?.showPerkModal(perks),
-        onSpawnRainTNT: (x) => this.placeCreativeBlock('tnt_block', { x, y: this.groundY - 260, z: 0, silent: true, allowWhenIdle: true })
-      });
-      this.mega.endP2Frame();
-    }
-    combat.update(simDt, this.player);
-    particles.update(simDt);
+      },
+      // Player projectiles (EX Javelins, Command Staff bolts, Iron Anvils) ignite TNT & crack Lucky Blocks!
+      beforeProjectiles: () => {
+        if (this.creativeBlocks.length === 0 || !Array.isArray(projectiles.projectiles)) return;
+        for (const pr of projectiles.projectiles) {
+          if (!pr || pr.isHostile || pr.pendingRemoval || pr.isDead) continue;
+          this.triggerCreativeBlockStrike3D(pr.x, pr.y, pr.z ?? (this.player.z || 0), (pr.radius || 14) + 42);
+        }
+      },
+      onMonument: (monument) => this.jumpToStage(monument.stage),
+      jumpToStage: (st, opts) => this.jumpToStage(st, opts),
+      onOfferPerks: (perks) => this.megaUI?.showPerkModal(perks),
+      onSpawnRainTNT: (x) => this.placeCreativeBlock('tnt_block', { x, y: this.groundY - 260, z: 0, silent: true, allowWhenIdle: true })
+    });
     speech.observeFight(waves.zombies);
     speech.update(simDt, this.player);
     this.updateCombatSpeechReactions(simDt);
