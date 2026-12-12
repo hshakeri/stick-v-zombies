@@ -25,11 +25,11 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=1.1';
-import { MusicDirector } from '../3d/js/music_director.js?v=1.1';
-import { Camera } from '../js/engine/camera.js?v=10.0';
-import { particles } from '../js/engine/particles.js?v=10.0';
-import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.0';
+} from '../3d/js/combat_juice.js?v=1.2';
+import { MusicDirector } from '../3d/js/music_director.js?v=1.2';
+import { Camera } from '../js/engine/camera.js?v=10.1';
+import { particles } from '../js/engine/particles.js?v=10.1';
+import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

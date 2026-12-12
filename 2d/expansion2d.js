@@ -16,20 +16,20 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { audio } from '../js/engine/audio.js?v=10.0';
-import { input } from '../js/engine/input.js?v=10.0';
-import { particles } from '../js/engine/particles.js?v=10.0';
-import { Player } from '../js/entities/player.js?v=10.0';
-import { waves } from '../js/systems/waves.js?v=10.0';
-import { combat } from '../js/systems/combat.js?v=10.0';
-import { shop } from '../js/systems/shop.js?v=10.0';
-import { projectiles } from '../js/entities/projectiles.js?v=10.0';
-import { allies } from '../js/entities/allies.js?v=10.0';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.0';
-import { save } from '../js/systems/save.js?v=10.0';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.0';
+import { audio } from '../js/engine/audio.js?v=10.1';
+import { input } from '../js/engine/input.js?v=10.1';
+import { particles } from '../js/engine/particles.js?v=10.1';
+import { Player } from '../js/entities/player.js?v=10.1';
+import { waves } from '../js/systems/waves.js?v=10.1';
+import { combat } from '../js/systems/combat.js?v=10.1';
+import { shop } from '../js/systems/shop.js?v=10.1';
+import { projectiles } from '../js/entities/projectiles.js?v=10.1';
+import { allies } from '../js/entities/allies.js?v=10.1';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.1';
+import { save } from '../js/systems/save.js?v=10.1';
 
 import {
-  CAMPAIGN_BEATS_3D,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   FAR_LANDS_GLITCH_BLOCKS,
@@ -38,12 +38,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.1';
+} from '../3d/js/campaign3d.js?v=12.2';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.4';
+} from '../3d/js/bowsy_mario.js?v=1.5';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -60,14 +60,14 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.0';
+import { speech3d } from '../3d/js/speech3d.js?v=11.1';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=11.4';
+} from '../3d/js/purple_ally.js?v=11.5';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -81,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.5';
+} from '../3d/js/gameplay_features.js?v=12.6';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -97,12 +97,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.9';
+} from './arenas2d.js?v=12.0';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=11.6';
+} from './bosses2d.js?v=11.7';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -115,7 +115,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=2.1';
+} from '../3d/js/game_feel.js?v=2.2';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -128,24 +128,24 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.3';
+} from '../3d/js/combo_cam.js?v=1.4';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.3';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.4';
+} from '../3d/js/hazard_ai.js?v=1.5';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
-import { installMusicDirector } from '../3d/js/music_director.js?v=1.1';
+import { installMusicDirector } from '../3d/js/music_director.js?v=1.2';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=1.1';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.1';
-import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.0';
+} from '../3d/js/combat_juice.js?v=1.2';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.2';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.1';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
@@ -192,39 +192,6 @@ export const STAGE_OPTIONS_2D = Object.freeze([
 ]);
 
 const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34]);
-
-const EXPANDED_LESSONS_2D = Object.freeze({
-  1: 'MOVE · JUMP · Q COMBO · ROLL',
-  2: 'CALL RED · CRAWLERS ARE QUICK',
-  3: 'H HOOKS SPITTERS',
-  4: 'FLANK SHIELDS · HEAVIES REVERSE H',
-  6: 'F GRABS · BOOM-BUGS FLASH',
-  7: 'WATCH LAVA POOLS & CLIFFS · STAFF PICKUP',
-  8: 'AIR CHASE · ALLIES 2–4',
-  10: 'FULL METER? PRESS R',
-  12: 'STALKERS BLINK · TURN FAST',
-  13: 'OPEN CLOUD CLIFFS · WATCH YOUR STEP!',
-  15: 'GREEN RING = BLAST · ROLL',
-  16: 'PAW LANE = HOLD JUMP',
-  17: 'FLOATING LUCKY ISLAND · READ GOLD RINGS',
-  18: 'LEAP PORTAL LAVA · RIDE STONE BRIDGE',
-  19: 'WATCH SWOOP LANE · DODGE DRAGON BREATH',
-  20: 'FLOATING SKY ISLAND · MIND THE CLIFFS!',
-  21: 'SONIC BOOM PIERCES · ROLL PAST THE WARDEN',
-  22: 'FACE THE CREAKING TO FREEZE IT · WATCH ROOTS',
-  23: 'WATCH FROST SPIKES · RIDE DRIFTING ICE FLOE!',
-  24: 'MIND THE PYRAMID TNT TRAP · BLAST SANDSTONE BLOCKS!',
-  25: 'DEFEND VILLAGE · PUNCH TNT TO BLAST BLOCKS!',
-  26: 'WATCH BLINK WARPS · DODGE FAR LANDS CHUNKS & RIFT SCREAM!',
-  27: 'LEAP GLOWING ICHOR POOLS · RING SONOROUS TIDE CHIME!',
-  28: 'RIDE TIMELINE SCRUBBER · LEAP RED BUFFER BEAM',
-  29: 'HOP BROWSER TABS · CLEAR THE OMNIBOX',
-  30: 'RIDE VERTICAL EQUALIZER LIFTS · DROP THE BASS',
-  31: 'GRAB GIANT PINK ERASER · CRASH THE SLIDE DECK',
-  32: 'LEAP SECURITY LASER · BREACH ROCKET PLAZA',
-  33: '4 MERCENARIES · DIVIDE AND CONQUER',
-  34: 'FINAL ROOT PATCH · UNLEASH R AWAKENING!'
-});
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -1422,6 +1389,7 @@ export function install2DExpansion(game) {
   }
 
   function unlockStageExit() {
+    game.route?.stop();
     waves.spawnQueue.length = 0;
     stageManager.isObjectiveComplete = true;
     stageManager.exitDoor.isOpen = true;
@@ -1478,6 +1446,7 @@ export function install2DExpansion(game) {
   }
 
   function setCreativeMode(enabled) {
+    if (enabled) game.route?.stop();
     sandbox.enabled = Boolean(enabled);
     if (!sandbox.enabled) {
       sandbox.flight = false;
@@ -1537,6 +1506,7 @@ export function install2DExpansion(game) {
     resetBowsyMarioWorld();
     mega.stageElapsed = 0;
     mega.stageRankAwardedFor = -1;
+    game.route?.begin(sandbox.enabled);
     mega.lootDrops.length = 0;
     mega.spawnStageToys(stageManager, game.groundY);
     if (game.player) mega.applyCharacterToPlayer(game.player);
@@ -1558,6 +1528,7 @@ export function install2DExpansion(game) {
     waves.bossZombie = null;
     waves.isWaveActive = true;
     waves.isWaveClearing = false;
+    game.route?.stop();
     waves.spawnZombie(bossType, game.player, game.groundY, game.camera);
     syncStageSelectors();
   }
@@ -1575,6 +1546,7 @@ export function install2DExpansion(game) {
     });
     game.stageCheckpoint = prevCheckpoint;
     game.trophyVisitOnly = true;
+    game.showMissionStrip(34);
     game.syncContinueButton();
   }
 
@@ -1614,37 +1586,10 @@ export function install2DExpansion(game) {
     origPrepareWeaponPickup(stage === 25 ? 7 : (stage === 31 ? 12 : stage));
   };
 
-  game.getStageLesson = (stage) => EXPANDED_LESSONS_2D[stage] || 'CHAIN MOVES · WATCH RINGS';
-
-  game.showMissionStrip = (stage, prefix = '') => {
-    if (typeof document === 'undefined') return;
-    const strip = document.getElementById('mission-strip');
-    if (!strip) return;
-    const beat = stageManager.campaignBeat || CAMPAIGN_BEATS_3D[stage] || {};
-    const act = document.getElementById('mission-act');
-    const mission = document.getElementById('mission-text');
-    const lesson = document.getElementById('mission-lesson');
-    const clue = document.getElementById('mission-clue');
-
-    if (act) act.textContent = `${prefix ? `${prefix} · ` : ''}${beat.act || `STAGE ${stage}`}`;
-    if (mission) mission.textContent = beat.mission || stageManager.stageName;
-    if (clue) {
-      const prevClue = stageManager.isTrophyRoom
-        ? beat.clue
-        : (stage > 1 ? CAMPAIGN_BEATS_3D[stage - 1]?.clue : null);
-      clue.textContent = prevClue ? `TRACE // ${prevClue}` : '';
-    }
-    if (lesson) {
-      lesson.textContent = stageManager.isTrophyRoom
-        ? 'EXPLORE ALL 11 MONUMENTS · ENTER RESULTS DOOR'
-        : game.getStageLesson(stage);
-    }
-    strip.classList.add('active');
-    game.missionStripTimer = stage === 1 || BOSS_STAGES_2D.has(stage) ? 4.0 : 3.5;
-    game.missionStripGrace = 0.75;
-  };
+  game.showMissionStrip = (stage, prefix = '') => showBriefing(game, stage, prefix);
 
   game.startGame = (options = {}) => {
+    game.route?.newRun(options);
     const checkpoint = options.fromCheckpoint ? save.data.checkpoint : null;
     const requestedStage = Number.isFinite(Number(options.stage)) ? Math.trunc(Number(options.stage)) : null;
 
@@ -1745,7 +1690,6 @@ export function install2DExpansion(game) {
     game.hideAllModals();
     game.state = 'PLAYING';
     audio.setBGMDucked?.(false);
-    save.recordStageCleared(clampedNext - 1);
     stageManager.loadStage(clampedNext);
     spawnStageVoxelProps();
     projectiles.reset();
@@ -1831,8 +1775,15 @@ export function install2DExpansion(game) {
 
   // Returning to the menu ends the run: Creative, co-op/versus P2, perks and
   // Endless mutators must not carry into the next Play Now or Continue.
+  const origPauseGame = game.pauseGame.bind(game);
+  game.pauseGame = () => {
+    game.route?.pause(combat.stageMaxCombo);
+    origPauseGame();
+  };
   const origShowTitleScreen = game.showTitleScreen.bind(game);
   game.showTitleScreen = () => {
+    game.route?.stop();
+    game.route?.newRun();
     setCreativeMode(false);
     mega.resetRunState();
     origShowTitleScreen();
@@ -2646,6 +2597,7 @@ export function install2DExpansion(game) {
         waves.zombies.length = 0;
         waves.bossZombie = null;
         waves.isWaveActive = false;
+        game.route?.stop();
         mega.startP2Mode('versus', game.player, game.groundY);
         particles.addTextBanner(0, game.groundY - 115, '⚔️ 1V1 STICKMAN DUEL — BEST OF 3! ⚔️', '#facc15');
       },
@@ -2660,6 +2612,11 @@ export function install2DExpansion(game) {
         mega.applyPerk(perkId, game.player, allies);
       }
     });
+    game.route = new CampaignRoute(game, mega, save, musicDirector, (stage, resume) => {
+      audio.init();
+      game.startGame(resume ? { fromCheckpoint: true } : { stage, fromMap: true });
+    });
+    stageManager.route = game.route;
     syncStageSelectors();
     syncCreativeUI();
 

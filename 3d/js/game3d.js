@@ -1,17 +1,18 @@
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.0';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=10.0';
-import { input } from '../../js/engine/input.js?v=10.0';
-import { Camera } from '../../js/engine/camera.js?v=10.0';
-import { particles } from '../../js/engine/particles.js?v=10.0';
-import { Player } from '../../js/entities/player.js?v=10.0';
-import { waves } from '../../js/systems/waves.js?v=10.0';
-import { combat } from '../../js/systems/combat.js?v=10.0';
-import { shop } from '../../js/systems/shop.js?v=10.0';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.0';
-import { allies } from '../../js/entities/allies.js?v=10.0';
-import { speech3d as speech } from './speech3d.js?v=11.0';
-import { save } from '../../js/systems/save.js?v=10.0';
+import { audio } from '../../js/engine/audio.js?v=10.1';
+import { input } from '../../js/engine/input.js?v=10.1';
+import { Camera } from '../../js/engine/camera.js?v=10.1';
+import { particles } from '../../js/engine/particles.js?v=10.1';
+import { Player } from '../../js/entities/player.js?v=10.1';
+import { waves } from '../../js/systems/waves.js?v=10.1';
+import { combat } from '../../js/systems/combat.js?v=10.1';
+import { shop } from '../../js/systems/shop.js?v=10.1';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.1';
+import { allies } from '../../js/entities/allies.js?v=10.1';
+import { speech3d as speech } from './speech3d.js?v=11.1';
+import { save } from '../../js/systems/save.js?v=10.1';
 
 import {
   Arena3DBuilder,
@@ -20,7 +21,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.3';
+} from './arena3d.js?v=12.4';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -47,7 +48,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.4';
+} from './hazard_ai.js?v=1.5';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -55,7 +56,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.1';
+} from './stage_toy_fx.js?v=1.2';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -76,7 +77,6 @@ import {
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
-  CAMPAIGN_BEATS_3D,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   FAR_LANDS_GLITCH_BLOCKS,
@@ -84,18 +84,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.1';
+} from './campaign3d.js?v=12.2';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.4';
+} from './bowsy_mario.js?v=1.5';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.4';
+} from './purple_ally.js?v=11.5';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -110,7 +110,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.5';
+} from './gameplay_features.js?v=12.6';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -127,20 +127,20 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.1';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.1';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.5';
+} from './game_feel.js?v=2.2';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.2';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.6';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
-import { installMusicDirector } from './music_director.js?v=1.1';
+import { installMusicDirector } from './music_director.js?v=1.2';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.1';
+} from './combat_juice.js?v=1.2';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.1';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.1';
-import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.0';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.2';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -172,7 +172,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.3';
+} from './combo_cam.js?v=1.4';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -1612,6 +1612,7 @@ export class Game3D {
     }
     this.mega.stageElapsed = 0;
     this.mega.stageRankAwardedFor = -1;
+    this.route?.begin(this.creativeMode);
     this.mega.lootDrops.length = 0;
     resetBowsyMarioWorld();
     this.mega.spawnStageToys(this.stageManager, this.groundY);
@@ -1635,6 +1636,7 @@ export class Game3D {
     waves.bossZombie = null;
     waves.isWaveActive = true;
     waves.isWaveClearing = false;
+    this.route?.stop();
     waves.spawnZombie(bossType, this.player, this.groundY, this.camera2D);
     const spawned = waves.zombies[waves.zombies.length - 1];
     if (spawned) {
@@ -1890,6 +1892,7 @@ export class Game3D {
     const btnOpenPortal = document.getElementById('creative-portal-btn');
     if (btnOpenPortal) {
       btnOpenPortal.addEventListener('click', () => {
+        this.route?.stop();
         this.stageManager.isObjectiveComplete = true;
         this.stageManager.exitDoor.isOpen = true;
         waves.spawnQueue.length = 0;
@@ -2083,6 +2086,7 @@ export class Game3D {
         waves.zombies.length = 0;
         waves.bossZombie = null;
         waves.isWaveActive = false;
+        this.route?.stop();
         this.mega.startP2Mode('versus', this.player, this.groundY);
         particles.addTextBanner(0, this.groundY - 115, '⚔️ 1V1 3D STICKMAN DUEL — BEST OF 3! ⚔️', '#facc15');
       },
@@ -2100,11 +2104,17 @@ export class Game3D {
         this.mega.applyPerk(perkId, this.player, allies);
       }
     });
+    this.route = new CampaignRoute(this, this.mega, save, this.musicDirector, (stage, resume) => {
+      audio.init();
+      this.startGame(resume ? { fromCheckpoint: true } : { stage, fromMap: true });
+    });
+    this.stageManager.route = this.route;
   }
 
   toggleCreativeMode(forceState) {
     this.creativeMode = typeof forceState === 'boolean' ? forceState : !this.creativeMode;
     if (this.creativeMode) {
+      this.route?.stop();
       this.creativeGodMode = true;
       combat.ink = Math.max(combat.ink, 99999);
       this.player.hp = this.player.maxHp;
@@ -3071,8 +3081,10 @@ export class Game3D {
   }
 
   startGame(options = {}) {
+    this.route?.newRun(options);
     const checkpoint = options.fromCheckpoint ? save.data.checkpoint : null;
-    const stage = checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 34 ? checkpoint.stage : 1;
+    const stage = checkpoint ? Math.max(1, Math.min(34, checkpoint.stage | 0)) :
+      (Number.isInteger(options.stage) && options.stage >= 1 && options.stage <= 34 ? options.stage : 1);
     // A new run drops last run's perks/mutators and only stays in Creative
     // when explicitly asked (Creative start); Continue/Restart are normal runs.
     if (!options.suppressModeReset) this.mega?.resetRunState({ keepP2: true });
@@ -3193,7 +3205,6 @@ export class Game3D {
     this.lastDamageCause = '';
     this.lastDeathReason = '';
     audio.setBGMDucked?.(false);
-    save.recordStageCleared(nextStage - 1);
     this.stageManager.loadStage(nextStage);
     projectiles.reset();
     allies.reset(false, true, nextStage > 11);
@@ -3310,6 +3321,7 @@ export class Game3D {
     });
     this.stageCheckpoint = prevCheckpoint;
     this.trophyVisitOnly = true;
+    this.showMissionStrip?.(34);
     this.syncContinueButton();
   }
 
@@ -3367,7 +3379,7 @@ export class Game3D {
         superGainRate: this.player.superGainRate
       })
     });
-    save.setCheckpoint(this.stageCheckpoint);
+    if (!this.route?.protects(this.stageCheckpoint.stage)) save.setCheckpoint(this.stageCheckpoint);
     this.syncContinueButton();
   }
 
@@ -3415,40 +3427,7 @@ export class Game3D {
   }
 
   showMissionStrip(stage, prefix = '') {
-    const strip = document.getElementById('mission-strip');
-    if (!strip) return;
-    const beat = this.stageManager.campaignBeat || {};
-    const act = document.getElementById('mission-act');
-    const mission = document.getElementById('mission-text');
-    const lesson = document.getElementById('mission-lesson');
-    if (act) act.textContent = `${prefix ? `${prefix} · ` : ''}${beat.act || `STAGE ${stage}`}`;
-    if (mission) mission.textContent = beat.mission || this.stageManager.stageName;
-    const clue = document.getElementById('mission-clue');
-    if (clue) {
-      const previousClue = this.stageManager.isTrophyRoom ? beat.clue : (stage > 1 ? CAMPAIGN_BEATS_3D[stage - 1]?.clue : null);
-      clue.textContent = previousClue ? `TRACE // ${previousClue}` : '';
-    }
-    if (lesson) {
-      const appLessons = {
-        18: 'THE STRONGHOLD · LEAP THE END PORTAL LAVA POOL & RIDE THE STONE-BRICK BRIDGE!',
-        23: 'ICE CAVES · LEAP GLACIAL ICE LEDGES & RIDE THE DRIFTING BLUE ICE FLOE!',
-        24: 'DESERT PYRAMID INTERIOR · WATCH THE TEMPLE TNT TRAP & BLAST SANDSTONE BLOCKS!',
-        25: 'MINECRAFT OVERWORLD · SMACK THE OUTPOST TNT CRATE TO BLOW UP BLOCKS & GRAB THE BLOCK STAFF!',
-        26: 'THE FAR LANDS · X: 12,550,821 — RIDE JITTERING CHUNKS & BLAST CORRUPTED STRATA!',
-        27: 'THE SIFT · LEAP GLOWING ICHOR POOLS, RING THE SONOROUS TIDE CHIME & BLAST SIFT BLOCKS!',
-        28: 'YOUTUBE STUDIO · RIDE THE TIMELINE SCRUBBER & JUMP THE SKIP-AD LASER!',
-        29: 'GOOGLE CHROME · LEAP ACROSS GOOGLE TABS & RIDE THE DOWNLOAD CHIP!',
-        30: 'SPOTIFY PLAYER · RIDE THE BOUNCING GREEN EQUALIZER LIFTS!',
-        31: 'GOOGLE SLIDES · GRAB THE GIANT PINK ERASER & CLEAR THE PRESENTATION!',
-        32: 'OUTSIDE ROCKET CORP · LEAP THE PERIMETER SECURITY LASER & BREACH THE HQ LOBBY!'
-      };
-      lesson.textContent = this.stageManager.isTrophyRoom
-        ? '3D TROPHY ROOM · WALK TO THE RESULTS PORTAL'
-        : (appLessons[stage] || 'WASD / ARROWS MOVE IN 3D · SPACE JUMP · CLICK / Q COMBO · R-CLICK / K SLASH');
-    }
-    strip.classList.add('active');
-    this.missionStripTimer = 4.0;
-    this.missionStripGrace = 0.85;
+    showBriefing(this, stage, prefix, true);
   }
 
   updateMissionStrip(dt) {
@@ -3459,6 +3438,8 @@ export class Game3D {
   }
 
   showTitleScreen() {
+    this.route?.stop();
+    this.route?.newRun();
     // Returning to the menu ends the run: Creative, co-op/versus P2, perks and
     // Endless mutators must not carry into the next Start or Continue.
     this.clearCreativeMode();
@@ -3472,6 +3453,7 @@ export class Game3D {
   }
 
   pauseGame() {
+    this.route?.pause(combat.stageMaxCombo);
     this.state = 'PAUSED';
     audio.setBGMDucked?.(true);
     this.showModal('pause-modal');

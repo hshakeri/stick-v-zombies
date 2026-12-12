@@ -72,7 +72,7 @@ export function updateFootwork(p, dt, { dx, dz = 0, zInput = 0, wasGrounded, pre
   f.x = p.x;
   f.y = p.y;
   f.z = p.z || 0;
-  f.color = floor.color;
+  f.color = p.trailInk || floor.color;
   f.dir = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * (mark === 'turn' ? 1 : -1) : (f.phase < HALF ? 1 : -1);
 }
 

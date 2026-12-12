@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=10.0';
-import { particles } from '../engine/particles.js?v=10.0';
-import { audio } from '../engine/audio.js?v=10.0';
-import { projectiles } from './projectiles.js?v=10.0';
-import { weapons } from './weapons.js?v=10.0';
-import { allies } from './allies.js?v=10.0';
-import { combat } from '../systems/combat.js?v=10.0';
-import { speech } from '../engine/speech.js?v=10.0';
+import { StickFigureRenderer } from './stickman.js?v=10.1';
+import { particles } from '../engine/particles.js?v=10.1';
+import { audio } from '../engine/audio.js?v=10.1';
+import { projectiles } from './projectiles.js?v=10.1';
+import { weapons } from './weapons.js?v=10.1';
+import { allies } from './allies.js?v=10.1';
+import { combat } from '../systems/combat.js?v=10.1';
+import { speech } from '../engine/speech.js?v=10.1';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([

@@ -10,7 +10,7 @@
 //
 //   - the arrangement steps between four tiers (calm half-time, groove, drive,
 //     climax) only on a bar line, with hysteresis, so it never flips mid-phrase;
-//   - the tempo glides a fraction of a BPM per step toward act tempo + heat;
+//   - the tempo glides toward the stage's own pulse plus combat heat;
 //   - big moments land on the next beat: a crash when a boss arrives or
 //     changes phase, a short drum-free breath when a boss falls or a wave clears;
 //   - kills and damage taken briefly pump the music down so impacts cut through;
@@ -20,6 +20,7 @@
 // Core stays standalone: the editions install this onto the shared audio
 // singleton, and it adds its own gain + filter stage after bgmGain.
 // ============================================================================
+import { PHRASE_STEPS, playScoreStep, scoreForStage } from './score.js?v=1.0';
 
 export const HEAT_RISE_TIME = 0.8;        // s: time constant toward a hotter fight
 export const HEAT_FALL_TIME = 3.5;        // s: cooling off once the fight thins out
@@ -72,6 +73,8 @@ const bossPhaseOf = (b) => Math.max(Number(b.phase) || 0, Number(b.bossPhase) ||
 export class MusicDirector {
   constructor(audio) {
     this.audio = audio;
+    this.score = null;
+    this.scoreStep = -1;
     // Filled in place by the editions every frame (no per-frame allocation).
     this.signals = {
       player: null, zombies: null, boss: null, slowMo: false, cleared: false, combo: 0, kills: 0
@@ -90,6 +93,20 @@ export class MusicDirector {
     this.bus = null;
     this.lastPumpAt = -Infinity;
     this.slowMo = false;
+  }
+
+  /** Enter on the next beat. Calling this again for the current stage leaves the phrase intact. */
+  setStage(stage) {
+    const score = scoreForStage(stage);
+    if (score === this.score) return;
+    this.score = score;
+    this.scoreStep = -1;
+    // A jump away from a defeated boss must not replay its cadence in the new key.
+    this.trackedBoss = null;
+    this.bossPhase = 0;
+    this.wasClearing = false;
+    this.pendingCue = null;
+    this.breathSteps = 0;
   }
 
   /** Musical state back to a level (heat, tier, pending cues); tracking is kept. */
@@ -277,10 +294,14 @@ export class MusicDirector {
     }
     this.ensureBus();
     const t = Number.isFinite(when) ? when : a.ctx.currentTime;
+    if (this.score) {
+      if (this.scoreStep < 0 && step % 4 !== 0) return;
+      this.scoreStep = (this.scoreStep + 1) % PHRASE_STEPS;
+      step = this.scoreStep;
+    }
     const inBar = step % STEPS_PER_BAR;
 
-    // Tempo glides toward act tempo + heat.
-    const tempoTarget = a.actBaseTempo + Math.round(this.heat * TEMPO_HEAT_RANGE);
+    const tempoTarget = (this.score?.bpm ?? a.actBaseTempo) + Math.round(this.heat * TEMPO_HEAT_RANGE);
     const gap = tempoTarget - a.bgmTempo;
     a.bgmTempo += Math.max(-TEMPO_GLIDE_PER_STEP, Math.min(TEMPO_GLIDE_PER_STEP, gap));
 
@@ -291,24 +312,29 @@ export class MusicDirector {
       if (this.pendingCue && step % 4 === 0) this.playCue(this.pendingCue, t);
       if (this.breathSteps > 0) {
         this.breathSteps -= 1;
-        if (inBar === 0) a.synthesizeSynthNote(BASS_SCALE[0] * a.actTranspose, t, 1.4, 'triangle', 0.14);
+        // Keep the campaign clear of a second bass note under the victory fanfare.
+        if (!this.score && inBar === 0) a.synthesizeSynthNote(BASS_SCALE[0] * a.actTranspose, t, 1.4, 'triangle', 0.14);
         return;
       }
-      this.playGroove(step, inBar, t);
+      if (this.score) playScoreStep(a, this.score, step, t, this.tier, this.lowHp);
+      else this.playGroove(step, inBar, t);
     } catch (e) {}
   }
 
   playCue(kind, t) {
     const a = this.audio;
+    const root = this.score?.root ?? BASS_SCALE[0] * a.actTranspose;
     this.pendingCue = null;
+    if (kind === 'clear' && this.breathSteps > 0) return; // a late clear must not shorten a boss rest
     if (kind === 'boss' || kind === 'phase') {
       a.createNoiseBurst(kind === 'boss' ? 1.3 : 0.9, 0.2, 6200, a.bgmGain, t);
       a.synthesizeDrum('kick', t, 0.48);
-      a.synthesizeSynthNote(BASS_SCALE[0] * 0.5 * a.actTranspose, t, kind === 'boss' ? 1.1 : 0.7, 'sawtooth', 0.2);
+      a.synthesizeSynthNote(root * 0.5, t, kind === 'boss' ? 1.1 : 0.7, 'sawtooth', 0.2);
     } else {
       // A resolving cadence, then the drums rest so the victory sound has room.
       a.createNoiseBurst(0.8, 0.11, 5200, a.bgmGain, t);
-      a.synthesizeSynthNote(BASS_SCALE[0] * a.actTranspose, t, 0.9, 'triangle', 0.18);
+      // The boss victory fanfare in audio.js is always in C major.
+      a.synthesizeSynthNote(kind === 'bossDown' ? BASS_SCALE[0] : root, t, 0.9, 'triangle', 0.18);
       this.breathSteps = BREATH_STEPS[kind] || 0;
     }
   }

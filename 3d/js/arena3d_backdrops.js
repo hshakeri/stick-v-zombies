@@ -5,7 +5,7 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=1.1';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=1.2';
 
 export const MONITOR_BACKDROPS = {
   drawAncientCityCavernBackdrop(ctx, w, h, sm) {
@@ -60,7 +60,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#67e8f9';
     ctx.font = 'bold 22px monospace';
-    ctx.fillText('ACT VI // MINECRAFT DEEP DARK — ANCIENT CITY SANCTUM', w / 2, 74);
+    ctx.fillText('CHAPTER 05 // MINECRAFT DEEP DARK — ANCIENT CITY SANCTUM', w / 2, 74);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px monospace';
@@ -142,7 +142,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 22px monospace';
-    ctx.fillText('ACT VI // MINECRAFT PALE GARDEN — CREAKING HEART GROVE', w / 2, 74);
+    ctx.fillText('CHAPTER 05 // MINECRAFT PALE GARDEN — CREAKING HEART GROVE', w / 2, 74);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px monospace';
@@ -455,7 +455,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 16px monospace';
-    ctx.fillText('VERIFIED PLAYLIST • 27 TRACKS', 268, 46);
+    ctx.fillText('VERIFIED PLAYLIST • STAGE 30', 268, 46);
     ctx.font = 'bold 34px sans-serif';
     ctx.fillText(
       sm.isObjectiveComplete ? '✓ TRACK CLEARED — PORTAL OPEN' : '🎧 STICKMAN BASS DROP MIX',
@@ -482,7 +482,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('♫ Orange Stickman — Bassline Brawl (140 BPM)', 28, h - 34);
+    ctx.fillText('♫ DJ Second Coming — Bassline Brawl', 28, h - 34);
     ctx.fillStyle = '#1db954';
     ctx.font = 'bold 15px monospace';
     ctx.fillText('⏮   ⏸   ⏭   🔀   🔁', 28, h - 12);
@@ -863,7 +863,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#86efac';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT VI // STAGE 25: MINECRAFT OVERWORLD — SUNLIT PLAINS & VILLAGE', w / 2, 52);
+    ctx.fillText('CHAPTER 06 // STAGE 25: MINECRAFT OVERWORLD — SUNLIT PLAINS & VILLAGE', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -959,7 +959,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#7dd3fc';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT VI // STAGE 23: ICE CAVES — SUBTERRANEAN GLACIAL CAVERN', w / 2, 52);
+    ctx.fillText('CHAPTER 05 // STAGE 23: ICE CAVES — SUBTERRANEAN GLACIAL CAVERN', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -1041,7 +1041,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT VI // STAGE 24: DESERT PYRAMID INTERIOR — ANCIENT TEMPLE VAULT', w / 2, 52);
+    ctx.fillText('CHAPTER 06 // STAGE 24: DESERT PYRAMID INTERIOR — ANCIENT TEMPLE VAULT', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -1123,7 +1123,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#67e8f9';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT VI // STAGE 26: THE FAR LANDS — X: 12,550,821 OVERFLOW', w / 2, 52);
+    ctx.fillText('CHAPTER 06 // STAGE 26: THE FAR LANDS — X: 12,550,821 OVERFLOW', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -1194,7 +1194,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#5eead4';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT VI // STAGE 27: THE SIFT — FOURTH DIMENSION', w / 2, 52);
+    ctx.fillText('CHAPTER 06 // STAGE 27: THE SIFT — FOURTH DIMENSION', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -1290,7 +1290,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#5eead4';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT V // STAGE 18: THE STRONGHOLD — END PORTAL SANCTUM', w / 2, 52);
+    ctx.fillText('CHAPTER 04 // STAGE 18: THE STRONGHOLD — END PORTAL SANCTUM', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -1397,7 +1397,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('ACT VIII // STAGE 31: OUTSIDE ROCKET CORP — PERIMETER PLAZA', w / 2, 50);
+    ctx.fillText('CHAPTER 07 // STAGE 32: OUTSIDE ROCKET CORP — PERIMETER PLAZA', w / 2, 50);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 30px monospace';

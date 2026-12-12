@@ -22,8 +22,9 @@ import {
   installMusicDirector,
   senseCombatMusic,
   tierForHeat
-} from '../3d/js/music_director.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=10.0';
+} from '../3d/js/music_director.js?v=1.2';
+import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.0';
+import { audio } from '../js/engine/audio.js?v=10.1';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -79,6 +80,104 @@ function feed(d, dt, frames, signals) {
   Object.assign(d.signals, signals);
   for (let i = 0; i < frames; i++) d.update(dt);
 }
+
+test('Every stage has its own tune, even at rest, and all four arrangements fit the synth', () => {
+  const melodies = new Set();
+  for (let stage = 1; stage <= 35; stage++) {
+    const score = scoreForStage(stage);
+    assert.ok(score, `score for stage ${stage}`);
+    for (let tier = 0; tier <= CLIMAX_TIER; tier++) {
+      const a = fakeAudio();
+      a.bgmTempo = score.bpm;
+      for (let i = 0; i < PHRASE_STEPS; i++) {
+        playScoreStep(a, score, i, i, tier, false);
+      }
+      const notes = a.played.filter(p => p.kind === 'note');
+      assert.ok(notes.length > 0);
+      assert.ok(notes.every(n => n.freq >= 40 && n.freq < 2000 && n.dur > 0 && n.dur < 1 && n.vol <= .18));
+      if (tier === 0) melodies.add(JSON.stringify(notes.map(n => [n.t, n.freq])));
+    }
+  }
+  assert.equal(melodies.size, 35, 'different pitches and rhythms, independent of BPM or timbre');
+  assert.equal(scoreForStage(0), null);
+  assert.equal(scoreForStage(36), null);
+});
+
+test('Campaign phrases start on a beat, span scheduler wraps and survive repeated selection', () => {
+  const { a, d, step } = makeDirector();
+  d.setStage(21);
+  step(3);
+  assert.equal(a.played.length, 0);
+  for (let i = 0; i < PHRASE_STEPS; i++) {
+    d.setStage(21);
+    step((4 + i) % 32);
+    assert.equal(d.scoreStep, i);
+  }
+  assert.equal(a.bgmTempo, scoreForStage(21).bpm);
+  d.heat = 1;
+  step(4);
+  assert.equal(d.scoreStep, 0);
+  assert.equal(d.tier, CLIMAX_TIER);
+  assert.equal(a.bgmTempo, scoreForStage(21).bpm + TEMPO_GLIDE_PER_STEP);
+  d.cue('bossDown');
+  d.setStage(22);
+  assert.equal(d.pendingCue, null, 'a stage jump leaves the previous cadence behind');
+  d.setStage(0);
+  assert.equal(d.score, null, 'an unscored mode can use the original groove');
+});
+
+test('The final fight reprises the desktop motif and the trophy room resolves it into major', () => {
+  function intro(stage) {
+    const { a, d, step } = makeDirector();
+    d.setStage(stage);
+    for (let i = 0; i < 16; i++) step(i);
+    if (stage === 35) assert.ok(a.played.every(p => p.kind === 'note'), 'no epilogue drums');
+    return a.played.filter(p => p.kind === 'note' && p.freq > 200).map(p => p.freq);
+  }
+  const opening = intro(1);
+  assert.equal(opening.length, 5);
+  assert.deepEqual(intro(34), opening);
+  const ending = intro(35);
+  assert.ok(ending[1] > opening[1], 'the minor third lifts to a major third');
+  assert.deepEqual(ending.slice(2), opening.slice(2));
+});
+
+test('The music arena drops its bass and drums for one bar, then brings both back', () => {
+  const { a, d, step } = makeDirector();
+  d.setStage(30);
+  d.heat = 1;
+  for (let i = 0; i < 7 * 16; i++) {
+    a.ctx.currentTime = i;
+    step(i % 32);
+  }
+  const gap = a.played.filter(p => p.t >= 80 && p.t < 96);
+  assert.ok(gap.length && gap.every(p => p.kind === 'note' && p.freq > 100));
+  assert.ok(a.played.some(p => p.t === 96 && p.kind === 'kick'));
+  assert.ok(a.played.some(p => p.t === 96 && p.kind === 'note' && p.freq < 100));
+});
+
+test('Campaign scoring respects mute, the White Void and boss defeat rests', () => {
+  const { a, d, step, coreSteps } = makeDirector();
+  d.setStage(34);
+  a.enabled = false;
+  step(0);
+  assert.equal(a.played.length, 0);
+  a.enabled = true;
+  a.whiteVoidMode = true;
+  step(4);
+  assert.deepEqual(coreSteps, [4]);
+  assert.equal(a.played.length, 0);
+  a.whiteVoidMode = false;
+  d.cue('bossDown');
+  for (let i = 0; i < BREATH_STEPS.bossDown; i++) {
+    if (i === 2) d.cue('clear');
+    step(8 + i);
+  }
+  assert.equal(a.played.filter(p => p.kind === 'note').length, 1, 'no second cadence over the fanfare');
+  assert.ok(!a.played.some(p => p.kind === 'kick' || p.kind === 'snare'));
+  step(24);
+  assert.ok(a.played.some(p => p.kind === 'kick'));
+});
 
 test('Music heat: more engaged enemies, a boss, a hurt player and recent hits all raise it', () => {
   const calm = combatHeat();

@@ -2,9 +2,9 @@
 
 [![Play on GitHub Pages](https://img.shields.io/badge/Play_Online-GitHub_Pages-brightgreen?style=for-the-badge&logo=github)](https://hshakeri.github.io/stick-v-zombies/)
 
-A lightweight 2D action arena game inspired by Alan Becker's *Animator vs. Animation* and *Animation vs. Minecraft*. Play as **The Second Coming** (the orange stick figure), chaining martial arts, pencil attacks, sketch tools, and ally assists across eighteen desktop-themed stages.
+Play the same campaign in 2D or 3D. Chain combos, sketch platforms and call in the stick squad as you chase a missing frame through the desktop.
 
-H4C3R has split and stolen `RESTORE.KEY`, then weaponized corrupted battle replays to hide its three pieces. Orange and the whole stick squad follow the trace through the desktop, deleted files, browser tabs, cloud cache, a hacked Creeper Clan archive, a rigged Lucky Orb encounter, and the root system.
+Someone stole the last frame of a drawing. Now the dead keep getting up. Recover the pieces of `RESTORE.KEY`, follow a five-note tune through the worlds behind the screen, and get your pencil back from H4C3R.
 
 Defeat H4C3R to unlock a playable Trophy Room epilogue, reunite with King Orange, inspect every boss plaque, and enter the Results door when you are ready to finish the run.
 
@@ -61,25 +61,24 @@ Progress persists in your browser: the title screen offers **Continue** at your 
 
 ## 🖥️ Desktop Stages & Boss Progression
 
-Eighteen computer-desktop stages with obstacles, platforms, a clear **Start Door**, and an **Exit Door** guide:
-- **Stage 1: Main Desktop**: File explorer windows, Notepad platforms, desktop shortcut icons (`Recycle Bin`, `Minecraft.exe`).
-- **Stage 2: Adobe Animate Workspace**: Moving Timeline Scrubber platforms, layer tracks, and drawing laser pointer hazards.
-- **Stage 3: Downloads & Malware Zone**: Vertical download elevators, corrupted files, and Error 404 popup dialog hazards.
-- **Stage 4: Firewall Security Grid**: Timed security laser barriers, packet scanners, and rapid runner swarms.
-- **Stage 5: Blue Screen of Death (BSOD)**: The Titan Undead boss fight on an ominous glowing blue error screen.
-- **Stage 6: Corrupted Recycle Bin**: Discarded script windows and hazardous shredder platforms.
-- **Stage 7: Minecraft Nether Core**: Obsidian and netherrack platforms, lava hazards, and an 18-second staff pickup.
-- **Stage 8: Terminal Cyber Matrix**: Hacker command-line terminal grids and cyber laser traps.
-- **Stage 9: ViraBot Infestation Nexus**: Virus incubators and malware conduits crawling with minion spiders.
-- **Stage 10: The Dark Core**: A multi-phase showdown with **DARK LORD // BACKUP**, an explicitly corrupted battle copy guarding Restore Key piece 2.
-- **Stage 11: Command Block Throne**: Break the corruption controlling **King Orange's replay**. Once freed, King immediately joins Orange as an automatic staff-wielding ally for the rest of the campaign; if malware knocks him out, he recompiles after a recovery delay.
-- **Stage 12: Glitch Browser Run**: Fight through broken tabs and moving browser-card platforms, with an 18-second stunning eraser pickup.
-- **Stage 13: Corrupted Cloud Cache**: Cross drifting sync nodes while a compact malware wave closes in.
-- **Stage 14: Root Access Gateway**: Break through the last security grid guarding the zero-day mainframe.
-- **Stage 15: Creeper Clan Replay**: Face **CREEPER LORD // REPLAY**, H4C3R's corrupted copy of the towering, crowned clan leader. Dodge its warned leaps and expanding staff blasts to break the replay shell.
-- **Stage 16: Giant Cat Replay**: Outsmart **GIANT CAT // REPLAY**, a huge orange tabby playback with green eyes, broad paw sweeps, and a telegraphed pounce. It is a hacked recording of the normally friendly cat, not the real cat.
-- **Stage 17: Lucky Dimension Cache**: Outplay **The Lucky Orb**, a white-hot chance engine controlling a broken Lucky Block cage and golden staff echoes. Its signature move is a three-hop **Lucky Bounce** — stand in a hop gap or jump a landing beat — plus three telegraphed prize-drop silhouettes.
-- **Stage 18: Zero-Day Mainframe**: The original zero-day editor **H4C3R** attacks with packet dashes, bracket walls, decoys, and a telegraphed terminal beam.
+Open **Campaign map** below Play to browse the chapters. Choose any stage, or select the current checkpoint to continue with your upgrades. Replaying an earlier stage from this map preserves your later Continue save.
+
+Every stage awards one star for a clear and two for optional challenges. You can earn them on separate attempts. Check the pause screen for progress and a tactical hint. Times stop when the exit opens. Your best combo, time and grade can come from different runs. Both editions share browser progress on the same site.
+
+Clear every stage in a chapter to unlock its footstep ink. The first unlock equips itself. Use the map to change colors or reset to the arena’s natural colors. Ink colors are cosmetic.
+
+| Chapter | Stages | What to try |
+| --- | --- | --- |
+| The missing frame | 1–5 | Build a combo on the desktop. Dodge the first crawlers, close on the spitters and time the Titan’s slam. |
+| Undelete | 6–10 | Escape the Recycle Bin, use the high ground above the lava and track the second key fragment to the lake. |
+| The counterfeit king | 11–14 | Free the king, chase the real browser tab and turn on the stalkers when they blink behind you. |
+| The golden door | 15–18 | Read the replay bosses’ landing rings, count the golden bounces and cross the Stronghold bridge. |
+| The quiet side | 19–23 | Watch the dragon’s low pass, follow the song through the sky and face the moving tree in the garden. |
+| Echoes in the sand | 24–27 | Kick a minecart into the crowd, cross the world’s edge and strike the Tide Chime. |
+| The last edit | 28–34 | Hit Pause, Skip and Present in their arenas. Break through the tower and recover the final frame at the mainframe. |
+
+The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/encounters.js) and [stage music](3d/js/score.js) drive both editions. Each chapter has its own sound. Listen for the desktop melody again in the trophy room.
+
 
 ---
 

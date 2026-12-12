@@ -8,8 +8,8 @@ import {
   getHazardBurnTopY,
   isOpenEdgeTheme
 } from '../3d/js/physics3d.js?v=10.8';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.1';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=1.4';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.2';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=1.5';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
@@ -3722,7 +3722,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       '🔍  Search',
       '📚  Your Library',
       '💚  Liked Songs • 412',
-      '🔥  Stick Fight BPM 175',
+      '🔥  Bassline Brawl',
       '⚡  Boss Rush Synthwave',
       '🎧  Animator Lo-Fi Beats'
     ];
@@ -3764,13 +3764,13 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     ctx.fillStyle = '#1db954';
     ctx.font = 'bold 12px monospace';
-    ctx.fillText('VERIFIED PLAYLIST • STAGE 29', -56, vinylY - 36);
+    ctx.fillText('VERIFIED PLAYLIST • STAGE 30', -56, vinylY - 36);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('STICK VS ZOMBIES OST', -56, vinylY - 4);
     ctx.fillStyle = '#a1a1aa';
     ctx.font = '13px monospace';
-    ctx.fillText('DJ Second Coming • 27 Tracks • 175 BPM Bass Drop', -56, vinylY + 24);
+    ctx.fillText('DJ Second Coming • Bassline Brawl', -56, vinylY + 24);
 
     // 3. Live Animated 24-Bar #1DB954 Audio Spectrum Equalizer across Main Stage
     const eqCount = 24;

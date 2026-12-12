@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=10.0';
-import { audio } from '../engine/audio.js?v=10.0';
-import { projectiles } from '../entities/projectiles.js?v=10.0';
-import { speech } from '../engine/speech.js?v=10.0';
-import { combat } from './combat.js?v=10.0';
-import { save } from './save.js?v=10.0';
+import { particles } from '../engine/particles.js?v=10.1';
+import { audio } from '../engine/audio.js?v=10.1';
+import { projectiles } from '../entities/projectiles.js?v=10.1';
+import { speech } from '../engine/speech.js?v=10.1';
+import { combat } from './combat.js?v=10.1';
+import { save } from './save.js?v=10.1';
 const CAMPAIGN_ACTS = ['I - BUG ON THE LOOSE','II - DELETED TRAIL','III - REPLAY TRAP','IV - CREEPER CLAN CACHE','V - ROOT OF LUCK'];
 const CAMPAIGN_ROWS = [
 [0,'STOP THE DESKTOP BUG','TRAIL FOUND!','RESTORE.KEY WAS SPLIT',null,'red','BUGS NEED BONKS!'],
@@ -711,9 +711,11 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 		const clearText = this.campaignBeat?.clearText || 'STAGE CLEAR!';
 		const clearX = Number.isFinite(player?.x) ? player.x : 0;
 		const clearY = Number.isFinite(player?.y) ? player.y - 86 : -86;
-		particles.addTextBanner(clearX, clearY, `★ ${clearText} ★`, '#ffee00');
-		if (this.campaignBeat?.clue) {
-			particles.addTextBanner(clearX, clearY, `TRACE // ${this.campaignBeat.clue}`, '#67e8f9');
+		if (!this.route?.active) {
+			particles.addTextBanner(clearX, clearY, `★ ${clearText} ★`, '#ffee00');
+			if (this.campaignBeat?.clue) {
+				particles.addTextBanner(clearX, clearY, `TRACE // ${this.campaignBeat.clue}`, '#67e8f9');
+			}
 		}
 		const reaction = this.campaignBeat?.allyReaction;
 		if (reaction?.line) {
@@ -723,10 +725,13 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 				cooldownMs: 0
 			});
 		}
-		const stageRank = this.computeStageRank(combat.stageMaxCombo, player?.stageDamageTaken ?? 0);
-		particles.addTextBanner(clearX, clearY, `RANK ${stageRank}`,
-			stageRank === 'S' ? '#ffd700' : (stageRank === 'A' ? '#67e8f9' : '#c3c8e0'));
-		save.recordStageRank(this.currentStage, stageRank);
+		// Expanded editions show a single grade and their optional goals together.
+		if (!this.route) {
+			const stageRank = this.computeStageRank(combat.stageMaxCombo, player?.stageDamageTaken ?? 0);
+			particles.addTextBanner(clearX, clearY, `RANK ${stageRank}`,
+				stageRank === 'S' ? '#ffd700' : (stageRank === 'A' ? '#67e8f9' : '#c3c8e0'));
+			save.recordStageRank(this.currentStage, stageRank);
+		}
 		particles.addTextBanner(this.exitDoor.x, this.exitDoor.y - 120, '★ EXIT DOOR OPEN! ★', '#33ff88');
 		particles.addShockwave(this.exitDoor.x, this.exitDoor.y - 45, 120, '#33ff88', 8);
 		if (this.currentStage === this.maxStage || this.campaignBeat?.bossLabel) {
@@ -1126,7 +1131,7 @@ drawCampaignSignal(ctx, minX, minY) {
 	ctx.textBaseline = 'alphabetic';
 	ctx.font = 'bold 12px monospace';
 	ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-	ctx.fillText(beat.act, this.bounds.maxX - 48, minY + 48);
+	ctx.fillText(this.route?.chapterName || beat.act, this.bounds.maxX - 48, minY + 48);
 	ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
 	ctx.fillText(`MISSION // ${beat.mission}`, this.bounds.maxX - 48, minY + 69);
 	if (beat.bossLabel) {

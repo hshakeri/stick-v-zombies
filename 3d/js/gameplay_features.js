@@ -10,17 +10,17 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.0';
-import { particles } from '../../js/engine/particles.js?v=10.0';
-import { audio } from '../../js/engine/audio.js?v=10.0';
-import { combat } from '../../js/systems/combat.js?v=10.0';
-import { save } from '../../js/systems/save.js?v=10.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.0';
-import { speech3d } from './speech3d.js?v=11.0';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.4';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.8';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.4';
-import { getComboCam } from './combo_cam.js?v=1.3';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.1';
+import { particles } from '../../js/engine/particles.js?v=10.1';
+import { audio } from '../../js/engine/audio.js?v=10.1';
+import { combat } from '../../js/systems/combat.js?v=10.1';
+import { save } from '../../js/systems/save.js?v=10.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.1';
+import { speech3d } from './speech3d.js?v=11.1';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.5';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.9';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.5';
+import { getComboCam } from './combo_cam.js?v=1.4';
 import { titleArt } from './title_art.js?v=1.0';
 import {
   BOSS_RUSH_ROWS,
@@ -44,7 +44,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.1';
+} from './stage_toy_fx.js?v=1.2';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -232,7 +232,7 @@ const BOSS_THREAT_STATE = /windup|telegraph|attack|charge|slam|dash|swipe|lunge|
 /** True while an enemy is winding up or swinging an attack (used by Perfect Dodge). */
 export function isAttackThreat(z) {
   if (!z || z.isDead) return false;
-  if (z.windupTimer > 0 || z.leapActive) return true;
+  if (z.windupTimer > 0 || z.leapActive || z.crawlerDashTimer > 0) return true;
   if (z.actionPhase === 'windup' || z.actionPhase === 'active') return true;
   return typeof z.state === 'string' && BOSS_THREAT_STATE.test(z.state);
 }
@@ -944,6 +944,7 @@ export class MegaFeaturesController {
   //   mega:     slideWipeX (null when idle), videoPauseTimer, nearbyTrophyPrompt
   spawnStageToys(stageManager, groundY = 0) {
     this.stageToys.length = 0;
+    this.stageToyUsed = false;
     this.videoPauseTimer = 0;
     this.slideWipeX = null;
     this._slideWipePrev = -Infinity;
@@ -995,6 +996,7 @@ export class MegaFeaturesController {
       toy.activeTimer = 2.4;
       if (this.is3D) toy.z = actor?.z || 0;
       markToyPressed(toy);
+      this.stageToyUsed = true;
       playToyTriggerSfx('minecart');
       particles.addComicPopup(toy.x, toy.y - 54, 'CHOO CHOO!', '#facc15', '#111827');
       return true;
@@ -1003,6 +1005,7 @@ export class MegaFeaturesController {
     if (toy.kind === 'app_pause_btn') {
       toy.cooldown = 9.0;
       markToyPressed(toy);
+      this.stageToyUsed = true;
       this.videoPauseTimer = 3.5;
       this._videoPauseToy = toy;
       playToyTriggerSfx(toy.kind);
@@ -1019,6 +1022,7 @@ export class MegaFeaturesController {
     if (toy.kind === 'app_skip_btn') {
       toy.cooldown = 8.0;
       markToyPressed(toy);
+      this.stageToyUsed = true;
       this.startToyPulse(toy, 55, 680, 2.5);
       playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.5);
@@ -1031,6 +1035,7 @@ export class MegaFeaturesController {
     if (toy.kind === 'app_sift_chime') {
       toy.cooldown = 8.0;
       markToyPressed(toy);
+      this.stageToyUsed = true;
       this.startToyPulse(toy, 60, 640, 2.2);
       playToyTriggerSfx(toy.kind, getTideChimeRoot(this._toyStageTime));
       camera?.addShake?.(0.45);
@@ -1044,6 +1049,7 @@ export class MegaFeaturesController {
     if (toy.kind === 'app_present_btn') {
       toy.cooldown = 9.0;
       markToyPressed(toy);
+      this.stageToyUsed = true;
       // Damage lands as the curtain passes each enemy (updateSlideWipe).
       this.slideWipeX = -960;
       this.slideWipeId = this.nextToySerial();
@@ -2197,6 +2203,7 @@ export class MegaFeaturesController {
 
   updateGameModes(dt, stageManager, waves, player, groundY, camera, callbacks = {}) {
     this.stageElapsed += dt;
+    stageManager?.route?.track(combat.stageMaxCombo);
 
     // Stage Clear Rank Card in Campaign Mode
     if (this.mode === 'campaign' && stageManager?.exitDoor?.isOpen && !stageManager.isTrophyRoom &&
@@ -2208,20 +2215,13 @@ export class MegaFeaturesController {
         combat.stageMaxCombo || 0
       );
       this.lastStageRank = rankInfo;
-      if (save.data?.best?.stageRanks) {
-        const order = { S: 4, A: 3, B: 2, C: 1 };
-        const prev = save.data.best.stageRanks[stageManager.currentStage];
-        if (!prev || (order[rankInfo.rank] || 0) > (order[prev] || 0)) {
-          save.data.best.stageRanks[stageManager.currentStage] = rankInfo.rank;
-          save.flush?.();
-        }
+      if (stageManager.route) {
+        stageManager.route.finish(stageManager.currentStage, rankInfo.rank, combat.stageMaxCombo);
+      } else {
+        save.recordStageRank(stageManager.currentStage, rankInfo.rank);
+        particles.addTextBanner(player?.x || 0, groundY - 125,
+          `STAGE ${stageManager.currentStage} CLEAR — RANK ${rankInfo.rank}!`, rankInfo.color);
       }
-      particles.addTextBanner(
-        player?.x || 0,
-        groundY - 125,
-        `🏅 STAGE ${stageManager.currentStage} CLEAR — RANK ${rankInfo.rank}! (${rankInfo.title})`,
-        rankInfo.color
-      );
       callbacks.onStageRank?.(stageManager.currentStage, rankInfo);
       // Offer 1-of-3 Roguelike Perk after clearing a Boss Stage!
       const bossStages = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33]);

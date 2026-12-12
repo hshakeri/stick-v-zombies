@@ -1,0 +1,145 @@
+#title-screen .title-actions > #route-button {
+  grid-column: 1 / -1;
+  border-color: #5787aa;
+  background: linear-gradient(105deg, #183449, #162540);
+  color: #a2eeff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  font-size: 15px;
+}
+#title-screen .title-actions > #route-button:hover { border-color: #83e5ff; background: #234460; }
+#route-button::before { content: "◈"; margin-right: 10px; font: 900 20px/1 system-ui; }
+#route-total { color: #ffe482; margin-left: auto; font: 800 14px/1 system-ui; }
+
+#route-map {
+  --ink: #58d9ff;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(824px, 96vw);
+  max-width: none;
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: clamp(14px, 3vw, 28px);
+  background: #131827;
+  border: 2px solid #3c455d;
+  color: #eff4ff;
+  border-radius: 21px;
+  box-shadow: 0 28px 84px #020512cc;
+  font: 600 15px/1.45 system-ui, sans-serif;
+  text-align: left;
+}
+#route-map::backdrop { background: #040711cc; backdrop-filter: blur(6px); }
+#route-map :is(h2,h3,p) { margin: 0; }
+#route-map :is(h2,h3), #map-play, #map-chapter { font-family: var(--font-pop-art); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+#route-map h2 { font-size: clamp(18px, 3.3vw, 26px); }
+#route-map h3 { font-size: 22px; line-height: 1.22; }
+#route-map header { display: flex; align-items: center; gap: 16px; }
+#map-total { margin-left: auto; color: #ffda60; font-weight: 850; white-space: nowrap; }
+#route-map button {
+  color: #c8d5e9; font: inherit; cursor: pointer; padding: 8px 4px;
+  border: 1px solid #404a60; border-radius: 10px; background: #20283b;
+  touch-action: manipulation;
+}
+#route-map #map-close { width: 36px; height: 36px; padding: 0; }
+#route-map button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#route-map button:hover:enabled { background: #313c55; color: white; }
+#route-map nav { display: flex; gap: 6px; }
+#route-map nav button { flex: 1 1 0; min-width: 0; font-weight: 850; font-variant-numeric: tabular-nums; }
+#map-chapters { margin: 20px 0 24px; }
+#map-chapters button { border-bottom: 3px solid var(--color); }
+#route-map nav button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--ink) 15%, #161e30);
+  border-color: var(--ink); color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset;
+}
+#route-map .map-body { display: grid; grid-template-columns: 39% minmax(0,1fr); gap: 28px; }
+#map-art { margin-bottom: 18px; }
+#map-chapter { color: var(--ink); font-size: 13px; margin-bottom: 5px; }
+#map-name { min-height: 2.45em; }
+#route-map #map-progress { margin: 10px 0; color: #b7c6db; }
+#route-map #map-ink { width: 100%; color: var(--ink); border-color: var(--ink); font-size: 14px; }
+#route-map #map-ink:disabled { background: #1b2032; border-color: #354058; cursor: default; }
+#map-steps small { display: block; font: 700 12px/1.2 system-ui; color: #ffda60; }
+#map-steps i { color: #93a4c1; font-style: normal; }
+#map-detail { padding: 19px 0 16px; }
+#route-map #map-story { margin-top: 5px; color: #ccd5e6; min-height: 3em; }
+#map-goals { padding: 0; list-style: none; margin: 12px 0; }
+#map-goals li { margin-bottom: 3px; }
+#map-goals b { display: inline-block; width: 22px; color: #96a4be; font-family: system-ui; }
+#map-goals .got b { color: #ffda60; }
+#map-best { color: #a3b5d1; font-size: 13px; }
+#route-map #map-play {
+  font: 18px/1.3 var(--font-pop-art);
+  background: var(--ink); border: none; color: #0e1828;
+  padding: 13px; width: 100%; box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 60%, #080f18);
+}
+#route-map #map-play:hover { filter: brightness(1.12); }
+#route-pause, #route-perk {
+  white-space: pre-line;
+  font: 700 14px/1.45 system-ui; margin: 8px auto 14px; max-width: 460px; color: #afeaff; text-align: center;
+}
+#route-toast {
+  position: absolute; top: clamp(74px, 11vh, 112px); left: 50%; transform: translateX(-50%);
+  border-radius: 20px; border: 1px solid #e3ab39; color: #ffdf66; background: #161529f0;
+  padding: 6px 15px; font: 800 14px/1.25 system-ui; pointer-events: none; z-index: 23; opacity: 0;
+}
+#mission-strip.active + #route-toast { visibility: hidden; }
+#mission-strip {
+  --ink: #58d9ff;
+  border-color: var(--ink);
+  background: linear-gradient(105deg, #0c1223f7, #16192ff2);
+  grid-template-columns: 1fr;
+  text-align: center;
+  width: min(570px, calc(100vw - 26px));
+  padding: 11px 15px;
+}
+#mission-act { color: var(--ink); font-size: 11px; }
+#mission-strip .mission-strip-lesson { grid-column: 1; letter-spacing: 0; font: 700 14px/1.3 system-ui; }
+#mission-clue { color: #e3e7f5; }
+#mission-lesson { color: var(--ink); }
+@media (max-width: 670px) {
+  #route-map { padding: 14px 14px 20px; font-size: 14px; }
+  #route-map header, #route-map nav { gap: 4px; }
+  #route-map header { gap: 9px; }
+  #map-total { font-size: 12px; }
+  #map-chapters { margin: 12px 0; }
+  #map-chapters button { font-size: 12px; }
+  #route-map .map-body { display: block; }
+  #route-map .map-side { display: grid; grid-template-columns: 40% 1fr; gap: 3px 10px; align-items: center; }
+  #map-art { grid-row: 1/4; margin-bottom: 0; }
+  #map-chapter, #route-map #map-progress { font-size: 12px; margin: 0; }
+  #route-map h3 { min-height: 0; font-size: 17px; }
+  #route-map #map-ink { grid-column: 1/-1; margin: 6px 0 12px; padding: 6px; }
+  #map-steps small { font-size: 10px; }
+  #map-detail { padding: 12px 0; }
+  #map-goals { margin: 8px 0; }
+}
+@media (max-height: 560px), (max-width: 560px) {
+  #mission-strip { padding: 5px 9px; }
+  #mission-act { font-size: 9px; }
+  #mission-strip .mission-strip-lesson { font-size: 12px; }
+  #mission-strip strong { font-size: 13px; }
+}
+@media (max-height: 475px) and (min-width: 671px) {
+  #route-map { padding: 12px 22px 16px; font-size: 13px; }
+  #map-chapters { margin: 7px 0 10px; }
+  #route-map nav button { padding: 3px; }
+  #map-detail { padding: 8px 0; }
+  #map-goals { margin: 4px 0; }
+  #map-art { max-width: 75%; margin-bottom: 5px; }
+  #map-name { min-height: 0; }
+  #route-map h3 { font-size: 17px; }
+  #route-map #map-play { padding: 7px; }
+}
+@media (max-width: 365px) and (max-height: 620px) {
+  #route-map { padding: 9px 11px 14px; }
+  #route-map #map-ink { margin: 2px 0 8px; }
+  #map-detail { padding: 7px 0; }
+  #map-chapters { margin: 7px 0; }
+  #map-steps small { font-size: 9px; }
+}

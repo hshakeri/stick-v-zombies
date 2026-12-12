@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=10.0';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=10.0';
+import { Camera } from '../js/engine/camera.js?v=10.1';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=10.1';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=10.0';
-import { AllyManager, allies } from '../js/entities/allies.js?v=10.0';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.0';
-import { H4C3R } from '../js/entities/h4c3r.js?v=10.0';
-import { KingOrange } from '../js/entities/king_orange.js?v=10.0';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=10.0';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.0';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=10.0';
-import { Zombie } from '../js/entities/zombies.js?v=10.0';
-import { weapons } from '../js/entities/weapons.js?v=10.0';
-import { combat } from '../js/systems/combat.js?v=10.0';
-import { SaveSystem, save } from '../js/systems/save.js?v=10.0';
-import { shop } from '../js/systems/shop.js?v=10.0';
-import { Game } from '../js/main.js?v=10.0';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=10.0';
+} from '../js/engine/speech.js?v=10.1';
+import { AllyManager, allies } from '../js/entities/allies.js?v=10.1';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.1';
+import { H4C3R } from '../js/entities/h4c3r.js?v=10.1';
+import { KingOrange } from '../js/entities/king_orange.js?v=10.1';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=10.1';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.1';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=10.1';
+import { Zombie } from '../js/entities/zombies.js?v=10.1';
+import { weapons } from '../js/entities/weapons.js?v=10.1';
+import { combat } from '../js/systems/combat.js?v=10.1';
+import { SaveSystem, save } from '../js/systems/save.js?v=10.1';
+import { shop } from '../js/systems/shop.js?v=10.1';
+import { Game } from '../js/main.js?v=10.1';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=10.1';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=10.0';
+} from '../js/systems/waves.js?v=10.1';
 
-const RELEASE_MODULE_VERSION = '10.0';
+const RELEASE_MODULE_VERSION = '10.1';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -2684,6 +2684,26 @@ test('throwing world renderers cannot stop later layers or Orange fallback drawi
   } finally {
     console.error = originalConsoleError;
     for (const [owner, key, original] of originals) owner[key] = original;
+  }
+});
+
+test('a saved checkpoint explicitly reveals Continue over the 2D hidden default', () => {
+  const original = globalThis.document;
+  const checkpoint = save.data.checkpoint;
+  const button = { style: {}, textContent: '' };
+  try {
+    globalThis.document = { getElementById: id => id === 'btn-continue-game' ? button : null };
+    save.data.checkpoint = { stage: 25 };
+    Game.prototype.syncContinueButton();
+    assert.equal(button.style.display, 'block');
+    assert.match(button.textContent, /25/);
+    save.data.checkpoint = null;
+    Game.prototype.syncContinueButton();
+    assert.equal(button.style.display, 'none');
+  } finally {
+    save.data.checkpoint = checkpoint;
+    if (original === undefined) delete globalThis.document;
+    else globalThis.document = original;
   }
 });
 

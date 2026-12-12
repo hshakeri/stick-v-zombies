@@ -5,11 +5,11 @@
 // anti-repeat situational attack selection, heavy-hit flinch recoil, gaze/
 // glitch-step geometry helpers, and idempotent core boss prototype hooks.
 // ============================================================================
-import { easeToward, FACING_DEADZONE, isUnderPlayer, holdFacingInDeadzone } from './crowd_motion.js?v=1.1';
-import { Zombie } from '../../js/entities/zombies.js?v=10.0';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=10.0';
-import { KingOrange } from '../../js/entities/king_orange.js?v=10.0';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=10.0';
+import { easeToward, FACING_DEADZONE, isUnderPlayer, holdFacingInDeadzone } from './crowd_motion.js?v=1.2';
+import { Zombie } from '../../js/entities/zombies.js?v=10.1';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=10.1';
+import { KingOrange } from '../../js/entities/king_orange.js?v=10.1';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=10.1';
 import { BOSS_TURN_RATES } from './boss_registry.js?v=1.0';
 
 export const ENDERMAN_GLITCH_CLEARANCE = 130;

@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=10.0';
-import { input } from './engine/input.js?v=10.0';
-import { Camera } from './engine/camera.js?v=10.0';
-import { particles } from './engine/particles.js?v=10.0';
-import { Player } from './entities/player.js?v=10.0';
-import { waves } from './systems/waves.js?v=10.0';
-import { combat } from './systems/combat.js?v=10.0';
-import { shop } from './systems/shop.js?v=10.0';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.0';
-import { projectiles } from './entities/projectiles.js?v=10.0';
-import { allies } from './entities/allies.js?v=10.0';
-import { speech } from './engine/speech.js?v=10.0';
-import { save } from './systems/save.js?v=10.0';
+import { audio } from './engine/audio.js?v=10.1';
+import { input } from './engine/input.js?v=10.1';
+import { Camera } from './engine/camera.js?v=10.1';
+import { particles } from './engine/particles.js?v=10.1';
+import { Player } from './entities/player.js?v=10.1';
+import { waves } from './systems/waves.js?v=10.1';
+import { combat } from './systems/combat.js?v=10.1';
+import { shop } from './systems/shop.js?v=10.1';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.1';
+import { projectiles } from './entities/projectiles.js?v=10.1';
+import { allies } from './entities/allies.js?v=10.1';
+import { speech } from './engine/speech.js?v=10.1';
+import { save } from './systems/save.js?v=10.1';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -88,7 +88,7 @@ export class Game {
 	if (!btnContinue) return;
 	const checkpoint = save.data.checkpoint;
 	const canContinue = Boolean(checkpoint && checkpoint.stage > 1);
-	btnContinue.style.display = canContinue ? '' : 'none';
+	btnContinue.style.display = canContinue ? 'block' : 'none';
 	if (canContinue) btnContinue.textContent = `↻ CONTINUE — STAGE ${checkpoint.stage}`;
   }
   bindUIEvents() {
@@ -354,7 +354,7 @@ export class Game {
 		superGainRate: this.player.superGainRate
 	  })
 	});
-	save.setCheckpoint(this.stageCheckpoint);
+	if (!this.route?.protects(this.stageCheckpoint.stage)) save.setCheckpoint(this.stageCheckpoint);
 	this.syncContinueButton();
   }
   prepareWeaponPickup(stage) {

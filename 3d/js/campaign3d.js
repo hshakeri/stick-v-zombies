@@ -1,11 +1,12 @@
-import { particles } from '../../js/engine/particles.js?v=10.0';
-import { audio } from '../../js/engine/audio.js?v=10.0';
-import { speech3d as speech } from './speech3d.js?v=11.0';
-import { combat } from '../../js/systems/combat.js?v=10.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.0';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.0';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.0';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.1';
+import { particles } from '../../js/engine/particles.js?v=10.1';
+import { audio } from '../../js/engine/audio.js?v=10.1';
+import { speech3d as speech } from './speech3d.js?v=11.1';
+import { combat } from '../../js/systems/combat.js?v=10.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.1';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.1';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.1';
+import { paceEncounter } from './encounters.js?v=1.0';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.2';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.0';
 import {
   dampVx,
@@ -19,7 +20,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=1.5';
+} from './boss_motion.js?v=1.6';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -3573,7 +3574,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     total: 16,
     bossHelpers: 0,
     packs: Object.freeze([
-      Object.freeze({ gap: 0.92, enemies: Object.freeze(['walker', 'shieldbearer', 'crawler', 'boom_bug']) }),
+      Object.freeze({ gap: 0.92, enemies: Object.freeze(['shieldbearer', 'walker', 'crawler', 'boom_bug']) }),
       Object.freeze({ gap: 1.02, enemies: Object.freeze(['runner', 'spitter', 'shieldbearer', 'boom_bug']) }),
       Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'stalker', 'boom_bug', 'walker']) }),
       Object.freeze({ gap: 1.18, enemies: Object.freeze(['warden', 'brute', 'spitter', 'boom_bug']) })
@@ -3631,7 +3632,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       Object.freeze({ gap: 0.95, enemies: Object.freeze(['stalker', 'runner', 'boom_bug', 'spitter']) }),
       Object.freeze({ gap: 1.05, enemies: Object.freeze(['warden', 'runner', 'stalker', 'boom_bug']) }),
       Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'spitter', 'shieldbearer', 'runner']) }),
-      Object.freeze({ gap: 1.2, enemies: Object.freeze(['warden', 'boom_bug', 'stalker', 'shieldbearer']) })
+      Object.freeze({ gap: 1.2, enemies: Object.freeze(['runner', 'boom_bug', 'stalker', 'shieldbearer']) })
     ])
   });
 
@@ -3650,14 +3651,14 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     total: 18,
     bossHelpers: 0,
     packs: Object.freeze([
-      Object.freeze({ gap: 0.9, enemies: Object.freeze(['shieldbearer', 'runner', 'spitter', 'runner']) }),
+      Object.freeze({ gap: 0.9, enemies: Object.freeze(['shieldbearer', 'runner', 'spitter', 'brute']) }),
       Object.freeze({ gap: 1.0, enemies: Object.freeze(['warden', 'stalker', 'shieldbearer', 'boom_bug']) }),
       Object.freeze({ gap: 1.08, enemies: Object.freeze(['brute', 'spitter', 'stalker', 'runner', 'boom_bug']) }),
-      Object.freeze({ gap: 1.16, enemies: Object.freeze(['warden', 'brute', 'shieldbearer', 'spitter', 'stalker']) })
+      Object.freeze({ gap: 1.16, enemies: Object.freeze(['warden', 'runner', 'shieldbearer', 'spitter', 'stalker']) })
     ])
   });
 
-  waveDirector.generateWaveQueue = (wave) => {
+  const enqueue = (wave) => {
     const stage = Math.max(1, Math.min(34, Math.trunc(Number(wave)) || 1));
     if (stage <= 17) {
       origGenerateWaveQueue(stage);
@@ -3760,6 +3761,11 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       // Stage 34: Zero-Day Mainframe — H4C3R
       waveDirector.queueWaveRecipe(WAVE_RECIPES[18]);
     }
+  };
+
+  waveDirector.generateWaveQueue = (wave) => {
+    enqueue(wave);
+    paceEncounter(wave, waveDirector.spawnQueue);
   };
 
   waveDirector.spawnZombie = (type, player, groundY, camera = null) => {

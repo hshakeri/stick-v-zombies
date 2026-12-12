@@ -1,11 +1,11 @@
-import { Zombie } from '../entities/zombies.js?v=10.0';
-import { DarkLord } from '../entities/dark_lord.js?v=10.0';
-import { KingOrange } from '../entities/king_orange.js?v=10.0';
-import { H4C3R } from '../entities/h4c3r.js?v=10.0';
-import { LuckyOrb } from '../entities/lucky_orb.js?v=10.0';
-import { audio } from '../engine/audio.js?v=10.0';
-import { particles } from '../engine/particles.js?v=10.0';
-import { speech } from '../engine/speech.js?v=10.0';
+import { Zombie } from '../entities/zombies.js?v=10.1';
+import { DarkLord } from '../entities/dark_lord.js?v=10.1';
+import { KingOrange } from '../entities/king_orange.js?v=10.1';
+import { H4C3R } from '../entities/h4c3r.js?v=10.1';
+import { LuckyOrb } from '../entities/lucky_orb.js?v=10.1';
+import { audio } from '../engine/audio.js?v=10.1';
+import { particles } from '../engine/particles.js?v=10.1';
+import { speech } from '../engine/speech.js?v=10.1';
 const BOSS_WAVES = new Set([5, 10, 11, 15, 16, 17, 18]);
 const BOSS_SPAWNS = Object.freeze({
 titan_boss: [null, '#ff2244', '💀 TITAN UNDEAD 💀', 'titan', 105],
@@ -49,17 +49,17 @@ const makeRecipe = (expectedTotal, packs, bossHelpers = 0) => {
 };
 const RECIPE_PACKS = [
 [[1.1,'walker walker walker'],[1.15,'walker walker walker']],
-[[1.05,'walker crawler runner crawler'],[1.15,'walker runner crawler walker crawler']],
-[[.95,'walker spitter crawler runner'],[1.05,'crawler walker spitter crawler'],[1.15,'runner spitter crawler spitter']],
-[[.9,'runner walker crawler spitter crawler'],[1.05,'runner brute walker shieldbearer crawler'],[1.15,'runner spitter walker shieldbearer']],
+[[1.05,'crawler walker runner crawler'],[1.15,'runner walker crawler walker crawler']],
+[[.95,'spitter walker crawler runner'],[1.05,'crawler walker spitter crawler'],[1.15,'runner walker crawler runner']],
+[[.9,'runner walker crawler spitter crawler'],[1.05,'brute runner walker shieldbearer crawler'],[1.15,'shieldbearer spitter walker runner']],
 [[1.2,'titan_boss runner spitter runner']],
-[[.95,'walker spitter crawler runner crawler'],[1.05,'shieldbearer runner spitter boom_bug crawler'],[1.15,'brute walker boom_bug spitter crawler']],
+[[.95,'walker spitter crawler runner crawler'],[1.05,'boom_bug runner walker shieldbearer crawler'],[1.15,'brute walker boom_bug spitter crawler']],
 [[.9,'crawler runner crawler spitter boom_bug'],[1.05,'brute shieldbearer crawler runner walker'],[1.2,'crawler spitter boom_bug brute crawler']],
 [[.9,'spitter runner crawler boom_bug'],[1,'walker shieldbearer spitter crawler'],[1.1,'runner brute crawler boom_bug'],[1.2,'spitter runner shieldbearer crawler']],
 [[.9,'runner spitter crawler boom_bug crawler'],[1,'runner brute shieldbearer spitter'],[1.1,'crawler runner boom_bug shieldbearer'],[1.2,'brute crawler spitter boom_bug']],
 [[1.2,'dark_lord runner spitter runner brute']],
 [[1.2,'!king_orange']],
-[[.9,'stalker crawler spitter crawler boom_bug'],[1.05,'stalker shieldbearer runner warden crawler'],[1.2,'crawler spitter boom_bug shieldbearer stalker']],
+[[.9,'stalker crawler spitter crawler boom_bug'],[1.05,'warden shieldbearer runner stalker crawler'],[1.2,'crawler spitter boom_bug shieldbearer stalker']],
 [[.9,'spitter stalker crawler boom_bug brute'],[1,'runner warden spitter crawler'],[1.1,'crawler boom_bug stalker brute'],[1.2,'shieldbearer spitter crawler boom_bug']],
 [[.9,'stalker spitter crawler boom_bug shieldbearer'],[1,'crawler warden stalker shieldbearer boom_bug'],[1.1,'walker crawler spitter boom_bug brute'],[1.2,'runner warden crawler spitter boom_bug']],
 [[1.2,'!creeper_lord']],[[1.2,'!giant_cat']],[[1.2,'!lucky_orb']],[[1.2,'!h4c3r']]
