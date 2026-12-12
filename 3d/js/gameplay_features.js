@@ -10,17 +10,18 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=9.9';
-import { particles } from '../../js/engine/particles.js?v=9.9';
-import { audio } from '../../js/engine/audio.js?v=9.9';
-import { combat } from '../../js/systems/combat.js?v=9.9';
-import { save } from '../../js/systems/save.js?v=9.9';
-import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { speech3d } from './speech3d.js?v=10.9';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.3';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.7';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.3';
-import { getComboCam } from './combo_cam.js?v=1.2';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.0';
+import { particles } from '../../js/engine/particles.js?v=10.0';
+import { audio } from '../../js/engine/audio.js?v=10.0';
+import { combat } from '../../js/systems/combat.js?v=10.0';
+import { save } from '../../js/systems/save.js?v=10.0';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.0';
+import { speech3d } from './speech3d.js?v=11.0';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.4';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=11.8';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.4';
+import { getComboCam } from './combo_cam.js?v=1.3';
+import { titleArt } from './title_art.js?v=1.0';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -43,7 +44,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.0';
+} from './stage_toy_fx.js?v=1.1';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -1533,7 +1534,7 @@ export class MegaFeaturesController {
   // --------------------------------------------------------------------------
   // 6. PERFECT DODGE, RARE LOOT DROPS & ROGUELIKE PERKS
   // --------------------------------------------------------------------------
-  checkPerfectDodge(player, zombies, projManager, stageManager, camera) {
+  checkPerfectDodge(player, zombies, projManager, stageManager, camera, startX = player?.x) {
     if (!player || player.isDead) {
       this.prevRollState = false;
       return false;
@@ -1542,9 +1543,10 @@ export class MegaFeaturesController {
     this.prevRollState = Boolean(player.isRolling);
     if (!startedRoll) return false;
 
+    // A roll moves on its first frame. Judge the threat where the player tapped.
     let nearDanger = false;
     for (const p of projManager?.projectiles || []) {
-      if (p && p.isHostile && Math.hypot((p.x || 0) - player.x, (p.y || 0) - (player.y - 30)) < 155) {
+      if (p && p.isHostile && Math.hypot((p.x || 0) - startX, (p.y || 0) - (player.y - 30)) < 155) {
         nearDanger = true;
         break;
       }
@@ -1553,7 +1555,7 @@ export class MegaFeaturesController {
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
         // Only a real incoming attack counts: rolling past an idle zombie is not a perfect dodge.
-        if (Math.hypot(z.x - player.x, z.y - player.y) < 155 && isAttackThreat(z)) {
+        if (Math.hypot(z.x - startX, z.y - player.y) < 155 && isAttackThreat(z)) {
           nearDanger = true;
           break;
         }
@@ -1561,7 +1563,7 @@ export class MegaFeaturesController {
     }
     if (!nearDanger) {
       for (const l of stageManager?.laserHazards || []) {
-        if (l && l.timer < l.activeDuration && Math.abs(player.x - (l.x + l.width * 0.5)) < l.width * 0.5 + 80) {
+        if (l && l.timer < l.activeDuration && Math.abs(startX - (l.x + l.width * 0.5)) < l.width * 0.5 + 80) {
           nearDanger = true;
           break;
         }
@@ -2319,6 +2321,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
   // 1. Main Menu Mode Buttons (Boss Rush, Endless Horde, 2P Co-op, 1v1 Versus)
   const titleActions = document.querySelector('#title-screen .title-actions');
   if (titleActions && !document.getElementById('btn-boss-rush')) {
+    titleActions.insertAdjacentHTML?.('beforeend', titleArt);
     const modeButtons = [
       { id: 'btn-boss-rush', label: '🔥 BOSS RUSH (13 BOSSES)', cls: 'secondary-btn mega-mode-btn boss-rush-btn' },
       { id: 'btn-endless-mode', label: '♾️ ENDLESS HORDE', cls: 'secondary-btn mega-mode-btn endless-btn' },

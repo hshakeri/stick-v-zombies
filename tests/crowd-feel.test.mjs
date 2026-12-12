@@ -10,13 +10,13 @@ Math.random = () => {
   return seed / 4294967296;
 };
 
-const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=9.9');
-const { Camera } = await import('../js/engine/camera.js?v=9.9');
-const { audio } = await import('../js/engine/audio.js?v=9.9');
-const crowd = await import('../3d/js/crowd_motion.js?v=1.0');
+const { Zombie } = await import('../js/entities/zombies.js?v=10.0');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=10.0');
+const { Camera } = await import('../js/engine/camera.js?v=10.0');
+const { audio } = await import('../js/engine/audio.js?v=10.0');
+const crowd = await import('../3d/js/crowd_motion.js?v=1.1');
 const budget = await import('../3d/js/hit_budget.js?v=1.0');
-const feel = await import('../3d/js/game_feel.js?v=2.0');
+const feel = await import('../3d/js/game_feel.js?v=2.1');
 const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
 
 const {
@@ -502,7 +502,7 @@ test('3D never builds the 2D-only particles it cannot show', () => {
 });
 
 test('2D stick figures no longer re-roll their line boil every frame they move', async () => {
-  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=9.9');
+  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=10.0');
   const recordPath = (x) => {
     const calls = [];
     const ctx = new Proxy({}, {
@@ -527,4 +527,35 @@ test('2D stick figures no longer re-roll their line boil every frame they move',
   // A walker moves ~2 px a frame and a crowd shove less: the pose must not shimmer.
   assert.equal(recordPath(200.4), a, 'a sub-pixel move keeps the same boil');
   assert.equal(recordPath(202), a, 'so does a normal walking step');
+});
+
+test('Office walkers keep their tie and short step in both editions without changing attack poses', async (t) => {
+  const { Game3D } = await import('../3d/js/game3d.js?v=14.0');
+  const roll = t.mock.method(Math, 'random', () => 0.1);
+  const office = new Zombie(100, 0, 'walker');
+  const runner = new Zombie(100, 0, 'runner');
+  roll.mock.mockImplementation(() => 0.8);
+  const plain = new Zombie(100, 0, 'walker');
+  roll.mock.restore();
+
+  const dress = (enemy) => Game3D.prototype.createEnemyRig3D(enemy);
+  const rig = dress(office);
+  const other = dress(plain);
+  assert.ok(rig.officeTie && office.renderer.officeTie);
+  assert.ok(!runner.renderer.officeTie && !dress(runner).officeTie);
+  assert.ok(!plain.renderer.officeTie && !other.officeTie);
+  const tie = rig.officeTie;
+  const at = (animTimer) => {
+    rig.update({ pose: 'zombie_walk', animTimer });
+    assert.equal(rig.officeTie, tie, 'reuse the same mesh');
+    return tie.rotation.x;
+  };
+  assert.notEqual(at(0.2), at(0.7), 'the loose end swings with the stride');
+
+  const bones = (z, pose) => z.renderer.computePoseBones(pose, 0.2, true, false);
+  const angles = (r, pose) => r.computeNaturalPoseAngles(pose, 0.2, true, false);
+  assert.ok(Math.abs(bones(office, 'zombie_walk').footR.x) < Math.abs(bones(plain, 'zombie_walk').footR.x));
+  assert.ok(Math.abs(angles(rig, 'zombie_walk').thighR) < Math.abs(angles(other, 'zombie_walk').thighR));
+  assert.deepEqual(bones(office, 'attack_jab'), bones(plain, 'attack_jab'));
+  assert.deepEqual(angles(rig, 'attack_jab'), angles(other, 'attack_jab'));
 });

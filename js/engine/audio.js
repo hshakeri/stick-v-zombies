@@ -298,7 +298,7 @@ class SoundEngine {
 	this.createNoiseBurst(0.3, 0.35, 1500);
  } catch (e) {}
  }
- playLand() {
+ playLand(speed = 580) {
  if (!this.enabled || !this.ctx) return;
  try {
 	this.resume();
@@ -308,7 +308,7 @@ class SoundEngine {
 	osc.type = 'triangle';
 	osc.frequency.setValueAtTime(110, t);
 	osc.frequency.linearRampToValueAtTime(35, t + 0.07);
-	gain.gain.setValueAtTime(0.3, t);
+	gain.gain.setValueAtTime(Math.min(0.36, 0.08 + speed * 0.00038), t);
 	gain.gain.linearRampToValueAtTime(0, t + 0.08);
 	osc.connect(gain);
 	gain.connect(this.sfxGain);
@@ -337,7 +337,7 @@ class SoundEngine {
  }
  playSkid() {
  if (!this.enabled || !this.ctx) return;
- this.createNoiseBurst(0.08, 0.2, 3000);
+ this.createNoiseBurst(0.095, 0.14, 2450);
  }
  playPlayerHurt() {
  if (!this.enabled || !this.ctx) return;
@@ -558,7 +558,7 @@ class SoundEngine {
 	osc.stop(t + 0.25);
  } catch (e) {}
  }
- playJump() {
+ playJump(pitch = 1) {
  if (!this.enabled || !this.ctx) return;
  try {
 	this.resume();
@@ -566,8 +566,8 @@ class SoundEngine {
 	const osc = this.ctx.createOscillator();
 	const gain = this.ctx.createGain();
 	osc.type = 'sine';
-	osc.frequency.setValueAtTime(160, t);
-	osc.frequency.linearRampToValueAtTime(380, t + 0.12);
+	osc.frequency.setValueAtTime(160 * pitch, t);
+	osc.frequency.linearRampToValueAtTime(380 * pitch, t + 0.12);
 	gain.gain.setValueAtTime(0.25, t);
 	gain.gain.linearRampToValueAtTime(0, t + 0.13);
 	osc.connect(gain);

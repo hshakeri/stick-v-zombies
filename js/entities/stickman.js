@@ -41,7 +41,8 @@ export class StickFigureRenderer {
 	ctx.lineWidth = this.strokeWidth;
 	ctx.lineCap = 'round';
 	ctx.lineJoin = 'round';
-	const bones = this.computePoseBones(pose, animTimer, isGrounded, isHurt);
+	const bones = this.computePoseBones(pose, animTimer, isGrounded, isHurt, state.stridePhase, state.rollAngle);
+	if (weaponType === 'pencil' && pose === 'idle' && !isHurt) bones.handR.y -= 7;
 	if (hasActionPhase) applyActionEnvelope(bones, easedActionPhase);
 	applyLineBoil(bones, animTimer, x);
 	if (reveal >= 0.12) this.drawLimb(ctx, bones.hip, bones.kneeL, bones.footL);
@@ -62,6 +63,27 @@ export class StickFigureRenderer {
 	}
 	if (reveal >= 0.55) this.drawLimb(ctx, bones.neck, bones.elbowL, bones.handL);
 	if (reveal >= 0.68) this.drawLimb(ctx, bones.neck, bones.elbowR, bones.handR);
+	if (this.officeTie && reveal >= 0.4) {
+	  ctx.save();
+	  ctx.translate(bones.neck.x + 2, bones.neck.y + 4);
+	  ctx.rotate(-0.16 + (pose === 'zombie_walk' ? 0.24 * Math.sin(animTimer * 8 - 0.6) : 0));
+	  ctx.shadowBlur = 0;
+	  ctx.fillStyle = '#ff685b';
+	  ctx.strokeStyle = '#742332';
+	  ctx.lineWidth = 1;
+	  ctx.beginPath();
+	  ctx.moveTo(-4, 0);
+	  ctx.lineTo(4, 0);
+	  ctx.lineTo(1.5, 5);
+	  ctx.lineTo(4, 17);
+	  ctx.lineTo(0, 21);
+	  ctx.lineTo(-4, 17);
+	  ctx.lineTo(-1.5, 5);
+	  ctx.closePath();
+	  ctx.fill();
+	  ctx.stroke();
+	  ctx.restore();
+	}
 	if (reveal >= 0.82) {
 	  ctx.beginPath();
 	  ctx.arc(bones.head.x, bones.head.y, bones.headRadius, 0, Math.PI * 2);
@@ -126,8 +148,14 @@ export class StickFigureRenderer {
 	  ctx.lineTo(bones.head.x + 7, bones.head.y - 1);
 	  ctx.stroke();
 	}
-	if (weaponType && reveal >= 1) {
+	if (weaponType && reveal >= 1 && pose !== 'roll') {
 	  let angle = weaponAngle !== undefined ? weaponAngle : -0.6;
+	  if (weaponType === 'pencil' && weaponAngle === undefined) {
+		// Carry the pencil clear of the face. Let the point lag behind a stride.
+		if (pose === 'run') angle = -1.14 + 0.09 * Math.sin((state.stridePhase ?? animTimer * 14) * 2 - 0.6);
+		else if (pose === 'idle') angle = 0.38 + 0.04 * Math.sin(animTimer * 5 - 0.7);
+		else if (pose === 'jump_rise' || pose === 'jump_fall') angle = 0.52;
+	  }
 	  if (pose === 'weapon_slash') {
 		angle = hasActionPhase ? -1.12 + easedActionPhase * 2.47 : 1.35;
 	  } else if (pose.startsWith('attack')) {
@@ -237,7 +265,7 @@ export class StickFigureRenderer {
 	}
 	ctx.restore();
   }
-  computePoseBones(pose, timer, isGrounded, isHurt) {
+  computePoseBones(pose, timer, isGrounded, isHurt, stridePhase, rollAngle) {
 	const bones = this.boneScratch;
 	resetBoneScratch(bones);
 	if (this.isHunched) {
@@ -283,6 +311,13 @@ export class StickFigureRenderer {
 		setPoint(bones.handL, 28, -38 + armBob);
 		setPoint(bones.elbowR, 12, -28 - armBob);
 		setPoint(bones.handR, 24, -32 - armBob);
+		if (this.officeTie && isGrounded) {
+		  const dip = Math.max(0, legSwing) * 3;
+		  bones.neck.y += dip;
+		  bones.head.y += dip;
+		  bones.handR.y += 5 + dip;
+		  bones.footR.x *= 0.67;
+		}
 		break;
 	  }
 	  case 'idle': {
@@ -296,20 +331,20 @@ export class StickFigureRenderer {
 		break;
 	  }
 	  case 'run': {
-		const t = timer * 14;
-		const legSwing = Math.sin(t);
-		const armSwing = Math.cos(t);
+		const t = stridePhase ?? timer * 14;
+		const swing = Math.cos(t);
+		const lift = Math.sin(t);
 		bones.neck.x += 6;
 		bones.head.x += 8;
-		bones.head.y += Math.abs(Math.sin(t)) * 3;
-		setPoint(bones.kneeL, legSwing * 16, -12 - Math.max(0, -legSwing * 8));
-		setPoint(bones.footL, legSwing * 24, Math.max(-12, -legSwing * 10));
-		setPoint(bones.kneeR, -legSwing * 16, -12 - Math.max(0, legSwing * 8));
-		setPoint(bones.footR, -legSwing * 24, Math.max(-12, legSwing * 10));
-		setPoint(bones.elbowL, armSwing * 16, -30);
-		setPoint(bones.handL, armSwing * 24, -20);
-		setPoint(bones.elbowR, -armSwing * 16, -30);
-		setPoint(bones.handR, -armSwing * 24, -20);
+		bones.head.y -= Math.abs(lift) * 3;
+		setPoint(bones.kneeL, swing * 12 + 5, -12 - Math.max(0, -lift * 9));
+		setPoint(bones.footL, swing * 23, Math.min(0, lift * 14));
+		setPoint(bones.kneeR, -swing * 12 + 5, -12 - Math.max(0, lift * 9));
+		setPoint(bones.footR, -swing * 23, Math.min(0, -lift * 14));
+		setPoint(bones.elbowL, -swing * 16, -30);
+		setPoint(bones.handL, -swing * 23 + 7, -25 - 9 * swing * swing);
+		setPoint(bones.elbowR, swing * 13, -30);
+		setPoint(bones.handR, swing * 16 + 5, -21 - 6 * swing * swing);
 		break;
 	  }
 	  case 'jump_rise': {
@@ -362,14 +397,14 @@ export class StickFigureRenderer {
 		break;
 	  }
 	  case 'roll': {
-		const rot = timer * Math.PI * 6;
+		const rot = (rollAngle ?? timer * Math.PI * 6) - 1.2;
 		const cx = 0;
-		const cy = -22;
+		const cy = -26;
 		const r = 16;
 		setPoint(bones.hip, cx + Math.cos(rot + Math.PI) * 8, cy + Math.sin(rot + Math.PI) * 8);
 		setPoint(bones.neck, cx + Math.cos(rot) * 12, cy + Math.sin(rot) * 12);
 		setPoint(bones.shoulder, bones.neck.x, bones.neck.y);
-		setPoint(bones.head, cx + Math.cos(rot) * 20, cy + Math.sin(rot) * 20);
+		setPoint(bones.head, cx + Math.cos(rot) * 18, cy + Math.sin(rot) * 12);
 		setPoint(bones.kneeL, cx + Math.cos(rot + 2.2) * r, cy + Math.sin(rot + 2.2) * r);
 		setPoint(bones.footL, cx + Math.cos(rot + 2.6) * (r + 4), cy + Math.sin(rot + 2.6) * (r + 4));
 		setPoint(bones.kneeR, cx + Math.cos(rot + 3.4) * r, cy + Math.sin(rot + 3.4) * r);

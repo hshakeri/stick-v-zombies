@@ -747,6 +747,7 @@ export function simulatePlan(start, plan, threats, { model = PLAYER_MODEL, stopA
         vx = Math.min(0, vx + friction * PLAN_STEP);
       }
       if (k === evadeFrame && evade.kind === 'roll' && rollCd <= 0) {
+        vx = facing * model.rollSpeed;
         rollT = model.rollTime;
         rollCd = model.rollCooldown;
         inv = Math.max(inv, model.rollIFrames);

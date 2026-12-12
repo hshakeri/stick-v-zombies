@@ -4,12 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { beginFrame, guardStep, updateWorld } from '../3d/js/frame_pipeline.js?v=1.0';
-import { HITSTOP_TIME_SCALE } from '../3d/js/game_feel.js?v=2.0';
-import { particles } from '../js/engine/particles.js?v=9.9';
-import { combat } from '../js/systems/combat.js?v=9.9';
-import { allies } from '../js/entities/allies.js?v=9.9';
-import { projectiles } from '../js/entities/projectiles.js?v=9.9';
+import { beginFrame, guardStep, updateWorld } from '../3d/js/frame_pipeline.js?v=1.1';
+import { HITSTOP_TIME_SCALE } from '../3d/js/game_feel.js?v=2.1';
+import { particles } from '../js/engine/particles.js?v=10.0';
+import { combat } from '../js/systems/combat.js?v=10.0';
+import { allies } from '../js/entities/allies.js?v=10.0';
+import { projectiles } from '../js/entities/projectiles.js?v=10.0';
 
 function stubCamera({ hitstop = false, motionScale = 1 } = {}) {
   return { motionScale, updates: 0, update() { this.updates++; }, isHitstopped: () => hitstop };

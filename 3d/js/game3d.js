@@ -1,17 +1,17 @@
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=9.9';
-import { input } from '../../js/engine/input.js?v=9.9';
-import { Camera } from '../../js/engine/camera.js?v=9.9';
-import { particles } from '../../js/engine/particles.js?v=9.9';
-import { Player } from '../../js/entities/player.js?v=9.9';
-import { waves } from '../../js/systems/waves.js?v=9.9';
-import { combat } from '../../js/systems/combat.js?v=9.9';
-import { shop } from '../../js/systems/shop.js?v=9.9';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=9.9';
-import { projectiles } from '../../js/entities/projectiles.js?v=9.9';
-import { allies } from '../../js/entities/allies.js?v=9.9';
-import { speech3d as speech } from './speech3d.js?v=10.9';
-import { save } from '../../js/systems/save.js?v=9.9';
+import { audio } from '../../js/engine/audio.js?v=10.0';
+import { input } from '../../js/engine/input.js?v=10.0';
+import { Camera } from '../../js/engine/camera.js?v=10.0';
+import { particles } from '../../js/engine/particles.js?v=10.0';
+import { Player } from '../../js/entities/player.js?v=10.0';
+import { waves } from '../../js/systems/waves.js?v=10.0';
+import { combat } from '../../js/systems/combat.js?v=10.0';
+import { shop } from '../../js/systems/shop.js?v=10.0';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.0';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.0';
+import { allies } from '../../js/entities/allies.js?v=10.0';
+import { speech3d as speech } from './speech3d.js?v=11.0';
+import { save } from '../../js/systems/save.js?v=10.0';
 
 import {
   Arena3DBuilder,
@@ -20,9 +20,10 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.2';
+} from './arena3d.js?v=12.3';
 import {
   filterPlatformsForEntity,
+  isEntityInsidePlatformXZ,
   resolveSweptVerticalCollision,
   checkPlatformStepOff,
   clampEnclosedWalls,
@@ -46,7 +47,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.3';
+} from './hazard_ai.js?v=1.4';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -54,7 +55,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.0';
+} from './stage_toy_fx.js?v=1.1';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -71,7 +72,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.4';
+} from './models3d.js?v=11.5';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -83,18 +84,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.0';
+} from './campaign3d.js?v=12.1';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.3';
+} from './bowsy_mario.js?v=1.4';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.3';
+} from './purple_ally.js?v=11.4';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -109,7 +110,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.4';
+} from './gameplay_features.js?v=12.5';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -126,9 +127,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.0';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.4';
+} from './game_feel.js?v=2.1';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.1';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.5';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
 import { installMusicDirector } from './music_director.js?v=1.1';
 import {
@@ -136,9 +137,10 @@ import {
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.0';
+} from './combat_juice.js?v=1.1';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.1';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.0';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.1';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -170,7 +172,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.2';
+} from './combo_cam.js?v=1.3';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -3699,6 +3701,8 @@ export class Game3D {
     }
 
     const effectiveGroundY = isPlayerOverFloor ? this.groundY : 99999;
+    const prevPlayerX = this.player.x;
+    const prevPlayerZ = this.player.z || 0;
     const prevPlayerY = this.player.y;
     if (this.creativeMode && (input.keys?.['KeyV'] || input.keysPressed?.['KeyV'])) {
       input.keys['KeyV'] = false;
@@ -3715,12 +3719,12 @@ export class Game3D {
     if (input.actions.ally7 && !this.player.isDead && !this.player.isRolling) {
       allies.summonAlly('purple', this.player.x, this.groundY, this.player.facing, hostileTargets);
     }
-    this.mega?.checkPerfectDodge(this.player, hostileTargets, projectiles, this.stageManager, this.camera2D);
+    this.mega?.checkPerfectDodge(this.player, hostileTargets, projectiles, this.stageManager, this.camera2D, prevPlayerX);
     this.mega?.updateCharacterPassives(this.player, simDt, input, hostileTargets, this.camera2D, this.groundY);
 
     // Continuous Collision Detection (CCD) & Vertical Tunneling Prevention (F3)
     if (prevPlayerY <= this.groundY + 18) {
-      resolveSweptVerticalCollision(this.player, zAlignedPlatforms, prevPlayerY, simDt);
+      sweepPlayerLanding(this.player, zAlignedPlatforms, prevPlayerY, simDt, wasGrounded, audio);
     }
     checkPlatformStepOff(this.player);
     applyLandingSquash(this.player, wasGrounded, prevVy);
@@ -3742,6 +3746,11 @@ export class Game3D {
       if (minZ <= maxZ) this.player.z = Math.max(minZ, Math.min(maxZ, this.player.z || 0));
     }
     checkPlatformStepOff(this.player);
+    updateFootwork(this.player, simDt, {
+      dx: this.player.x - prevPlayerX, dz: (this.player.z || 0) - prevPlayerZ, zInput: this.zInput,
+      wasGrounded, prevVy, theme: this.stageManager?.theme, audio,
+      flying: this.creativeMode && this.creativeFlyMode, reduced: this.juice?.visualsReduced
+    });
     this.updateCreativeBlocks(simDt);
 
     // Features 7 & 8: Void Fall Damage, Death & Safe Respawn
@@ -4140,7 +4149,7 @@ export class Game3D {
     // Smooth 3D Yaw Rotation
     const targetYaw = this.player.facing >= 0 ? Math.PI / 2 : -Math.PI / 2;
     const zTilt = (this.player.vz / Math.max(1, this.player.speed)) * 0.24 * (this.player.facing >= 0 ? 1 : -1);
-    const desiredYaw = targetYaw + zTilt;
+    const desiredYaw = targetYaw - zTilt;
     this.player.yaw = (this.player.yaw ?? desiredYaw) + (desiredYaw - (this.player.yaw ?? desiredYaw)) * Math.min(1, dt * 28);
   }
 
@@ -4671,12 +4680,12 @@ export class Game3D {
 
     applySquash3D(this.playerRig.root, this.player);
     // Post-hit invulnerability flicker (not during your own rolls).
-    const blinkOff = (this.player.iFrames || 0) > 0 && !this.player.isRolling && !this.player.isDead
-      && !this.player.activeMove && Math.floor((this.player.simTime || 0) / 0.06) % 2 === 0;
-    this.playerRig.root.visible = !blinkOff;
+    this.playerRig.root.visible = !this.player.blinkOff;
     this.playerRig.update({
       pose: playerPose,
       animTimer: this.player.animTimer,
+      stridePhase: this.player.footwork?.phase,
+      rollAngle: this.player.rollAngle,
       isGrounded: this.player.isGrounded !== false,
       isHurt: this.player.isHurt,
       hitFlash: isHitFlashing(this.player),
@@ -4691,8 +4700,7 @@ export class Game3D {
     const inGroundHole = !this.player.standingPlatform
       && (Boolean(this.player._fallingHole3D) || this.isPointInGroundHole3D(this.player.x, this.player.z || 0, 0));
     const isOverFloor = (isEnclosedStage || isEntityOverIsland(this.player)) && !inGroundHole;
-    this.playerShadowBlob.visible = isOverFloor && this.player.y < 120 && !this.player.isDead;
-    this.playerShadowBlob.position.set(px, 0.04, pz);
+    this.syncPlayerShadow(isOverFloor);
     this.playerLight.position.set(px, py + 2.5, pz + 1.2);
     this.playerLight.intensity = this.player.isAwakened ? 3.2 : 1.1;
 
@@ -5042,6 +5050,7 @@ export class Game3D {
       scale: (enemy.scale || 1.0) * 0.98,
       isZombie: true,
       isHunched: true,
+      officeTie: enemy.officeTie,
       zombieType: enemy.type
     });
   }
@@ -5742,6 +5751,32 @@ export class Game3D {
     return out;
   }
 
+  syncPlayerShadow(overFloor) {
+    const p = this.player;
+    const blob = this.playerShadowBlob;
+    blob.visible = false;
+    if (p.isDead || p.y > this.groundY + 2) return;
+
+    // Reuse the existing disc. Even over a hole, a platform beneath the feet
+    // can catch the jump. A platform in another depth lane cannot.
+    let surface = overFloor ? this.groundY : Infinity;
+    const platforms = this.getAllActivePlatforms();
+    const blocks = projectiles.sketchBlocks;
+    for (let i = 0; i < platforms.length + blocks.length; i++) {
+      const b = i < platforms.length ? platforms[i] : blocks[i - platforms.length];
+      if (!b || b.broken) continue;
+      const top = b.y - (b.height || 60);
+      if (top < p.y - 1 || top >= surface) continue;
+      if (isEntityInsidePlatformXZ(p.x, p.z || 0, 0, 0, b)) surface = top;
+    }
+    if (!Number.isFinite(surface)) return;
+    const lift = Math.min(1, Math.max(0, surface - p.y) / 260);
+    blob.visible = true;
+    blob.position.set(to3DX(p.x), to3DY(surface) + 0.04, to3DZ(p.z || 0));
+    blob.scale.setScalar(1 - 0.45 * lift);
+    blob.material.opacity = 0.42 - 0.25 * lift;
+  }
+
   projectWorldToOverlay(wx, wy, wz = 0, target = _screenPoint) {
     const x3d = to3DX(wx);
     const y3d = to3DY(wy);
@@ -5790,6 +5825,7 @@ export class Game3D {
 
     const cameraAdapter = this.cameraAdapter;
     drawImpactFlash(ctx, this.juice, width, height);
+    drawFootwork(ctx, this.player, this);
 
     // Draw floating damage numbers, text banners, & comic KABOOM popups projected in 3D
     ctx.save();

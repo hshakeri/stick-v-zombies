@@ -20,8 +20,8 @@
 //   (about two a second at most), and off with reduced effects or
 //   prefers-reduced-motion.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=9.9';
-import { particles } from '../../js/engine/particles.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=10.0';
+import { particles } from '../../js/engine/particles.js?v=10.0';
 
 export const JUICE_VIBRATION_SETTING = 'vibration';
 export const HAPTIC_PHONE_GAP_MS = 70;
@@ -73,11 +73,11 @@ const KICK_SPEED_PER_PX = KICK_OMEGA / KICK_PEAK;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
 
-function prefersReducedMotion(media) {
+function motionPreference(media) {
   try {
-    return media?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    return media?.('(prefers-reduced-motion: reduce)');
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -86,11 +86,12 @@ export class CombatJuice {
     this.audio = audio;
     this.camera = camera;
     this.nav = nav || null;
-    this.media = typeof media === 'function' ? media : null;
+    // A live MediaQueryList follows preference changes without a query per frame.
+    this.motionQuery = motionPreference(media);
     this.hapticsEnabled = true;
     let coarse = false;
     try {
-      coarse = this.media?.('(pointer: coarse)')?.matches === true;
+      coarse = media?.('(pointer: coarse)')?.matches === true;
     } catch {
       coarse = false;
     }
@@ -122,7 +123,7 @@ export class CombatJuice {
 
   /** Visual effects (flashes) stay off with reduced effects or reduced motion. */
   get visualsReduced() {
-    return particles.reducedEffects === true || prefersReducedMotion(this.media);
+    return particles.reducedEffects === true || this.motionQuery?.matches === true;
   }
 
   /** Queues a haptic pulse; pulses in one frame merge into the strongest. */
@@ -390,6 +391,16 @@ export function installJuiceSounds(audio, getCombo = () => combat.combo) {
     return true;
   };
   const ready = () => audio.enabled !== false && audio.ctx && audio.sfxGain;
+
+  audio.playFootstep = function playFootstep(floor, right, speed) {
+    if (!ready() || !gap('step', 115)) return;
+    try {
+      const pitch = right ? 1.06 : 0.94;
+      const volume = 0.035 + 0.055 * speed;
+      tone(this, { type: 'triangle', from: floor.note * pitch, to: floor.note * 0.4, dur: 0.055, vol: volume });
+      this.createNoiseBurst?.(0.045, volume * 0.8, floor.grit * pitch);
+    } catch { /* audio unavailable */ }
+  };
 
   audio.playPunch = function playPunchVaried(type = 'light') {
     if (!ready()) return;

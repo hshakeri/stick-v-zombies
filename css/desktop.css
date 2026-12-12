@@ -1,0 +1,104 @@
+/* Let the quick actions wrap together when the eight skills and seven
+   allies leave too little room for their labels. Keep touch pads separate. */
+@media (pointer: fine) and (min-width: 761px) and (max-width: 1820px) {
+  .hud-bottom {
+    --skill-size: clamp(40px, 3.35vw, 58px);
+    --ally-size: clamp(36px, 2.9vw, 50px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .hud-skills, .hud-allies { gap: clamp(6px, .5vw, 12px); }
+  .hud-allies { padding: 6px 8px; }
+  .skill-slot { width: var(--skill-size); height: var(--skill-size); }
+  .ally-slot { width: var(--ally-size); height: var(--ally-size); }
+  .skill-key { padding-inline: 3px; }
+  .hud-quick-buttons {
+    flex: 1 0 min-content;
+    justify-content: center;
+    gap: 6px;
+  }
+  .hud-btn {
+    justify-content: center;
+    min-height: var(--skill-size);
+    gap: 4px;
+    padding: 4px;
+    font-size: clamp(11px, .75vw, 13px);
+    line-height: 1.2;
+  }
+  /* Each camera label already includes its icon. */
+  #btn-camera-mode .hud-btn-icon { display: none; }
+  #btn-camera-mode { min-width: 86px; }
+}
+
+/* A closed menu still sits above play. Its stage picker must not steal clicks. */
+.modal-overlay:not(.active) .stage-select-box { pointer-events: none; }
+.modal-overlay:not(.active) { visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+
+/* Keep the campaign first, then pair the secondary actions on short screens. */
+#title-screen .title-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  width: min(448px, 100%);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.title-actions :is(#btn-start-game, #btn-continue-game),
+.title-actions:has(#btn-view-code) #btn-old-updates { grid-column: 1 / -1; }
+.title-actions > .secondary-btn, .title-actions > .primary-btn:not(#btn-start-game) {
+  font-size: 13px;
+  line-height: 1.35;
+  padding: 10px 8px;
+  align-content: center;
+}
+.title-actions #btn-start-game {
+  border: 2px solid #ffbe4a;
+  box-shadow: 0 4px 0 #973900, 0 6px 22px #ff790040;
+  text-shadow: 0 2px #9d3900;
+  margin-bottom: 5px;
+}
+#title-screen .title-actions > a {
+  color: #e1f5ff;
+  background: #1e3248;
+  border: 2px solid #4988ae;
+  box-shadow: none;
+  text-decoration: none;
+}
+#title-screen .title-actions > a:hover { background: #2c506e; }
+.title-actions > :focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.title-actions .mega-mode-btn { min-height: 40px; }
+.level-selector-row, .level-selector-row select { max-width: 100%; min-width: 0; }
+.title-art {
+  --size: min(29vw, 354px, calc(47vw - 242px));
+  position: absolute;
+  width: var(--size);
+  top: 45%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 13px 7px #02031366);
+}
+.title-art.sketch { right: calc(100% + clamp(8px, 3vw, 60px)); }
+.title-art.inbox { left: calc(100% + clamp(8px, 3vw, 60px)); }
+.title-art .head, .title-art .pencil { transform-box: fill-box; transform-origin: 45% 90%; }
+@media (prefers-reduced-motion: no-preference) {
+  #title-screen.active .title-art .pencil { animation: pencil-drift 4.5s ease-in-out infinite; }
+  #title-screen.active .title-art .head { animation: office-peek 5.2s ease-in-out infinite; }
+  #title-screen.active .title-art .eyes { transform-origin: 0 117px; animation: office-blink 5.2s linear infinite; }
+}
+@keyframes pencil-drift { 50% { transform: translate(3px,-6px) rotate(3deg); } }
+@keyframes office-peek { 0%, 55%, 100% { transform: rotate(0deg); } 66%, 83% { transform: rotate(-7deg) translateY(-4px); } }
+@keyframes office-blink { 0%, 52%, 56%, 100% { transform: scaleY(1); } 54% { transform: scaleY(.08); } }
+@media (max-width: 740px) {
+  .title-art { display: none; }
+}
+@media (max-width: 480px) {
+  #title-screen .title-actions { gap: 8px; }
+  #title-screen .title-actions > :is(.primary-btn,.secondary-btn):not(#btn-start-game) {
+    font-size: 11px !important;
+    padding: 8px 4px !important;
+  }
+  .badge-3d-pill { display: none; }
+}

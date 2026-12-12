@@ -10,8 +10,8 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=9.9';
-import { audio } from '../../js/engine/audio.js?v=9.9';
+} from '../../js/engine/speech.js?v=10.0';
+import { audio } from '../../js/engine/audio.js?v=10.0';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.0';
 
 const to3DX = (x) => x / 34;

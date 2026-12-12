@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=9.9';
-import { particles } from '../engine/particles.js?v=9.9';
-import { audio } from '../engine/audio.js?v=9.9';
-import { projectiles } from './projectiles.js?v=9.9';
-import { weapons } from './weapons.js?v=9.9';
-import { allies } from './allies.js?v=9.9';
-import { combat } from '../systems/combat.js?v=9.9';
-import { speech } from '../engine/speech.js?v=9.9';
+import { StickFigureRenderer } from './stickman.js?v=10.0';
+import { particles } from '../engine/particles.js?v=10.0';
+import { audio } from '../engine/audio.js?v=10.0';
+import { projectiles } from './projectiles.js?v=10.0';
+import { weapons } from './weapons.js?v=10.0';
+import { allies } from './allies.js?v=10.0';
+import { combat } from '../systems/combat.js?v=10.0';
+import { speech } from '../engine/speech.js?v=10.0';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -23,6 +23,7 @@ defineMove({ id: 'combo_5', duration: 0.34, contactTime: 0.16, range: 155, damag
  javelin: defineMove({ id: 'javelin', duration: 0.45, contactTime: 0.16, range: 0, damage: 95, knockback: 0, impactTier: 'medium', movementImpulse: -120, pose: 'attack_drill_thrust' })
 });
 export const ATTACK_BUFFER_SECONDS = 0.12;
+const ROLL_GRACE = 0.08;
 export const JAVELIN_METER_COST = 20;
 export class Player {
  constructor(x = 0, y = 0) {
@@ -64,6 +65,8 @@ this.isFiringLaser = false;
 this.isRolling = false;
 this.rollTimer = 0;
 this.rollDuration = 0.35;
+this.rollQueued = false;
+this.rollSafeUntil = 0;
 this.rollCooldown = 0;
 this.grabCooldown = 0;
 this.grabCooldownMax = 5.0;
@@ -109,6 +112,17 @@ this.spawnProgress = 1;
  }
  beginDrawIn() {
 this.spawnProgress = 0;
+this.rollQueued = false;
+this.rollSafeUntil = 0;
+this.footwork = null;
+ }
+ get rollAngle() {
+return this.isRolling ? (1 - this.rollTimer / this.rollDuration) * 2 * Math.PI : undefined;
+ }
+ get blinkOff() {
+// Ignore fractional timer residue here without changing damage protection.
+return !this.isDead && !this.isRolling && !this.activeMove && this.iFrames > 1e-9 &&
+  this.simTime >= this.rollSafeUntil && Math.floor(this.simTime / 0.05) % 2 === 0;
  }
  update(dt, input, groundY, sketchBlocks, zombies, camera, platforms = []) {
 if (this.isDead) {
@@ -199,6 +213,7 @@ if (this.isRolling || this.isAwakened || Math.abs(this.vx) > 350) {
 	  facing: this.facing,
 	  pose: this.pose,
 	  timer: this.animTimer,
+	  rollAngle: this.rollAngle,
 	  alpha: 0.45
 	});
   }
@@ -219,8 +234,7 @@ if (this.rollTimer > 0) {
 }
 if (input.actions.jumpPressed) this.jumpBuffer = 0.15;
 if (this.isRolling) {
-  this.vx = this.facing * 480;
-  this.pose = 'roll';
+  this.rollForward();
   if (input.actions.attackPressed || input.actions.weaponPressed) {
 	this.executeSlideSweep(zombies, camera);
   }
@@ -233,6 +247,10 @@ this.updateReverseHookPull(dt);
 this.applyPhysics(dt, groundY, sketchBlocks);
 this.updatePose();
  }
+ rollForward() {
+this.vx = this.facing * 480;
+this.pose = 'roll';
+ }
  handleMovement(dt, input, groundY, sketchBlocks) {
 let moveDir = 0;
 if (input.actions.left) moveDir -= 1;
@@ -244,9 +262,6 @@ if (moveDir !== 0) {
   const dv = moveDir * maxSpeed - this.vx;
   this.vx += Math.sign(dv) * Math.min(Math.abs(dv), (this.vx * moveDir > maxSpeed ? friction : accel) * dt);
   this.facing = moveDir;
-  if (this.isGrounded && Math.random() < 0.15) {
-	particles.createDust(this.x, this.y, 2, this.facing);
-  }
 } else {
   if (this.vx > 0) {
 	this.vx = Math.max(0, this.vx - friction * dt);
@@ -255,11 +270,15 @@ if (moveDir !== 0) {
   }
 }
 this.isCrouching = input.actions.down && (this.isGrounded || this.isCrouching);
-if (input.actions.rollPressed && this.rollCooldown <= 0) {
+if (input.actions.rollPressed && this.rollCooldown <= ROLL_GRACE) this.rollQueued = true;
+if (this.rollQueued && this.rollCooldown <= 0) {
+  this.rollQueued = false;
   this.isRolling = true;
+  this.rollForward();
   this.rollTimer = this.rollDuration;
   this.rollCooldown = 0.95;
   this.iFrames = this.rollDuration + 0.05;
+  this.rollSafeUntil = this.simTime + this.iFrames;
   audio.playDodge();
   particles.createDust(this.x, this.y, 6, this.facing);
   return;
@@ -284,7 +303,7 @@ if (this.jumpBuffer > 0) {
 	this.canDoubleJump = true;
 	this.squashX = 0.85;
 	this.squashY = 1.20;
-	audio.playJump();
+	audio.playJump(1.2);
 	particles.createDust(this.x, this.y - 20, 8, this.facing);
   } else if (this.canDoubleJump) {
 	this.vy = -this.jumpForce * 0.88;
@@ -292,7 +311,7 @@ if (this.jumpBuffer > 0) {
 	this.jumpBuffer = 0;
 	this.squashX = 0.80;
 	this.squashY = 1.26;
-	audio.playJump();
+	audio.playJump(1.5);
 	particles.addShockwave(this.x, this.y - 20, 50, '#ffa500', 4);
 	particles.createHitSparks(this.x, this.y, 8, '#ffa500');
   }
@@ -949,7 +968,7 @@ if (this.y >= groundY) {
 	particles.createDust(this.x, groundY, 14);
 	this.applyGroundSlamDamage(this.currentZombies, 150, 48);
   } else if (!this.isGrounded && this.vy > 100) {
-	audio.playLand();
+	audio.playLand(this.vy);
 	particles.createDust(this.x, groundY, 4);
 	this.squashX = Math.min(1.35, 1.0 + (this.vy / 1600));
 	this.squashY = Math.max(0.72, 1.0 - (this.vy / 2000));
@@ -1003,7 +1022,7 @@ if (this.vy >= 0 && !this.isCrouching) {
 		particles.addShockwave(this.x, bTop, 120, '#ffaa00', 8);
 		this.applyGroundSlamDamage(this.currentZombies, 125, 42);
 	  } else if (!this.isGrounded && this.vy > 100) {
-		audio.playLand();
+		audio.playLand(this.vy);
 	  }
 	  this.y = bTop;
 	  this.vy = 0;
@@ -1072,6 +1091,9 @@ audio.playUpgradeBuy?.();
 return true;
  }
  resetStageCombat(fullHeal = false) {
+this.rollQueued = false;
+this.rollSafeUntil = 0;
+this.footwork = null;
 if (fullHeal) this.hp = this.maxHp;
 this.isDead = false;
 this.deathTimer = 0;
@@ -1180,6 +1202,7 @@ for (const ghost of this.ghostTrails) {
 	facing: ghost.facing,
 	pose: ghost.pose,
 	animTimer: ghost.timer,
+	rollAngle: ghost.rollAngle,
 	isGrounded: true,
 	isHurt: false,
 	isAwakened: false,
@@ -1189,15 +1212,15 @@ for (const ghost of this.ghostTrails) {
 }
 this.drawHookPreview(ctx);
 this.drawVectorHook(ctx);
-if (this.iFrames > 0 && !this.isRolling && !this.activeMove && Math.floor(this.simTime / 0.05) % 2 === 0) {
-  return;
-}
+if (this.blinkOff) return;
 this.renderer.draw(ctx, {
   x: this.x,
   y: this.y,
   facing: this.facing,
   pose: this.pose,
   animTimer: this.animTimer,
+  stridePhase: this.footwork?.phase,
+  rollAngle: this.rollAngle,
   isGrounded: this.isGrounded,
   isHurt: this.isHurt,
   isAwakened: this.isAwakened,
@@ -1206,7 +1229,7 @@ this.renderer.draw(ctx, {
   alpha: 1.0,
   squashX: this.squashX,
   squashY: this.squashY,
-  leanAngle: this.leanAngle,
+  leanAngle: this.leanAngle * this.facing,
   actionPhase: this.activeMove ? this.moveProgress : null,
   drawProgress: this.spawnProgress
 });

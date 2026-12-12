@@ -11,7 +11,7 @@ import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.2
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=1.0';
+} from './arena3d_shared.js?v=1.1';
 
 export const WORLD_THEME_BUILDERS = {
   buildAncientCityRuins() {

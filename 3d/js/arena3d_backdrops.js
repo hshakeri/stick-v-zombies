@@ -5,7 +5,7 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=1.0';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=1.1';
 
 export const MONITOR_BACKDROPS = {
   drawAncientCityCavernBackdrop(ctx, w, h, sm) {

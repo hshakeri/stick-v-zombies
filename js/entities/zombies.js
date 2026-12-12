@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=9.9';
-import { particles } from '../engine/particles.js?v=9.9';
-import { audio } from '../engine/audio.js?v=9.9';
-import { projectiles } from './projectiles.js?v=9.9';
-import { combat } from '../systems/combat.js?v=9.9';
-import { speech } from '../engine/speech.js?v=9.9';
+import { StickFigureRenderer } from './stickman.js?v=10.0';
+import { particles } from '../engine/particles.js?v=10.0';
+import { audio } from '../engine/audio.js?v=10.0';
+import { projectiles } from './projectiles.js?v=10.0';
+import { combat } from '../systems/combat.js?v=10.0';
+import { speech } from '../engine/speech.js?v=10.0';
 const HOOK_PULL_ARENA_BOUND = 1060;
 const ZOMBIE_ARENA_BOUND = 1060;
 const ZOMBIE_STATS = Object.freeze({
@@ -68,6 +68,9 @@ this.initStats(type, wave);
 this.renderer = new StickFigureRenderer(this.color, this.strokeWidth, this.scale);
 this.renderer.isHunched = true;
 this.renderer.isZombie = true;
+// Reuse the initial phase so dressing a walker never advances the combat RNG.
+this.officeTie = type === 'walker' && this.animTimer < 2;
+this.renderer.officeTie = this.officeTie;
  }
  initStats(type, wave) {
 const waveScale = 1 + (wave - 1) * 0.12;

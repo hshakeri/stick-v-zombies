@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=9.9';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=9.9';
+import { Camera } from '../js/engine/camera.js?v=10.0';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=10.0';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=9.9';
-import { AllyManager, allies } from '../js/entities/allies.js?v=9.9';
-import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
-import { H4C3R } from '../js/entities/h4c3r.js?v=9.9';
-import { KingOrange } from '../js/entities/king_orange.js?v=9.9';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=9.9';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=9.9';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=9.9';
-import { Zombie } from '../js/entities/zombies.js?v=9.9';
-import { weapons } from '../js/entities/weapons.js?v=9.9';
-import { combat } from '../js/systems/combat.js?v=9.9';
-import { SaveSystem, save } from '../js/systems/save.js?v=9.9';
-import { shop } from '../js/systems/shop.js?v=9.9';
-import { Game } from '../js/main.js?v=9.9';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=9.9';
+} from '../js/engine/speech.js?v=10.0';
+import { AllyManager, allies } from '../js/entities/allies.js?v=10.0';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.0';
+import { H4C3R } from '../js/entities/h4c3r.js?v=10.0';
+import { KingOrange } from '../js/entities/king_orange.js?v=10.0';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=10.0';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.0';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=10.0';
+import { Zombie } from '../js/entities/zombies.js?v=10.0';
+import { weapons } from '../js/entities/weapons.js?v=10.0';
+import { combat } from '../js/systems/combat.js?v=10.0';
+import { SaveSystem, save } from '../js/systems/save.js?v=10.0';
+import { shop } from '../js/systems/shop.js?v=10.0';
+import { Game } from '../js/main.js?v=10.0';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=10.0';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=9.9';
+} from '../js/systems/waves.js?v=10.0';
 
-const RELEASE_MODULE_VERSION = '9.9';
+const RELEASE_MODULE_VERSION = '10.0';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -2807,6 +2807,44 @@ test('running speed is approached, not clamped: roll and knockback momentum carr
   assert.ok(Math.abs(player.vx - player.speed) < 1, 'normal acceleration still reaches full speed');
 });
 
+test('a dodge moves immediately, including a reversal, and still chains into a slide', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const dir of [1, -1]) {
+      const player = new Player();
+      player.isGrounded = true;
+      if (dir < 0) player.vx = player.speed;
+      stepPlayer(player, { rollPressed: true, left: dir < 0 }, 1, [], 1 / hz);
+      assert.equal(player.isRolling, true);
+      assert.equal(player.pose, 'roll');
+      assert.equal(player.x, dir * 480 / hz);
+      stepPlayer(player, { attackPressed: true }, 1, [], 1 / hz);
+      assert.equal(player.isRolling, false);
+      assert.equal(player.pose, 'attack_slide');
+    }
+  }
+});
+
+test('a last-moment dodge tap waits for cooldown, fires once and never crosses stages', () => {
+  for (const hz of [30, 60, 120]) {
+    const p = new Player();
+    p.rollCooldown = 0.07;
+    stepPlayer(p, { rollPressed: true }, 1, [], 1 / hz);
+    assert.equal(p.isRolling, false);
+    assert.equal(p.iFrames, 0);
+    stepPlayer(p, {}, Math.ceil(0.07 * hz) - 1, [], 1 / hz);
+    assert.equal(p.isRolling, true);
+    stepPlayer(p, { roll: true }, hz, [], 1 / hz);
+    assert.equal(p.isRolling, false, 'holding does not repeat');
+    for (const reset of ['beginDrawIn', 'resetStageCombat', null]) {
+      p.rollCooldown = reset ? 0.06 : 0.2;
+      stepPlayer(p, { rollPressed: true }, 1, [], 1 / hz);
+      if (reset) p[reset]();
+      stepPlayer(p, {}, Math.ceil(hz * 0.24), [], 1 / hz);
+      assert.equal(p.isRolling, false, reset || 'a substantially early press expires');
+    }
+  }
+});
+
 test('a jump pressed during a roll is buffered for when the roll ends', () => {
   const player = new Player(0, 0);
   stepPlayer(player, {}, 5, []);
@@ -2856,4 +2894,25 @@ test('the player does not blink during their own roll', () => {
   const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   player.draw(ctx);
   assert.ok(drew > 0, 'rolling i-frames keep the figure visible');
+});
+
+test('a clean roll stays visible through recovery and starts at the same angle every time', () => {
+  for (const hz of [30, 60, 120]) {
+    const p = new Player();
+    let visible;
+    p.renderer = { draw(_ctx, state) { if (state.alpha === 1) visible = state; } };
+    p.animTimer = 17 / hz;
+    for (let i = 0; i <= 0.5 * hz; i++) {
+      stepPlayer(p, { rollPressed: !i }, 1, [], 1 / hz);
+      visible = null;
+      p.draw({});
+      assert.ok(visible, `blink at ${hz} Hz, frame ${i}`);
+      if (!i) assert.equal(visible.rollAngle, 0);
+    }
+    p.takeDamage(1);
+    p.simTime = 1;
+    visible = null;
+    p.draw({});
+    assert.equal(visible, null, 'a real hit still blinks');
+  }
 });

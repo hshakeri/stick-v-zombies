@@ -8,7 +8,12 @@ export const SHARED_GEOS = {
   segment: new THREE.CylinderGeometry(LINE_RADIUS, LINE_RADIUS, 1.0, 12),
   solidHead: new THREE.SphereGeometry(0.35, 18, 16),
   hollowHead: new THREE.TorusGeometry(0.34, 0.058, 14, 32),
-  eye: new THREE.SphereGeometry(0.05, 8, 8)
+  eye: new THREE.SphereGeometry(0.05, 8, 8),
+  // One four-sided mesh for the knot and loose end, visible even in profile.
+  officeTie: new THREE.LatheGeometry([
+    new THREE.Vector2(0, -0.62), new THREE.Vector2(0.11, -0.50),
+    new THREE.Vector2(0.045, -0.14), new THREE.Vector2(0.11, 0), new THREE.Vector2(0, 0)
+  ], 4)
 };
 for (const geo of Object.values(SHARED_GEOS)) {
   geo.isShared = true;
@@ -366,6 +371,12 @@ export class StickRig3D {
     this.chest = new THREE.Group();
     this.chest.position.set(0, 1.25, 0);
     this.root.add(this.chest);
+    if (zombieType === 'walker' && options.officeTie) {
+      this.officeTie = new THREE.Mesh(SHARED_GEOS.officeTie, new THREE.MeshStandardMaterial({
+        color: 0xff685b, emissive: 0x6c1b18, flatShading: true
+      }));
+      this.root.add(this.officeTie);
+    }
 
     // Head group
     this.headGroup = new THREE.Group();
@@ -845,7 +856,7 @@ export class StickRig3D {
     }
 
     const safeDt = (dt >= 0.004 && dt <= 0.05) ? dt : (Number.isFinite(dt) ? (dt < 0.004 ? 0.004 : 0.05) : 0.016);
-    const target = this.computeNaturalPoseAngles(pose, animTimer, isGrounded, isHurt, actionKind, actionPhase);
+    const target = this.computeNaturalPoseAngles(pose, animTimer, isGrounded, isHurt, actionKind, actionPhase, state.stridePhase, state.rollAngle);
     const isExitingRoll = (this.lastPose === 'roll' && pose !== 'roll');
     if (!this.poseAngles) {
       this.poseAngles = {
@@ -914,11 +925,23 @@ export class StickRig3D {
     const relFootRZ = relKneeRZ + Math.sin(shinAngleR) * SHIN_LEN;
 
     const minRelFootY = relFootLY < relFootRY ? relFootLY : relFootRY;
-    const torsoH = Math.cos(a.torsoLean) * SPINE_LEN;
+    const rolling = pose === 'roll';
+    const spine = rolling ? 0.62 : SPINE_LEN;
+    const torsoH = Math.cos(a.torsoLean) * spine;
+    const headAngle = a.torsoLean * (rolling ? 1 : 0.65) + a.headTilt;
+    const headCenterDist = HEAD_RADIUS + 0.02;
 
     let hipY;
-    if (pose === 'roll') {
-      hipY = 0.72;
+    if (rolling) {
+      // Rotate the tuck about its centre and plant whichever joint is lowest.
+      const armFloor = (arm, elbow) => torsoH - Math.cos(arm) * UARM_LEN
+        - Math.max(0, Math.cos(arm + elbow) * FARM_LEN);
+      hipY = Math.max(
+        0.70 - torsoH * 0.5,
+        0.40 - torsoH - Math.cos(headAngle) * headCenterDist,
+        LINE_RADIUS - Math.min(minRelFootY, relKneeLY, relKneeRY,
+          armFloor(a.uArmL, a.elbowL), armFloor(a.uArmR, a.elbowR))
+      );
     } else if (pose === 'elytra_glide') {
       hipY = 1.05;
     } else if (pose === 'crouch' || this.zombieType === 'crawler') {
@@ -943,15 +966,18 @@ export class StickRig3D {
 
     // 1. Spine: from hip (0, hipY, hipZ) up to neck (0, neckY, neckZ)
     const neckY = hipY + torsoH;
-    const neckZ = hipZ + Math.sin(a.torsoLean) * SPINE_LEN;
+    const neckZ = hipZ + Math.sin(a.torsoLean) * spine;
     const shoulderY = neckY;
     this.shoulderY = shoulderY;
     const cp = this.chest.position;
     cp.x = 0; cp.y = (hipY + neckY) * 0.55; cp.z = (hipZ + neckZ) * 0.55;
+    if (this.officeTie) {
+      this.officeTie.position.set(0, neckY, neckZ + 0.06);
+      const sway = pose === 'zombie_walk' ? 0.24 * Math.sin(animTimer * 6.8 - 0.6) : 0;
+      this.officeTie.rotation.x = -0.16 + sway;
+    }
 
     // 2. Head: bottom of head connects directly to the neck (0, neckY, neckZ)
-    const headAngle = a.torsoLean * 0.65 + a.headTilt;
-    const headCenterDist = HEAD_RADIUS + 0.02;
     const hp = this.headGroup.position;
     hp.x = 0;
     hp.y = neckY + Math.cos(headAngle) * headCenterDist;
@@ -994,6 +1020,8 @@ export class StickRig3D {
     this._applySegments();
 
     // 5. Hand Weapon Mounts follow the hand position and forearm angle naturally
+    if (this.weaponMeshR) this.weaponMeshR.visible = !rolling;
+    if (this.weaponMeshL) this.weaponMeshL.visible = !rolling;
     const lp = this.handL.position;
     lp.x = -zSep * 2.0; lp.y = hLY; lp.z = hLZ;
     const rp = this.handR.position;
@@ -1029,7 +1057,7 @@ export class StickRig3D {
     }
   }
 
-  computeNaturalPoseAngles(pose, timer, isGrounded, isHurt, actionKind, actionPhase) {
+  computeNaturalPoseAngles(pose, timer, isGrounded, isHurt, actionKind, actionPhase, stridePhase, rollAngle) {
     let p = typeof actionPhase === 'number' ? actionPhase : 0.0;
     if (p < 0.0) p = 0.0;
     else if (p > 1.0) p = 1.0;
@@ -1129,6 +1157,11 @@ export class StickRig3D {
         out.elbowL = 0.40 + (s > 0 ? s : 0) * 0.22;
         out.uArmR = 0.84 + s * 0.24;
         out.elbowR = 0.46 + (-s > 0 ? -s : 0) * 0.22;
+        if (this.officeTie && isGrounded && !actionKind) {
+          out.torsoLean += Math.max(0, s) * 0.12;
+          out.uArmR -= 0.20;
+          out.thighR *= 0.67;
+        }
         if (actionKind) {
           out.torsoLean += swing * 0.22;
           out.uArmL += swing * 0.55;
@@ -1152,7 +1185,7 @@ export class StickRig3D {
         break;
       }
       case 'run': {
-        const t = timer * 11.5;
+        const t = Number.isFinite(stridePhase) ? stridePhase + Math.PI / 2 : timer * 11.5;
         const s = Math.sin(t);
         const c = Math.cos(t);
         out.torsoLean = 0.25 + Math.sin(t * 2) * 0.035;
@@ -1223,16 +1256,17 @@ export class StickRig3D {
         break;
       }
       case 'roll': {
-        const rot = timer * Math.PI * 5.5;
+        const rot = rollAngle ?? timer * Math.PI * 5.5;
+        out.hipZ = -0.31 * Math.sin(rot);
         out.torsoLean = rot;
-        out.headTilt = 0.35;
-        out.thighL = rot + 1.15;
-        out.kneeL = 1.55;
-        out.thighR = rot + 1.35;
-        out.kneeR = 1.55;
-        out.uArmL = rot + 0.85;
+        out.headTilt = 0.72;
+        out.thighL = 1.85 - rot;
+        out.kneeL = 2.15;
+        out.thighR = 2.25 - rot;
+        out.kneeR = 2.30;
+        out.uArmL = 0.35 - rot;
         out.elbowL = 1.45;
-        out.uArmR = rot + 1.05;
+        out.uArmR = 0.70 - rot;
         out.elbowR = 1.45;
         break;
       }

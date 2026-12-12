@@ -16,8 +16,8 @@
 // multiplies its simulation step by `timeScale` and blends its normal camera
 // toward the pose from getComboCamPose3D / getComboCamFrame2D by `blend`.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=9.9';
-import { waves } from '../../js/systems/waves.js?v=9.9';
+import { combat } from '../../js/systems/combat.js?v=10.0';
+import { waves } from '../../js/systems/waves.js?v=10.0';
 
 export const COMBO_CAM_MIN_CHAIN = 4;       // hit counter needed when the finisher lands (launcher + meteor dive = 4)
 export const COMBO_CAM_COOLDOWN = 8;        // real seconds between finisher cams (boss kills skip it)

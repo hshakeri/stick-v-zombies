@@ -25,10 +25,11 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=1.0';
+} from '../3d/js/combat_juice.js?v=1.1';
 import { MusicDirector } from '../3d/js/music_director.js?v=1.1';
-import { Camera } from '../js/engine/camera.js?v=9.9';
-import { particles } from '../js/engine/particles.js?v=9.9';
+import { Camera } from '../js/engine/camera.js?v=10.0';
+import { particles } from '../js/engine/particles.js?v=10.0';
+import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.0';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -297,9 +298,85 @@ test('Juice sounds: punches vary in pitch and climb with the combo; new sounds a
   fake.playMultiKill(3);
   assert.equal(tones.length, 4, 'the stinger is a three-note rise');
 
+  tones.length = 0;
+  for (const theme of ['desktop', 'ice_caves', 'desert_pyramid', 'stronghold']) {
+    ctx.currentTime += 0.2;
+    fake.playFootstep(floorSound(theme), true, 1);
+    fake.playFootstep(floorSound(theme), false, 1);
+  }
+  assert.equal(tones.length, 4, 'adjacent contacts are rate limited');
+  assert.equal(new Set(tones.map(tone => tone.start)).size, 4);
+  fake.enabled = false;
+  ctx.currentTime += 0.2;
+  fake.playFootstep(floorSound('desktop'), false, 1);
+  assert.equal(tones.length, 4, 'footsteps obey mute');
+
   const muted = { enabled: true, ctx: null };
   installJuiceSounds(muted);
   assert.doesNotThrow(() => { muted.playPunch('heavy'); muted.playKillPop(3); muted.playMultiKill(5); muted.playCritCrack(); });
+});
+
+test('crossing a thin platform plays the landing once at the incoming speed', () => {
+  const surfaces = [{ x: 0, y: -80, width: 200, height: 20 }];
+  const p = { x: 0, y: -72, vy: 1200, isGrounded: false };
+  const impacts = [];
+  const audio = { playLand: speed => impacts.push(speed) };
+  sweepPlayerLanding(p, surfaces, -112, 1 / 30, false, audio);
+  assert.equal(p.y, -100);
+  assert.equal(p.isGrounded, true);
+  sweepPlayerLanding(p, surfaces, -100, 1 / 30, true, audio);
+  assert.deepEqual(impacts, [1200]);
+});
+
+test('footsteps follow ground distance on either axis at different refresh rates', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const [vx, vz] of [[320, 0], [0, -320], [192, 256]]) {
+      const p = { pose: 'run', facing: 1, isGrounded: true, vx, vz };
+      const feet = [];
+      const audio = { playFootstep: (_, right) => feet.push(right) };
+      for (let i = 0; i < hz; i++) {
+        updateFootwork(p, 1 / hz, { dx: vx / hz, dz: vz / hz, wasGrounded: true, audio });
+      }
+      assert.deepEqual(feet, [false, true, false, true]);
+      for (const override of [{ dx: 0 }, { flying: true }, { wasGrounded: false }]) {
+        for (let i = 0; i < hz; i++) {
+          updateFootwork(p, 1 / hz, { dx: 320 / hz, wasGrounded: true, audio, ...override });
+        }
+      }
+      assert.equal(feet.length, 4, 'walls, flight and new landings make no running taps');
+    }
+  }
+});
+
+test('a turn scrapes once and a hard landing leaves a short, projected mark', () => {
+  const p = { x: 1, y: 2, z: 3, pose: 'run', facing: -1, vx: 230, isGrounded: true };
+  let skids = 0;
+  const options = { dx: 4, wasGrounded: true, audio: { playSkid() { skids++; } } };
+  for (let i = 0; i < 5; i++) updateFootwork(p, 1 / 60, options);
+  assert.equal(skids, 1);
+  assert.equal(p.footwork.mark, 'turn');
+  assert.equal(Math.abs(Math.cos(p.footwork.phase)), 1, 'the braking stance has feet apart');
+  p.vx = -37;
+  for (let i = 0; i < 20; i++) updateFootwork(p, 1 / 60, options);
+  assert.equal(skids, 1, 'moving against a platform carrying you right is not braking');
+  const landing = { dx: 0, wasGrounded: false, prevVy: 540 };
+  updateFootwork(p, 1 / 60, landing);
+  assert.equal(p.footwork.mark, 'land');
+  p.x += 10;
+  let depth = 0, fills = 0;
+  const ctx = { save() { depth++; }, restore() { depth--; }, globalAlpha: 1, scale() {},
+    translate() {}, beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {},
+    fill() { fills++; }, fillRect() {} };
+  drawFootwork(ctx, p, { projectWorldToOverlay(x, y, z) {
+    assert.deepEqual([x, y, z], [1, 2, 3], 'scuff stays at the contact point');
+    return { x, y, scale: 1 };
+  } });
+  assert.equal(depth, 0);
+  assert.equal(fills, 4);
+  for (let i = 0; i < 15; i++) updateFootwork(p, 1 / 60, { dx: 0, wasGrounded: true });
+  assert.equal(p.footwork.life, 0);
+  updateFootwork(p, 1 / 60, { ...landing, reduced: true });
+  assert.equal(p.footwork.life, 0, 'reduced effects skip extra marks');
 });
 
 test('Juice cues: boss arrival, phase change and defeat reach the juice from the music director', () => {

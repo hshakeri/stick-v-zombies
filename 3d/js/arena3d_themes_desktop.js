@@ -7,10 +7,10 @@
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
-import { StickRig3D } from './models3d.js?v=11.4';
+import { StickRig3D } from './models3d.js?v=11.5';
 import {
   makeTextSignTexture
-} from './arena3d_shared.js?v=1.0';
+} from './arena3d_shared.js?v=1.1';
 
 export const DESKTOP_THEME_BUILDERS = {
   buildYouTubeStudioArena() {

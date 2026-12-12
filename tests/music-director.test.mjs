@@ -23,7 +23,7 @@ import {
   senseCombatMusic,
   tierForHeat
 } from '../3d/js/music_director.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=9.9';
+import { audio } from '../js/engine/audio.js?v=10.0';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
