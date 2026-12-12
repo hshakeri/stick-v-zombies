@@ -1,4 +1,4 @@
-import { audio } from './audio.js?v=10.2';
+import { audio } from './audio.js?v=10.3';
 export const MAX_SPEECH_CHARS = 24;
 export const MAX_SPEECH_LINES = 2;
 export const MAX_SPEECH_BUBBLES = 3;

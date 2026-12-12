@@ -18,14 +18,14 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=10.2';
-import { combat } from '../../js/systems/combat.js?v=10.2';
-import { allies } from '../../js/entities/allies.js?v=10.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.2';
-import { waves } from '../../js/systems/waves.js?v=10.2';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.3';
-import { senseCombatMusic } from './music_director.js?v=1.2';
-import { senseCombatJuice } from './combat_juice.js?v=1.3';
+import { particles } from '../../js/engine/particles.js?v=10.3';
+import { combat } from '../../js/systems/combat.js?v=10.3';
+import { allies } from '../../js/entities/allies.js?v=10.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
+import { waves } from '../../js/systems/waves.js?v=10.3';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.4';
+import { senseCombatMusic } from './music_director.js?v=1.3';
+import { senseCombatJuice } from './combat_juice.js?v=1.4';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -56,7 +56,7 @@ export function beginFrame(frame, dt) {
     comboCam.reducedMotion = particles.reducedEffects === true || camera.motionScale < 0.5;
     // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
     comboCam.blocked = mega?.mode === 'versus' || (mega?.p2?.active === true && mega.p2.mode === 'versus');
-    comboCam.update(dt);
+    comboCam.update(dt, frame.stageManager);
   }
   senseCombatMusic(frame.musicDirector, dt, player, waves, combat, comboCam?.isActive === true);
   senseCombatJuice(frame.juice, dt, player);

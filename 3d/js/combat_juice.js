@@ -20,8 +20,8 @@
 //   (about two a second at most), and off with reduced effects or
 //   prefers-reduced-motion.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=10.2';
-import { particles } from '../../js/engine/particles.js?v=10.2';
+import { combat } from '../../js/systems/combat.js?v=10.3';
+import { particles } from '../../js/engine/particles.js?v=10.3';
 
 export const JUICE_VIBRATION_SETTING = 'vibration';
 export const HAPTIC_PHONE_GAP_MS = 70;
@@ -402,7 +402,10 @@ export function installJuiceSounds(audio, getCombo = () => combat.combo) {
     } catch { /* audio unavailable */ }
   };
 
-  audio.playPunch = function playPunchVaried(type = 'light') {
+  // Keep the low punch intact. Only an occasional, short top layer changes
+  // with the room, on the SFX bus so it can never unmute a silent game.
+  let accent = 0;
+  audio.playPunch = function playPunchVaried(type = 'light', stage) {
     if (!ready()) return;
     try {
       this.resume?.();
@@ -416,6 +419,17 @@ export function installJuiceSounds(audio, getCombo = () => combat.combo) {
       } else {
         tone(this, { type: 'sine', from: 340 * pitch, to: 72 * pitch, dur: 0.085, vol: 0.58 });
         this.createNoiseBurst?.(0.04, 0.24, 1400 * pitch);
+      }
+      if (!stage || !gap('surface', 185)) return;
+      const bend = [1, 1.07, .94][accent++ % 3];
+      if (stage === 1 || stage === 34) {
+        tone(this, { type: 'triangle', from: 2350 * bend, to: 660, start: .022, dur: .038, vol: .1 });
+      } else if (stage === 12 || stage === 29) {
+        tone(this, { from: 1650 * bend, to: 1610 * bend, start: .016, dur: .14, vol: .068 });
+        tone(this, { from: 3290 * bend, to: 3230 * bend, start: .016, dur: .07, vol: .032 });
+      } else if (stage === 31) {
+        this.createNoiseBurst?.(.043, .14, 3200 * bend, this.sfxGain, this.ctx.currentTime + .024);
+        this.createNoiseBurst?.(.063, .11, 1870 * bend, this.sfxGain, this.ctx.currentTime + .068);
       }
     } catch { /* audio unavailable */ }
   };

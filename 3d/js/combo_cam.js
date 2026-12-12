@@ -16,8 +16,8 @@
 // multiplies its simulation step by `timeScale` and blends its normal camera
 // toward the pose from getComboCamPose3D / getComboCamFrame2D by `blend`.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=10.2';
-import { waves } from '../../js/systems/waves.js?v=10.2';
+import { combat } from '../../js/systems/combat.js?v=10.3';
+import { waves } from '../../js/systems/waves.js?v=10.3';
 import { STRIKE_LIFETIME } from './strike_art.js?v=1.0';
 
 export const COMBO_CAM_MIN_CHAIN = 4;       // hit counter needed when the finisher lands (launcher + meteor dive = 4)
@@ -31,6 +31,16 @@ const SLOW_OUT = 0.3;                       // ...and lets go over the swing bac
 const SHOT_GAP = 2;                         // real seconds after any shot before a finisher shot
 const POSE_EASE_RATE = 12;                  // per second: pose changes glide instead of cutting
 const MAX_STEP = 0.1;
+
+// Damage from the floor is still live during a finisher. Reuse the lit lip
+// of the lava pool and leave room for the run out of a laser's next cycle.
+function needsWideView(stage, hero) {
+  if (!stage || !hero || stage.isObjectiveComplete) return false;
+  if (stage.lavaHazards?.some(pool => pool?.cue > 0)) return true;
+  return stage.laserHazards?.some(beam => beam &&
+    (beam.timer < beam.activeDuration || beam.cycleDuration - beam.timer < .25) &&
+    hero.x >= beam.x - 100 && hero.x <= beam.x + beam.width + 100);
+}
 const FINISHER_MOVE_IDS = new Set(['combo_5', 'air_chase']); // light-combo spin kick, meteor dive
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -131,7 +141,7 @@ export class ComboCam {
   }
 
   /** Advance by one frame of real time (not the slowed simulation time). */
-  update(realDt) {
+  update(realDt, stage = null) {
     const dt = clamp(Number(realDt) || 0, 0, MAX_STEP);
     this.lastDt = dt;
     const shot = this.shot;
@@ -154,6 +164,9 @@ export class ComboCam {
       this.blend = 0;
       this.timeScale = 1;
       return;
+    }
+    if (needsWideView(stage, shot.player)) {
+      shot.focusEnd = Math.min(shot.focusEnd ?? shot.duration, shot.t + BLEND_OUT);
     }
     shot.t += dt;
     if (shot.t >= shot.duration || shot.player?.isDead || this.blocked) {
@@ -249,9 +262,10 @@ export function wrapComboFinisher(player, getCam = getComboCam) {
     for (let i = 0; i < targets.length; i++) {
       const dealt = before[i] - hpOf(targets[i]);
       if (dealt <= 0) continue;
+      player.encore?.strike(id, targets[i], move);
       if (cam.shot !== prior && cam.shot?.target === targets[i]) {
         target = targets[i]; // the kill hook already opened the boss shot
-        break;
+        best = Infinity;
       }
       if (dealt > best) {
         best = dealt;
@@ -259,6 +273,7 @@ export function wrapComboFinisher(player, getCam = getComboCam) {
       }
     }
     if (!target) return res;
+    cam.onMeleeContact?.(player, move, target);
     if (FINISHER_MOVE_IDS.has(id) && combo > comboBefore && combo >= COMBO_CAM_MIN_CHAIN) {
       cam.trigger('finisher', { player, target });
     }
@@ -318,6 +333,7 @@ export function installComboCamHooks(getCam = getComboCam, combatSystem = combat
       const enemies = getEnemies?.() || [];
       const lastBoss = !enemies.some((z) => z && z !== enemy && z.isBoss && !z.isDead && z.hp > 0);
       const cam = getCam?.();
+      cam?.onBossDefeat?.(enemy);
       if (lastBoss && cam?.trigger('boss', { player: cam.getPlayer?.(), target: enemy })) {
         // Direct strikes claim this shot on the way out of applyMoveContact.
         // For allies, traps and projectiles, stay on the boss's defeat.

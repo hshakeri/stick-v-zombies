@@ -22,9 +22,9 @@ import {
   installMusicDirector,
   senseCombatMusic,
   tierForHeat
-} from '../3d/js/music_director.js?v=1.2';
+} from '../3d/js/music_director.js?v=1.3';
 import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.0';
-import { audio } from '../js/engine/audio.js?v=10.2';
+import { audio } from '../js/engine/audio.js?v=10.3';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -368,4 +368,27 @@ test('Music director installs once on the shared audio engine and both editions 
     assert.match(src, /(?:frame\.musicDirector = this\.musicDirector|const frame = \{[^}]*\bmusicDirector\b)/, `${file} hands the pipeline its director`);
   }
   assert.match(read('3d/js/frame_pipeline.js'), /senseCombatMusic\(frame\.musicDirector, dt, player, waves, combat/, 'the pipeline feeds it real dt');
+});
+
+test('a reply follows the next beat once, obeys mute, and clears on a stage change', () => {
+  const { a, d, step } = makeDirector();
+  const replies = () => a.played.filter(n => n.wave === 'triangle' && n.vol === .21);
+  d.setStage(30);
+  step(0);
+  d.answer();
+  for (let i = 1; i < 4; i++) step(i);
+  assert.deepEqual(replies(), []);
+  step(4);
+  const [first, second, last] = replies();
+  assert.equal(second.freq, first.freq * 1.5);
+  assert.equal(last.freq, first.freq * 2);
+  assert.ok(first.t < second.t && second.t < last.t);
+  a.enabled = false;
+  d.answer();
+  a.enabled = true;
+  for (let i = 5; i < 9; i++) step(i);
+  d.answer();
+  d.setStage(31);
+  step(12);
+  assert.equal(replies().length, 3);
 });

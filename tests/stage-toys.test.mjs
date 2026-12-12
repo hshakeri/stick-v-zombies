@@ -8,11 +8,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { audio } from '../js/engine/audio.js?v=10.2';
-import { particles } from '../js/engine/particles.js?v=10.2';
-import { Player } from '../js/entities/player.js?v=10.2';
-import { Zombie } from '../js/entities/zombies.js?v=10.2';
-import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=12.0';
+import { audio } from '../js/engine/audio.js?v=10.3';
+import { particles } from '../js/engine/particles.js?v=10.3';
+import { Player } from '../js/entities/player.js?v=10.3';
+import { Zombie } from '../js/entities/zombies.js?v=10.3';
+import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=12.1';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=12.7';
+} from '../3d/js/gameplay_features.js?v=12.8';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -36,7 +36,7 @@ import {
   SIFT_TIDES,
   TOY_SFX_NODE_BUDGET,
   TOY_READY_PULSE_TIME
-} from '../3d/js/stage_toy_fx.js?v=1.3';
+} from '../3d/js/stage_toy_fx.js?v=1.4';
 
 const DT = 1 / 60;
 const GF_SRC = readFileSync(new URL('../3d/js/gameplay_features.js', import.meta.url), 'utf8');
@@ -711,7 +711,7 @@ test('Stage toys [T9]: per-frame toy code has no template strings, iterators, cl
 
 test('Stage toys: stage_toy_fx stays Three.js-free and gameplay_features imports it at ?v=1.0', () => {
   assert.doesNotMatch(FX_SRC, /three\.module|from\s+['"][^'"]*three/i);
-  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=1\.3'/);
+  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=1\.4'/);
   assert.match(FX_SRC, /Call once per frame AFTER the toy's\s*\n\s*\* cooldown has been decremented/, 'tickToyFeel documents the call order its edge needs');
 });
 

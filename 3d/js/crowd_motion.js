@@ -17,7 +17,7 @@
 //  - bosses ease apart from each other after every wave update.
 // Knockback, leaps, dashes, wind-ups and heavy actions are left untouched.
 // ============================================================================
-import { Zombie } from '../../js/entities/zombies.js?v=10.2';
+import { Zombie } from '../../js/entities/zombies.js?v=10.3';
 
 export const CROWD_GAP = 14;              // same spacing as the core shove (px beyond both radii)
 export const CROWD_STIFFNESS = 9;         // px/s of shove per px of overlap (the core value)

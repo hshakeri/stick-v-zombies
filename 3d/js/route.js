@@ -23,12 +23,12 @@ const scenes = [
   ['Animate Timeline', 'One bad frame runs backwards. Follow it to the download folder.', 'Let the runners come to you. Roll through a crawler’s dash.', combo(5), time(24)],
   ['Downloads', 'The file is called RESTORE.KEY. Someone cut it into three pieces.', 'Close in on spitters first. Step off the acid before it burns.', combo(6), guard(15)],
   ['Firewall', 'The first piece is behind the grid. The alarm already knows your name.', 'Wait for a laser to fade. Roll past the shields.', dodge(1), time(40)],
-  ['Blue Screen', 'A giant hand grips the first piece. Open it.', 'Clear the helpers first. Jump the slam and hit on the way down.', combo(8), guard(25)],
+  ['Blue Screen', 'A giant hand grips the first piece. Open it.', 'Roll as the fist lands. Strike when it lifts.', combo(8), guard(25)],
 
   ['Recycle Bin', 'One piece safe. In the trash, a deleted sketch is still waving.', 'Back off when a bug swells. Let it burst away from you.', combo(7), guard(15)],
-  ['Nether Core', 'The sketch points down. Under the lava, a second cursor moves.', 'Use the high ledges and grab the staff before dropping back.', dodge(1), time(45)],
+  ['Nether Core', 'The sketch points down. Under the lava, a second cursor moves.', 'Grab the staff near the entrance. Take the ledges over the lava.', dodge(1), time(45)],
   ['Terminal', 'Two cursors. One keyboard. The other user signs in as H4C3R.', 'Draw the pack away from the laser before you turn to fight.', combo(9), guard(20)],
-  ['ViraBot Nexus', 'Every little spider carries the same picture of a lake.', 'When an aim marker appears, change direction or roll.', dodge(2), time(50)],
+  ['ViraBot Nexus', 'Every little spider carries the same picture of a lake.', 'Watch for “!” and roll as the runner lunges.', dodge(2), time(50)],
   ['Showdown Lake', 'The lake reflects a second key piece. Something reaches up first.', 'Save a roll for the beam. Close the gap after it passes.', combo(9), guard(30)],
 
   ['Command Realm', 'The last piece hangs from a crown. The king inside is asking for help.', 'Slip past the staff swing. Counter while the king recovers.', dodge(1), guard(30)],
@@ -45,7 +45,7 @@ const scenes = [
   ['The Aether', 'The scrap is blank. Up here you can hear a tune coming from it.', 'Fight near the middle of an island. Save a jump for the return.', combo(8), time(55)],
   ['Ancient City', 'A single note wakes the whole city. A second one wakes its guard.', 'Move across the warning line. Punish the pause after the blast.', dodge(1), guard(30)],
   ['Pale Garden', 'The trees take a step every time the tune stops.', 'Face the moving tree. Strike before you turn away.', combo(8), guard(25)],
-  ['Ice Caves', 'The last note is frozen in the wall. Inside it, one grain of sand.', 'Land near the middle of the ice. Brake before the edge.', dodge(2), time(60)],
+  ['Ice Caves', 'The last note is frozen in the wall. Inside it, one grain of sand.', 'Let them close in. Roll through the warning twice.', dodge(2), time(60)],
 
   ['Desert Pyramid', 'That grain belongs to a drawing of a desert. The ink is still wet.', 'Stay clear of the blue tile. Hit TNT from a safe distance.', combo(9), guard(20)],
   ['Overworld', 'A village is drawing itself back in, one roof at a time.', 'Face the minecart and strike it into the crowd.', toy('Kick the minecart'), time(62)],
@@ -100,7 +100,8 @@ export function recordClear(save, scene, stats, rank) {
   route[stage] = {
     mask: (old.mask || 0) | mask,
     ms: !old.ms || faster ? ms : old.ms,
-    combo: Math.max(old.combo || 0, stats.combo)
+    combo: Math.max(old.combo || 0, stats.combo),
+    ...(old.encore || ((old.mask & 1) && stats.encore) ? { encore: true } : {})
   };
   const unlocked = !before && chapterCleared(data, chapter);
   if (unlocked && data.settings.trailInk == null) data.settings.trailInk = chapter;

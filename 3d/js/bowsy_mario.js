@@ -19,18 +19,18 @@
 //   via Web Speech Synthesis (preferring an it-IT voice when available).
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.2';
-import { audio } from '../../js/engine/audio.js?v=10.2';
-import { speech3d as speech } from './speech3d.js?v=11.2';
-import { combat } from '../../js/systems/combat.js?v=10.2';
-import { FACING_DEADZONE } from './crowd_motion.js?v=1.3';
+import { particles } from '../../js/engine/particles.js?v=10.3';
+import { audio } from '../../js/engine/audio.js?v=10.3';
+import { speech3d as speech } from './speech3d.js?v=11.3';
+import { combat } from '../../js/systems/combat.js?v=10.3';
+import { FACING_DEADZONE } from './crowd_motion.js?v=1.4';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=1.7';
+} from './boss_motion.js?v=1.8';
 
 const LEFT = -960;
 const RIGHT = 960;

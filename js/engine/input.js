@@ -35,26 +35,7 @@ class InputManager {
 	  superPressed: false
 	};
 	this.actions = {
-	  left: false,
-	  right: false,
-	  up: false,
-	  down: false,
-	  jump: false,
-	  jumpPressed: false,
-	  attack: false,
-	  attackPressed: false,
-	  weapon: false,
-	  weaponPressed: false,
-	  roll: false,
-	  rollPressed: false,
-	  block: false,
-	  blockPressed: false,
-	  grab: false,
-	  grabPressed: false,
-	  hook: false,
-	  hookPressed: false,
-	  super: false,
-	  superPressed: false,
+	  ...this.touch,
 	  ally1: false,
 	  ally2: false,
 	  ally3: false,
@@ -73,6 +54,7 @@ class InputManager {
 	this.camera = camera;
 	window.addEventListener('keydown', (e) => {
 	  const code = e.code;
+	  if (e.repeat && !this.keys[code]) return;
 	  if (!this.keys[code]) {
 		this.keysPressed[code] = true;
 	  }
@@ -202,17 +184,17 @@ class InputManager {
   }
   pollGamepad() {
 	const gamepads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
-	if (!gamepads || !gamepads[0]) {
+	const gp = gamepads?.find(Boolean);
+	if (this.menuPad?.(gp) || !gp) {
 	  this.gamepadButtonStates = [];
 	  return;
 	}
-	const gp = gamepads[0];
 	const isPressed = (index) => !!(gp.buttons[index] && gp.buttons[index].pressed);
 	const wasPressed = (index) => !!this.gamepadButtonStates[index];
 	if (gp.axes[0] < -0.3 || (gp.buttons[14] && gp.buttons[14].pressed)) this.actions.left = true;
 	if (gp.axes[0] > 0.3 || (gp.buttons[15] && gp.buttons[15].pressed)) this.actions.right = true;
 	if (gp.axes[1] < -0.3 || (gp.buttons[12] && gp.buttons[12].pressed)) this.actions.up = true;
-	if (gp.axes[1] > .6 || (gp.buttons[13] && gp.buttons[13].pressed)) this.actions.down = true;
+	if (gp.axes[1] > (this.depth3D ? .3 : .6) || (gp.buttons[13] && gp.buttons[13].pressed)) this.actions.down = true;
 	const heldBindings = [
 	  [0, 'jump'],
 	  [2, 'attack'],

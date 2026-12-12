@@ -22,6 +22,9 @@ export const RUNTIME_TESTS = [
   'tests/fight-sim.test.mjs',        // every Boss Rush boss and every 2D stage
   'tests/careful-bot.test.mjs',
   'tests/player-settings.test.mjs',
+  'tests/menu-input.test.mjs',
+  'tests/playability.test.mjs',
+  'tests/door-motif.test.mjs',
   'tests/frame-pipeline.test.mjs',
   'tests/debug-overlay.test.mjs',
   'tests/debug-overlay-2d.test.mjs',

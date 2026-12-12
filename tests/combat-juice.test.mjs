@@ -25,10 +25,10 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=1.3';
-import { MusicDirector } from '../3d/js/music_director.js?v=1.2';
-import { Camera } from '../js/engine/camera.js?v=10.2';
-import { particles } from '../js/engine/particles.js?v=10.2';
+} from '../3d/js/combat_juice.js?v=1.4';
+import { MusicDirector } from '../3d/js/music_director.js?v=1.3';
+import { Camera } from '../js/engine/camera.js?v=10.3';
+import { particles } from '../js/engine/particles.js?v=10.3';
 import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
@@ -310,6 +310,25 @@ test('Juice sounds: punches vary in pitch and climb with the combo; new sounds a
   ctx.currentTime += 0.2;
   fake.playFootstep(floorSound('desktop'), false, 1);
   assert.equal(tones.length, 4, 'footsteps obey mute');
+
+  const bursts = [];
+  fake.createNoiseBurst = (...args) => bursts.push(args);
+  fake.playPunch('light', 1);
+  assert.equal(tones.length, 4, 'surface accents obey mute');
+  fake.enabled = true;
+  tones.length = 0;
+  fake.playPunch('light', 1);
+  fake.playPunch('light', 1);
+  assert.equal(tones.length, 3, 'the same crowd hit gets only one pencil tick');
+  ctx.currentTime += .2;
+  fake.playPunch('light', 34);
+  assert.notEqual(tones[1].start, tones[4].start, 'the returning pencil varies in pitch');
+  ctx.currentTime += .2;
+  fake.playPunch('light', 29);
+  assert.equal(tones.length, 8, 'two glass overtones over the punch');
+  ctx.currentTime += .2;
+  fake.playPunch('light', 31);
+  assert.equal(bursts.filter(b => b[3] === fake.sfxGain && b[4] > ctx.currentTime).length, 2);
 
   const muted = { enabled: true, ctx: null };
   installJuiceSounds(muted);

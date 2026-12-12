@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as comboCamModule from '../3d/js/combo_cam.js?v=1.5';
+import * as comboCamModule from '../3d/js/combo_cam.js?v=1.6';
 import * as touchDpadModule from '../3d/js/touch_dpad.js?v=1.1';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));

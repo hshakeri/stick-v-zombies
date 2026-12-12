@@ -5,16 +5,16 @@
 // which has to stay inside its 500 KB source budget. Each installer is
 // idempotent, so calling it twice (or from both editions in a test run) is safe.
 // ============================================================================
-import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.2';
-import { audio } from '../../js/engine/audio.js?v=10.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.2';
-import { Zombie } from '../../js/entities/zombies.js?v=10.2';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=10.2';
-import { KingOrange } from '../../js/entities/king_orange.js?v=10.2';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=10.2';
-import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.3';
+import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.3';
+import { audio } from '../../js/engine/audio.js?v=10.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
+import { Zombie } from '../../js/entities/zombies.js?v=10.3';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=10.3';
+import { KingOrange } from '../../js/entities/king_orange.js?v=10.3';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=10.3';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.4';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=1.7';
+import { installBossMotion } from './boss_motion.js?v=1.8';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 
 // Fairness tuning
@@ -514,9 +514,24 @@ export function wrapMeleeFeedback(player, { audio = null, filterTargets = null }
   player.checkMeleeHits = function checkMeleeHitsWithFeedback(zombies, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options) {
     const targets = filterTargets && Array.isArray(zombies) ? filterTargets(zombies, this) : zombies;
     const hit = origCheck.call(this, targets, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options);
+    if (filterTargets === filterTargetsByDepth && Array.isArray(zombies)) {
+      this.laneMiss = null;
+      if (!hit && targets.length < zombies.length) {
+        // The attack reached this X/Y position but missed in depth. Only
+        // suggest a correction if the player was facing a nearby victim.
+        let gap = 320;
+        for (const z of zombies) {
+          if (!z || z.isDead || (z.x - this.x) * this.facing < 0) continue;
+          const dz = Math.abs((z.z || 0) - (this.z || 0));
+          if (dz <= meleeDepth(z) || dz >= gap || Math.hypot(z.x - this.x, z.y - this.y) >= range + (z.radius || 20)) continue;
+          this.laneMiss = { target: z, until: this.simTime + .65 };
+          gap = dz;
+        }
+      }
+    }
     if (hit) {
       const tier = options?.impactTier || (isCrit ? 'heavy' : 'light');
-      audio?.playPunch?.(tier === 'heavy' ? 'heavy' : 'light');
+      audio?.playPunch?.(tier === 'heavy' ? 'heavy' : 'light', this.encore?.stage);
       const profile = IMPACT_PROFILES[tier] || IMPACT_PROFILES.light;
       camera?.addShake?.(profile.shake * MELEE_SHAKE_SCALE);
     }
@@ -525,10 +540,40 @@ export function wrapMeleeFeedback(player, { audio = null, filterTargets = null }
   return player;
 }
 
+const meleeDepth = z => z.isBoss ? BOSS_HIT_DEPTH : PLAYER_HIT_DEPTH;
+
 /** Keeps targets in the player's 3D depth lane (bosses get a wider lane). */
 export function filterTargetsByDepth(zombies, player) {
   const pz = player?.z || 0;
-  return zombies.filter((z) => z && Math.abs((z.z || 0) - pz) <= (z.isBoss ? BOSS_HIT_DEPTH : PLAYER_HIT_DEPTH));
+  return zombies.filter((z) => z && Math.abs((z.z || 0) - pz) <= meleeDepth(z));
+}
+
+// A short chalk arrow at the hero's feet. Project a point along Z so the
+// cue follows the current camera, including the overhead view.
+export function drawLaneMiss(ctx, player, camera, reduced) {
+  const miss = player?.laneMiss;
+  if (!miss) return;
+  const foe = miss.target;
+  const left = miss.until - player.simTime;
+  const dz = foe.z - player.z;
+  if (left <= 0 || foe.isDead || Math.abs(dz) <= meleeDepth(foe)) {
+    player.laneMiss = null;
+    return;
+  }
+  const { x, y, visible } = camera.worldToScreen(player.x, player.y, player.z);
+  const dest = camera.worldToScreen(player.x, player.y, foe.z);
+  if (!visible || !dest.visible) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dest.y - y, dest.x - x));
+  ctx.globalAlpha = reduced ? 1 : Math.min(1, left * 6);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(9, 0); ctx.lineTo(30, 0);
+  ctx.moveTo(23, -6); ctx.lineTo(30, 0); ctx.lineTo(23, 6);
+  ctx.strokeStyle = '#121a30'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.strokeStyle = '#98f8ff'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
 }
 
 /** True when an ordinary enemy is too far away in depth to hurt the player in 3D. */

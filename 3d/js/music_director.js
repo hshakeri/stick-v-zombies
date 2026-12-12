@@ -106,6 +106,7 @@ export class MusicDirector {
     this.bossPhase = 0;
     this.wasClearing = false;
     this.pendingCue = null;
+    this.pendingAnswer = false;
     this.breathSteps = 0;
   }
 
@@ -117,7 +118,13 @@ export class MusicDirector {
     this.pressure = 0;
     this.tier = tierForHeat(this.heat, CALM_TIER);
     this.pendingCue = null;
+    this.pendingAnswer = false;
     this.breathSteps = 0;
+  }
+
+  // The player can strike at any time. Only the reply waits for the beat.
+  answer() {
+    this.pendingAnswer = !!(this.score && this.audio.enabled && this.audio.ctx?.state === 'running');
   }
 
   /** core audio.setIntensity(): a wave-level hint; low values mean a new run, pause or game over. */
@@ -309,6 +316,17 @@ export class MusicDirector {
     if (inBar === 0) this.tier = tierForHeat(this.heat, this.tier);
 
     try {
+      if (this.pendingAnswer && step % 4 === 0) {
+        this.pendingAnswer = false;
+        // Give boss entrances and victory cadences the whole beat.
+        if (!this.pendingCue && !this.breathSteps && this.score) {
+          const root = this.score.tones[3 + this.score.chords[Math.floor(step / STEPS_PER_BAR) % 4]];
+          const tick = 15 / a.bgmTempo;
+          a.synthesizeSynthNote(root * 4, t, tick * 1.4, 'triangle', .21);
+          a.synthesizeSynthNote(root * 6, t + tick, tick * 1.4, 'triangle', .21);
+          a.synthesizeSynthNote(root * 8, t + 2 * tick, tick * 4, 'triangle', .21);
+        }
+      }
       if (this.pendingCue && step % 4 === 0) this.playCue(this.pendingCue, t);
       if (this.breathSteps > 0) {
         this.breathSteps -= 1;

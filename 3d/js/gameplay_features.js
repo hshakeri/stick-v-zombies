@@ -10,17 +10,18 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.2';
-import { particles } from '../../js/engine/particles.js?v=10.2';
-import { audio } from '../../js/engine/audio.js?v=10.2';
-import { combat } from '../../js/systems/combat.js?v=10.2';
-import { save } from '../../js/systems/save.js?v=10.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.2';
-import { speech3d } from './speech3d.js?v=11.2';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.6';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.0';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.6';
-import { getComboCam } from './combo_cam.js?v=1.5';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.3';
+import { particles } from '../../js/engine/particles.js?v=10.3';
+import { audio } from '../../js/engine/audio.js?v=10.3';
+import { combat } from '../../js/systems/combat.js?v=10.3';
+import { save } from '../../js/systems/save.js?v=10.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
+import { speech3d } from './speech3d.js?v=11.3';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.7';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.1';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.7';
+import { getComboCam } from './combo_cam.js?v=1.6';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.4';
 import { titleArt } from './title_art.js?v=1.0';
 import {
   BOSS_RUSH_ROWS,
@@ -44,7 +45,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.3';
+} from './stage_toy_fx.js?v=1.4';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -740,7 +741,8 @@ export class MegaFeaturesController {
 
     // Perfect Dodge Counter bonus! Only spent when someone is in reach, so a whiff keeps it.
     if (player.perfectCounterReady) {
-      const nearby = (zombies || []).filter((z) => z && !z.isDead && Math.abs(z.x - player.x) < 170);
+      const candidates = this.is3D ? filterTargetsByDepth(zombies || NO_TARGETS, player) : zombies || NO_TARGETS;
+      const nearby = candidates.filter((z) => z && !z.isDead && Math.abs(z.x - player.x) < 170);
       if (nearby.length > 0) {
         player.perfectCounterReady = false;
         for (const z of nearby.slice(0, 3)) {
@@ -1007,6 +1009,7 @@ export class MegaFeaturesController {
       markToyPressed(toy);
       this.stageToyUsed = true;
       this.videoPauseTimer = 3.5;
+      if (this.encore) this.encore.firstFrozen = null;
       this._videoPauseToy = toy;
       playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.28);
@@ -1071,6 +1074,10 @@ export class MegaFeaturesController {
     toy.pulseDamage = damage;
     toy.pulseKnockback = knockback;
     toy.pulseStun = stun;
+    if (this.encore) {
+      this.encore.pulseId = toy.pulseId;
+      this.encore.stun = stun;
+    }
   }
 
   /** A faint wide ring that grows with the damage pulse, so the far edge of the hit is visible. */
@@ -1108,6 +1115,7 @@ export class MegaFeaturesController {
           1 - (1 - TOY_PULSE_MIN_FALLOFF) * (d - TOY_PULSE_FULL_R) / (TOY_PULSE_MAX_R - TOY_PULSE_FULL_R));
       z.takeDamage?.(Math.round(toy.pulseDamage * falloff), dx >= 0 ? 1 : -1, toy.pulseKnockback, d <= TOY_PULSE_CRIT_R);
       z.applyStun?.(toy.pulseStun);
+      if (this.encore) z.noteUntil = this.stageElapsed + toy.pulseStun;
     }
     if (r >= TOY_PULSE_MAX_R) toy.pulseLive = false;
   }
@@ -1168,7 +1176,9 @@ export class MegaFeaturesController {
       // Hit as the curtain edge sweeps past (a small margin catches enemies drifting left).
       if (z.x > prev - TOY_FACING_SLACK && z.x <= edge) {
         z._slideWipeId = id;
+        const hp = z.hp;
         z.takeDamage?.(75, 1, 780, true);
+        if (z.hp < hp) this.encore?.toyContact(id);
         hits++;
       }
     }
@@ -1289,7 +1299,9 @@ export class MegaFeaturesController {
       if (Math.abs(z.x - toy.x) >= 52 || Math.abs(z.y - toy.y) >= 62) continue;
       if (this.is3D && Math.abs((z.z || 0) - (toy.z || 0)) >= (z.isBoss ? CART_HIT_DEPTH_BOSS : CART_HIT_DEPTH)) continue;
       z._cartKick = kickId;
+      const hp = z.hp;
       z.takeDamage?.(120, dir, 680, true);
+      if (z.hp < hp) this.encore?.toyContact(kickId);
       particles.createHitSparks(z.x, z.y - 30, 8, '#facc15');
       hits++;
     }
@@ -1561,6 +1573,7 @@ export class MegaFeaturesController {
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
         // Only a real incoming attack counts: rolling past an idle zombie is not a perfect dodge.
+        if (this.is3D && isOutOfDepthLane(z, player)) continue;
         if (Math.hypot(z.x - startX, z.y - player.y) < 155 && isAttackThreat(z)) {
           nearDanger = true;
           break;
@@ -1579,6 +1592,7 @@ export class MegaFeaturesController {
     if (!nearDanger) return false;
 
     this.perfectDodgeCount++;
+    if (this.encore) this.encore.lastDodge = this.stageElapsed;
     player.perfectCounterReady = true;
     player.addSuper?.(18);
     audio.playFlashStep?.();
@@ -2201,8 +2215,55 @@ export class MegaFeaturesController {
     );
   }
 
+  // A quiet jump arc when the fight has moved below an idle player. Never
+  // point straight down at the lava, or steer someone already on the move.
+  updateLedgeHint(dt, player, enemies, groundY) {
+    this.ledgeTarget = null;
+    if (!player?.isGrounded || player.isDead || player.isHurt || player.activeMove ||
+        player.isRolling || player.y > groundY - 100 || Math.hypot(player.vx, player.vz || 0) > 20) {
+      this.ledgeWait = 0;
+      return;
+    }
+    let nearest = null, distance = Infinity;
+    for (const z of enemies) {
+      if (!z || z.isDead || z.hp <= 0) continue;
+      if (z.y < player.y + 90) {
+        this.ledgeWait = 0;
+        return;
+      }
+      const dx = Math.abs(z.x - player.x);
+      if (dx < distance) { nearest = z; distance = dx; }
+    }
+    this.ledgeWait = nearest && distance > 90 ? (this.ledgeWait || 0) + dt : 0;
+    if (this.ledgeWait >= 1.4) this.ledgeTarget = nearest;
+  }
+
+  drawLedgeHint(ctx, camera, player) {
+    const foe = this.ledgeTarget;
+    if (!foe || foe.isDead || !player?.isGrounded || player.laneMiss) return;
+    // Both projection adapters reuse the same temporary point.
+    const { x, y, visible } = camera.worldToScreen(player.x, player.y, player.z || 0);
+    const target = camera.worldToScreen(foe.x, foe.y, foe.z || 0);
+    if (visible === false || Math.abs(target.x - x) < 45) return;
+    ctx.save();
+    ctx.translate(x, y - 9);
+    ctx.scale(Math.sign(target.x - x), 1);
+    ctx.beginPath();
+    ctx.moveTo(13, -7);
+    ctx.quadraticCurveTo(31, -41, 55, 1);
+    ctx.lineTo(45, -2);
+    ctx.moveTo(55, 1);
+    ctx.lineTo(56, -10);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#21132b'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = '#ffea87'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+  }
+
   updateGameModes(dt, stageManager, waves, player, groundY, camera, callbacks = {}) {
     this.stageElapsed += dt;
+    if (this.encore?.stage === 7) this.updateLedgeHint(dt, player, waves?.zombies || [], groundY);
+    else if (this.ledgeWait) { this.ledgeWait = 0; this.ledgeTarget = null; }
     stageManager?.route?.track(combat.stageMaxCombo);
 
     // Stage Clear Rank Card in Campaign Mode

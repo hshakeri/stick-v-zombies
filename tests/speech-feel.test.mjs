@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-const { audio } = await import('../js/engine/audio.js?v=10.2');
-const { speech: speech2d } = await import('../js/engine/speech.js?v=10.2');
-const speechMod = await import('../3d/js/speech3d.js?v=11.2');
+const { audio } = await import('../js/engine/audio.js?v=10.3');
+const { speech: speech2d } = await import('../js/engine/speech.js?v=10.3');
+const speechMod = await import('../3d/js/speech3d.js?v=11.3');
 
 const {
   speech3d,
@@ -30,6 +30,35 @@ const {
   BUSY_FIGHT_REJECT_PRIORITY,
   PLAYER_BODY_HEIGHT
 } = speechMod;
+
+test('compact lessons and campaign results have priority over redundant player quips', t => {
+  const oldDocument = globalThis.document;
+  const oldMatchMedia = globalThis.matchMedia;
+  t.after(() => {
+    if (oldDocument) globalThis.document = oldDocument; else delete globalThis.document;
+    if (oldMatchMedia) globalThis.matchMedia = oldMatchMedia; else delete globalThis.matchMedia;
+  });
+  let active = true;
+  globalThis.document = { getElementById: id => id === 'mission-strip' && { classList: { contains: () => active } } };
+  globalThis.matchMedia = () => ({ matches: true });
+  const mgr = new SpeechBubbleManager3D(() => 1000);
+  assert.equal(mgr.onCombatEvent('stage_start', { stage: 1 }), null);
+  globalThis.matchMedia = () => ({ matches: false });
+  assert.equal(mgr.onCombatEvent('stage_start', { stage: 5 }), null);
+  assert.ok(mgr.onCombatEvent('stage_start', { stage: 1 }));
+  mgr.reset();
+  active = false;
+  assert.ok(mgr.onCombatEvent('stage_start', { stage: 2 }));
+  mgr.reset();
+  mgr.triggerNamedBanter('boss_h4c3r_defeat');
+  mgr.update(0.1);
+  active = true;
+  mgr.update(0.55);
+  assert.deepEqual(mgr.activeBubbles.map(b => b.speakerId), ['h4c3r']);
+  assert.equal(mgr.onCombatEvent('stage_clear', {}), null);
+  active = false;
+  assert.ok(mgr.onCombatEvent('stage_clear', {}));
+});
 
 const identityCam = {
   worldToScreen: (x, y) => ({ x, y, zDepth: 35, scale: 1, visible: true })

@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=10.2';
-import { particles } from '../engine/particles.js?v=10.2';
-import { audio } from '../engine/audio.js?v=10.2';
-import { projectiles } from './projectiles.js?v=10.2';
-import { combat } from '../systems/combat.js?v=10.2';
-import { speech } from '../engine/speech.js?v=10.2';
+import { StickFigureRenderer } from './stickman.js?v=10.3';
+import { particles } from '../engine/particles.js?v=10.3';
+import { audio } from '../engine/audio.js?v=10.3';
+import { projectiles } from './projectiles.js?v=10.3';
+import { combat } from '../systems/combat.js?v=10.3';
+import { speech } from '../engine/speech.js?v=10.3';
 export class DarkLord {
   constructor(x, y) {
 	this.x = x;

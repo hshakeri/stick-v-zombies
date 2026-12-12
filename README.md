@@ -25,7 +25,11 @@ python3 -m http.server 8088
 
 ---
 
-## ⌨️ Controls (Keyboard & Touch Supported!)
+## ⌨️ Keyboard, touch and controller
+
+Use Tab to move through a menu and Enter or Space to choose. In a 3D fight, Tab changes the camera. With a standard controller, use the D-pad to navigate, the bottom face button to confirm and the right face button to go back. Start pauses or resumes. In combat, the bottom button jumps, the left button strikes, the top button swings the weapon and the right button rolls.
+
+In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pencil. A short blue arrow at your feet after a close miss shows which way to move to line up the next hit.
 
 ### Movement
 | Action | Key / Input | Notes |
@@ -66,6 +70,8 @@ Open **Campaign map** below Play to browse the chapters. Choose any stage, or se
 Every stage awards one star for a clear and two for optional challenges. You can earn them on separate attempts. Check the pause screen for progress and a tactical hint. Times stop when the exit opens. Your best combo, time and grade can come from different runs. Both editions share browser progress on the same site.
 
 Clear every stage in a chapter to unlock its footstep ink. The first unlock equips itself. Use the map to change colors or reset to the arena’s natural colors. Ink colors are cosmetic.
+
+Clearing a stage also reveals its **◇ Encore** on the map. Try the trick on a replay and finish the room to keep its **◆**. These challenges are optional and leave your stars and chapter unlocks intact. In Music Player, hit Skip, chase a ♫ and land a weapon swing or uppercut before its ring empties. The music answers on the next beat. You can play muted and follow the markers.
 
 | Chapter | Stages | What to try |
 | --- | --- | --- |

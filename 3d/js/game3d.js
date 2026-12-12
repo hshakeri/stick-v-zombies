@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.1';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.2';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=10.2';
-import { input } from '../../js/engine/input.js?v=10.2';
-import { Camera } from '../../js/engine/camera.js?v=10.2';
-import { particles } from '../../js/engine/particles.js?v=10.2';
-import { Player } from '../../js/entities/player.js?v=10.2';
-import { waves } from '../../js/systems/waves.js?v=10.2';
-import { combat } from '../../js/systems/combat.js?v=10.2';
-import { shop } from '../../js/systems/shop.js?v=10.2';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.2';
-import { allies } from '../../js/entities/allies.js?v=10.2';
-import { speech3d as speech } from './speech3d.js?v=11.2';
-import { save } from '../../js/systems/save.js?v=10.2';
+import { audio } from '../../js/engine/audio.js?v=10.3';
+import { input } from '../../js/engine/input.js?v=10.3';
+import { Camera } from '../../js/engine/camera.js?v=10.3';
+import { particles } from '../../js/engine/particles.js?v=10.3';
+import { Player } from '../../js/entities/player.js?v=10.3';
+import { waves } from '../../js/systems/waves.js?v=10.3';
+import { combat } from '../../js/systems/combat.js?v=10.3';
+import { shop } from '../../js/systems/shop.js?v=10.3';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
+import { allies } from '../../js/entities/allies.js?v=10.3';
+import { speech3d as speech } from './speech3d.js?v=11.3';
+import { save } from '../../js/systems/save.js?v=10.3';
 
 import {
   Arena3DBuilder,
@@ -21,7 +21,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.5';
+} from './arena3d.js?v=12.6';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -48,7 +48,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.6';
+} from './hazard_ai.js?v=1.7';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -56,7 +56,8 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.3';
+} from './stage_toy_fx.js?v=1.4';
+import { installMenuInput } from './menu_input.js?v=1.0';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -73,7 +74,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.6';
+} from './models3d.js?v=11.7';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import {
   extendCampaignFor3D,
@@ -84,18 +85,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.4';
+} from './campaign3d.js?v=12.5';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.6';
+} from './bowsy_mario.js?v=1.7';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.6';
+} from './purple_ally.js?v=11.7';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -110,13 +111,14 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.7';
+} from './gameplay_features.js?v=12.8';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
   wrapMeleeFeedback,
   wrapDamageFeedback,
   filterTargetsByDepth,
+  drawLaneMiss,
   isOutOfDepthLane,
   enforceWindupCap,
   isWindingUp,
@@ -127,21 +129,22 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.3';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.3';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.7';
+} from './game_feel.js?v=2.4';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.4';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.8';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
-import { installMusicDirector } from './music_director.js?v=1.2';
+import { installMusicDirector } from './music_director.js?v=1.3';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.3';
+} from './combat_juice.js?v=1.4';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.1';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.3';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.4';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
+import { DoorMotif } from './door_motif.js?v=1.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -173,7 +176,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.5';
+} from './combo_cam.js?v=1.6';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -887,6 +890,7 @@ export class Game3D {
     this.qualityTier = 0;
     this.quality = new QualityGovernor({ maxTier: 3, onChange: (tier) => this.applyQualityTier(tier) });
     this.comboCam = new ComboCam({ getPlayer: () => this.player });
+    this.doorMotif = new DoorMotif(this);
     installComboCamHooks();
     cancelComboCamOnSnap(this.camera2D);
     this.comboLetterbox = createComboLetterbox(document);
@@ -894,6 +898,8 @@ export class Game3D {
     mountVibrationToggle(this.juice, save);
     // Volume, key remapping and the attack-warning palette (pause menu > Settings).
     this.playerSettings = new PlayerSettings({ save, audio, input, edition: '3d' });
+    input.depth3D = true;
+    installMenuInput(this, input);
     installKeyRemap(this.playerSettings, typeof window !== 'undefined' ? window : null);
     // Optional debug overlay (?debug, F3, or Settings > Device): frame times, quality, renderer, device.
     this.debugOverlay = installDebugOverlay({
@@ -1252,10 +1258,21 @@ export class Game3D {
     });
   }
 
+  clearDepthInput() {
+    this.keys3D = Object.create(null);
+    this.zInput = 0;
+    if (this.mega?.p2?.active) {
+      for (const code of P2_KEY_CODES) this.mega.handleP2KeyUp(code);
+      this.mega.endP2Frame();
+    }
+  }
+
   setup3DExtraInputs() {
+    window.addEventListener('blur', () => this.clearDepthInput());
     window.addEventListener('keydown', (e) => {
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (this.state !== 'PLAYING' || (e.repeat && !this.keys3D[e.code])) return;
       this.keys3D[e.code] = true;
       if ((e.code === 'Tab' || e.code === 'KeyM') && !e.repeat) {
         e.preventDefault();
@@ -1614,6 +1631,8 @@ export class Game3D {
     this.mega.stageElapsed = 0;
     this.mega.stageRankAwardedFor = -1;
     this.route?.begin(this.creativeMode);
+    if (this.player) this.player.laneMiss = null;
+    this.doorMotif?.begin();
     this.mega.lootDrops.length = 0;
     resetBowsyMarioWorld();
     this.mega.spawnStageToys(this.stageManager, this.groundY);
@@ -1947,7 +1966,7 @@ export class Game3D {
     const btnCloseShop = document.getElementById('btn-close-shop');
     const btnResumeFromShop = document.getElementById('btn-resume-from-shop');
     if (btnCloseShop) btnCloseShop.addEventListener('click', () => this.closeShop());
-    if (btnResumeFromShop) btnResumeFromShop.addEventListener('click', () => this.closeShop());
+    if (btnResumeFromShop) btnResumeFromShop.addEventListener('click', () => this.closeShop(true));
 
     const btnPause = document.getElementById('btn-pause');
     if (btnPause) {
@@ -1967,12 +1986,7 @@ export class Game3D {
     const btnRestartGame = document.getElementById('btn-restart-game');
     if (btnRestartGame) btnRestartGame.addEventListener('click', () => this.restartGame());
     const btnPauseShop = document.getElementById('btn-pause-shop');
-    if (btnPauseShop) {
-      btnPauseShop.addEventListener('click', () => {
-        this.hideModal('pause-modal');
-        this.openShop();
-      });
-    }
+    if (btnPauseShop) btnPauseShop.addEventListener('click', () => this.openShop());
     const btnPauseMenu = document.getElementById('btn-pause-menu');
     if (btnPauseMenu) btnPauseMenu.addEventListener('click', () => this.showTitleScreen());
 
@@ -3470,15 +3484,17 @@ export class Game3D {
   }
 
   openShop() {
+    this.shopFromPause = this.state === 'PAUSED';
+    if (this.shopFromPause) this.hideModal('pause-modal');
     this.state = 'SHOP';
     shop.renderShopUI(this.player);
     this.showModal('shop-modal');
   }
 
-  closeShop() {
+  closeShop(resume = false) {
     this.hideModal('shop-modal');
-    this.state = 'PLAYING';
-    window.focus();
+    if (this.shopFromPause && !resume) this.pauseGame();
+    else this.resumeGame();
   }
 
   gameOver() {
@@ -5972,6 +5988,10 @@ export class Game3D {
     // Edge arrows assume the usual front view, so they sit out the combo cam swing.
     if (!((this.comboCam?.blend || 0) > 0.05)) {
       waves.drawScreenIndicators?.(ctx, cameraAdapter, width, height);
+      drawLaneMiss(ctx, this.player, cameraAdapter, this.comboCam?.reducedMotion);
+      if (this.mega?.ledgeTarget) this.mega.drawLedgeHint(ctx, cameraAdapter, this.player);
+      this.mega?.encore?.drawNotes(ctx, cameraAdapter, width, height, waves.zombies, this.comboCam?.reducedMotion);
+      this.doorMotif?.draw(ctx, cameraAdapter, width, height, this.arena3D?.exitPortalCore?.parent?.position.z / WORLD_TO_3D);
       this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
     }
     if (!(this.comboCam?.blend > 0.05)) speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);

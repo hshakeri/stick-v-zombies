@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SaveSystem } from '../js/systems/save.js?v=10.2';
-import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=12.4';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.7';
-import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.0';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=1.1';
+import { SaveSystem } from '../js/systems/save.js?v=10.3';
+import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=12.5';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.8';
+import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.1';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.2';
+import { PlayerSettings } from '../3d/js/player_settings.js?v=1.1';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';
 import { scoreForStage } from '../3d/js/score.js?v=1.0';
 
@@ -66,6 +67,52 @@ function setup(stage) {
   manager.route = route;
   return { game, manager, save, mega, route, music };
 }
+
+test('the opening follows the current device and remaps without restarting or replacing later hints', t => {
+  const previous = globalThis.document;
+  t.after(() => { if (previous) globalThis.document = previous; else delete globalThis.document; });
+  const lesson = {}, clue = {};
+  const nodes = { 'mission-strip': { classList: { add() {} } }, 'mission-lesson': lesson, 'mission-clue': clue };
+  globalThis.document = { getElementById: id => nodes[id] };
+  for (const edition of ['2d', '3d']) {
+    const { game, save, route } = setup(1);
+    const input = { lastDevice: 'keyboard' };
+    game.route = route;
+    const settings = game.playerSettings = new PlayerSettings({ input, save, edition });
+    showBriefing(game, 1, '', edition === '3d');
+    assert.match(lesson.textContent, edition === '3d' ? /WASD/ : /A\/D/);
+    assert.match(lesson.textContent, /Space jumps.*Q strikes.*Shift rolls/);
+    assert.equal(clue.textContent, ROUTE[0].story);
+    game.missionStripTimer = 1;
+    settings.bindKey('jump', 'KeyQ');
+    settings.bindKey('weapon', 'ShiftLeft');
+    route.track(0);
+    assert.match(lesson.textContent, /Q jumps.*J strikes.*Right Shift rolls/);
+    settings.bindKey('attack', 'KeyU');
+    settings.bindKey('roll', 'KeyI');
+    input.lastDevice = 'touch';
+    route.track(0);
+    assert.match(lesson.textContent, /Arrows.*Hit.*Jump.*Roll/);
+    input.lastDevice = 'gamepad';
+    route.track(0);
+    assert.match(lesson.textContent, /Stick.*bottom jumps.*left hits.*right rolls/);
+    input.lastDevice = 'keyboard';
+    route.track(0);
+    assert.match(lesson.textContent, /Q jumps.*U strikes.*I rolls/);
+    assert.equal(game.missionStripTimer, 1);
+
+    recordClear(save, ROUTE[0], perfect, 'S');
+    showBriefing(game, 1, '', edition === '3d');
+    assert.match(clue.textContent, /◇ Encore/);
+    for (const stage of [1, 5, 7, 9, 23]) {
+      showBriefing(game, stage, 'RETRY', edition === '3d');
+      input.lastDevice = 'touch';
+      route.track(0);
+      assert.equal(clue.textContent, ROUTE[stage - 1].tip);
+      assert.ok(lesson.textContent.includes(ROUTE[stage - 1].goals[0].label));
+    }
+  }
+});
 
 test('replaying an earlier map stage protects Continue but leaves retry and later advances available', () => {
   const { route, save } = setup(2);

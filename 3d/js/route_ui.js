@@ -1,5 +1,7 @@
-import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.0';
+import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.1';
 import { chapterArt } from './route_art.js?v=1.0';
+import { Encore, ENCORES } from './encore.js?v=1.0';
+import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.1';
 
 const pad = n => String(n).padStart(2, '0');
 const seconds = ms => (ms / 1000).toFixed(2) + 's';
@@ -25,7 +27,7 @@ function mountMap(save, start) {
         <nav id="map-steps" aria-label="Stages in chapter"></nav>
         <div id="map-detail" aria-live="polite">
           <h3 id="map-stage"></h3><p id="map-story"></p>
-          <ul id="map-goals"></ul><p id="map-best"></p>
+          <ul id="map-goals"></ul><p id="map-encore" hidden></p><p id="map-best"></p>
         </div>
         <button id="map-play"></button>
       </section></div>
@@ -60,8 +62,9 @@ function mountMap(save, start) {
     for (let s = c.start; s <= c.end; s++) {
       const mask = entry(data, s).mask || 0;
       if (mask & 1) clears++;
-      steps.push(`<button data-stage="${s}" aria-label="Stage ${s}, ${ROUTE[s - 1].name}, ${stars(mask)} stars"
-        aria-pressed="${s === stage}">${pad(s)}<small>${[1,2,4].map(bit => mask & bit ? '★' : '<i>☆</i>').join('')}</small></button>`);
+      const encore = entry(data, s).encore;
+      steps.push(`<button data-stage="${s}" aria-label="Stage ${s}, ${ROUTE[s - 1].name}, ${stars(mask)} stars${encore ? ', encore complete' : ''}"
+        aria-pressed="${s === stage}">${pad(s)}${encore ? ' ◆' : ''}<small>${[1,2,4].map(bit => mask & bit ? '★' : '<i>☆</i>').join('')}</small></button>`);
     }
     el('map-steps').innerHTML = steps.join('');
     el('map-progress').textContent = clears + ' / ' + steps.length + ' stages cleared';
@@ -70,10 +73,14 @@ function mountMap(save, start) {
       'Clear chapter for ' + c.ink + ' ink';
     el('map-stage').textContent = scene.name;
     el('map-story').textContent = scene.story;
+    const extra = el('map-encore');
+    extra.hidden = !(earned & 1);
+    extra.textContent = (best.encore ? '◆ Encore complete' : '◇ Encore') + ' · ' + ENCORES[stage][0];
     el('map-goals').innerHTML = ['Clear the stage', ...scene.goals.map(g => g.label)].map((name, i) =>
       `<li class="${earned & (1 << i) ? 'got' : ''}"><b>${earned & (1 << i) ? '★' : '☆'}</b> ${name}</li>`).join('');
+    const rank = data.best.stageRanks?.[stage];
     el('map-best').textContent = best.ms ? 'Best  ·  ' + seconds(number(best.ms)) + '   /   ' +
-      number(best.combo) + ' hit combo   /   Rank ' + data.best.stageRanks[stage] : 'Keep your stars across attempts.';
+      number(best.combo) + ' hit combo' + (rank ? '   /   Rank ' + rank : '') : 'Keep your stars across attempts.';
     const resume = data.checkpoint?.stage === stage;
     el('map-play').textContent = (resume ? 'Continue' : earned ? 'Replay' : 'Play') + ' stage ' + pad(stage) + '   ▶';
     el('map-play').title = data.checkpoint?.stage > stage ? 'Keeps your later checkpoint' : '';
@@ -109,6 +116,54 @@ function mountMap(save, start) {
   return { refresh };
 }
 
+function positionBriefing() {
+  const row = globalThis.document?.querySelector?.('.hud-center');
+  const bar = el('mission-strip');
+  if (!row || !bar || !globalThis.ResizeObserver) return;
+  // Long stage names wrap and the boss meter can appear after the briefing.
+  // Respond to row size changes instead of measuring during the frame loop.
+  const observer = new ResizeObserver(() => {
+    bar.style.setProperty('--below-wave', Math.ceil(row.getBoundingClientRect().bottom) + 'px');
+  });
+  observer.observe(row);
+}
+
+function labelTouchControls() {
+  // Keep the existing icons, titles, hit areas and touch listeners.
+  const labels = { attack: 'Hit', weapon: 'Slash', grab: 'Grab', hook: 'Hook',
+    super: 'Super', roll: 'Roll', block: 'Block', jump: 'Jump' };
+  for (const [id, label] of Object.entries(labels)) {
+    const button = el('vbtn-' + id);
+    button?.setAttribute?.('data-label', label);
+    if (!button?.hasAttribute?.('aria-label')) button?.setAttribute?.('aria-label', label);
+  }
+  for (const dir of ['left', 'right', 'up', 'down']) {
+    el('vbtn-' + dir)?.setAttribute?.('aria-label', 'Move ' + dir);
+  }
+}
+
+function openingLesson(settings, is3D) {
+  if (settings?.input?.lastDevice === 'touch') return 'Arrows move · Tap Hit, Jump or Roll';
+  if (settings?.input?.lastDevice === 'gamepad') {
+    // Standard face button positions travel across controller brands.
+    return 'Stick moves · Face buttons — bottom jumps, left hits, right rolls';
+  }
+  // Binding a key takes it away from its original action. Only advertise
+  // a built-in alternative if no other action has claimed it.
+  const key = (action, ...defaults) => keyLabel(settings?.keyFor(action) ||
+    defaults.find(code => !settings?.actionForKey(code)));
+  const left = key('left', 'KeyA', 'ArrowLeft');
+  const right = key('right', 'KeyD', 'ArrowRight');
+  const directions = is3D ? [key('up', 'KeyW', 'ArrowUp'), left, key('down', 'KeyS', 'ArrowDown'), right] : [left, right];
+  const move = directions.filter(Boolean).join(is3D && directions.every(k => k.length === 1) ? '' : '/');
+  const jump = key('jump', 'Space') || (!is3D && key('up', 'ArrowUp'));
+  const hit = key('attack', 'KeyQ', 'KeyJ', 'KeyZ') || 'Left click';
+  const bothShifts = !settings?.actionForKey('ShiftLeft') && !settings?.actionForKey('ShiftRight');
+  const roll = bothShifts ? key('roll') || 'Shift' : key('roll', 'ShiftLeft', 'ShiftRight', 'KeyL');
+  return [move && move + ' moves', jump && jump + ' jumps', hit + ' strikes', roll && roll + ' rolls']
+    .filter(Boolean).join(' · ');
+}
+
 function strip(game, chapter, heading, title, line, hint, duration) {
   const bar = el('mission-strip');
   if (!bar) return;
@@ -124,6 +179,7 @@ function strip(game, chapter, heading, title, line, hint, duration) {
 
 export function showBriefing(game, stage, prefix, is3D = false) {
   const manager = game.stageManager;
+  if (game.route) game.route.opening = null;
   if (game.route?.sideMode && !manager.isTrophyRoom) return;
   const scene = ROUTE[stage - 1];
   if (!scene) return;
@@ -136,13 +192,19 @@ export function showBriefing(game, stage, prefix, is3D = false) {
     return;
   }
   const heading = (prefix ? prefix + '  ·  ' : '') + pad(scene.chapter) + ' / ' + chapter.name;
-  const controls = is3D ? 'WASD moves · Space jumps · Q strikes · Shift rolls' : 'Move · Jump · Q strikes · Shift rolls';
-  strip(game, chapter, heading, beat.mission || scene.name, prefix === 'RETRY' ? scene.tip : scene.story,
-    stage === 1 && prefix !== 'RETRY' ? controls : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), 4.5);
+  const opening = stage === 1 && prefix !== 'RETRY';
+  const settings = game.playerSettings;
+  if (opening && game.route) {
+    game.route.opening = { is3D, device: settings?.input?.lastDevice, bindings: settings?.save?.getSetting(KEY_BINDINGS_SETTING) };
+  }
+  strip(game, chapter, heading, beat.mission || scene.name, prefix === 'RETRY' ? scene.tip : game.route?.encoreLabel || scene.story,
+    opening ? openingLesson(settings, is3D) : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), 4.5);
 }
 
 export class CampaignRoute {
   constructor(game, mega, save, music, start) {
+    positionBriefing();
+    labelTouchControls();
     this.game = game;
     this.mega = mega;
     this.save = save;
@@ -183,6 +245,7 @@ export class CampaignRoute {
 
   stop() {
     this.active = false;
+    this.endEncore();
     this.chapterName = '';
     this.toastEffect?.cancel();
     this.music?.setStage?.(0);
@@ -210,16 +273,61 @@ export class CampaignRoute {
     this.chapterName = CHAPTERS[this.scene.chapter - 1].name;
     this.notified = 0;
     this.startDodges = this.mega.perfectDodgeCount;
+    const stage = this.scene.stage;
+    const replay = !!(entry(this.save.data, stage).mask & 1);
+    this.encore = this.mega.encore = new Encore(stage, this.mega, replay);
+    if (this.game.player) this.game.player.encore = this.encore;
     this.music?.setStage?.(this.scene.stage);
     const ink = this.save.data.settings.trailInk;
     if (this.game.player) this.game.player.trailInk = chapterCleared(this.save.data, ink) ? CHAPTERS[ink - 1].color : null;
     if (this.deathHint) this.deathHint.textContent = this.scene.tip;
   }
 
+  // In 2D the briefing can precede begin(), so use the incoming stage here.
+  get encoreLabel() {
+    const stage = this.game.stageManager.currentStage;
+    const best = entry(this.save.data, stage);
+    return (best.mask & 1) && !best.encore && ENCORES[stage] ? '◇ Encore · ' + ENCORES[stage][0] : '';
+  }
+
+  endEncore() {
+    if (this.game.player) this.game.player.encore = null;
+    this.mega.encore = this.encore = null;
+  }
+
+  announce(text) {
+    if (!this.toast?.animate) return;
+    this.toast.textContent = text;
+    this.toastEffect?.cancel();
+    this.toastEffect = this.toast.animate([{ opacity: 1 }, { opacity: 1, offset: 0.76 }, { opacity: 0 }], 1650);
+  }
+
   // Acknowledge an action while it is fresh. Time and damage only count at
   // the door. No stars are banked until all the enemies are down.
   track(combo) {
-    if (!this.active || this.cleared || this.notified === 3 || !this.toast?.animate) return;
+    // A player can switch devices or remap in Pause while the lesson is up.
+    // Refresh only the controls line, leaving the briefing timer alone.
+    if (this.opening && this.game.missionStripTimer > 0) {
+      const settings = this.game.playerSettings;
+      const device = settings?.input?.lastDevice;
+      const bindings = settings?.save?.getSetting(KEY_BINDINGS_SETTING);
+      if (this.opening.device !== device || this.opening.bindings !== bindings) {
+        Object.assign(this.opening, { device, bindings });
+        const lesson = el('mission-lesson');
+        if (lesson) lesson.textContent = openingLesson(settings, this.opening.is3D);
+      }
+    }
+    if (!this.active || this.cleared) return;
+    const run = this.encore;
+    let announcement = '';
+    if (run?.done && !run.answered) {
+      run.answered = true;
+      this.music?.answer?.();
+      if (run.replay) announcement = '◆ Encore!  ·  Clear to keep it';
+      else if (run.stage === 30 || run.stage === 27) announcement = '♫  Echo caught!';
+      if (announcement) this.announce(announcement);
+    }
+    if (this.notified === 3 || !this.toast?.animate) return;
     for (let i = 0; i < 2; i++) {
       if (this.notified & (1 << i)) continue;
       const goal = this.scene.goals[i];
@@ -232,9 +340,7 @@ export class CampaignRoute {
       }
       if (value < goal.target) continue;
       this.notified |= 1 << i;
-      this.toast.textContent = '★  ' + goal.label + '  ✓';
-      this.toastEffect?.cancel();
-      this.toastEffect = this.toast.animate([{ opacity: 1 }, { opacity: 1, offset: 0.76 }, { opacity: 0 }], 1650);
+      if (!announcement) this.announce('★  ' + goal.label + '  ✓');
     }
   }
 
@@ -257,7 +363,8 @@ export class CampaignRoute {
       return mark + ' ' + goal.label + (goal.type === 'toy' ? '' : ' (' +
         (goal.type === 'time' ? Math.ceil(value) + 's' : value) + ')');
     });
-    panel.textContent = this.scene.tip + '\n' + details.join('     ');
+    const extra = this.encore?.replay ? (this.encore.done ? '◆ ' : '◇ ') + this.encore.label : '';
+    panel.textContent = [this.scene.tip, details.join('     '), extra].filter(Boolean).join('\n');
     panel.hidden = false;
   }
 
@@ -269,6 +376,9 @@ export class CampaignRoute {
     this.cleared = true;
     this.toastEffect?.cancel();
     this.finalStats = this.stats(combo);
+    const completed = this.encore?.done && this.encore.replay;
+    if (completed) this.finalStats.encore = true;
+    this.endEncore();
     const result = recordClear(this.save, scene, this.finalStats, rank);
     this.map.refresh?.();
     const chapter = CHAPTERS[scene.chapter - 1];
@@ -277,7 +387,8 @@ export class CampaignRoute {
       (result.faster ? 'New best!' : game.stageManager.campaignBeat?.clearText || 'Stage clear!');
     const summary = icons(result.mask) + '   Rank ' + rank + '   ·   ' + seconds(result.ms) +
       (result.added ? '   ·   +' + stars(result.added) + ' ★' : '');
-    const line = next ? 'Next  /  ' + next.name : 'Your drawing is safe. Take the door home.';
+    const line = completed ? '◆ Encore complete  ·  ' + ENCORES[stage][0] :
+      next ? 'Next  /  ' + next.name : 'Your drawing is safe. Take the door home.';
     strip(game, chapter, 'Stage ' + pad(stage) + ' clear', title, summary, line, 4.5);
     const perk = el('route-perk');
     if (perk) {

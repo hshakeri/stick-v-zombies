@@ -10,13 +10,15 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=10.2';
-import { audio } from '../../js/engine/audio.js?v=10.2';
+} from '../../js/engine/speech.js?v=10.3';
+import { audio } from '../../js/engine/audio.js?v=10.3';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.0';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
 const to3DZ = (z) => z / 34;
+
+const briefingActive = () => globalThis.document?.getElementById?.('mission-strip')?.classList?.contains?.('active');
 
 export const MAX_ACTIVE_BUBBLES_3D = 3;
 export const MAX_SPEECH_CHARS_3D = 24;
@@ -591,7 +593,7 @@ export const BANTER_CHAINS = Object.freeze({
 
   boss_h4c3r_defeat: [
     { speaker: 'h4c3r', text: 'SESSION TERMINATED...', delay: 0.0, options: { style: 'cyber', badge: '👾 H4C3R', mood: '💀', priority: 5, duration: 1.6 } },
-    { speaker: 'orange', text: 'SYSTEM RESTORED!', delay: 0.6, options: { style: 'comic', badge: '🟠 ORANGE', mood: '★', priority: 4, duration: 1.5 } }
+    { speaker: 'orange', text: 'SYSTEM RESTORED!', delay: 0.6, options: { stageSummary: true, style: 'comic', badge: '🟠 ORANGE', mood: '★', priority: 4, duration: 1.5 } }
   ],
 
   boss_dark_lord_intro: [
@@ -1090,6 +1092,9 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   }
 
   spawnSpeechBubble(speaker, text, options = {}) {
+    // A queued victory line can arrive after the result strip has appeared.
+    // Check at delivery so the boss still gets its final line.
+    if (options.stageSummary && briefingActive()) return null;
     const now = this._now();
     if (!text || typeof text !== 'string' || !text.trim()) {
       return null;
@@ -2697,6 +2702,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       case 'stage_clear': {
         const text = payload.text || 'STAGE COMPLETE!';
         return this.spawnSpeechBubble('orange', text, {
+          stageSummary: !payload.text,
           style: 'comic',
           mood: '★',
           priority: payload.priority ?? 3,
@@ -2705,6 +2711,10 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       }
       case 'stage_start': {
         const stageNum = payload.stage || 1;
+        // The stage number is already in the HUD. Keep Orange's unique opening
+        // quip wherever the screen has enough room below the lesson.
+        if (!payload.text && briefingActive() && (stageNum > 1 ||
+            globalThis.matchMedia?.('(max-height: 720px), (max-width: 1099px) and (max-height: 840px)')?.matches)) return null;
         const text = payload.text || (stageNum === 1 ? 'DRAW FAST, HIT HARD!' : `STAGE ${stageNum}! READY!`);
         return this.spawnSpeechBubble('orange', text, {
           style: 'comic',

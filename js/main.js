@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=10.2';
-import { input } from './engine/input.js?v=10.2';
-import { Camera } from './engine/camera.js?v=10.2';
-import { particles } from './engine/particles.js?v=10.2';
-import { Player } from './entities/player.js?v=10.2';
-import { waves } from './systems/waves.js?v=10.2';
-import { combat } from './systems/combat.js?v=10.2';
-import { shop } from './systems/shop.js?v=10.2';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.2';
-import { projectiles } from './entities/projectiles.js?v=10.2';
-import { allies } from './entities/allies.js?v=10.2';
-import { speech } from './engine/speech.js?v=10.2';
-import { save } from './systems/save.js?v=10.2';
+import { audio } from './engine/audio.js?v=10.3';
+import { input } from './engine/input.js?v=10.3';
+import { Camera } from './engine/camera.js?v=10.3';
+import { particles } from './engine/particles.js?v=10.3';
+import { Player } from './entities/player.js?v=10.3';
+import { waves } from './systems/waves.js?v=10.3';
+import { combat } from './systems/combat.js?v=10.3';
+import { shop } from './systems/shop.js?v=10.3';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.3';
+import { projectiles } from './entities/projectiles.js?v=10.3';
+import { allies } from './entities/allies.js?v=10.3';
+import { speech } from './engine/speech.js?v=10.3';
+import { save } from './systems/save.js?v=10.3';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -149,11 +149,8 @@ export class Game {
 	}
 	const btnCloseShop = document.getElementById('btn-close-shop');
 	const btnResumeFromShop = document.getElementById('btn-resume-from-shop');
-	const closeShop = () => {
-	  this.closeShop();
-	};
-	if (btnCloseShop) btnCloseShop.addEventListener('click', closeShop);
-	if (btnResumeFromShop) btnResumeFromShop.addEventListener('click', closeShop);
+	if (btnCloseShop) btnCloseShop.addEventListener('click', () => this.closeShop());
+	if (btnResumeFromShop) btnResumeFromShop.addEventListener('click', () => this.closeShop(true));
 	const btnPause = document.getElementById('btn-pause');
 	if (btnPause) {
 	  btnPause.addEventListener('click', () => {
@@ -180,12 +177,7 @@ export class Game {
 	  });
 	}
 	const btnPauseShop = document.getElementById('btn-pause-shop');
-	if (btnPauseShop) {
-	  btnPauseShop.addEventListener('click', () => {
-		this.hideModal('pause-modal');
-		this.openShop();
-	  });
-	}
+	if (btnPauseShop) btnPauseShop.addEventListener('click', () => this.openShop());
 	const btnPauseMenu = document.getElementById('btn-pause-menu');
 	if (btnPauseMenu) btnPauseMenu.addEventListener('click', () => this.showTitleScreen());
 	const btnPauseAudio = document.getElementById('btn-pause-audio');
@@ -569,14 +561,16 @@ particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ TROPHY ROOM
 	window.focus();
   }
   openShop() {
+	this.shopFromPause = this.state === 'PAUSED';
+	if (this.shopFromPause) this.hideModal('pause-modal');
 	this.state = 'SHOP';
 	shop.renderShopUI(this.player);
 	this.showModal('shop-modal');
   }
-  closeShop() {
+  closeShop(resume = false) {
 	this.hideModal('shop-modal');
-	this.state = 'PLAYING';
-	window.focus();
+	if (this.shopFromPause && !resume) this.pauseGame();
+	else this.resumeGame();
   }
   gameOver() {
 	this.state = 'GAMEOVER';
