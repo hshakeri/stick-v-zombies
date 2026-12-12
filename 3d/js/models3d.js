@@ -1,4 +1,4 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=10.3';
+import { strikeTime } from '../../js/entities/stickman.js?v=10.4';
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 

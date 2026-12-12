@@ -1,0 +1,278 @@
+/* The main screen uses a single campaign column. Additional panels share
+   this set of surfaces in the canvas and WebGL editions. */
+#title-screen, #pause-modal, .menu-page {
+  --paper: #111a2c;
+  --tile: #1d2b42;
+  --line: #3b4e6a;
+  --label: #f2f6ff;
+  --muted: #bdcce5;
+  --sky: #8ee9ff;
+  --gold: #ffda65;
+  --copy: 700 16px/1.35 system-ui,sans-serif;
+  --comic: 400 19px/1.3 var(--font-pop-art);
+}
+#title-screen {
+  background:
+    radial-gradient(ellipse at 50% 37%, transparent 26%, #090f1ec9 80%),
+    linear-gradient(#84a7ff0a 1px, transparent 1px) center/42px 42px,
+    linear-gradient(90deg,#84a7ff0a 1px, transparent 1px) center/42px 42px,
+    radial-gradient(ellipse at 50% 56%, #263b59, #141d34 66%, #111629);
+  scrollbar-gutter: auto;
+}
+#title-screen:not(.menu-ready) > :not(.title-logo-container) { visibility: hidden; }
+#title-screen .title-logo-container {
+  flex-shrink: 0; margin: auto 0 clamp(24px,5vh,52px); animation: none;
+}
+#title-screen .game-main-title {
+  color: var(--gold); font-size: clamp(22px,7.8vw,clamp(48px,7.6vh,82px));
+  text-shadow: 0 .066em #af5215, 0 .13em #0c1122, 0 .17em .38em #0006;
+  flex-wrap: nowrap; gap: .23em; letter-spacing: .015em;
+}
+#title-screen .title-vs { transform: rotate(-7deg); box-shadow: 0 3px #7c3208, 0 7px #0c1122; }
+#title-screen .title-tagline {
+  font: 600 clamp(14px,1.95vh,18px)/1.3 system-ui,sans-serif;
+  color: var(--muted); letter-spacing: .04em; margin: 18px 0 0;
+}
+#title-screen .title-actions {
+  display: grid; position: relative; width: min(400px,95%); flex-shrink: 0;
+  gap: 12px; margin: 0 auto auto; grid-template-columns: repeat(2,minmax(0,1fr));
+}
+#title-screen .title-art { top: 31%; }
+.menu-icon { width: 1.33em; height: 1.33em; flex: none; pointer-events: none; }
+.menu-ready button, .menu-page button { cursor: pointer; touch-action: manipulation; }
+.menu-ready .menu-play, #title-screen #btn-start-game.menu-play {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; padding: 13px 8px; min-height: 64px; border-radius: 16px;
+  color: #fff; border: 2px solid #ffbf52; font: var(--comic); letter-spacing: .035em;
+  text-shadow: 0 2px #9c3c09; background: linear-gradient(#ff962e,#f3610b);
+  box-shadow: inset 0 2px #ffffff33, 0 4px #a73b0a, 0 10px 22px #0307175e;
+  grid-column: 1/-1;
+}
+#title-screen #btn-continue-game { font-size: 18px; }
+.menu-ready .menu-play:hover { filter: brightness(1.1); }
+.menu-ready .menu-play .menu-icon { width: 21px; }
+.menu-ready .menu-tile, #title-screen .title-actions > #route-button,
+.menu-page .mode-choice, .menu-page .menu-small, #stage-page .menu-body > button {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 55px; min-width: 0; border-radius: 13px; padding: 10px 12px;
+  color: var(--label); background: var(--tile); border: 1px solid var(--line);
+  font: var(--copy); box-shadow: 0 3px #0a1323; text-decoration: none;
+}
+#title-screen .title-actions > #route-button { margin-top: 4px; padding-inline: 20px; }
+#route-button::before { display: none; }
+#route-button .menu-icon, #title-modes .menu-icon, #pause-modal .menu-icon:not(.menu-play *) { color: var(--sky); }
+#title-fighter .menu-icon { color: var(--fighter); stroke-width: 2.5; }
+#title-fighter::after { content: ''; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+#title-screen #route-total { color: var(--gold); font-size: 15px; }
+.menu-tools { display: flex; align-items: center; justify-content: center; gap: 12px; grid-column: 1/-1; }
+.menu-ready .menu-link, .menu-page .menu-link, .menu-page .menu-back {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--muted); padding: 8px 12px; min-height: 42px; border-radius: 10px;
+  border: 0; box-shadow: none; font: 650 15px/1.3 system-ui,sans-serif; background: transparent;
+}
+#title-screen .edition-switch {
+  display: flex; grid-column: 1/-1; justify-self: center; align-items: center;
+  border: 1px solid #364863; padding: 4px; border-radius: 30px; background: #0f192b;
+  margin-top: clamp(0px,2.4vh,25px);
+}
+#title-screen .edition-switch > * {
+  color: #acbed9; text-decoration: none; min-width: 68px; min-height: 32px;
+  display: grid; place-items: center; border-radius: 22px; font: 400 14px/1.3 var(--font-pop-art);
+  padding: 0; text-shadow: none; box-shadow: none; border: none; background: transparent;
+}
+#title-screen .edition-switch .current { background: #334862; color: #fff; }
+#title-screen .edition-switch a:hover { color: var(--sky); }
+.menu-ready .menu-tile:hover, .menu-page .mode-choice:hover, .menu-page .menu-small:hover,
+#stage-page .menu-body > button:hover, #title-screen .title-actions > #route-button:hover {
+  background: #263d57; border-color: #75bdd9;
+}
+.menu-ready .menu-link:hover, .menu-page :is(.menu-link,.menu-back):hover { color: white; background: #ffffff10; }
+.menu-page :is(button,select):focus-visible, .menu-ready :is(button,a):focus-visible {
+  outline: 2px solid #fff; outline-offset: 3px;
+}
+#title-screen .menu-play:active, .menu-ready .menu-tile:active { transform: translateY(2px); }
+
+/* Secondary choices use one regular panel, one route back. */
+.menu-page.modal-overlay { z-index: 185; background: #050a17db; }
+#old-updates-modal { z-index: 215; }
+.menu-paper, #pause-modal.menu-ready .modal-box {
+  background: var(--paper); border: 1px solid #435675; color: var(--label);
+  width: min(490px,100%); max-height: 100%; box-shadow: 0 20px 60px #0008;
+  border-radius: 20px; text-align: left; font: var(--copy);
+}
+.menu-paper { display: flex; flex-direction: column; overflow: hidden; }
+.page-heading {
+  display: flex; align-items: center; gap: 16px; min-height: 64px;
+  padding: 8px 14px; border-bottom: 1px solid #2c3a54;
+}
+.menu-page .menu-back { padding: 6px; font-size: 14px; }
+.page-heading h2, #pause-modal .modal-title {
+  margin: 0; font: var(--comic); color: var(--gold);
+}
+.menu-body { padding: 20px; overflow: auto; scroll-padding: 12px; overscroll-behavior: contain; touch-action: pan-y; }
+.mode-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.menu-page .mode-choice {
+  flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px;
+  font-size: 16px; line-height: 1.2; text-align: left;
+}
+.menu-page .mode-choice small { color: var(--muted); font: 550 13px/1.35 system-ui,sans-serif; }
+.menu-page #btn-start-game { width: 100%; margin-bottom: 12px; }
+.menu-page select.stage-select-box {
+  max-width: none; width: 100%; min-width: 0; min-height: 40px; background: var(--tile);
+  color: var(--sky); font: 650 14px/1.35 system-ui,sans-serif; padding: 5px;
+  border-radius: 8px; border: 1px solid var(--line); box-shadow: none;
+}
+#modes-page #title-stage-select { padding: 0; min-height: 32px; border: 0; background: transparent; }
+.menu-page .secret-fights {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 14px; padding: 0;
+}
+.secret-fights h3, .jump-label {
+  width: 100%; margin: 0 0 4px;
+  color: var(--sky); font: 750 12px/1.4 system-ui,sans-serif; letter-spacing: .08em; text-transform: uppercase;
+}
+.menu-page .menu-small { flex: auto; padding: 8px; font-size: 14px; min-height: 42px; }
+#modes-page .menu-tools { border-top: 1px solid #2c3a54; padding-top: 10px; }
+#fighters-page #character-select-banner { margin: 0; border: 0; padding: 0; width: 100%; background: transparent; box-shadow: none; }
+#fighters-page .char-select-title { display: none; }
+#fighters-page .char-select-header { justify-content: center; min-height: 40px; margin: 0; }
+#fighters-page #char-passive-desc { font: 600 14px/1.4 system-ui,sans-serif; color: var(--muted); text-align: center; }
+#fighters-page .char-pick-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+#fighters-page .char-pick-btn {
+  background: var(--tile); min-height: 58px; padding: 8px 12px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: flex-start; font: 700 14px/1.25 system-ui,sans-serif;
+  color: var(--label); box-shadow: none; white-space: normal; text-align: left; border: 1px solid var(--line);
+}
+#fighters-page .char-pick-dot { width: 17px; height: 17px; flex-shrink: 0; border-width: 3px; box-shadow: 0 0 0 1px #ffffff4a; }
+#fighters-page .char-pick-btn.active { border-color: var(--gold); background: #353344; }
+#fighters-page .char-pick-btn.active::after { content: '✓'; margin-left: auto; color: var(--gold); }
+#fighters-page .char-pick-btn:hover { border-color: var(--sky); }
+#controls-page .menu-paper { width: min(810px,100%); }
+#controls-page .guide-devices { display: flex; gap: 6px; padding: 12px 14px 0; }
+#controls-page .guide-devices button { flex: 1 1 0; min-height: 36px; padding: 6px 2px; box-shadow: none; }
+#controls-page .guide-devices [aria-pressed=true] { color: #10182b; background: var(--gold); border-color: var(--gold); }
+.guide-bindings:not([hidden]) { display: grid; grid-template-columns: auto auto; margin: 0; font-size: 15px; }
+.guide-bindings > * { margin: 0; padding: 9px 0; border-bottom: 1px solid #2a3752; }
+.guide-bindings dd { text-align: right; font-weight: 600; color: var(--sky); }
+#controls-page .menu-paper:has(.guide-bindings:not([hidden])) { max-width: 510px; }
+#controls-page [hidden] { display: none !important; }
+#controls-page .controls-row .key-badge { font-size: 11px; }
+#controls-page .controls-guide-card {
+  width: 100%; padding: 0; border: 0; margin: 0; background: none; color: var(--muted);
+  box-shadow: none; font: 550 14px/1.4 system-ui,sans-serif;
+}
+#controls-page .controls-list { gap: 10px 24px; }
+#controls-page .controls-row { font-weight: 630; min-height: 38px; }
+#controls-page .control-keys { flex-wrap: wrap; }
+#pause-modal.menu-ready .modal-box {
+  width: min(394px,100%); padding: 24px; text-align: center; gap: 16px;
+  overflow-y: auto; touch-action: pan-y;
+}
+#pause-modal.menu-ready .modal-title { font-size: 25px; }
+#pause-modal.menu-ready #route-pause { margin: 0; font: 600 14px/1.5 system-ui,sans-serif; color: var(--muted); }
+#pause-modal.menu-ready .pause-actions { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+#pause-modal .menu-play { min-height: 54px; margin-bottom: 4px; }
+#pause-modal .menu-tile { font-size: 15px; min-height: 48px; }
+#stage-options, #btn-pause-menu { grid-column: 1/-1; }
+#stage-page .menu-body { display: flex; flex-direction: column; gap: 12px; }
+#stage-page .menu-body > button { flex-shrink: 0; }
+#stage-page #btn-restart-game { color: #ffb9ab; }
+#stage-page .jump-label { margin: 0; }
+#stage-page #btn-creative-toggle .hud-btn-icon { display: none; }
+#stage-page #btn-creative-toggle .hud-btn-label { display: inline; color: inherit; font: inherit; }
+
+/* Put each purchase and its cost on one row. The wallet stays in view. */
+#shop-modal .modal-box {
+  width: min(650px,100%); padding: 0; gap: 0; overflow: hidden;
+  color: #f1f6ff; background: #111a2c; border: 1px solid #435675;
+  border-radius: 18px; font: 600 15px/1.35 system-ui,sans-serif;
+}
+#shop-modal .modal-header, #shop-modal .modal-footer {
+  display: flex; align-items: center; flex: none; padding: 12px 18px;
+  margin: 0; gap: 14px; border-color: #2c3a54;
+}
+#shop-modal .modal-title { font-size: 21px; color: #ffda65; }
+#shop-modal .shop-wallet { margin-left: auto; font-weight: 800; color: #8ee9ff; }
+#shop-modal .modal-content { margin: 0; padding: 0 18px; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+#shop-modal .upgrades-grid { display: block; }
+#shop-modal .upgrade-card {
+  flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; background: none; border: 0; box-shadow: none; border-radius: 0; transform: none;
+}
+#shop-modal .upgrade-card + .upgrade-card { border-top: 1px solid #2c3a54; }
+#shop-modal .upgrade-card-header { gap: 7px; margin: 0; }
+#shop-modal .upgrade-icon { width: auto; height: auto; padding: 0; font-size: 16px; background: none; border: 0; }
+#shop-modal .upgrade-name { font: 750 16px/1.3 system-ui,sans-serif; color: #f2f6ff; }
+#shop-modal .upgrade-desc { margin: 3px 0 0; font: 500 14px/1.35 system-ui,sans-serif; color: #bdcce5; }
+#shop-modal .upgrade-card > div:last-child { display: flex; align-items: center; gap: 16px; flex: none; }
+#shop-modal .upgrade-level { margin: 0; color: #adbfd9; font: 600 13px/1.2 system-ui,sans-serif; }
+#shop-modal .upgrade-btn, #btn-close-shop, #btn-resume-from-shop {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 6px 12px; border-radius: 10px; border: 1px solid #3d5673;
+  background: #1d2b42; font: 700 14px/1.2 system-ui,sans-serif; min-height: 40px; color: white; box-shadow: none;
+}
+#shop-modal .upgrade-btn { min-width: 100px; background: #1b4558; border-color: #418193; color: #a2f2ff; }
+#shop-modal .upgrade-btn:disabled { background: #192237; border-color: #334058; color: #92a1ba; opacity: 1; }
+#shop-modal .upgrade-btn:enabled:hover, #btn-close-shop:hover { background: #275f77; }
+#btn-resume-from-shop { color: #12192c; background: #ffda65; border: 0; min-width: 110px; }
+#shop-modal button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (max-width: 540px) {
+  #shop-modal .modal-header, #shop-modal .modal-footer { padding: 9px 12px; gap: 8px; }
+  #shop-modal .modal-content { padding: 0 12px; }
+  #shop-modal .modal-title { font-size: 16px; }
+  #shop-modal .shop-wallet { font-size: 13px; }
+  #shop-modal .upgrade-card > div:last-child { flex-direction: column; gap: 4px; }
+  #shop-modal .upgrade-name { font-size: 14px; }
+  #shop-modal .upgrade-desc { font-size: 13px; }
+  #shop-modal .upgrade-level { font-size: 11px; }
+  #shop-modal .upgrade-btn { min-width: 80px; }
+}
+
+/* Keep duplicate launch options out of the fight. Stage options and the
+   title switcher remain available without competing with the enemy counter. */
+#hud-stage-select, #stage-select-dropdown, .hud-quick-buttons > #btn-creative-toggle,
+.hud-quick-buttons > a[href] { display: none !important; }
+@media (max-width: 740px) {
+  #controls-page .controls-list { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 740px) and (min-height: 640px) {
+  #title-screen .title-logo-container { margin-bottom: clamp(136px,23vh,200px); }
+  #title-screen .title-art {
+    display: block; width: min(40vw,21vh); right: 50%; left: auto;
+    top: calc(clamp(136px,23vh,200px) * -.5); transform: translateY(-50%);
+  }
+  #title-screen .title-art.inbox { left: 50%; right: auto; }
+}
+@media (max-width: 480px) {
+  .guide-bindings:not([hidden]) { font-size: 13px; }
+  #title-screen .title-actions { width: 100%; gap: 10px; }
+  .menu-ready .menu-tile, #title-screen .title-actions > #route-button { padding: 9px 8px; font-size: 15px; gap: 7px; }
+  .menu-body { padding: 14px; }
+  .menu-page .mode-choice { font-size: 15px; padding: 11px; }
+  .menu-page .mode-choice small { font-size: 12px; }
+  .menu-page .menu-link, .menu-page .menu-small { font-size: 13px; padding: 6px; }
+  #fighters-page .char-pick-btn { font-size: 13px; padding: 7px; }
+  #pause-modal.menu-ready .modal-box { padding: 16px; }
+  #pause-modal .menu-tile { font-size: 14px; padding-inline: 6px; }
+}
+@media (max-height: 530px) {
+  #fighters-page .char-pick-btn { min-height: 48px; }
+  #fighters-page .char-select-header { min-height: 26px; }
+  #controls-page .controls-row { min-height: 30px; }
+  #controls-page .controls-list { gap: 6px 20px; }
+  #title-screen .game-main-title { font-size: min(9.5vh,7.4vw); }
+  #title-screen .title-logo-container { margin-bottom: 5vh; }
+  #title-screen .title-tagline { display: none; }
+  #title-screen .title-actions { gap: 8px; }
+  #title-screen #btn-start-game.menu-play, #title-screen #btn-continue-game, #title-screen .menu-tile,
+  #title-screen .title-actions > #route-button { min-height: 40px; padding-block: 7px; }
+  #title-screen .edition-switch { margin-top: 0; }
+  .page-heading { min-height: 48px; padding-block: 2px; }
+  #pause-modal.menu-ready .modal-box { padding: 14px; gap: 8px; width: min(482px,100%); max-width: 482px !important; }
+  #pause-modal.menu-ready .pause-actions { gap: 8px; }
+  #pause-modal.menu-ready .pause-actions > * { min-height: 38px; padding-block: 6px; }
+  #pause-modal.menu-ready .modal-title { font-size: 19px; }
+  #stage-options, #btn-pause-menu { grid-column: auto; }
+  #pause-modal #btn-pause-menu { justify-content: center; }
+  .menu-page .mode-choice { padding: 8px 12px; }
+  .menu-body { padding-block: 12px; }
+}

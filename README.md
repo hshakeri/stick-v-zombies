@@ -27,6 +27,10 @@ python3 -m http.server 8088
 
 ## ⌨️ Keyboard, touch and controller
 
+Choose **Play campaign** or **Continue** on the title screen. Select the fighter’s name to change characters. **More modes** holds the stage picker, Creative, Boss Rush, Endless, local multiplayer and secret fights. Switch between the 2D and 3D editions at the bottom.
+
+During a fight, pause and open **Stage options** to jump to another stage, toggle Creative or restart the campaign. **Settings** is available from the title and pause menus. Choose Sound for volume, Display for the camera and effects, Controls to remap keys, or Device for vibration and diagnostics.
+
 Use Tab to move through a menu and Enter or Space to choose. In a 3D fight, Tab changes the camera. With a standard controller, use the D-pad to navigate, the bottom face button to confirm and the right face button to go back. Start pauses or resumes. In combat, the bottom button jumps, the left button strikes, the top button swings the weapon and the right button rolls.
 
 In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pencil. A short blue arrow at your feet after a close miss shows which way to move to line up the next hit.
@@ -103,7 +107,20 @@ The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/enc
 
 Enemy damage and speed scale gently with stage number (hard-capped), so the late campaign stays dangerous even as Orange grows stronger.
 
-Zombie hits and defeats produce capped comic crimson splatter and short-lived floor stamps. This effect is procedural, adds no assets, and can be switched off from the pause menu with **Comic Splatter**.
+Switch off comic splatter and its short-lived floor marks in **Settings → Display**.
+
+### Stage creatures
+
+Look for a portrait on the campaign map. These creatures take existing enemy slots, so a stage keeps its wave size and the same targets count toward its challenges. The stage list and behavior are defined in [stage_creatures.js](3d/js/stage_creatures.js) and [gameplay_features.js](3d/js/gameplay_features.js).
+
+| Stage | Creature | What to watch for |
+| --- | --- | --- |
+| 2 · Animate Timeline | Flipbook | Its pages fold together just before it dashes. |
+| 6 · Recycle Bin | Tin Tick | The lid rattles before it bursts. Back away. |
+| 7 · Nether Core | Cinder Newt | Jump over its low leap. |
+| 12 · Glitch Browser | Tab Moth | Roll under the glide and turn for a counter. |
+| 23 · Ice Caves | Frost Pup | Dodge the dash, then catch it skidding. |
+| 30 · Music Player | Bass Bat | Hit Skip while it’s close and follow with an uppercut. |
 
 ### Tactical assists and the hook
 

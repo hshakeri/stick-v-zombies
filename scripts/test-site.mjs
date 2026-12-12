@@ -24,6 +24,8 @@ export const RUNTIME_TESTS = [
   'tests/player-settings.test.mjs',
   'tests/menu-input.test.mjs',
   'tests/playability.test.mjs',
+  'tests/stage-creatures.test.mjs',
+  'tests/creature-rigs.test.mjs',
   'tests/door-motif.test.mjs',
   'tests/frame-pipeline.test.mjs',
   'tests/debug-overlay.test.mjs',

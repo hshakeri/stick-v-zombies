@@ -15,9 +15,10 @@
 //  - only ordinary enemies are shoved, and only by other ordinary enemies;
 //  - an ordinary enemy's walking speed eases toward what its AI asks for;
 //  - bosses ease apart from each other after every wave update.
-// Knockback, leaps, dashes, wind-ups and heavy actions are left untouched.
+// The optional stage residents adjust their motions just before integration.
 // ============================================================================
-import { Zombie } from '../../js/entities/zombies.js?v=10.3';
+import { Zombie } from '../../js/entities/zombies.js?v=10.4';
+import { stepCreature } from './stage_creatures.js?v=1.0';
 
 export const CROWD_GAP = 14;              // same spacing as the core shove (px beyond both radii)
 export const CROWD_STIFFNESS = 9;         // px/s of shove per px of overlap (the core value)
@@ -284,6 +285,7 @@ export function installCrowdMotion(ZombieClass = Zombie, waves = null) {
     };
     const origApplyPhysics = proto.applyPhysics;
     proto.applyPhysics = function applyPhysicsWithCrowdMotion(dt, groundY, sketchBlocks) {
+      if (this.stageCreature) stepCreature(this, dt);
       stepCrowdWalk(this, crowdForStep, dt, playerForStep);
       holdBossUnderPlayer(this, playerForStep);
       // Hit damping is for knockback: it must not stall a boss mid-leap or mid-dash.

@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.8';
-import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=2.4';
-import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=1.6';
-import { SaveSystem } from '../js/systems/save.js?v=10.3';
-import { Player } from '../js/entities/player.js?v=10.3';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=1.2';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=12.9';
+import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=2.5';
+import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=1.7';
+import { SaveSystem } from '../js/systems/save.js?v=10.4';
+import { Player } from '../js/entities/player.js?v=10.4';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=1.3';
 import { ENCORES } from '../3d/js/encore.js?v=1.0';
 import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.1';
 

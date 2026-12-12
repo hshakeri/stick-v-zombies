@@ -12,7 +12,7 @@ import {
   describeDevice,
   installDebugOverlay
 } from '../3d/js/debug_overlay.js?v=1.0';
-import { PlayerSettings, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.1';
+import { PlayerSettings, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.2';
 
 function fakeSave(settings = {}) {
   return { settings: { ...settings }, getSetting(k, f) { return this.settings[k] ?? f; }, setSetting(k, v) { this.settings[k] = v; } };

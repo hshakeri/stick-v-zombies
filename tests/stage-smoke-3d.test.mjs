@@ -10,12 +10,12 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=14.4');
-const { input } = await import('../js/engine/input.js?v=10.3');
-const { waves } = await import('../js/systems/waves.js?v=10.3');
+const { Game3D } = await import('../3d/js/game3d.js?v=14.5');
+const { input } = await import('../js/engine/input.js?v=10.4');
+const { waves } = await import('../js/systems/waves.js?v=10.4');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.0');
-const { projectiles } = await import('../js/entities/projectiles.js?v=10.3');
-const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=2.4');
+const { projectiles } = await import('../js/entities/projectiles.js?v=10.4');
+const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=2.5');
 
 // Everything the game asks of THREE.WebGLRenderer, doing nothing.
 const stubRenderer = new Proxy({
@@ -189,7 +189,7 @@ test('Stage smoke 3D: the overlay draws "!" over an aiming Virabot', () => {
 });
 
 test('Stage lasers 3D: an idle lane shows faintly, a charging beam blinks in, a firing beam is solid', async () => {
-  const { LASER_WARMUP } = await import('../3d/js/hazard_ai.js?v=1.7');
+  const { LASER_WARMUP } = await import('../3d/js/hazard_ai.js?v=1.8');
   game.jumpToStage(4);
   const l = game.arena3D.laserMeshes[0];
   assert.ok(l, 'stage 4 has a laser');
@@ -213,7 +213,7 @@ test('Stage lasers 3D: an idle lane shows faintly, a charging beam blinks in, a 
 
 test('Dark Lord 3D: a meteor plunge onto a platform crashes through to the floor and ends', async () => {
   // It used to land on the platform and wait for the floor forever.
-  const { DarkLord } = await import('../js/entities/dark_lord.js?v=10.3');
+  const { DarkLord } = await import('../js/entities/dark_lord.js?v=10.4');
   game.jumpToStage(10);
   const platform = game.getAllActivePlatforms().find((p) => p.y - (p.height || 60) < -60);
   assert.ok(platform, 'stage 10 has a raised platform');
@@ -241,7 +241,7 @@ test('Dark Lord 3D: a meteor plunge onto a platform crashes through to the floor
 
 test('Palette 3D: the colour-blind set turns floor rings, beacons and stage lasers yellow and blue', async () => {
   const { setTelegraphPalette } = await import('../3d/js/telegraph_palette.js?v=1.0');
-  const { SHARED_TELEGRAPH_MAT, SHARED_ARRIVAL_BEACON_MAT } = await import('../3d/js/game3d.js?v=14.4');
+  const { SHARED_TELEGRAPH_MAT, SHARED_ARRIVAL_BEACON_MAT } = await import('../3d/js/game3d.js?v=14.5');
   assert.ok(game.playerSettings, 'the 3D game carries its settings');
   game.jumpToStage(4);
   const laser = game.arena3D.laserMeshes[0];

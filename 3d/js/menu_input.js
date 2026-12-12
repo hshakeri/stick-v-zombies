@@ -1,5 +1,7 @@
 // Menu navigation shared by both editions. The game still owns the actions:
 // a controller activates the same buttons (and the same save rules) as a click.
+import { organizeMenus } from './menu_layout.js?v=1.0';
+
 const ENTRY = {
   'title-screen': 'btn-start-game',
   'pause-modal': 'btn-resume-game',
@@ -53,6 +55,10 @@ export function installMenuInput(game, input, doc = globalThis.document) {
   let priorCommand = null;
   let repeatAt = 0;
   let waitForRelease = false;
+  let refreshTitle;
+
+  const campaignButton = () => by('btn-continue-game')?.getClientRects().length
+    ? by('btn-continue-game') : by('btn-start-game');
 
   function cancelPreview() {
     if (preview) preview.select.selectedIndex = preview.index;
@@ -74,6 +80,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
 
   function sync() {
     const next = doc.querySelector('dialog[open]') || doc.querySelector('#settings-modal.active, #old-updates-modal.active')
+      || doc.querySelector('.menu-page.active')
       || doc.querySelector('.modal-overlay.active');
     if (active === next) return;
     const previous = active;
@@ -86,8 +93,11 @@ export function installMenuInput(game, input, doc = globalThis.document) {
       if (previous?.contains(doc.activeElement)) doc.activeElement.blur();
       return;
     }
-    const restore = by(RETURN[previous?.id]);
-    const preferred = next.contains(restore) ? restore : by(ENTRY[next.id]);
+    if (next.id === 'title-screen') refreshTitle?.();
+    const restore = by(previous?.dataset?.returnFocus || RETURN[previous?.id]);
+    const preferred = next.contains(restore) ? restore :
+      next.id === 'title-screen' ? campaignButton() :
+      next.id === 'fighters-page' ? next.querySelector('.char-pick-btn.active') : by(ENTRY[next.id]);
     const target = preferred && !preferred.disabled && preferred.getClientRects().length
       ? preferred : controls(next)[0];
     target?.focus();
@@ -96,6 +106,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
   // These overlays, including Settings and the native campaign map, are
   // mounted during initialization. Observe their state, not frame-by-frame HUD changes.
   win.queueMicrotask(() => {
+    refreshTitle = organizeMenus(doc);
     const observer = new win.MutationObserver(sync);
     for (const menu of doc.querySelectorAll('.modal-overlay, dialog')) {
       observer.observe(menu, { attributes: true, attributeFilter: ['class', 'open'] });
@@ -112,6 +123,10 @@ export function installMenuInput(game, input, doc = globalThis.document) {
   });
 
   function back() {
+    if (active?.classList?.contains('menu-page')) {
+      active.classList.remove('active');
+      return;
+    }
     switch (active?.id) {
       case 'route-map': active.close(); break;
       case 'old-updates-modal': by('btn-close-old-updates').click(); break;
@@ -129,7 +144,10 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     device('keyboard');
     if (!active || game.playerSettings?.capturing || e.ctrlKey || e.metaKey || e.code === 'F3') return;
     e.stopImmediatePropagation();
-    if (e.code === 'Tab') {
+    if (active.id === 'controls-page' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
+      e.preventDefault();
+      navigate(e.code === 'ArrowDown' ? 'down' : 'up');
+    } else if (e.code === 'Tab') {
       e.preventDefault();
       cancelPreview();
       moveFocus(active, doc.activeElement, e.shiftKey ? -1 : 1);
@@ -167,7 +185,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
       back();
     } else if (command === 'start') {
       if (active.id === 'pause-modal' || active.id === 'shop-modal') back();
-      else if (active.id === 'title-screen') by('btn-start-game').click();
+      else if (active.id === 'title-screen') campaignButton().click();
     } else if (command === 'confirm') {
       if (!active.contains(current)) return;
       if (current.tagName === 'SELECT') current.dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -175,7 +193,12 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     } else if (command !== 'shop') {
       const forward = command === 'right' || command === 'down';
       const horizontal = command === 'left' || command === 'right';
-      if (horizontal && current.type === 'range') {
+      if (active.id === 'controls-page' && !horizontal) {
+        const body = active.querySelector('.menu-body');
+        const old = body.scrollTop;
+        body.scrollTop += (forward ? 1 : -1) * body.clientHeight * .72;
+        if (body.scrollTop === old) moveFocus(active, current, forward ? 1 : -1);
+      } else if (horizontal && current.type === 'range') {
         if (forward) current.stepUp();
         else current.stepDown();
         current.dispatchEvent(new win.Event('input', { bubbles: true }));

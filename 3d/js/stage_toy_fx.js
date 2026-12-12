@@ -14,7 +14,7 @@
 // This module must never import Three.js (the 2D edition imports it).
 // ============================================================================
 
-import { audio } from '../../js/engine/audio.js?v=10.3';
+import { audio } from '../../js/engine/audio.js?v=10.4';
 
 export const TOY_PRESS_TIME = 0.22;       // seconds of press-in squash after a toy is struck
 export const TOY_READY_PULSE_TIME = 0.7;  // seconds of "ready" pulse when a cooldown finishes

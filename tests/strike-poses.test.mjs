@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MOVE_DEFINITIONS as moves } from '../js/entities/player.js?v=10.3';
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=10.3';
-import { LINE_RADIUS, StickRig3D } from '../3d/js/models3d.js?v=11.7';
+import { MOVE_DEFINITIONS as moves } from '../js/entities/player.js?v=10.4';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=10.4';
+import { LINE_RADIUS, StickRig3D } from '../3d/js/models3d.js?v=11.8';
 
 const [jab, cross, kick, axe, spin] = moves.combo;
 const all = [...moves.combo, moves.uppercut, moves.slide, moves.airFlurry, moves.airChase, moves.grab];
@@ -27,6 +27,37 @@ function pose3d(move, phase, overrides, rig = new StickRig3D()) {
   rig.update({ ...state(move, phase), ...overrides });
   return rig;
 }
+
+test('2D idle breathes smoothly with planted feet and a relaxed pencil hand', () => {
+  const renderer = new StickFigureRenderer();
+  let angle;
+  renderer.drawWeapon = (_ctx, _hand, _type, a) => { angle = a; };
+  for (const fps of [30, 60]) {
+    const frames = Array.from({ length: 4 * fps + 1 }, (_, i) => {
+      renderer.draw(canvas, {
+        x: 200, y: 400, facing: 1, pose: 'idle', isGrounded: true,
+        animTimer: i / fps, weaponType: 'pencil'
+      });
+      return { ...structuredClone(renderer.boneScratch), angle };
+    });
+    const first = frames[0];
+    for (const [i, frame] of frames.entries()) {
+      for (const key of ['footL', 'footR', 'hip', 'headRadius']) assert.deepEqual(frame[key], first[key], key);
+      if (!i) continue;
+      const prev = frames[i - 1];
+      for (const key of ['head', 'neck', 'elbowL', 'elbowR', 'handL', 'handR']) {
+        assert.ok(Math.hypot(frame[key].x - prev[key].x, frame[key].y - prev[key].y) < 4 / fps, key);
+      }
+      assert.ok(Math.abs(frame.angle - prev.angle) < .025 / fps);
+    }
+    const range = values => Math.max(...values) - Math.min(...values);
+    const lift = range(frames.map(f => f.neck.y));
+    assert.ok(lift > 2 && lift < 3.5);
+    assert.ok(range(frames.map(f => f.head.y)) > 1.5);
+    assert.ok(range(frames.map(f => f.handR.y)) < lift);
+    assert.ok(Math.abs(frames.at(-1).neck.y - first.neck.y) < 1e-6);
+  }
+});
 
 test('Punches extend on the contact tick even on the first render after a dropped frame', () => {
   for (const [move, hand] of [[jab, 'handL'], [cross, 'handR']]) {

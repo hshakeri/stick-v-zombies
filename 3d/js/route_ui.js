@@ -1,7 +1,9 @@
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.1';
 import { chapterArt } from './route_art.js?v=1.0';
 import { Encore, ENCORES } from './encore.js?v=1.0';
-import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.1';
+import { stageCreatureInfo } from './stage_creatures.js?v=1.0';
+import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.0';
+import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.2';
 
 const pad = n => String(n).padStart(2, '0');
 const seconds = ms => (ms / 1000).toFixed(2) + 's';
@@ -23,6 +25,8 @@ function mountMap(save, start) {
         <div id="map-art"></div><div id="map-chapter"></div>
         <h3 id="map-name"></h3><p id="map-progress"></p>
         <button id="map-ink"></button>
+        <div id="map-resident" hidden><canvas width="144" height="108" aria-hidden="true"></canvas>
+          <div><b></b><p></p></div></div>
       </section><section class="map-main">
         <nav id="map-steps" aria-label="Stages in chapter"></nav>
         <div id="map-detail" aria-live="polite">
@@ -55,6 +59,14 @@ function mountMap(save, start) {
         style="--color:${item.color}" title="${item.name}">${pad(i + 1)}${chapterCleared(data, i + 1) ? ' ✓' : ''}</button>`
     ).join('');
     el('map-art').innerHTML = chapterArt(scene.chapter);
+    const resident = stageCreatureInfo(stage);
+    const card = el('map-resident');
+    card.hidden = !resident;
+    if (resident) {
+      card.querySelector('b').textContent = resident.name;
+      card.querySelector('p').textContent = resident.tip;
+      drawCreaturePortrait(card.querySelector('canvas').getContext('2d'), stage);
+    }
     el('map-chapter').textContent = 'Chapter ' + pad(scene.chapter);
     el('map-name').textContent = c.name;
     let clears = 0;

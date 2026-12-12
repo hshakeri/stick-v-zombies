@@ -10,18 +10,19 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.3';
-import { particles } from '../../js/engine/particles.js?v=10.3';
-import { audio } from '../../js/engine/audio.js?v=10.3';
-import { combat } from '../../js/systems/combat.js?v=10.3';
-import { save } from '../../js/systems/save.js?v=10.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
-import { speech3d } from './speech3d.js?v=11.3';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.7';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.1';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.7';
-import { getComboCam } from './combo_cam.js?v=1.6';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.4';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.4';
+import { particles } from '../../js/engine/particles.js?v=10.4';
+import { audio } from '../../js/engine/audio.js?v=10.4';
+import { combat } from '../../js/systems/combat.js?v=10.4';
+import { save } from '../../js/systems/save.js?v=10.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
+import { speech3d } from './speech3d.js?v=11.4';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.8';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.2';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.8';
+import { getComboCam } from './combo_cam.js?v=1.7';
+import { assignCreature } from './stage_creatures.js?v=1.0';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.5';
 import { titleArt } from './title_art.js?v=1.0';
 import {
   BOSS_RUSH_ROWS,
@@ -45,7 +46,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.4';
+} from './stage_toy_fx.js?v=1.5';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -364,14 +365,26 @@ const SECRET_BOSS_CLASSES = Object.freeze({
   bowsy_mario: BowsyMarioBoss
 });
 
-export function installSecretBossesOnWaves(waves) {
+export function installSecretBossesOnWaves(waves, onCreature) {
   if (!waves || waves._secretBossesInstalled) return;
   waves._secretBossesInstalled = true;
 
   const origSpawnZombie = waves.spawnZombie.bind(waves);
   waves.spawnZombie = (type, player, groundY, camera) => {
     const BossClass = SECRET_BOSS_CLASSES[type];
-    if (!BossClass) return origSpawnZombie(type, player, groundY, camera);
+    if (!BossClass) {
+      const first = waves.zombies.length;
+      const spawned = origSpawnZombie(type, player, groundY, camera);
+      // The campaign route creates an Encore object even on the first
+      // visit, and clears it on entry to a side mode or sandbox.
+      if (player?.encore && player.encore.stage === waves.currentWave && !Number.isFinite(waves._creativeSpawnX)) {
+        for (let i = first; i < waves.zombies.length; i++) {
+          const z = waves.zombies[i];
+          if (assignCreature(z, waves.currentWave)) onCreature?.(z);
+        }
+      }
+      return spawned;
+    }
     const row = getBossRow(type);
     const spawnX = Number.isFinite(waves._creativeSpawnX)
       ? waves._creativeSpawnX
@@ -1113,7 +1126,11 @@ export class MegaFeaturesController {
         ? 1
         : Math.max(TOY_PULSE_MIN_FALLOFF,
           1 - (1 - TOY_PULSE_MIN_FALLOFF) * (d - TOY_PULSE_FULL_R) / (TOY_PULSE_MAX_R - TOY_PULSE_FULL_R));
-      z.takeDamage?.(Math.round(toy.pulseDamage * falloff), dx >= 0 ? 1 : -1, toy.pulseKnockback, d <= TOY_PULSE_CRIT_R);
+      // Near Skip the bat's headphones soften the shove, leaving it in
+      // reach for a follow-up. Farther packs still get pushed back.
+      const close = d <= TOY_PULSE_CRIT_R;
+      const soften = close && z.stageCreature === 'bat' && toy.kind === 'app_skip_btn';
+      z.takeDamage?.(Math.round(toy.pulseDamage * falloff), dx >= 0 ? 1 : -1, toy.pulseKnockback * (soften ? .2 : 1), close);
       z.applyStun?.(toy.pulseStun);
       if (this.encore) z.noteUntil = this.stageElapsed + toy.pulseStun;
     }

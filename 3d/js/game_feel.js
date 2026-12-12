@@ -5,16 +5,16 @@
 // which has to stay inside its 500 KB source budget. Each installer is
 // idempotent, so calling it twice (or from both editions in a test run) is safe.
 // ============================================================================
-import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.3';
-import { audio } from '../../js/engine/audio.js?v=10.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
-import { Zombie } from '../../js/entities/zombies.js?v=10.3';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=10.3';
-import { KingOrange } from '../../js/entities/king_orange.js?v=10.3';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=10.3';
-import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.4';
+import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.4';
+import { audio } from '../../js/engine/audio.js?v=10.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
+import { Zombie } from '../../js/entities/zombies.js?v=10.4';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=10.4';
+import { KingOrange } from '../../js/entities/king_orange.js?v=10.4';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=10.4';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.5';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=1.8';
+import { installBossMotion } from './boss_motion.js?v=1.9';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 
 // Fairness tuning

@@ -1,0 +1,194 @@
+/* Only the current section scrolls. The title, sections and Done stay put. */
+#settings-modal {
+  z-index: 210;
+  background: rgb(5 10 22 / 86%);
+  align-items: flex-start;
+  padding-top: max(12px, env(safe-area-inset-top), calc(50dvh - 206px));
+}
+#settings-modal .settings-box {
+  width: min(518px, 100%);
+  max-height: min(510px, 100%);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid #435675;
+  border-radius: 20px;
+  background: #111a2c;
+  box-shadow: 0 20px 60px #0008;
+  font: 600 15px/1.4 system-ui, sans-serif;
+  color: #f1f5ff;
+}
+.settings-top, .settings-tabs, .settings-choice { display: flex; align-items: center; gap: 8px; }
+.settings-top { justify-content: space-between; }
+#settings-title { color: #ffda65; font-size: 23px; }
+.settings-tabs { background: #0a1222; border-radius: 13px; padding: 4px; gap: 3px; }
+#settings-modal button {
+  background: #1d2b42;
+  color: #e6eeff;
+  border: 1px solid #384961;
+  border-radius: 12px;
+  font: 700 14px/1.2 system-ui, sans-serif;
+  min-height: 42px;
+  min-width: 0;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+#settings-modal button:hover { border-color: #8ee9ff; }
+#settings-modal :focus-visible { outline: 2px solid #8ee9ff; outline-offset: 2px; }
+#settings-modal #settings-done {
+  color: #161f32;
+  background: #ffda65;
+  border: none;
+  padding-inline: 22px;
+}
+#settings-modal #settings-done:hover { background: #ffe694; }
+#settings-modal .settings-tabs button {
+  color: #b4c1d8;
+  background: transparent;
+  flex: 1;
+  border-radius: 9px;
+  border: none;
+  padding: 8px 2px;
+  min-height: 38px;
+}
+#settings-modal .settings-tabs button:hover { color: white; }
+#settings-modal .settings-tabs button[aria-pressed=true] { color: #ffda65; background: #283751; }
+.settings-pane {
+  min-width: 0;
+  padding: 5px;
+  margin: 0 -5px;
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #415675 transparent;
+  scroll-padding: 8px;
+}
+.settings-pane[hidden] { display: none; }
+.settings-options { display: grid; gap: 9px; }
+#display-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#display-options > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* The game's buttons update their text and aria-pressed on every click.
+   Keep the stable name on the left and visualize that state on the right. */
+#settings-modal button[data-setting] {
+  display: flex; align-items: center; justify-content: space-between;
+  text-align: left;
+  min-height: 48px;
+  gap: 6px;
+  font-size: 0;
+}
+#settings-modal button[data-setting]::before {
+  content: attr(data-setting);
+  font-size: 14px;
+}
+#settings-modal button[data-setting]::after {
+  content: 'Off';
+  text-align: center;
+  width: 44px;
+  flex-shrink: 0;
+  border-radius: 20px;
+  background: #101a2c;
+  color: #b4c1d8;
+  padding: 5px 0;
+  font: 750 13px/1.15 system-ui, sans-serif;
+}
+#settings-modal button[data-setting][aria-pressed=true]::after {
+  content: 'On';
+  background: #13435c;
+  color: #8ee9ff;
+}
+#settings-modal button[data-view]::after {
+  content: attr(data-view) ' ›';
+  color: #8ee9ff;
+  background: none;
+  width: auto;
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-top: 18px;
+  padding-inline: 6px;
+}
+.settings-row input { width: 100%; min-width: 0; grid-column: 1 / -1; height: 36px; accent-color: #8ee9ff; touch-action: none; }
+/* Some native WebKit sliders use a black track on this dark background. */
+@supports selector(input::-webkit-slider-runnable-track) {
+  .settings-row input { appearance: none; background: none; cursor: pointer; }
+  .settings-row input::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(to right, #8ee9ff var(--volume), #516582 var(--volume));
+  }
+  .settings-row input::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #cbf6ff;
+  }
+}
+.settings-row output { grid-area: 1 / 2; color: #8ee9ff; font-variant-numeric: tabular-nums; }
+.settings-head { margin-block: 18px 9px; }
+.settings-choice > button { flex: 1; }
+#settings-modal .settings-choice button[aria-pressed=true] { color: #8ee9ff; border-color: #8ee9ff; background: #1c3952; }
+.settings-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 1px solid transparent;
+}
+.settings-note { font: 500 13px/1.45 system-ui, sans-serif; color: #b4c1d8; }
+.settings-note:not(:first-child) { margin-top: 10px; }
+.settings-keys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  align-items: center;
+  gap: 10px 6px;
+  margin-block: 14px;
+  font-size: 14px;
+}
+.settings-keys small { display: block; color: #b4c1d8; font-size: 12px; }
+#settings-modal .settings-key { min-width: 100px; max-width: 130px; overflow-wrap: anywhere; }
+#settings-modal .settings-key.listening { background: #ffda65; color: #111a2c; }
+#settings-modal .settings-clear { padding: 4px; }
+#settings-modal .settings-clear:disabled { visibility: hidden; }
+#settings-modal .settings-note[role=status]:not(:empty) { color: #8ee9ff; margin-bottom: 10px; }
+@media (max-width: 500px) {
+  #settings-modal { padding-top: max(12px, env(safe-area-inset-top), calc(50dvh - 244px)); }
+  #settings-modal .settings-box { padding: 15px; gap: 12px; }
+  #settings-modal .settings-tabs button { font-size: clamp(11px, 3.2vw, 14px); }
+  #display-options { grid-template-columns: 1fr; gap: 7px; }
+  .settings-head { margin-block: 12px 7px; }
+  #settings-modal .settings-choice button { padding: 8px 4px; font-size: 13px; }
+  .settings-swatch { width: 10px; height: 10px; margin: 0 2px; }
+  .settings-palette-label { flex-basis: 100%; }
+  .settings-choice > button { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: 4px; }
+  #settings-modal .settings-key { min-width: 84px; max-width: 104px; padding: 6px 4px; font-size: 13px; }
+}
+@media (max-height: 350px) and (min-width: 501px) {
+  #settings-display:not([hidden]) {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+  #display-options, #settings-display .settings-note { grid-column: 1 / -1; }
+  #settings-display :is(.settings-note, .settings-head) { margin: 0; line-height: 1.2; }
+  #settings-modal #display-options button { padding-block: 5px; }
+  #settings-modal .settings-choice button { padding-inline: 5px; font-size: 13px; }
+}
+@media (max-height: 500px) {
+  #settings-modal { padding-top: max(12px, env(safe-area-inset-top)); }
+  #settings-modal .settings-box { padding: 12px 16px; gap: 8px; }
+  #settings-modal button, #settings-modal button[data-setting] { min-height: 38px; }
+  .settings-row { margin-top: 9px; }
+  .settings-row input { height: 28px; }
+  .settings-head { margin-block: 10px 6px; }
+}

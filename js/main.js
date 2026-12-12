@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=10.3';
-import { input } from './engine/input.js?v=10.3';
-import { Camera } from './engine/camera.js?v=10.3';
-import { particles } from './engine/particles.js?v=10.3';
-import { Player } from './entities/player.js?v=10.3';
-import { waves } from './systems/waves.js?v=10.3';
-import { combat } from './systems/combat.js?v=10.3';
-import { shop } from './systems/shop.js?v=10.3';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.3';
-import { projectiles } from './entities/projectiles.js?v=10.3';
-import { allies } from './entities/allies.js?v=10.3';
-import { speech } from './engine/speech.js?v=10.3';
-import { save } from './systems/save.js?v=10.3';
+import { audio } from './engine/audio.js?v=10.4';
+import { input } from './engine/input.js?v=10.4';
+import { Camera } from './engine/camera.js?v=10.4';
+import { particles } from './engine/particles.js?v=10.4';
+import { Player } from './entities/player.js?v=10.4';
+import { waves } from './systems/waves.js?v=10.4';
+import { combat } from './systems/combat.js?v=10.4';
+import { shop } from './systems/shop.js?v=10.4';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.4';
+import { projectiles } from './entities/projectiles.js?v=10.4';
+import { allies } from './entities/allies.js?v=10.4';
+import { speech } from './engine/speech.js?v=10.4';
+import { save } from './systems/save.js?v=10.4';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -104,17 +104,6 @@ export class Game {
 	  btnContinue.addEventListener('click', () => {
 		audio.init();
 		this.startGame({ fromCheckpoint: true });
-	  });
-	}
-	const btnHowToPlay = document.getElementById('btn-how-to-play');
-	if (btnHowToPlay) {
-	  btnHowToPlay.addEventListener('click', () => {
-		const card = document.querySelector('.controls-guide-card');
-		if (card) {
-		  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-		  card.style.borderColor = '#ffaa00';
-		  setTimeout(() => { card.style.borderColor = '#3c4059'; }, 1500);
-		}
 	  });
 	}
 	const btnViewCode = document.getElementById('btn-view-code');

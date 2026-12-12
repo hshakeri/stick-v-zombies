@@ -18,14 +18,14 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=10.3';
-import { combat } from '../../js/systems/combat.js?v=10.3';
-import { allies } from '../../js/entities/allies.js?v=10.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.3';
-import { waves } from '../../js/systems/waves.js?v=10.3';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.4';
+import { particles } from '../../js/engine/particles.js?v=10.4';
+import { combat } from '../../js/systems/combat.js?v=10.4';
+import { allies } from '../../js/entities/allies.js?v=10.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
+import { waves } from '../../js/systems/waves.js?v=10.4';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.5';
 import { senseCombatMusic } from './music_director.js?v=1.3';
-import { senseCombatJuice } from './combat_juice.js?v=1.4';
+import { senseCombatJuice } from './combat_juice.js?v=1.5';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per

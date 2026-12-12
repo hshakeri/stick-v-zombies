@@ -1,8 +1,8 @@
-import { combat } from './combat.js?v=10.3';
-import { audio } from '../engine/audio.js?v=10.3';
-import { allies } from '../entities/allies.js?v=10.3';
-import { weapons } from '../entities/weapons.js?v=10.3';
-import { particles } from '../engine/particles.js?v=10.3';
+import { combat } from './combat.js?v=10.4';
+import { audio } from '../engine/audio.js?v=10.4';
+import { allies } from '../entities/allies.js?v=10.4';
+import { weapons } from '../entities/weapons.js?v=10.4';
+import { particles } from '../engine/particles.js?v=10.4';
 export class ShopSystem {
   constructor() {
 	this.upgrades = [
@@ -10,7 +10,7 @@ export class ShopSystem {
 		id: 'max_hp',
 		name: 'Max Health',
 		icon: '❤️',
-		desc: 'Increases maximum HP by +25 and heals to full.',
+		desc: '+25 maximum HP and a full heal.',
 		level: 0,
 		maxLevel: 5,
 		baseCost: 25,
@@ -24,7 +24,7 @@ export class ShopSystem {
 		id: 'damage',
 		name: 'Martial Power',
 		icon: '⚔️',
-		desc: 'Boosts all punches, kicks, and weapon attacks by +20%.',
+		desc: '+20% attack damage.',
 		level: 0,
 		maxLevel: 5,
 		baseCost: 35,
@@ -37,7 +37,7 @@ export class ShopSystem {
 		id: 'speed',
 		name: 'Agility & Speed',
 		icon: '👟',
-		desc: 'Adds +40 sprint speed and +35 jump force per level.',
+		desc: '+40 sprint speed and +35 jump force.',
 		level: 0,
 		maxLevel: 4,
 		baseCost: 20,
@@ -51,7 +51,7 @@ export class ShopSystem {
 		id: 'super_charge',
 		name: 'Awakening Affinity',
 		icon: '⚡',
-		desc: 'Fills the God Mode Awakening meter +25% faster on hits.',
+		desc: 'Gain 25% more charge per hit.',
 		level: 0,
 		maxLevel: 4,
 		baseCost: 40,
@@ -64,7 +64,7 @@ export class ShopSystem {
 		id: 'lifesteal',
 		name: 'Ink Recharge',
 		icon: '✒️',
-		desc: 'Recycles 6% of strike damage into Orange’s health.',
+		desc: 'Heal for 6% of strike damage.',
 		level: 0,
 		maxLevel: 3,
 		baseCost: 60,
@@ -77,7 +77,7 @@ export class ShopSystem {
 		id: 'anvil_power',
 		name: 'Heavy Iron Anvil',
 		icon: '🔨',
-		desc: 'Increases dropped anvil damage and shockwave radius by +40%.',
+		desc: '+75 damage per anvil.',
 		level: 0,
 		maxLevel: 3,
 		baseCost: 45,
@@ -90,7 +90,7 @@ export class ShopSystem {
 		id: 'grab_mastery',
 		name: "Executioner's Rhythm",
 		icon: '🤼',
-		desc: 'Shortens the Grab & Throw cooldown by 0.75s per level.',
+		desc: 'Grab again 0.75 seconds sooner.',
 		level: 0,
 		maxLevel: 3,
 		baseCost: 90,
@@ -103,7 +103,7 @@ export class ShopSystem {
 		id: 'ink_battery',
 		name: 'Ink Battery',
 		icon: '🔋',
-		desc: 'Converts 150 Ink into +35% Awakening meter, right now.',
+		desc: 'Gain 35% Awakening charge now.',
 		level: 0,
 		maxLevel: 99,
 		baseCost: 150,
@@ -116,7 +116,7 @@ export class ShopSystem {
 		id: 'ally_synergy',
 		name: 'Stick Squad Synergy',
 		icon: '👥',
-		desc: 'Cuts Red, Blue, Yellow, and Green return timers by 25%. The Animator Cursor keeps its own pace.',
+		desc: 'Shorten the stick squad’s cooldowns by 25%.',
 		level: 0,
 		maxLevel: 3,
 		baseCost: 50,
@@ -168,7 +168,7 @@ export class ShopSystem {
 		<div>
 		  <div class="upgrade-card-header">
 			<div class="upgrade-icon">${up.icon}</div>
-			<div class="upgrade-name">${up.name}</div>
+			<div class="upgrade-name" id="name-${up.id}">${up.name}</div>
 		  </div>
 		  <div class="upgrade-desc">${up.desc}</div>
 		</div>
@@ -176,9 +176,8 @@ export class ShopSystem {
 		  <div class="upgrade-level">
 			${up.maxLevel === 1 ? (isMaxed ? 'UNLOCKED' : 'LOCKED') : `Level: ${up.level} / ${up.maxLevel}`}
 		  </div>
-		  <button class="upgrade-btn" id="btn-buy-${up.id}" ${isMaxed || !canAfford ? 'disabled' : ''}>
-			<span>${isMaxed ? 'MAX LEVEL' : 'UPGRADE'}</span>
-			<span>${isMaxed ? '✓' : `${cost} ✒️`}</span>
+		  <button class="upgrade-btn" id="btn-buy-${up.id}" aria-labelledby="name-${up.id} btn-buy-${up.id}" ${isMaxed || !canAfford ? 'disabled' : ''}>
+			${isMaxed ? 'Max ✓' : `${cost} ink`}
 		  </button>
 		</div>
 	  `;

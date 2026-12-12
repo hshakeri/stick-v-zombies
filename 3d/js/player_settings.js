@@ -1,7 +1,7 @@
 // ============================================================================
 // Player settings for both editions: music and sound-effect volume, key
 // remapping and the attack-warning palette, kept in the save file and edited
-// from a Settings panel opened from the pause menu.
+// from a Settings panel opened from the title or pause menu.
 //
 // - Volume scales the core SoundEngine's music and effects buses (bgmGain and
 //   sfxGain, js/engine/audio.js). The engine builds them on the first click,
@@ -37,11 +37,11 @@ export const BASE_SFX_GAIN = 0.85;
 export const REMAPPABLE_ACTIONS = Object.freeze([
   { id: 'left', label: 'Move left', usual: 'A, ←', key: 'KeyA' },
   { id: 'right', label: 'Move right', usual: 'D, →', key: 'KeyD' },
-  { id: 'up', label: 'Up (3D: step back)', usual: '↑ (3D: W, ↑)', key: { '2d': 'ArrowUp', '3d': 'KeyW' } },
-  { id: 'down', label: 'Down (3D: step forward)', usual: 'S, ↓', key: 'KeyS' },
-  { id: 'jump', label: 'Jump', usual: 'Space (2D: ↑)', key: 'Space' },
+  { id: 'up', label: 'Up', label3D: 'Step back', usual: '↑', usual3D: 'W, ↑', key: { '2d': 'ArrowUp', '3d': 'KeyW' } },
+  { id: 'down', label: 'Down', label3D: 'Step forward', usual: 'S, ↓', key: 'KeyS' },
+  { id: 'jump', label: 'Jump', usual: 'Space, ↑', usual3D: 'Space', key: 'Space' },
   { id: 'attack', label: 'Attack', usual: 'J, Q, Z, left click', key: 'KeyJ' },
-  { id: 'weapon', label: 'Weapon', usual: 'K, X, right click (2D: W)', key: 'KeyK' },
+  { id: 'weapon', label: 'Weapon', usual: 'W, K, X, right click', usual3D: 'K, X, right click', key: 'KeyK' },
   { id: 'roll', label: 'Roll', usual: 'Shift, L', key: 'KeyL' },
   { id: 'block', label: 'Block', usual: 'E, V', key: 'KeyE' },
   { id: 'grab', label: 'Grab', usual: 'F, G', key: 'KeyF' },
@@ -257,24 +257,6 @@ export function installKeyRemap(settings, target = globalThis.window, { EventCto
 // ---------------------------------------------------------------------------
 // The Settings panel.
 // ---------------------------------------------------------------------------
-const PANEL_CSS = `
-#settings-modal .settings-box{max-width:520px;gap:12px;overflow-y:auto}
-#settings-modal .settings-row{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:10px;font-size:14px}
-#settings-modal input[type=range]{width:100%;accent-color:#ffd166}
-#settings-modal .settings-head{font-family:var(--font-pop-art);font-size:13px;color:#ffd166;margin-top:6px}
-#settings-modal .settings-note{font-size:12px;color:#b8bdd6;line-height:1.4}
-#settings-modal .settings-choice{display:flex;gap:8px;flex-wrap:wrap}
-#settings-modal .settings-choice button[aria-pressed=true]{outline:3px solid #ffd166;outline-offset:1px}
-#settings-modal .settings-swatch{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;vertical-align:-2px;border:2px solid transparent}
-#settings-modal .settings-keys{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;font-size:13px}
-#settings-modal .settings-keys small{color:#9aa0bf}
-#settings-modal .settings-key{min-width:116px;padding:6px 10px;font-size:13px}
-#settings-modal .settings-key.listening{background:#ffd166;color:#111}
-#settings-modal .settings-clear{padding:6px 10px;font-size:13px}
-#settings-modal .settings-clear:disabled{opacity:.35;cursor:default}
-@media (max-width:520px){#settings-modal .settings-row{grid-template-columns:1fr 44px}#settings-modal .settings-row label{grid-column:1/-1}}
-`;
-
 function el(doc, tag, props = {}, children = []) {
   const node = doc.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -300,30 +282,28 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   const anchor = doc.getElementById('btn-restart-game') || doc.getElementById('btn-effects-toggle');
   if (!pauseModal?.after || !anchor) return null;
 
-  if (!doc.getElementById('settings-panel-style')) {
-    const style = el(doc, 'style', { id: 'settings-panel-style' });
-    style.textContent = PANEL_CSS;
-    (doc.head || doc.body)?.append?.(style);
-  }
-
-  const button = el(doc, 'button', { id: 'btn-settings', type: 'button', className: anchor.className || 'secondary-btn', text: '⚙️ Settings' });
+  const button = el(doc, 'button', { id: 'btn-settings', type: 'button', className: anchor.className || 'secondary-btn', text: 'Settings', 'aria-haspopup': 'dialog' });
   button.setAttribute('title', 'Music and sound volume, controls and attack-warning colours');
   if (anchor.id === 'btn-restart-game' && anchor.before) anchor.before(button);
   else anchor.after(button);
 
   // Volume sliders.
   const slider = (id, label, get, set) => {
-    const out = el(doc, 'output', { for: id, text: `${Math.round(get() * 100)}%` });
+    const out = el(doc, 'output', { for: id });
     const input = el(doc, 'input', { id, type: 'range', min: '0', max: '100', step: '5' });
-    input.value = String(Math.round(get() * 100));
+    const sync = () => {
+      input.value = String(Math.round(get() * 100));
+      out.textContent = input.value + '%';
+      input.style.setProperty?.('--volume', out.textContent);
+    };
     input.addEventListener('input', () => {
       set(Number(input.value) / 100);
-      out.textContent = `${Math.round(get() * 100)}%`;
+      sync();
     });
-    return { row: el(doc, 'div', { className: 'settings-row' }, [el(doc, 'label', { for: id, text: label }), input, out]), input, out };
+    return { row: el(doc, 'div', { className: 'settings-row' }, [el(doc, 'label', { for: id, text: label }), input, out]), input, sync };
   };
-  const music = slider('settings-music', '🎵 Music', () => settings.musicVolume, (v) => settings.setMusicVolume(v));
-  const sfx = slider('settings-sfx', '🔊 Sound effects', () => settings.sfxVolume, (v) => settings.setSfxVolume(v));
+  const music = slider('settings-music', 'Music', () => settings.musicVolume, (v) => settings.setMusicVolume(v));
+  const sfx = slider('settings-sfx', 'Sound effects', () => settings.sfxVolume, (v) => settings.setSfxVolume(v));
   sfx.input.addEventListener('change', () => settings.audio?.playJump?.());
 
   // Attack-warning palette.
@@ -334,7 +314,9 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
       if (p.outline) s.style.borderColor = p.outline;
       return s;
     });
-    const b = el(doc, 'button', { type: 'button', className: 'secondary-btn', 'data-palette': p.id }, [...swatches, p.label]);
+    const b = el(doc, 'button', { type: 'button', className: 'secondary-btn', 'data-palette': p.id }, [
+      ...swatches, el(doc, 'span', { className: 'settings-palette-label', text: p.label })
+    ]);
     b.addEventListener('click', () => {
       settings.setPalette(p.id);
       refresh();
@@ -343,10 +325,13 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   });
 
   // Key bindings.
+  const is3D = settings.edition === '3d';
+  const labelFor = action => (is3D && action.label3D) || action.label;
   const keyRows = REMAPPABLE_ACTIONS.map((action) => {
-    const name = el(doc, 'span', {}, [action.label, ' ', el(doc, 'small', { text: `(${action.usual})` })]);
+    const label = labelFor(action);
+    const name = el(doc, 'span', {}, [label, el(doc, 'small', { text: (is3D && action.usual3D) || action.usual })]);
     const keyBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn settings-key', 'data-action': action.id });
-    const clearBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn settings-clear', 'aria-label': `Clear the key for ${action.label}`, text: '✕' });
+    const clearBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn settings-clear', 'aria-label': `Clear the key for ${label}`, text: '✕' });
     keyBtn.addEventListener('click', () => {
       settings.capturing = settings.capturing === action.id ? null : action.id;
       refresh();
@@ -355,8 +340,9 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
       settings.clearKey(action.id);
       settings.capturing = null;
       refresh();
+      keyBtn.focus?.();
     });
-    return { action, name, keyBtn, clearBtn };
+    return { action, label, name, keyBtn, clearBtn };
   });
   const keyGrid = el(doc, 'div', { className: 'settings-keys' });
   for (const r of keyRows) keyGrid.append(r.name, r.keyBtn, r.clearBtn);
@@ -370,42 +356,67 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   });
 
   // Device: the debug overlay (frame rate, frame times, device details, Copy report).
+  const toggleDebug = () => {
+    debugOverlay.toggle();
+    refresh();
+  };
   let debugBtn = null;
   if (debugOverlay) {
     debugBtn = el(doc, 'button', { type: 'button', className: 'secondary-btn', id: 'settings-debug-overlay' });
-    debugBtn.addEventListener('click', () => {
-      debugOverlay.toggle();
-      refresh();
-    });
+    debugBtn.addEventListener('click', toggleDebug);
   }
 
-  const done = el(doc, 'button', { type: 'button', className: 'primary-btn', id: 'settings-done', text: 'Done' });
-  const box = el(doc, 'div', { className: 'modal-box settings-box' }, [
-    el(doc, 'div', { className: 'modal-title', id: 'settings-title', text: '⚙️ SETTINGS' }),
-    el(doc, 'div', { className: 'settings-head', text: 'VOLUME' }),
-    music.row,
-    sfx.row,
-    el(doc, 'div', { className: 'settings-head', text: 'ATTACK WARNINGS' }),
-    el(doc, 'div', { className: 'settings-note', text: 'Colour-blind safe draws every danger zone in yellow with a dark outline and marks landing spots in blue.' }),
+  // Each section has its own scroll area. Even when editing the last key on a
+  // short screen, the section buttons and Done remain in the same place.
+  const tabs = el(doc, 'div', { className: 'settings-tabs', role: 'group', 'aria-label': 'Settings sections' });
+  const sections = [];
+  const addSection = (id, label, children) => {
+    const tab = el(doc, 'button', { id: 'settings-tab-' + id, type: 'button', text: label, 'aria-controls': 'settings-' + id });
+    const panel = el(doc, 'div', { id: 'settings-' + id, className: 'settings-pane', role: 'group', 'aria-labelledby': tab.id }, children);
+    tab.addEventListener('click', () => selectSection(id));
+    tabs.append(tab);
+    sections.push({ id, tab, panel });
+  };
+  const slot = (id) => el(doc, 'div', { id, className: 'settings-options' });
+  const note = (text) => el(doc, 'div', { className: 'settings-note', text });
+  addSection('sound', 'Sound', [slot('sound-options'), music.row, sfx.row]);
+  addSection('display', 'Display', [
+    slot('display-options'),
+    el(doc, 'div', { className: 'settings-head', text: 'Attack warnings' }),
     el(doc, 'div', { className: 'settings-choice' }, paletteButtons),
-    el(doc, 'div', { className: 'settings-head', text: 'CONTROLS' }),
-    el(doc, 'div', { className: 'settings-note', text: 'Pick a key for any action. The usual keys keep working; gamepad and mouse buttons stay the same.' }),
-    keyGrid,
-    status,
-    resetBtn,
-    debugBtn && el(doc, 'div', { className: 'settings-head', text: 'DEVICE' }),
-    debugBtn && el(doc, 'div', { className: 'settings-note', text: 'The debug overlay shows the frame rate, frame times, quality level and device details, with a button that copies them (F3, or ?debug in the address).' }),
-    debugBtn,
-    done
+    note('Colour-blind safe uses yellow for danger and blue for landing spots.')
+  ]);
+  addSection('controls', 'Controls', [
+    note('Choose an action, then press a key. Escape cancels.'), keyGrid, status, resetBtn
+  ]);
+  addSection('device', 'Device', [
+    slot('device-options'), debugBtn,
+    debugBtn && note('The debug overlay shows frame rate and device details. Press F3 to toggle it during play.')
+  ]);
+  function selectSection(id) {
+    settings.capturing = null;
+    status.textContent = '';
+    for (const section of sections) {
+      section.tab.setAttribute('aria-pressed', String(id === section.id));
+      section.panel.hidden = id !== section.id;
+      if (!section.panel.hidden) section.panel.scrollTop = 0;
+    }
+    refresh();
+  }
+
+  const done = el(doc, 'button', { type: 'button', id: 'settings-done', text: 'Done' });
+  const box = el(doc, 'div', { className: 'modal-box settings-box' }, [
+    el(doc, 'div', { className: 'settings-top' }, [
+      el(doc, 'div', { className: 'modal-title', id: 'settings-title', text: 'Settings' }), done
+    ]),
+    tabs, ...sections.map(s => s.panel)
   ]);
   const modal = el(doc, 'div', { id: 'settings-modal', className: 'modal-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' }, [box]);
   pauseModal.after(modal);
 
   function refresh() {
-    music.input.value = String(Math.round(settings.musicVolume * 100));
-    music.out.textContent = `${Math.round(settings.musicVolume * 100)}%`;
-    sfx.input.value = String(Math.round(settings.sfxVolume * 100));
-    sfx.out.textContent = `${Math.round(settings.sfxVolume * 100)}%`;
+    music.sync();
+    sfx.sync();
     for (const b of paletteButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-palette') === settings.paletteId));
     for (const r of keyRows) {
       const listening = settings.capturing === r.action.id;
@@ -413,8 +424,8 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
       r.keyBtn.textContent = listening ? 'Press a key…' : (code ? keyLabel(code) : 'Set key');
       r.keyBtn.classList.toggle('listening', listening);
       r.keyBtn.setAttribute('aria-label', listening
-        ? `Press a key for ${r.action.label}, or Escape to cancel`
-        : `${r.action.label}: ${code ? keyLabel(code) : 'no extra key'}. Change`);
+        ? `Press a key for ${r.label}, or Escape to cancel`
+        : `${r.label}: ${code ? keyLabel(code) : 'no extra key'}. Change`);
       r.clearBtn.disabled = !code;
     }
     if (debugBtn) {
@@ -424,20 +435,20 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   }
 
   const isOpen = () => modal.classList.contains('active');
-  function open() {
-    settings.capturing = null;
-    status.textContent = '';
-    refresh();
+  function open(event) {
+    const trigger = event?.currentTarget || button;
+    modal.setAttribute('data-return-focus', trigger.id);
+    // The HUD may have changed mute without using this panel.
+    if (settings.audio) doc.getElementById('btn-pause-audio')?.setAttribute('aria-pressed', String(settings.audio.enabled !== false));
+    selectSection('sound');
     modal.classList.add('active');
-    // Start at the top: focusing a control lower down would scroll the panel past the volume sliders.
-    box.scrollTop = 0;
     music.input.focus?.({ preventScroll: true });
   }
   function close() {
     settings.capturing = null;
     modal.classList.remove('active');
     settings.input?.resetHeldInputs?.();
-    button.focus?.();
+    doc.getElementById(modal.getAttribute('data-return-focus'))?.focus?.();
   }
   button.addEventListener('click', open);
   done.addEventListener('click', close);
@@ -454,10 +465,10 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
         settings.capturing = null;
         status.textContent = '';
       } else if (isBindableKey(e.code)) {
-        const label = REMAPPABLE_ACTIONS.find((a) => a.id === settings.capturing)?.label;
+        const label = labelFor(ACTION_BY_ID.get(settings.capturing));
         const taken = settings.actionForKey(e.code);
         settings.bindKey(settings.capturing, e.code);
-        status.textContent = `${keyLabel(e.code)} now does ${label}${taken && taken !== settings.capturing ? ` (it no longer does ${ACTION_BY_ID.get(taken).label})` : ''}.`;
+        status.textContent = `${keyLabel(e.code)} now does ${label}${taken && taken !== settings.capturing ? ` (it no longer does ${labelFor(ACTION_BY_ID.get(taken))})` : ''}.`;
         settings.capturing = null;
       } else {
         status.textContent = `${keyLabel(e.code)} can't be used: it pauses or moves focus.`;
@@ -469,6 +480,11 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
       close();
+    } else if (debugBtn && e.code === 'F3') {
+      // The global F3 handler otherwise changes the overlay behind a stale switch.
+      e.preventDefault?.();
+      e.stopImmediatePropagation?.();
+      if (!e.repeat) toggleDebug();
     } else if (e.code === 'KeyP') {
       e.stopImmediatePropagation?.();
     }
@@ -476,8 +492,34 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   const win = doc.defaultView || globalThis.window;
   win?.addEventListener?.('keydown', onKey, true);
 
-  refresh();
+  selectSection('sound');
   const api = { button, modal, open, close, refresh, onKey };
   doc._settingsPanel = api;
   return api;
+}
+
+// Both editions install their own camera, effects and audio handlers. Move
+// those buttons after startup so each option still uses its original handler.
+export function organizeSettings(doc = globalThis.document) {
+  const panel = doc?._settingsPanel;
+  if (!panel) return;
+  const title = doc.getElementById('title-options');
+  title?.setAttribute('aria-haspopup', 'dialog');
+  title?.addEventListener('click', panel.open);
+  const move = (id, slot, name) => {
+    const button = doc.getElementById(id);
+    if (!button) return;
+    if (name) {
+      button.setAttribute('aria-label', name);
+      button.setAttribute('data-setting', name);
+    }
+    doc.getElementById(slot).append(button);
+  };
+  move('btn-pause-audio', 'sound-options', 'Game audio');
+  move('btn-pause-camera-mode', 'display-options');
+  move('btn-combo-cam-toggle', 'display-options', 'Combo camera');
+  move('btn-effects-toggle', 'display-options', 'Reduced effects');
+  move('btn-splatter-toggle', 'display-options', 'Comic splatter');
+  move('btn-vibration-toggle', 'device-options', 'Vibration');
+  move('settings-debug-overlay', 'device-options', 'Debug overlay');
 }

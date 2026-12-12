@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { input } from '../js/engine/input.js?v=10.3';
-import { installMenuInput, menuCommand } from '../3d/js/menu_input.js?v=1.0';
+import { input } from '../js/engine/input.js?v=10.4';
+import { installMenuInput, menuCommand } from '../3d/js/menu_input.js?v=1.1';
 
 const pad = (...pressed) => ({
   axes: [0, 0],
@@ -48,7 +48,7 @@ test('Headless games do not install browser listeners', () => {
 
 // A small browser stand-in lets these tests exercise the same event boundary
 // as a frame: keydown reaches the window, then the overlay class changes.
-function menuFixture() {
+function menuFixture(saved = false) {
   const win = Object.assign(new EventTarget(), {
     queueMicrotask: fn => fn(),
     performance: { now: () => 0 },
@@ -70,7 +70,7 @@ function menuFixture() {
     });
     return { id, contains: item => items.includes(item), querySelectorAll: () => items };
   };
-  const title = menu('title-screen', 'btn-start-game', 'other');
+  const title = menu('title-screen', saved ? 'btn-continue-game' : 'btn-start-game', 'title-options', 'title-modes', 'other');
   const pause = menu('pause-modal', 'btn-resume-game', 'btn-settings');
   const settings = menu('settings-modal', 'settings-music', 'settings-done');
   const show = screen => { active = screen; win.sync(); };
@@ -79,7 +79,19 @@ function menuFixture() {
     resumeGame() { game.state = 'PLAYING'; show(null); },
     pauseGame() { game.state = 'PAUSED'; show(pause); }
   };
-  elements['btn-start-game'].click = game.resumeGame;
+  const modes = menu('modes-page', 'modes-page-back', 'btn-versus-1v1');
+  modes.dataset = { returnFocus: 'title-modes' };
+  modes.classList = {
+    contains: cls => cls === 'menu-page',
+    remove: cls => { if (cls === 'active') show(title); }
+  };
+  elements['title-modes'].click = () => show(modes);
+  elements['title-options'].click = () => {
+    settings.dataset = { returnFocus: 'title-options' };
+    elements['settings-done'].click = () => show(title);
+    show(settings);
+  };
+  elements[saved ? 'btn-continue-game' : 'btn-start-game'].click = game.resumeGame;
   elements['btn-settings'].click = () => show(settings);
   elements['settings-done'].click = game.pauseGame;
   const input = { resetHeldInputs() {} };
@@ -90,6 +102,22 @@ function menuFixture() {
   const press = index => { input.menuPad(pad(index)); input.menuPad(pad()); };
   return { input, game, key, press, focus: () => doc.activeElement?.id };
 }
+
+test('the title restores focus after Settings or More modes and Start uses Continue', () => {
+  const { press, focus, game, key } = menuFixture(true);
+  assert.equal(focus(), 'btn-continue-game');
+  press(13); press(0);
+  assert.equal(focus(), 'settings-music');
+  press(1);
+  assert.equal(focus(), 'title-options');
+  press(13); press(0);
+  assert.equal(focus(), 'modes-page-back');
+  key('Escape');
+  assert.equal(focus(), 'title-modes');
+  assert.equal(game.state, 'TITLE');
+  press(9);
+  assert.equal(game.state, 'PLAYING');
+});
 
 test('Tab stays on the foreground panel and Back restores the Settings button', () => {
   const { input, key, press, focus, game } = menuFixture();

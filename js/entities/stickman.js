@@ -48,7 +48,7 @@ export class StickFigureRenderer {
 	  : this.computePoseBones(pose, animTimer, isGrounded, isHurt, state.stridePhase, state.rollAngle);
 	if (weaponType === 'pencil' && pose === 'idle' && !isHurt) bones.handR.y -= 7;
 	if (!clip && hasActionPhase) applyActionEnvelope(bones, easedActionPhase);
-	applyLineBoil(bones, animTimer, x);
+	if (pose !== 'idle' || isHurt || !isGrounded) applyLineBoil(bones, animTimer, x);
 	if (reveal >= 0.12) this.drawLimb(ctx, bones.hip, bones.kneeL, bones.footL);
 	if (reveal >= 0.26) this.drawLimb(ctx, bones.hip, bones.kneeR, bones.footR);
 	if (reveal >= 0.4) {
@@ -157,7 +157,7 @@ export class StickFigureRenderer {
 	  if (weaponType === 'pencil' && weaponAngle === undefined) {
 		// Carry the pencil clear of the face. Let the point lag behind a stride.
 		if (pose === 'run') angle = -1.14 + 0.09 * Math.sin((state.stridePhase ?? animTimer * 14) * 2 - 0.6);
-		else if (pose === 'idle') angle = 0.38 + 0.04 * Math.sin(animTimer * 5 - 0.7);
+		else if (pose === 'idle') angle = 0.38 + 0.009 * breath(animTimer - 0.24);
 		else if (pose === 'jump_rise' || pose === 'jump_fall') angle = 0.52;
 	  }
 	  if (pose === 'weapon_slash') {
@@ -331,13 +331,14 @@ export class StickFigureRenderer {
 		break;
 	  }
 	  case 'idle': {
-		const bob = Math.sin(timer * 5) * 2;
-		bones.head.y += bob;
-		bones.neck.y += bob * 0.8;
-		setPoint(bones.elbowL, -12, -32 + bob);
-		setPoint(bones.handL, -10, -18 + bob);
-		setPoint(bones.elbowR, 12, -32 + bob);
-		setPoint(bones.handR, 10, -18 + bob);
+		bones.neck.y += 1.45 * breath(timer);
+		bones.head.y += 1.3 * breath(timer - 0.07);
+		const arms = breath(timer - 0.16);
+		const width = 12 - 0.55 * arms;
+		setPoint(bones.elbowL, -width, -32 + arms);
+		setPoint(bones.handL, -10, -18 + 0.65 * arms);
+		setPoint(bones.elbowR, width, -32 + arms);
+		setPoint(bones.handR, 10, -18 + 0.65 * arms);
 		break;
 	  }
 	  case 'run': {
@@ -607,6 +608,11 @@ function resetBoneScratch(bones) {
 function smoothstep(value) {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
+}
+// Four seconds per breath, with a shorter inhale and a longer release.
+function breath(t) {
+  const phase = t * Math.PI / 2;
+  return -Math.sin(phase + 0.3 * Math.sin(phase));
 }
 const BOIL_BONE_KEYS = Object.freeze([
   'hip', 'kneeL', 'footL', 'kneeR', 'footR',

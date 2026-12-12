@@ -15,8 +15,9 @@ import {
   installKeyRemap,
   isBindableKey,
   keyLabel,
-  mountSettingsPanel
-} from '../3d/js/player_settings.js?v=1.1';
+  mountSettingsPanel,
+  organizeSettings
+} from '../3d/js/player_settings.js?v=1.2';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
@@ -24,8 +25,8 @@ import {
   setTelegraphPalette,
   telegraphPalette
 } from '../3d/js/telegraph_palette.js?v=1.0';
-import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.2';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=2.4';
+import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.3';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=2.5';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {
@@ -240,6 +241,7 @@ function fakeDoc() {
       append(...nodes) {
         for (const n of nodes) {
           const child = typeof n === 'string' ? { text: n } : n;
+          if (child.parent) child.parent.children = child.parent.children.filter(c => c !== child);
           child.parent = this;
           this.children.push(child);
         }
@@ -247,8 +249,8 @@ function fakeDoc() {
       after(n) { n.parent = this.parent; (this.parent?.children || doc.body.children).push(n); },
       before(n) { n.parent = this.parent; (this.parent?.children || doc.body.children).push(n); },
       addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); },
-      fire(type) { for (const fn of this.handlers[type] || []) fn({}); },
-      focus() {}
+      fire(type) { for (const fn of this.handlers[type] || []) fn({ currentTarget: this }); },
+      focus() { doc.activeElement = this; }
     };
     return node;
   };
@@ -285,7 +287,7 @@ test('Panel: the pause menu opens Settings; it sets volume, palette and keys, an
   const s = new PlayerSettings({ save, audio, input: { resetHeldInputs: () => resets++ } });
   const panel = mountSettingsPanel(s, doc);
   assert.ok(panel, 'mounted');
-  assert.equal(doc.getElementById('btn-settings').textContent, '⚙️ Settings');
+  assert.equal(doc.getElementById('btn-settings').textContent, 'Settings');
   assert.equal(mountSettingsPanel(s, doc), panel, 'mounting twice reuses the panel');
   assert.ok(doc.listeners.some((l) => l.type === 'keydown' && l.capture === true), 'listens before the game does');
 
@@ -299,6 +301,7 @@ test('Panel: the pause menu opens Settings; it sets volume, palette and keys, an
   assert.ok(Math.abs(audio.bgmGain.gain.value - BASE_MUSIC_GAIN * 0.3) < 1e-9);
 
   // Palette buttons.
+  doc.getElementById('settings-tab-display').fire('click');
   const cbButton = findAll(panel.modal, (n) => n.attrs?.['data-palette'] === 'colorblind')[0];
   cbButton.fire('click');
   assert.equal(telegraphPalette().id, 'colorblind');
@@ -306,6 +309,7 @@ test('Panel: the pause menu opens Settings; it sets volume, palette and keys, an
   assert.equal(cbButton.getAttribute('aria-pressed'), 'true');
 
   // Choose a key for Roll, then press U.
+  doc.getElementById('settings-tab-controls').fire('click');
   const rollBtn = findAll(panel.modal, (n) => n.attrs?.['data-action'] === 'roll')[0];
   rollBtn.fire('click');
   assert.equal(s.capturing, 'roll');
@@ -329,6 +333,63 @@ test('Panel: the pause menu opens Settings; it sets volume, palette and keys, an
   assert.equal(esc.stopped, true, 'Escape closes Settings instead of resuming the game');
   assert.equal(panel.modal.classList.contains('active'), false);
   assert.ok(resets > before, 'held keys are let go on close');
+  assert.equal(doc.activeElement, panel.button);
+});
+
+test('Settings group existing toggles, show one section at a time and return to the opening screen', () => {
+  const doc = fakeDoc();
+  const get = doc.getElementById;
+  const attach = (id) => {
+    const btn = doc.createElement('button');
+    btn.setAttribute('id', id);
+    get('pause-modal').append(btn);
+    return btn;
+  };
+  const title = attach('title-options');
+  let clicks = 0;
+  const toggles = new Map([
+    ['btn-pause-audio', 'sound'],
+    ['btn-effects-toggle', 'display'],
+    ['btn-splatter-toggle', 'display'],
+    ['btn-pause-camera-mode', 'display'],
+    ['btn-combo-cam-toggle', 'display'],
+    ['btn-vibration-toggle', 'device']
+  ]);
+  for (const id of toggles.keys()) attach(id).addEventListener('click', () => clicks++);
+  const settings = new PlayerSettings({ edition: '3d', audio: { enabled: false } });
+  const panel = mountSettingsPanel(settings, doc);
+  organizeSettings(doc);
+  for (const [id, section] of toggles) {
+    const btn = get(id);
+    assert.equal(btn.parent.id, section + '-options');
+    btn.fire('click');
+  }
+  assert.equal(clicks, toggles.size, 'reorganizing the controls keeps every original listener');
+  const only = selected => {
+    for (const id of ['sound', 'display', 'controls', 'device']) {
+      assert.equal(get('settings-' + id).hidden, id !== selected);
+      assert.equal(get('settings-tab-' + id).getAttribute('aria-pressed'), String(id === selected));
+    }
+  };
+  title.fire('click');
+  only('sound');
+  assert.equal(doc.activeElement, get('settings-music'));
+  assert.equal(get('btn-pause-audio').getAttribute('aria-pressed'), 'false');
+  get('settings-tab-controls').fire('click');
+  only('controls');
+  const up = findAll(panel.modal, n => n.attrs?.['data-action'] === 'up')[0];
+  assert.match(up.getAttribute('aria-label'), /Step back/);
+  up.fire('click');
+  assert.equal(settings.capturing, 'up');
+  get('settings-tab-device').fire('click');
+  only('device');
+  assert.equal(settings.capturing, null);
+  panel.onKey(keyEvent('Escape'));
+  assert.equal(doc.activeElement, title);
+  panel.button.fire('click');
+  only('sound');
+  get('settings-done').fire('click');
+  assert.equal(doc.activeElement, panel.button);
 });
 
 // ---------------------------------------------------------------------------
