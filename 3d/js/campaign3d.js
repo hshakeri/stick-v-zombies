@@ -19,7 +19,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=1.3';
+} from './boss_motion.js?v=1.4';
 
 const LEFT = -960;
 const RIGHT = 960;

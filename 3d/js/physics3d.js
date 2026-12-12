@@ -277,6 +277,7 @@ export function resolveSweptVerticalCollision(entity, platforms, prevY, dt = 0.0
   if (!entity || typeof entity !== 'object' || !platforms || !Array.isArray(platforms) || platforms.length === 0) return false;
   if (entity.vy < 0) return false; // Moving upward (jumping)
   if (entity.isCrouching) return false; // Crouching allows dropping through semi-solid platforms
+  if (entity.dropThroughPlatforms) return false; // e.g. the Dark Lord's meteor crashing to the floor
 
   const startY = Number.isFinite(prevY) ? prevY : entity.y;
   const currentY = entity.y;

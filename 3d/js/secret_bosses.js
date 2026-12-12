@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   ENDERMAN_GLITCH_CLEARANCE
-} from './boss_motion.js?v=1.3';
+} from './boss_motion.js?v=1.4';
 
 const LEFT = -950;
 const RIGHT = 950;

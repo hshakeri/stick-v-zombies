@@ -14,7 +14,7 @@ import {
   getHazardHalfDepth,
   getHazardHalfWidth,
   isInHazardFootprint
-} from './physics3d.js?v=10.7';
+} from './physics3d.js?v=10.8';
 
 // -----------------------------------------------------------------------------
 // Tuning

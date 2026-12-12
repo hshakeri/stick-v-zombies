@@ -10,12 +10,12 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=13.6');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.7');
 const { input } = await import('../js/engine/input.js?v=9.9');
 const { waves } = await import('../js/systems/waves.js?v=9.9');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.0');
 const { projectiles } = await import('../js/entities/projectiles.js?v=9.9');
-const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=1.8');
+const { VIRABOT_AIM_TIME } = await import('../3d/js/game_feel.js?v=1.9');
 
 // Everything the game asks of THREE.WebGLRenderer, doing nothing.
 const stubRenderer = new Proxy({
@@ -189,7 +189,7 @@ test('Stage smoke 3D: the overlay draws "!" over an aiming Virabot', () => {
 });
 
 test('Stage lasers 3D: an idle lane shows faintly, a charging beam blinks in, a firing beam is solid', async () => {
-  const { LASER_WARMUP } = await import('../3d/js/hazard_ai.js?v=1.2');
+  const { LASER_WARMUP } = await import('../3d/js/hazard_ai.js?v=1.3');
   game.jumpToStage(4);
   const l = game.arena3D.laserMeshes[0];
   assert.ok(l, 'stage 4 has a laser');
@@ -209,4 +209,32 @@ test('Stage lasers 3D: an idle lane shows faintly, a charging beam blinks in, a 
   set(0.1); // firing
   assert.equal(l.beam.visible, true);
   assert.equal(l.beamMat.opacity, 0.92);
+});
+
+test('Dark Lord 3D: a meteor plunge onto a platform crashes through to the floor and ends', async () => {
+  // It used to land on the platform and wait for the floor forever.
+  const { DarkLord } = await import('../js/entities/dark_lord.js?v=9.9');
+  game.jumpToStage(10);
+  const platform = game.getAllActivePlatforms().find((p) => p.y - (p.height || 60) < -60);
+  assert.ok(platform, 'stage 10 has a raised platform');
+  waves.zombies.length = 0;
+  const lord = new DarkLord(platform.x, 0);
+  lord.z = platform.z3d ?? platform.z ?? 0;
+  lord.actionCooldown = 99;
+  lord.state = 'meteor_slam';
+  lord.meteorTargetX = platform.x;
+  lord.y = platform.y - (platform.height || 60) - 120;
+  lord.vy = 1200;
+  waves.zombies.push(lord);
+  try {
+    const trail = [];
+    for (let f = 0; f < 30 && lord.state === 'meteor_slam'; f++) {
+      play(game, 1 / 30, { bot: false });
+      trail.push(`${lord.state}@${Math.round(lord.y)}`);
+    }
+    assert.notEqual(lord.state, 'meteor_slam', `the plunge ends within a second: ${trail.join(' ')}`);
+    assert.equal(lord.y, 0, 'on the floor, under the platform');
+  } finally {
+    waves.zombies.length = 0;
+  }
 });

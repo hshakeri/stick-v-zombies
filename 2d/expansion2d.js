@@ -38,12 +38,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=11.9';
+} from '../3d/js/campaign3d.js?v=12.0';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.2';
+} from '../3d/js/bowsy_mario.js?v=1.3';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -59,7 +59,7 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from '../3d/js/physics3d.js?v=10.7';
+} from '../3d/js/physics3d.js?v=10.8';
 import { speech3d } from '../3d/js/speech3d.js?v=10.9';
 import {
   OLD_UPDATES_ARCHIVE,
@@ -81,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.3';
+} from '../3d/js/gameplay_features.js?v=12.4';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -96,12 +96,12 @@ import {
   drawLaserWarmups2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=11.6';
+} from './arenas2d.js?v=11.7';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=11.4';
+} from './bosses2d.js?v=11.5';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -115,7 +115,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=1.8';
+} from '../3d/js/game_feel.js?v=1.9';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -129,12 +129,12 @@ import {
   syncComboLetterbox,
   mountComboCamToggle
 } from '../3d/js/combo_cam.js?v=1.2';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.2';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.3';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.2';
+} from '../3d/js/hazard_ai.js?v=1.3';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
 import { installMusicDirector, senseCombatMusic } from '../3d/js/music_director.js?v=1.1';

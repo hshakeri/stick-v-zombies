@@ -19,8 +19,8 @@ import {
   runStageToClear,
   unreadableHits
 } from './support/fight-sim.mjs';
-import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.2';
-import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=11.6';
+import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.3';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=11.7';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.0';
 import { waves } from '../js/systems/waves.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -31,11 +31,11 @@ import {
   VIRABOT_AIM_TIME,
   getWindupProgress,
   isWindingUp
-} from '../3d/js/game_feel.js?v=1.8';
+} from '../3d/js/game_feel.js?v=1.9';
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.3';
-import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.3';
-import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=11.6';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.4';
+import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.4';
+import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=11.7';
 
 const sim = createFightSim({ dom: true });
 // Six brawler seeds steady the kill-time medians (squad fights vary most); the dodger needs fewer.
@@ -120,6 +120,63 @@ test('Fight sim: late bosses last as long as the rest, and the secret finale is 
   }
   const finale = BOSS_RUSH_ROSTER.find((e) => e.bossType === 'victim_boss');
   assert.ok(brawlerTtk(finale.round) >= typical, 'the secret finale lasts at least as long as a typical boss');
+});
+
+// Where a careful player still takes damage: crowds and shots it can be
+// cornered by, not single attacks it could not read.
+const CAREFUL_PRESSURE = {
+  dark_lord: 'Virabot darts and energy waves in phase 2',
+  victim_boss: 'clone swarms beside a firing laser'
+};
+const CAREFUL_PRESSURE_CAP = 80;
+
+test('Careful player: reads every boss telegraph; all but the crowd fights never land a hit', () => {
+  // The dodger (tests/support/careful-bot.mjs) sees what a player sees and
+  // dodges by walking, jumping or rolling. A boss attack whose rings, lanes or
+  // timing lie about where and when it hits shows up here as damage.
+  for (const entry of BOSS_RUSH_ROSTER) {
+    const { dodger } = fightsFor(entry.round);
+    for (const r of dodger) {
+      assert.equal(r.killed, true, `${entry.label} (seed ${r.seed}): the careful player wins too`);
+      const sources = r.hits.map((h) => `${h.source} ${h.damage}`).join(', ');
+      if (CAREFUL_PRESSURE[entry.bossType]) {
+        assert.ok(r.damageTaken <= CAREFUL_PRESSURE_CAP, `${entry.label} (seed ${r.seed}) took ${r.damageTaken} from ${CAREFUL_PRESSURE[entry.bossType]}: ${sources}`);
+      } else {
+        assert.equal(r.damageTaken, 0, `${entry.label} (seed ${r.seed}) hit a careful player: ${sources}`);
+      }
+    }
+  }
+});
+
+test('Dark Lord: a meteor plunge onto a platform crashes through to the floor and ends', () => {
+  // It used to land on the platform and wait for the floor forever: the fight
+  // could not be finished.
+  const round = BOSS_RUSH_ROSTER.find((e) => e.bossType === 'dark_lord').round;
+  let lord = null;
+  let platform = null;
+  const trail = [];
+  runBossFight(sim, {
+    round,
+    seed: 1,
+    maxTime: 2,
+    onFrame: (run) => {
+      if (!lord) {
+        lord = waves.zombies.find((z) => z.type === 'dark_lord');
+        platform = run.game.stageManager.getAllSolidPlatforms().find((p) => p.y - (p.height || 60) < -60);
+        lord.state = 'meteor_slam';
+        lord.x = platform.x;
+        lord.meteorTargetX = platform.x;
+        lord.y = platform.y - (platform.height || 60) - 120;
+        lord.vy = 1200;
+        lord.vx = 0;
+      }
+      trail.push({ state: lord.state, y: lord.y });
+    }
+  });
+  assert.ok(platform, 'the Dark Lord arena has a raised platform');
+  const landed = trail.findIndex((f) => f.state !== 'meteor_slam');
+  assert.ok(landed > 0 && landed < 30, `the plunge ends within a second (frames: ${landed})`);
+  assert.equal(trail[landed].y, 0, 'on the floor, under the platform');
 });
 
 test('Stage smoke 2D: every stage plays 10 s with no errors, NaN positions or broken layers', () => {

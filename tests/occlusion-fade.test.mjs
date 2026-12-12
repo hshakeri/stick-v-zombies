@@ -16,9 +16,9 @@ const {
   OcclusionFader,
   segmentHitsBox
 } = await import('../3d/js/occlusion_fade.js?v=1.0');
-const { Game3D } = await import('../3d/js/game3d.js?v=13.6');
+const { Game3D } = await import('../3d/js/game3d.js?v=13.7');
 const { input } = await import('../js/engine/input.js?v=9.9');
-const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=11.9');
+const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=12.0');
 
 const cam = { x: 0, y: 4, z: 12 };
 const chestAndHead = [{ x: 0, y: 1.2, z: 0 }, { x: 0, y: 2.1, z: 0 }];

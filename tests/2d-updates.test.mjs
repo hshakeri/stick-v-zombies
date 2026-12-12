@@ -33,7 +33,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=11.9';
+} from '../3d/js/campaign3d.js?v=12.0';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -43,7 +43,7 @@ import {
   speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=1.2';
+} from '../3d/js/bowsy_mario.js?v=1.3';
 import { speech3d } from '../3d/js/speech3d.js?v=10.9';
 
 import {
@@ -54,20 +54,20 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=11.6';
+} from '../2d/arenas2d.js?v=11.7';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=11.4';
+} from '../2d/bosses2d.js?v=11.5';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.2';
+} from '../2d/depth2d.js?v=11.3';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=12.5';
+} from '../2d/expansion2d.js?v=12.6';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -77,7 +77,7 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.6';
+} from '../3d/js/secret_bosses.js?v=11.7';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -87,7 +87,7 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=12.3';
+} from '../3d/js/gameplay_features.js?v=12.4';
 
 import { Zombie } from '../js/entities/zombies.js?v=9.9';
 import { DarkLord } from '../js/entities/dark_lord.js?v=9.9';
@@ -104,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=1.8';
+} from '../3d/js/game_feel.js?v=1.9';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -254,7 +254,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.5"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=12\.6"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {

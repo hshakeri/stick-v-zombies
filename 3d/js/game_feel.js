@@ -14,7 +14,7 @@ import { KingOrange } from '../../js/entities/king_orange.js?v=9.9';
 import { H4C3R } from '../../js/entities/h4c3r.js?v=9.9';
 import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.0';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=1.3';
+import { installBossMotion } from './boss_motion.js?v=1.4';
 
 // Fairness tuning
 export const VIRABOT_AIM_TIME = 0.4;          // a Virabot holds still and shows "!" this long before each dart (s)

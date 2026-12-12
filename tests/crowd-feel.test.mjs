@@ -16,7 +16,7 @@ const { Camera } = await import('../js/engine/camera.js?v=9.9');
 const { audio } = await import('../js/engine/audio.js?v=9.9');
 const crowd = await import('../3d/js/crowd_motion.js?v=1.0');
 const budget = await import('../3d/js/hit_budget.js?v=1.0');
-const feel = await import('../3d/js/game_feel.js?v=1.8');
+const feel = await import('../3d/js/game_feel.js?v=1.9');
 const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
 
 const {

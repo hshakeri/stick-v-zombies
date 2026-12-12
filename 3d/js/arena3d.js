@@ -15,7 +15,7 @@ import {
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
 import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.0';
-import { laserWarmup } from './hazard_ai.js?v=1.2';
+import { laserWarmup } from './hazard_ai.js?v=1.3';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 const EMPTY_MONITOR_BEAT = Object.freeze({});

@@ -20,7 +20,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=11.9';
+} from './arena3d.js?v=12.0';
 import {
   filterPlatformsForEntity,
   resolveSweptVerticalCollision,
@@ -40,13 +40,13 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint,
   isInHazardFootprint
-} from './physics3d.js?v=10.7';
+} from './physics3d.js?v=10.8';
 import {
   applyHazardAvoidance,
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.2';
+} from './hazard_ai.js?v=1.3';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -83,12 +83,12 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=11.9';
+} from './campaign3d.js?v=12.0';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.2';
+} from './bowsy_mario.js?v=1.3';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -109,7 +109,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.3';
+} from './gameplay_features.js?v=12.4';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -126,9 +126,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=1.8';
+} from './game_feel.js?v=1.9';
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.0';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.3';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.4';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
 import { installMusicDirector, senseCombatMusic } from './music_director.js?v=1.1';
 import {

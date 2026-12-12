@@ -451,6 +451,9 @@ function installDarkLordMotion(DarkLordClass) {
         this._wasStunned = prevStunned;
         this._motionPlayer = prevPlayer;
       }
+      // The meteor plunge only ends on the floor: falling onto a platform left
+      // him stuck in meteor_slam for good, so it falls through them.
+      this.dropThroughPlatforms = this.state === 'meteor_slam';
       if (!this.isDead) {
         const t = this.animTimer || 0;
         let targetHover = 0;

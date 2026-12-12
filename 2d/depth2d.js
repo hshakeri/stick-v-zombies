@@ -11,7 +11,7 @@
 //     (ZERO per-frame ctx.filter calls and ZERO per-frame allocations!).
 // ============================================================================
 
-import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=10.7';
+import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=10.8';
 
 export const DEPTH_PARALLAX = Object.freeze({
   FAR: 0.28,

@@ -8,6 +8,11 @@
 //   damage a real player would take.
 // - runStageSmoke: plays any stage for a few seconds and reports errors and
 //   NaN positions.
+// - runStageToClear: plays a stage until its exit opens.
+//
+// Two bots: 'brawler' walks in and mashes attack; 'dodger' is the careful
+// player of careful-bot.mjs, which reads every telegraph on screen and walks,
+// jumps or rolls out of the way.
 //
 // Every hit records its source and its warning time: how long the attacker had
 // been visibly winding up or attacking, or how long a projectile had been in
@@ -28,13 +33,15 @@ import { StageManager } from '../../js/systems/stages.js?v=9.9';
 import { waves } from '../../js/systems/waves.js?v=9.9';
 import { combat } from '../../js/systems/combat.js?v=9.9';
 import { shop } from '../../js/systems/shop.js?v=9.9';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=12.5';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=12.6';
 import { speech3d } from '../../3d/js/speech3d.js?v=10.9';
-import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=12.3';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=12.4';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.0';
 import { getComboCam } from '../../3d/js/combo_cam.js?v=1.2';
-import { laserWarmup } from '../../3d/js/hazard_ai.js?v=1.2';
-import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=1.2';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=1.3';
+import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=1.3';
+import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=10.8';
+import { CAREFUL_REACTION, choosePlan, platformsFrom, playerState, readThreats } from './careful-bot.mjs';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';
 
 export { BOSS_RUSH_ROSTER };
@@ -44,10 +51,6 @@ export const REACTION_TIME = 0.25;
 const ENGAGE_GAP = 70;          // how close the bot walks before swinging
 const ATTACK_INTERVAL = 0.14;    // a fast but human button-mash
 const WEAPON_INTERVAL = 1.6;
-const DODGE_REACTION = 0.2;      // the dodger reacts this long after a tell appears
-const DODGE_RANGE = 300;
-const ROLL_LEAD = 0.3;            // a roll's i-frames last 0.4 s: start it just before impact
-const WALL_MARGIN = 900;
 
 // ---------------------------------------------------------------------------
 // Seeded randomness and a muted console, both restored after each run.
@@ -250,9 +253,9 @@ function installProjectileHooks() {
 }
 
 // ---------------------------------------------------------------------------
-// Bots. 'brawler' walks in and attacks. 'dodger' does the same but backs off
-// from tells and rolls through strikes and close projectiles once it has had
-// a human reaction time to see them.
+// Bots. 'brawler' walks in and attacks. 'dodger' is the careful player of
+// careful-bot.mjs: it fights the same way but reads every telegraph, shot,
+// laser and hole on screen and walks, jumps or rolls out of what would hit it.
 // ---------------------------------------------------------------------------
 function pickTarget(player, preferBoss) {
   let best = null;
@@ -269,21 +272,69 @@ function pickTarget(player, preferBoss) {
   return best;
 }
 
+/** Everything the careful player can see this frame, for careful-bot.mjs. */
+function threatContext(run, player) {
+  const { game, controller } = run;
+  const groundY = game.groundY || 0;
+  const theme = game.stageManager?.theme;
+  return {
+    groundY,
+    playerX: player.x,
+    zombies: waves.zombies,
+    shots: (projectiles.projectiles || []).filter((p) => p && p.isHostile),
+    bowsyShots: bowsyMarioState.projectiles || [],
+    pools: projectiles.hazards || [],
+    lasers: game.stageManager?.laserHazards || [],
+    holes: controller.sandbox?.groundHoles || [],
+    lava: game.stageManager?.lavaHazards || [],
+    inLava: (hazard, x, h) => isInHazardFootprint({ x, y: groundY - h, z: player.z || 0 }, hazard),
+    openEdgeHalfX: isOpenEdgeTheme(theme) ? ARENA_HALF_X : null,
+    hasTell: (z) => run.tells.has(z),
+    windupLeft: windupRemaining
+  };
+}
+
+/**
+ * Threats that have been on screen for a reaction time. A shot or a clone
+ * counts from its caster's tell (run.flights), so a volley read from the
+ * wind-up stays read once the shots fly.
+ */
+function visibleThreats(run, threats) {
+  const now = run.clock.t;
+  const seen = (run.seenThreats ||= new WeakMap());
+  return threats.filter((th) => {
+    let byLabel = seen.get(th.key);
+    if (!byLabel) seen.set(th.key, (byLabel = new Map()));
+    let rec = byLabel.get(th.label);
+    if (!rec || now - rec.last > 0.15) {
+      const flight = run.flights.get(th.key);
+      rec = { first: flight ? Math.min(now, flight.born) : now, last: now };
+      byLabel.set(th.label, rec);
+    }
+    rec.last = now;
+    return now - rec.first >= CAREFUL_REACTION - 1e-9;
+  });
+}
+
 function makeBot(kind, run) {
   return {
     kind,
     attackTimer: 0,
     weaponTimer: WEAPON_INTERVAL,
     dodges: 0,
+    jumpHeld: false,
+    lastChoice: null,
+    lastThreats: [],
     step(dt, player) {
       clearInput();
       this.attackTimer -= dt;
       this.weaponTimer -= dt;
       const target = pickTarget(player, true);
-      if (!target) return;
-
-      if (this.kind === 'dodger' && this.evade(player)) return;
-
+      if (this.kind === 'dodger' && this.careful(player, target)) return;
+      // An attack pressed mid-roll turns the roll into a slide; the careful player lets it finish.
+      if (target) this.fight(player, target, { swing: !(this.kind === 'dodger' && player.isRolling) });
+    },
+    fight(player, target, { swing = true } = {}) {
       const dx = target.x - player.x;
       const dist = Math.abs(dx);
       const reach = ENGAGE_GAP + (target.width || 60) * 0.35;
@@ -295,6 +346,7 @@ function makeBot(kind, run) {
         input.actions.jump = true;
         input.actions.jumpPressed = true;
       }
+      if (!swing) return;
       if (dist < reach + 40 && this.attackTimer <= 0) {
         input.actions.attack = true;
         input.actions.attackPressed = true;
@@ -306,60 +358,47 @@ function makeBot(kind, run) {
         this.weaponTimer = WEAPON_INTERVAL;
       }
     },
-    /**
-     * Once a tell has been visible for a reaction time: stop attacking and back
-     * off, roll as the wind-up runs out (the closing ring tells a player when)
-     * or when a strike or a shot is about to land, and roll through instead of
-     * backing into a wall.
-     */
-    evade(player) {
-      const now = run.clock.t;
-      let away = 0;
-      let nearest = Infinity;
-      let roll = false;
-      let shot = false;
-      for (const z of attackers()) {
-        if (!z || z.isDead || z.isFriendly) continue;
-        const seq = run.tells.get(z);
-        if (!seq || now - seq.start < DODGE_REACTION) continue;
-        const dx = player.x - z.x;
-        const adx = Math.abs(dx);
-        if (adx > DODGE_RANGE || Math.abs((z.y || 0) - player.y) > 260) continue;
-        if (adx < nearest) {
-          nearest = adx;
-          away = dx >= 0 ? 1 : -1;
-        }
-        const left = windupRemaining(z);
-        if (left !== null ? left <= ROLL_LEAD && adx < 260 : adx < 170) roll = true;
+    /** Plans around what it can see; returns false when nothing threatens it. */
+    careful(player, target) {
+      // A jump is held to its peak, so it is not cut short.
+      if (this.jumpHeld && player.vy < 0 && !player.isGrounded) input.actions.jump = true;
+      else this.jumpHeld = false;
+      const threats = visibleThreats(run, readThreats(threatContext(run, player)));
+      this.lastThreats = threats; // for diagnosis (onFrame)
+      if (!threats.length) {
+        this.lastChoice = null;
+        return false;
       }
-      for (const p of hostileProjectiles()) {
-        const f = run.flights.get(p);
-        if (!f || now - f.born < DODGE_REACTION) continue;
-        const dx = player.x - (p.x || 0);
-        const speed = Math.abs(p.vx || 0);
-        const closing = (p.vx || 0) * dx > 0;
-        if (!closing || speed < 1 || Math.abs((p.y || 0) - (player.y - 30)) > 120) continue;
-        if (Math.abs(dx) / speed <= ROLL_LEAD) {
-          roll = true;
-          shot = true;
-          if (!away) away = dx >= 0 ? 1 : -1;
-        }
-      }
-      if (!away) return false;
-      if (Math.abs(player.x) > WALL_MARGIN && Math.sign(player.x) === away) {
-        away = -away; // cornered: roll through the attacker
-        roll = roll || nearest < 260;
-      }
-      input.actions[away > 0 ? 'right' : 'left'] = true;
-      if (roll && player.rollCooldown <= 0 && !player.isRolling) {
-        input.actions.roll = true;
-        input.actions.rollPressed = true;
-        this.dodges++;
-      } else if (shot && player.isGrounded) {
-        // Roll still cooling down: hop over the shot instead.
-        input.actions.jump = true;
-        input.actions.jumpPressed = true;
-        this.dodges++;
+      const groundY = run.game.groundY || 0;
+      const reach = target ? ENGAGE_GAP + (target.width || 60) * 0.35 : 0;
+      const platforms = platformsFrom(run.game.stageManager?.getAllSolidPlatforms?.(), groundY);
+      const choice = choosePlan(playerState(player, groundY), threats, { targetX: target ? target.x : player.x, reach, platforms });
+      this.lastChoice = choice;
+      const press = (dir) => {
+        if (dir) input.actions[dir > 0 ? 'right' : 'left'] = true;
+      };
+      switch (choice.kind) {
+        case 'fight':
+          if (target) this.fight(player, target, { swing: !choice.evadeSoon && !player.isRolling });
+          break;
+        case 'walk':
+          press(choice.dir);
+          break;
+        case 'jump':
+          press(choice.dir);
+          input.actions.jump = true;
+          input.actions.jumpPressed = true;
+          this.jumpHeld = true;
+          this.dodges++;
+          break;
+        case 'roll':
+          press(choice.dir);
+          input.actions.roll = true;
+          input.actions.rollPressed = true;
+          this.dodges++;
+          break;
+        default:
+          break;
       }
       return true;
     }
@@ -555,6 +594,7 @@ function resetCarryOver(sim) {
     cam.cooldown = 0;
   }
   controller.mega.goldenShieldTimer = 0;
+  controller.mega.fireworkBoostTimer = 0; // the last kill's boost would carry into the next fight
   controller.mega._toyStageTime = 0;
 }
 
@@ -598,10 +638,11 @@ function absorbDirectDamage(run) {
 }
 
 /**
- * Fights one Boss Rush round with a bot.
+ * Fights one Boss Rush round with a bot. onFrame(run, bot) runs after every
+ * frame (for diagnosis).
  * @returns {{round, bossType, label, bot, seed, killed, ttk, damageTaken, hits, dodges, errors, nanFrames}}
  */
-export function runBossFight(sim, { round, bot = 'brawler', seed = 1, dt = 1 / 30, maxTime = 150 } = {}) {
+export function runBossFight(sim, { round, bot = 'brawler', seed = 1, dt = 1 / 30, maxTime = 150, onFrame = null } = {}) {
   const entry = BOSS_RUSH_ROSTER[round - 1];
   if (!entry) throw new Error(`No Boss Rush round ${round}`);
   const { game, controller } = sim;
@@ -620,6 +661,7 @@ export function runBossFight(sim, { round, bot = 'brawler', seed = 1, dt = 1 / 3
     try {
       while (run.clock.t < maxTime) {
         stepFrame(run, brain, dt);
+        onFrame?.(run, brain);
         for (const z of waves.zombies) if (isBossEntity(z)) bosses.add(z);
         if (hasNaN(game.player) || waves.zombies.some(hasNaN)) nanFrames++;
         let alive = false;
@@ -714,6 +756,67 @@ export function runStageToClear(sim, stage, { bot = 'brawler', seed = 1, dt = 1 
 }
 
 /** Median of a numeric list (NaN for an empty one). */
+/**
+ * Drives the real player through one careful-bot plan ({ move(t, x), evade })
+ * on an empty stage and records where it goes, so tests can hold the bot's
+ * movement model (careful-bot.mjs simulatePlan) to the real thing.
+ * @returns {Array<{t, x, h, inv}>} one entry per frame, after the frame
+ */
+export function tracePlayerPlan(sim, plan, { stage = 1, x = 0, seconds = 0.8, dt = 1 / 30 } = {}) {
+  const { game, controller } = sim;
+  const { value } = captureConsole(() => withSeededRandom(1, () => {
+    resetGlobalSystems();
+    game.state = 'TITLE';
+    controller.mega.mode = 'campaign';
+    controller.jumpToStage(stage, { freshStart: true, creative: false });
+    const run = beginRun(sim, dt);
+    const player = game.player;
+    player.x = x;
+    player.y = game.groundY;
+    player.vx = 0;
+    player.vy = 0;
+    player.isGrounded = true;
+    player.facing = 1;
+    player.iFrames = 0;
+    player.rollCooldown = 0;
+    const evadeFrame = plan.evade ? Math.round(plan.evade.at / dt) : -1;
+    let frame = 0;
+    let holdJump = false;
+    const driver = {
+      step(stepDt, p) {
+        clearInput();
+        waves.zombies.length = 0;
+        let move = plan.move(frame * dt, p.x);
+        if (plan.evade && frame >= evadeFrame) move = plan.evade.dir;
+        if (move) input.actions[move > 0 ? 'right' : 'left'] = true;
+        if (frame === evadeFrame && plan.evade.kind === 'roll') {
+          input.actions.roll = true;
+          input.actions.rollPressed = true;
+        } else if (frame === evadeFrame && plan.evade.kind === 'jump') {
+          input.actions.jump = true;
+          input.actions.jumpPressed = true;
+          holdJump = true;
+        } else if (holdJump && p.vy < 0) {
+          input.actions.jump = true;
+        }
+        frame++;
+      }
+    };
+    const out = [];
+    try {
+      while (run.clock.t < seconds - 1e-9) {
+        stepFrame(run, driver, dt);
+        out.push({ t: run.clock.t, x: player.x, h: game.groundY - player.y, inv: player.isRolling || player.iFrames > 0 });
+      }
+    } finally {
+      activeRun = null;
+      clearInput();
+    }
+    return out;
+  }));
+  return value;
+}
+
 export function median(xs) {
   const s = xs.filter(Number.isFinite).sort((a, b) => a - b);
   if (!s.length) return NaN;

@@ -10,7 +10,7 @@ import {
   getHazardBurnBottomY,
   getHazardBurnTopY,
   isInHazardFootprint
-} from '../3d/js/physics3d.js?v=10.7';
+} from '../3d/js/physics3d.js?v=10.8';
 import {
   HAZARD_AVOID_AIRBORNE,
   HAZARD_AVOID_BLOCK,
@@ -36,7 +36,7 @@ import {
   getHazardBurnStyle,
   getHazardDamage,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.2';
+} from '../3d/js/hazard_ai.js?v=1.3';
 
 const DT = 1 / 60;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));

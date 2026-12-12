@@ -138,7 +138,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=11.9';
+} from '../3d/js/arena3d.js?v=12.0';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -154,16 +154,16 @@ import {
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=11.9';
+} from '../3d/js/campaign3d.js?v=12.0';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
   resetBowsyMarioWorld,
   spawnBowsyAxe,
   spawnBowsyFireball
-} from '../3d/js/bowsy_mario.js?v=1.2';
+} from '../3d/js/bowsy_mario.js?v=1.3';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=13.6';
+import { Game3D } from '../3d/js/game3d.js?v=13.7';
 import { Player } from '../js/entities/player.js?v=9.9';
 import { allies } from '../js/entities/allies.js?v=9.9';
 import { projectiles } from '../js/entities/projectiles.js?v=9.9';
@@ -176,13 +176,13 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=11.6';
+} from '../3d/js/secret_bosses.js?v=11.7';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=12.3';
+} from '../3d/js/gameplay_features.js?v=12.4';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -2938,7 +2938,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=10.7');
+  physicsModule = await import('../3d/js/physics3d.js?v=10.8');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -5284,7 +5284,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=13.6"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=13.7"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6665,7 +6665,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=13.6');
+  const game3dModule = await import('../3d/js/game3d.js?v=13.7');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -7018,7 +7018,7 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
   const { Zombie } = await import('../js/entities/zombies.js?v=9.9');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=1.8');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=1.9');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7368,7 +7368,7 @@ test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, s
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.bowsy-mario-boss') && css3d.includes('.bowsy-boss-pill'));
     assert.ok(css2d.includes('.bowsy-mario-boss') && css2d.includes('.bowsy-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=1.3');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=1.4');
     assert.ok(BOSS_WEIGHT_TURN_RATES.bowsy_mario > 0, 'BOSS_WEIGHT_TURN_RATES must define bowsy_mario');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);
