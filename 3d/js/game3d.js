@@ -140,7 +140,7 @@ import { installMusicDirector } from './music_director.js?v=1.3';
 import { installVoices } from './voice_fx.js?v=1.0';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
 import { createCast } from './story_cast.js?v=1.0';
-import { FightTalk, nextLine } from './fight_talk.js?v=1.0';
+import { FightTalk, nextLine } from './fight_talk.js?v=1.1';
 import {
   drawImpactFlash,
   installCombatJuice,

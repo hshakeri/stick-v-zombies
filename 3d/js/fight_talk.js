@@ -57,7 +57,8 @@ export class FightTalk {
     }
 
     const tier = combo >= 30 ? 30 : (combo >= 20 ? 20 : (combo >= 10 ? 10 : 0));
-    if (tier > this.comboTier && !speech3d.inScene()) say('combo', { hits: tier, text: nextLine(`combo${tier}`) });
+    // Thirty hits is a moment of its own; smaller streaks keep quiet while a scene plays.
+    if (tier > this.comboTier && (tier === 30 || !speech3d.inScene())) say('combo', { hits: tier, text: nextLine(`combo${tier}`) });
     this.comboTier = tier && Math.max(tier, this.comboTier);
 
     const slam = player.activeMove?.action === 'grab' && player.activeMove.hitApplied;

@@ -144,7 +144,7 @@ import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
 import { installVoices } from '../3d/js/voice_fx.js?v=1.0';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
 import { createCast } from '../3d/js/story_cast.js?v=1.0';
-import { FightTalk } from '../3d/js/fight_talk.js?v=1.0';
+import { FightTalk } from '../3d/js/fight_talk.js?v=1.1';
 import {
   drawImpactFlash,
   installCombatJuice,

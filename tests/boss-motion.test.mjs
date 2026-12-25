@@ -86,7 +86,7 @@ const { speech3d } = await import('../3d/js/speech3d.js?v=11.6');
 const { MutatedEndermanRig3D, WardenBossRig3D, CreakingBossRig3D, EnderDragonRig3D, CreeperLordRig3D, GiantCatRig3D } = await import('../3d/js/models3d.js?v=12.0');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.1');
 const { to3DX } = await import('../3d/js/arena3d.js?v=12.9');
-const { Game3D } = await import('../3d/js/game3d.js?v=14.7');
+const { Game3D } = await import('../3d/js/game3d.js?v=14.8');
 const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=12.3');
 const { Zombie } = await import('../js/entities/zombies.js?v=10.6');
 const { DarkLord } = await import('../js/entities/dark_lord.js?v=10.6');
