@@ -1,13 +1,15 @@
-import { particles } from '../../js/engine/particles.js?v=10.5';
-import { audio } from '../../js/engine/audio.js?v=10.5';
-import { speech3d as speech } from './speech3d.js?v=11.5';
-import { combat } from '../../js/systems/combat.js?v=10.5';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.5';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.5';
+import { particles } from '../../js/engine/particles.js?v=10.6';
+import { audio } from '../../js/engine/audio.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=11.6';
+import { STORY_BEATS } from './story.js?v=1.0';
+import { speakerKey } from './story_cast.js?v=1.0';
+import { combat } from '../../js/systems/combat.js?v=10.6';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.6';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.6';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.6';
 import { paceEncounter } from './encounters.js?v=1.1';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.6';
-import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.1';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.7';
+import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.2';
 import {
   dampVx,
   stridePulse,
@@ -20,7 +22,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=2.0';
+} from './boss_motion.js?v=2.1';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -129,16 +131,7 @@ export class EnderDragonBoss {
       camera?.addShake?.(0.5);
       particles.addShockwave(this.x, this.y - 75, 250, '#d946ef', 12);
       particles.addTextBanner(this.x, this.y - 140, 'DRAGON FURY!', '#e879f9');
-      speech.spawnSpeechBubble(this, 'DRAGON FURY OVERDRIVE!', {
-        style: 'shout',
-        trauma: 1.0,
-        priority: 5,
-        mood: '💀',
-        anchor: this
-      });
-      speech.triggerBanter([
-        { speaker: 'orange', text: 'NOT SO FAST, OVERGROWN LIZARD!', delay: 0.3, options: { style: 'comic', priority: 3, mood: '⚡' } }
-      ]);
+      speech.triggerNamedBanter('boss_ender_dragon_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -351,7 +344,7 @@ export class EnderDragonBoss {
     this._swoopEndX = this.rollTargetX;
     this._swoopT = 0;
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 120, 'VOID SWOOP!', 'enderDragon:swoop', 1.2, {
+    speech.spawnBubble(this.x, this.y - 120, '*ROAR!*\nVOID SWOOP!', 'enderDragon:swoop', 1.2, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -368,7 +361,7 @@ export class EnderDragonBoss {
     this.dropXs[2] = clamp(base + 170, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 120, 'DRAGON BREATH!', 'enderDragon:breath', 1.25, {
+    speech.spawnBubble(this.x, this.y - 120, '*HISSSS*\nBREATHE DEEP.', 'enderDragon:breath', 1.25, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -445,10 +438,7 @@ export class EnderDragonBoss {
     combat.registerKill(this);
     audio.playBossVictoryFanfare?.();
     audio.playFinisherImpact?.();
-    speech.triggerBanter([
-      { speaker: 'ender_dragon', text: 'THE END... IS SILENT.', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: this } },
-      { speaker: 'orange', text: 'RESTORE KEY SECURED!', delay: 0.25, options: { style: 'comic', priority: 3, mood: '★' } }
-    ]);
+    speech.triggerNamedBanter('boss_ender_dragon_defeat', { anchor: this });
     this.camera?.addShake?.(0.78);
     this.camera?.addZoomPunch?.(0.08);
     particles.emitBossExplosion({
@@ -504,9 +494,9 @@ const MERCENARY_PROFILES = Object.freeze({
     weaponType: 'stone_spear',
     maxHp: 1400,
     speed: 250,
-    introLine: 'ROOOAAAR!!',
-    attackLine: 'HUNT! SPEAR!',
-    defeatLine: 'GRRAAAH...'
+    introLine: '*ROOOAAAR!*',
+    attackLine: '*ROAR!*\nSPEAR!',
+    defeatLine: '*GRRAAAH...*'
   },
   mercenary_hazard: {
     name: 'HAZARD',
@@ -515,9 +505,9 @@ const MERCENARY_PROFILES = Object.freeze({
     weaponType: 'hazard_sign',
     maxHp: 1140,
     speed: 225,
-    introLine: '⚠ CAUTION: DANGER!',
-    attackLine: '⚠ HIGH VOLTAGE!',
-    defeatLine: '⚠ SYSTEM FAULT!'
+    introLine: 'CAUTION: DANGER.',
+    attackLine: 'DANGER: HIGH VOLTAGE.',
+    defeatLine: 'NOTICE: OUT OF ORDER.'
   }
 });
 
@@ -935,22 +925,8 @@ export class MercenaryBoss {
     combat.registerKill(this);
     audio.playFinisherImpact?.();
     const aliveMercs = (activeWaveDirector?.zombies || []).filter((z) => z.isMercenary && !z.isDead && z !== this);
-    if (aliveMercs.length > 0) {
-      const comrade = aliveMercs[0];
-      const retortText = comrade.type === 'mercenary_ballista' ? 'AGENT DOWN! RETARGETING!' :
-                         comrade.type === 'mercenary_primal' ? 'FALLEN COMRADE! CHARGE!' :
-                         comrade.type === 'mercenary_hazard' ? '⚠ CASUALTY DETECTED! ESCALATING!' :
-                         'SQUAD MEMBER LOST. REGROUPING.';
-      speech.triggerBanter([
-        { speaker: this.type, text: this.profile.defeatLine, delay: 0, options: { style: 'pixel', priority: 3, anchor: this } },
-        { speaker: comrade.type, text: retortText, delay: 0.25, options: { style: 'pixel', priority: 3, anchor: comrade } }
-      ]);
-    } else {
-      speech.triggerBanter([
-        { speaker: this.type, text: this.profile.defeatLine, delay: 0, options: { style: 'pixel', priority: 3, anchor: this } },
-        { speaker: 'orange', text: 'ROCKET CORP DEFANGED!', delay: 0.25, options: { style: 'comic', priority: 3, mood: '★' } }
-      ]);
-    }
+    const who = speakerKey(this.type);
+    speech.triggerNamedBanter(aliveMercs.length > 0 ? `merc_casualty_${who}` : `merc_squad_defeat${who === 'agent' ? '' : `_${who}`}`, { anchor: this });
     this.camera?.addShake?.(0.45);
     particles.emitBossExplosion({
       x: this.x,
@@ -1062,16 +1038,7 @@ export class WardenBoss {
       camera?.addShake?.(0.6);
       particles.addShockwave(this.x, this.y - 68, 280, '#06b6d4', 12);
       particles.addTextBanner(this.x, this.y - 145, '🔊 DARKNESS SURGE // HEARTBEAT MAX! 🔊', '#22d3ee');
-      speech.spawnSpeechBubble(this, '*ROOOAAAR! SCULK OVERDRIVE!*', {
-        style: 'shout',
-        trauma: 1.0,
-        priority: 5,
-        mood: '💀',
-        anchor: this
-      });
-      speech.triggerBanter([
-        { speaker: 'green', text: 'MY NOTE BLOCKS WOKE IT UP!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '🎵' } }
-      ]);
+      speech.triggerNamedBanter('boss_warden_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -1320,7 +1287,7 @@ export class WardenBoss {
     this.facing = player.x >= this.x ? 1 : -1;
     this.sonicResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 125, '🔊 *RIBS CLICKING... SONIC BOOM!*', 'warden:sonic', 1.25, {
+    speech.spawnBubble(this.x, this.y - 125, '*ROOOAR!*\nSONIC BOOM!', 'warden:sonic', 1.25, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1359,7 +1326,7 @@ export class WardenBoss {
     this.dropXs[1] = clamp(base - 165, LEFT + 60, RIGHT - 60);
     this.dropXs[2] = clamp(base + 165, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
-    speech.spawnBubble(this.x, this.y - 125, '*SCULK SEISMIC SLAM!*', 'warden:slam', 1.2, {
+    speech.spawnBubble(this.x, this.y - 125, '*THUMP! THUMP!*\nSLAM!', 'warden:slam', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1404,7 +1371,7 @@ export class WardenBoss {
       this.facing = this.rollDirection;
     }
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 125, '*SNIFF... SOUND LOCKED!*', 'warden:charge', 1.2, {
+    speech.spawnBubble(this.x, this.y - 125, '*SNIFF...*\nI HEAR YOU.', 'warden:charge', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1463,10 +1430,7 @@ export class WardenBoss {
     this.state = 'defeated';
     combat.registerKill(this);
     audio.playFinisherImpact?.();
-    speech.triggerBanter([
-      { speaker: 'warden_boss', text: '*HEARTBEAT... FADING...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: this } },
-      { speaker: 'orange', text: 'SHHH... ANCIENT CITY SILENCED!', delay: 0.3, options: { style: 'comic', priority: 3, mood: '★' } }
-    ]);
+    speech.triggerNamedBanter('boss_warden_defeat', { anchor: this });
     this.camera?.addShake?.(0.75);
     particles.emitBossExplosion({
       x: this.x,
@@ -1583,16 +1547,7 @@ export class CreakingBoss {
       camera?.addShake?.(0.58);
       particles.addShockwave(this.x, this.y - 68, 270, '#f97316', 12);
       particles.addTextBanner(this.x, this.y - 145, '🔶 CREAKING HEART // RESIN OVERDRIVE! 🔶', '#fb923c');
-      speech.spawnSpeechBubble(this, '*CREEAAAK! THE GARDEN AWAKENS!*', {
-        style: 'shout',
-        trauma: 1.0,
-        priority: 5,
-        mood: '💀',
-        anchor: this
-      });
-      speech.triggerBanter([
-        { speaker: 'yellow', text: 'ITS HEART IS GLOWING ORANGE!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '⚡' } }
-      ]);
+      speech.triggerNamedBanter('boss_creaking_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -1844,7 +1799,7 @@ export class CreakingBoss {
       this.facing = this.rollDirection;
     }
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 126, '🪵 *CREAK... DON\'T BLINK!*', 'creaking:blink', 1.2, {
+    speech.spawnBubble(this.x, this.y - 126, '*CREAK...*\nYOU BLINKED.', 'creaking:blink', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1860,7 +1815,7 @@ export class CreakingBoss {
     this.dropXs[1] = clamp(base - 160, LEFT + 60, RIGHT - 60);
     this.dropXs[2] = clamp(base + 160, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
-    speech.spawnBubble(this.x, this.y - 126, '*PALE ROOTS... SNARE!*', 'creaking:roots', 1.2, {
+    speech.spawnBubble(this.x, this.y - 126, '*CREEEAK*\nROOTS, HOLD!', 'creaking:roots', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1898,7 +1853,7 @@ export class CreakingBoss {
     this.facing = player.x >= this.x ? 1 : -1;
     this.surgeResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 126, '🧡 *CREAKING HEART SURGE!*', 'creaking:surge', 1.25, {
+    speech.spawnBubble(this.x, this.y - 126, '*CRACK!*\nHEARTWOOD, BURN!', 'creaking:surge', 1.25, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1987,10 +1942,7 @@ export class CreakingBoss {
     this.state = 'defeated';
     combat.registerKill(this);
     audio.playFinisherImpact?.();
-    speech.triggerBanter([
-      { speaker: 'creaking_boss', text: '*CREAKING HEART... SHATTERED...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: this } },
-      { speaker: 'orange', text: 'NO MORE PEEKABOO TREES!', delay: 0.3, options: { style: 'comic', priority: 3, mood: '★' } }
-    ]);
+    speech.triggerNamedBanter('boss_creaking_defeat', { anchor: this });
     this.camera?.addShake?.(0.75);
     particles.emitBossExplosion({
       x: this.x,
@@ -2114,16 +2066,7 @@ export class MutatedEndermanBoss {
       particles.addShockwave(this.x, this.y - 84, 290, '#e879f9', 12);
       particles.addShockwave(this.x, this.y - 84, 210, '#22d3ee', 8);
       particles.addTextBanner(this.x, this.y - 178, '👾 MUTATED ENDERMAN // GLITCH OVERDRIVE! 👾', '#f0abfc');
-      speech.spawnSpeechBubble(this, '*SHRRIIIEEEKK!! CHUNK OVERFLOW!!*', {
-        style: 'shout',
-        trauma: 1.0,
-        priority: 5,
-        mood: '⚡',
-        anchor: this
-      });
-      speech.triggerBanter([
-        { speaker: 'king', text: 'STOP THAT CORRUPTION BEFORE IT TAKES ANYONE ELSE!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '⚡' } }
-      ]);
+      speech.triggerNamedBanter('boss_mutated_enderman_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -2442,7 +2385,7 @@ export class MutatedEndermanBoss {
     this.rollDirection = player.x >= targetX ? 1 : -1;
     this.facing = player.x >= this.x ? 1 : -1;
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 154, '👾 *ZZZT... BEHIND YOU...*', 'mutatedEnderman:blink', 1.2, {
+    speech.spawnBubble(this.x, this.y - 154, '*ZZZT...*\nBEHIND YOU.', 'mutatedEnderman:blink', 1.2, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -2459,7 +2402,7 @@ export class MutatedEndermanBoss {
     this.dropXs[2] = clamp(base + 175, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
     this.heldChunks = 3;
-    speech.spawnBubble(this.x, this.y - 154, '*CHUNK://CORRUPT SLAM!*', 'mutatedEnderman:chunks', 1.2, {
+    speech.spawnBubble(this.x, this.y - 154, '*KRRZT!*\nTAKE A CHUNK!', 'mutatedEnderman:chunks', 1.2, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -2505,7 +2448,7 @@ export class MutatedEndermanBoss {
     this._faceTarget(player);
     this.screamResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 154, '🟣 *VVVOOOIIID... RIFT SCREAM!*', 'mutatedEnderman:scream', 1.25, {
+    speech.spawnBubble(this.x, this.y - 154, '*SHRRIEEK!*\nRIFT, OPEN!', 'mutatedEnderman:scream', 1.25, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -2595,11 +2538,7 @@ export class MutatedEndermanBoss {
     this.state = 'defeated';
     combat.registerKill(this);
     audio.playFinisherImpact?.();
-    speech.triggerBanter([
-      { speaker: 'mutated_enderman', text: '*V-V-VOID... SIGNAL... LOST...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: this } },
-      { speaker: 'purple', text: 'WE ACTUALLY STOPPED IT! GREEN, YOU OKAY?!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } },
-      { speaker: 'green', text: 'NEVER TOUCHING A GLITCHED ENDERMAN AGAIN!', delay: 0.75, options: { style: 'comic', priority: 3, mood: '★' } }
-    ]);
+    speech.triggerNamedBanter('boss_mutated_enderman_defeat', { anchor: this });
     this.camera?.addShake?.(0.8);
     particles.emitBossExplosion({
       x: this.x,
@@ -2620,161 +2559,9 @@ export class MutatedEndermanBoss {
 // ============================================================================
 // 5. 3D CAMPAIGN EXTENSION (18: Stronghold, 19: The End .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Far Lands, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
 // ============================================================================
-export const CAMPAIGN_BEATS_3D = Object.freeze({
-  ...CAMPAIGN_BEATS,
-  10: Object.freeze({
-    act: 'II - THE SHOWDOWN (AVA 8)',
-    mission: 'DEFEAT THE DARK LORD AT THE LAKE',
-    clearText: 'RESTORE KEY 2/3!',
-    clue: 'VIRABOT LAB SECURED',
-    bossLabel: 'THE DARK LORD',
-    allyReaction: Object.freeze({ ally: 'chosen', line: 'THE SHOWDOWN IS OVER.' })
-  }),
-  17: Object.freeze({
-    act: 'V - ROOT OF LUCK',
-    mission: 'OUTLUCK THE LUCKY ORB',
-    clearText: 'ORB SENT HOME!',
-    clue: 'SUBTERRANEAN VAULT: THE STRONGHOLD',
-    bossLabel: 'THE LUCKY ORB',
-    allyReaction: Object.freeze({ ally: 'yellow', line: 'LUCK RAN OUT!' })
-  }),
-  18: Object.freeze({
-    act: 'VI - DIMENSIONS BEYOND',
-    mission: 'LIGHT THE STRONGHOLD END PORTAL',
-    clearText: 'END PORTAL IGNITED!',
-    clue: 'VOID RIFT OPEN: THE END',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'red', line: 'ALL TWELVE EYES OF ENDER ARE LIT!' })
-  }),
-  19: Object.freeze({
-    act: 'VI - DIMENSIONS BEYOND',
-    mission: 'SLAY THE ENDER DRAGON',
-    clearText: 'THE END LIBERATED!',
-    clue: 'SKY PORTAL: THE AETHER',
-    bossLabel: 'ENDER DRAGON',
-    allyReaction: Object.freeze({ ally: 'red', line: 'DRAGON DOWN! BIG EGG!' })
-  }),
-  20: Object.freeze({
-    act: 'VI - DIMENSIONS BEYOND',
-    mission: 'CROSS THE AETHER SKYLANDS',
-    clearText: 'AETHER BRIDGE CLEAR!',
-    clue: 'DEEP DARK RIFT: ANCIENT CITY',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'blue', line: 'GOLDEN TREES! SHINY!' })
-  }),
-  21: Object.freeze({
-    act: 'VI - DIMENSIONS BEYOND',
-    mission: 'SILENCE THE WARDEN',
-    clearText: 'ANCIENT CITY SILENCED!',
-    clue: 'MISTY GROVE: PALE GARDEN',
-    bossLabel: 'THE WARDEN',
-    allyReaction: Object.freeze({ ally: 'green', line: 'NO MORE NOTE BLOCKS DOWN HERE!' })
-  }),
-  22: Object.freeze({
-    act: 'VI - DIMENSIONS BEYOND',
-    mission: 'SHATTER THE CREAKING',
-    clearText: 'CREAKING HEART SHATTERED!',
-    clue: 'FROZEN TUNNELS AHEAD: ICE CAVES',
-    bossLabel: 'THE CREAKING',
-    allyReaction: Object.freeze({ ally: 'yellow', line: 'KEEP EYES ON THE TREE!' })
-  }),
-  23: Object.freeze({
-    act: 'VI - MINECRAFT EXPANSION',
-    mission: 'SURVIVE THE FROZEN ICE CAVES',
-    clearText: 'ICE CAVES CLEARED!',
-    clue: 'ANCIENT SANDS: DESERT PYRAMID INTERIOR',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'blue', line: 'BRRR! WATCH THOSE PACKED ICE SPIKES!' })
-  }),
-  24: Object.freeze({
-    act: 'VI - MINECRAFT EXPANSION',
-    mission: 'RAID THE DESERT PYRAMID INTERIOR',
-    clearText: 'PYRAMID VAULT CLEARED!',
-    clue: 'SUNLIGHT AHEAD: MINECRAFT OVERWORLD',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'yellow', line: 'MIND THE BLUE TILE — TNT TRAP BELOW!' })
-  }),
-  25: Object.freeze({
-    act: 'VI - MINECRAFT EXPANSION',
-    mission: 'DEFEND THE OVERWORLD VILLAGE',
-    clearText: 'OVERWORLD SECURED!',
-    clue: 'WORLD EDGE OVERFLOW: THE FAR LANDS',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'blue', line: 'FRESH AIR! WATCH FOR CREEPERS & TNT!' })
-  }),
-  26: Object.freeze({
-    act: 'VI - MINECRAFT EXPANSION (AVM 38–39)',
-    mission: 'BANISH THE MUTATED ENDERMAN',
-    clearText: 'GLITCH ENTITY BANISHED!',
-    clue: 'SONOROUS PORTAL: THE SIFT',
-    bossLabel: 'MUTATED ENDERMAN',
-    allyReaction: Object.freeze({ ally: 'purple', line: 'THAT THING FROM THE FAR LANDS... WE BEAT IT!' })
-  }),
-  27: Object.freeze({
-    act: 'VI - MINECRAFT EXPANSION',
-    mission: 'TRAVERSE THE SIFT DIMENSION',
-    clearText: 'THE SIFT CONQUERED!',
-    clue: 'APP GAUNTLET: YOUTUBE.COM',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'green', line: 'NOTE BLOCKS TUNED THE SIFT PORTAL!' })
-  }),
-  28: Object.freeze({
-    act: 'VII - DESKTOP APP GAUNTLET',
-    mission: 'SURVIVE THE VIRAL STREAM',
-    clearText: 'STREAM MONETIZED!',
-    clue: 'NEW TAB OPENED: CHROME://ARENA',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'green', line: 'SMASH THAT SUBSCRIBE BUTTON!' })
-  }),
-  29: Object.freeze({
-    act: 'VII - DESKTOP APP GAUNTLET',
-    mission: 'CLEAR THE BROWSER TABS',
-    clearText: 'CACHE PURGED!',
-    clue: 'AUDIO STREAM: SPOTIFY.EXE',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'yellow', line: 'WATCH THE RAM USAGE!' })
-  }),
-  30: Object.freeze({
-    act: 'VII - DESKTOP APP GAUNTLET',
-    mission: 'RIDE THE BASS DROP',
-    clearText: 'PLAYLIST MASTERED!',
-    clue: 'DECK LOADED: GOOGLE SLIDES',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'green', line: 'THIS BEAT DROPS HARD!' })
-  }),
-  31: Object.freeze({
-    act: 'VII - DESKTOP APP GAUNTLET',
-    mission: 'CRASH THE PRESENTATION',
-    clearText: 'SLIDE DECK PRESENTED!',
-    clue: 'PERIMETER CHECKPOINT: OUTSIDE ROCKET CORP',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'blue', line: 'NEXT SLIDE, PLEASE!' })
-  }),
-  32: Object.freeze({
-    act: 'VIII - ROCKET CORP CONTAINMENT',
-    mission: 'BREACH THE ROCKET CORP GATES',
-    clearText: 'PERIMETER BREACHED!',
-    clue: 'ENTERING FACILITY: ROCKET CORP HQ',
-    bossLabel: null,
-    allyReaction: Object.freeze({ ally: 'chosen', line: 'THAT TOWER... THEY ARE INSIDE.' })
-  }),
-  33: Object.freeze({
-    act: 'VIII - ROCKET CORP CONTAINMENT',
-    mission: 'DEFEAT THE MERCENARIES',
-    clearText: 'THE BOX BREACHED!',
-    clue: 'FINAL TRACE: ROOT://H4C3R',
-    bossLabel: 'AGENT · BALLISTA · PRIMAL · HAZARD',
-    allyReaction: Object.freeze({ ally: 'chosen', line: 'NOT GOING BACK IN THE BOX.' })
-  }),
-  34: Object.freeze({
-    act: 'IX - ZERO-DAY FINALE',
-    mission: 'LOG OUT H4C3R',
-    clearText: 'SYSTEM RESTORED!',
-    clue: 'RESTORE KEY COMPLETE',
-    bossLabel: 'H4C3R',
-    allyReaction: Object.freeze({ ally: 'green', line: 'FINAL BOSS MUSIC!' })
-  })
-});
+/** The story of all 34 stages comes from the script (story.js). The core's stages read it from here too. */
+export const CAMPAIGN_BEATS_3D = STORY_BEATS;
+Object.assign(CAMPAIGN_BEATS, STORY_BEATS);
 
 export const OVERWORLD_OUTPOST_BLOCKS = Object.freeze([
   Object.freeze({ x: 272, y: 0, z: 0, texKey: 'cobblestone', armedOnHit: false }),
@@ -3778,10 +3565,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.85);
       particles.addShockwave(spawnX, groundY - 40, 260, '#d946ef', 12);
       particles.addTextBanner(spawnX, groundY - 125, '🐉 ENDER DRAGON // THE END 🐉', '#e879f9');
-      speech.triggerBanter([
-        { speaker: boss, text: 'WHO DARES ENTER THE END?', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: boss } },
-        { speaker: 'orange', text: 'WE HAVE A PENCIL, DRAGON!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } }
-      ]);
+      speech.triggerNamedBanter('boss_ender_dragon_intro', { anchor: boss });
       return;
     }
 
@@ -3794,10 +3578,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.92);
       particles.addShockwave(spawnX, groundY - 35, 275, '#06b6d4', 12);
       particles.addTextBanner(spawnX, groundY - 130, '🔊 THE WARDEN // ANCIENT CITY 🔊', '#22d3ee');
-      speech.triggerBanter([
-        { speaker: 'warden_boss', text: '*SNIFF... HEARTBEAT DETECTED!*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: boss } },
-        { speaker: 'orange', text: 'SHHH! NOBODY MAKE A SOUND!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '💧' } }
-      ]);
+      speech.triggerNamedBanter('boss_warden_intro', { anchor: boss });
       return;
     }
 
@@ -3810,10 +3591,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.86);
       particles.addShockwave(spawnX, groundY - 35, 265, '#f97316', 12);
       particles.addTextBanner(spawnX, groundY - 130, '🪵 THE CREAKING // PALE GARDEN 🪵', '#fb923c');
-      speech.triggerBanter([
-        { speaker: 'creaking_boss', text: '*CREEAAAK... DON\'T BLINK...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: boss } },
-        { speaker: 'orange', text: 'EYES ON THE SPOOKY TREE!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } }
-      ]);
+      speech.triggerNamedBanter('boss_creaking_intro', { anchor: boss });
       return;
     }
 
@@ -3827,11 +3605,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       particles.addShockwave(spawnX, groundY - 64, 290, '#e879f9', 12);
       particles.addShockwave(spawnX, groundY - 64, 200, '#22d3ee', 8);
       particles.addTextBanner(spawnX, groundY - 156, '👾 MUTATED ENDERMAN // FAR LANDS (AVM 38–39) 👾', '#f0abfc');
-      speech.triggerBanter([
-        { speaker: 'mutated_enderman', text: '*KRRZZT... V0ID // X: 12,550,821...*', delay: 0, options: { style: 'shout', priority: 5, mood: '💀', anchor: boss } },
-        { speaker: 'purple', text: 'WAIT — THAT MUTATED ENDERMAN FROM THE FAR LANDS!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } },
-        { speaker: 'orange', text: 'STAY TOGETHER! WATCH THE BLINK WARPS!', delay: 0.75, options: { style: 'comic', priority: 3, mood: '⚡' } }
-      ]);
+      speech.triggerNamedBanter('boss_mutated_enderman_intro', { anchor: boss });
       return;
     }
 
@@ -3850,48 +3624,13 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       particles.addShockwave(spawnX, groundY - 25, 160, '#ff6b00', 8);
       if (idx === 0) {
         particles.addTextBanner(0, groundY - 135, '▲ ROCKET CORP // THE MERCENARIES ▲', '#ff6b00');
-        speech.triggerBanter([
-          { speaker: 'agent', text: 'Agent online. Target in sight.', delay: 0, options: { style: 'pixel', priority: 2, anchor: merc } },
-          { speaker: 'ballista', text: 'Ballista ready. Heavy rockets armed.', delay: 0.25, options: { style: 'pixel', priority: 2 } },
-          { speaker: 'primal', text: 'Primal ready. Axes sharpened!', delay: 0.5, options: { style: 'pixel', priority: 2 } },
-          { speaker: 'hazard', text: 'Hazard ready. Bio-mines deployed.', delay: 0.75, options: { style: 'pixel', priority: 2 } }
-        ]);
-      } else {
-        speech.spawnBubble(spawnX, groundY - 95, merc.profile.introLine, `${type}:intro`, 1.45, {
-          anchor: merc,
-          cooldownMs: 0
-        });
       }
-      return;
-    }
-
-    if (type === 'dark_lord') {
-      origSpawnZombie(type, player, groundY, camera);
-      const boss = waveDirector.bossZombie;
-      speech.triggerBanter([
-        { speaker: 'dark_lord', text: 'BACKUP ONLINE. OLD FIGHT, NEW DOOM.', delay: 0, options: { style: 'shout', priority: 4, mood: '💀', anchor: boss } },
-        { speaker: 'orange', text: 'BACKUP? MEET MY ERASER!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '⚡' } }
-      ]);
-      return;
-    }
-
-    if (type === 'king_orange') {
-      origSpawnZombie(type, player, groundY, camera);
-      const boss = waveDirector.bossZombie;
-      speech.triggerBanter([
-        { speaker: 'king_orange', text: 'REPLAY LOADED. THIS IS ONLY A COPY.', delay: 0, options: { style: 'comic', priority: 4, mood: '!', anchor: boss } },
-        { speaker: 'orange', text: 'WE ARE BREAKING THE LOOP, KING!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '★' } }
-      ]);
-      return;
-    }
-
-    if (type === 'h4c3r') {
-      origSpawnZombie(type, player, groundY, camera);
-      const boss = waveDirector.bossZombie;
-      speech.triggerBanter([
-        { speaker: 'h4c3r', text: 'WELCOME TO MY SCREEN. ROOT ACCESS: GRANTED.', delay: 0, options: { style: 'cyber', priority: 5, mood: '⚡', sound: true, anchor: boss } },
-        { speaker: 'orange', text: 'YOUR ROOT PRIVILEGES ARE ABOUT TO BE REVOKED!', delay: 0.35, options: { style: 'comic', priority: 3, mood: '!' } }
-      ]);
+      // Once all four are in place they report in, each from where they stand.
+      const placedByHand = Number.isFinite(waveDirector._creativeSpawnX);
+      if (idx === 3 && !placedByHand) speech.triggerNamedBanter('merc_squad_rollcall');
+      else if (placedByHand) {
+        speech.spawnBubble(spawnX, groundY - 95, merc.profile.introLine, `${type}:intro`, 1.45, { anchor: merc, cooldownMs: 0 });
+      }
       return;
     }
 

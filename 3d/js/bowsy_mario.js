@@ -19,18 +19,18 @@
 //   via Web Speech Synthesis (preferring an it-IT voice when available).
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.5';
-import { audio } from '../../js/engine/audio.js?v=10.5';
-import { speech3d as speech } from './speech3d.js?v=11.5';
-import { combat } from '../../js/systems/combat.js?v=10.5';
-import { FACING_DEADZONE } from './crowd_motion.js?v=1.6';
+import { particles } from '../../js/engine/particles.js?v=10.6';
+import { audio } from '../../js/engine/audio.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=11.6';
+import { combat } from '../../js/systems/combat.js?v=10.6';
+import { FACING_DEADZONE } from './crowd_motion.js?v=1.7';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=2.0';
+} from './boss_motion.js?v=2.1';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -40,7 +40,7 @@ const _BOWSY_KEYS = Object.freeze(['jump_stomp', 'axe_throw', 'bouncing_fireball
 const _BOWSY_WEIGHTS = [0, 0, 0];
 
 export const MARIO_CURED_LINE = 'I am a Mario again! Wahoo!';
-export const MARIO_CURED_BUBBLE = 'I am a Mario again! Wahoo! 🍄';
+export const MARIO_CURED_BUBBLE = 'I am a Mario again! Wahoo!';
 export const MARIO_CURED_DURATION = 8.0;
 export const MARIO_TRANSFORM_SECONDS = 0.58;
 export const BOWSY_MAX_PROJECTILES = 24;
@@ -571,15 +571,7 @@ export class BowsyMarioBoss {
       particles.addShockwave(this.x, groundY - 68, 285, '#ef4444', 12);
       particles.addShockwave(this.x, groundY - 68, 200, '#facc15', 8);
       particles.addTextBanner(this.x, groundY - 168, '🔥 BOWSY MARIO // KOOPA FIRE OVERDRIVE! 🔥', '#fbbf24');
-      speech.spawnSpeechBubble(this, 'GWAHAHA!! MAMA MIA — FEEL THE FIRE!!', {
-        style: 'shout',
-        badge: '🍄🔥 BOWSY MARIO',
-        trauma: 1.0,
-        priority: 5,
-        mood: '⚡',
-        anchor: this,
-        bypassCooldown: true
-      });
+      speech.triggerNamedBanter('boss_bowsy_mario_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -848,7 +840,7 @@ export class BowsyMarioBoss {
     this.facing = target >= this.x ? 1 : -1;
     this.coilCharge = 0;
     this.stompResolved = false;
-    speech.spawnBubble(this.x, this.y - 142, 'WAH-GWAH! STOMP TIME!', 'bowsyMario:stomp', 1.15, {
+    speech.spawnBubble(this.x, this.y - 142, '*GWAH-HAH!*\nSTOMP TIME!', 'bowsyMario:stomp', 1.15, {
       anchor: this,
       cooldownMs: 3200
     });
@@ -940,7 +932,7 @@ export class BowsyMarioBoss {
     this.mouthFireCharge = 0;
     this._faceTarget(player);
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 142, 'SPICY FIREBALLS!! 🔥', 'bowsyMario:fire', 1.15, {
+    speech.spawnBubble(this.x, this.y - 142, 'SPICY FIREBALLS!', 'bowsyMario:fire', 1.15, {
       anchor: this,
       cooldownMs: 3200
     });
@@ -1056,23 +1048,7 @@ export class BowsyMarioBoss {
       seed: 0x0a10
     });
 
-    speech.spawnSpeechBubble(mario, MARIO_CURED_BUBBLE, {
-      style: 'comic',
-      badge: '🍄 MARIO',
-      mood: '★',
-      priority: 5,
-      duration: 4.8,
-      anchor: mario,
-      bypassCooldown: true
-    });
-    speech.triggerBanter([
-      {
-        speaker: 'orange',
-        text: 'WELCOME BACK, MARIO!',
-        delay: 1.5,
-        options: { style: 'comic', badge: '🟠 ORANGE', priority: 3, mood: '★', duration: 1.8 }
-      }
-    ]);
+    speech.triggerNamedBanter('boss_bowsy_mario_defeat', { anchor: mario });
     this.camera?.addShake?.(0.65);
   }
 

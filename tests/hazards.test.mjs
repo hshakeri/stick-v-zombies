@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Zombie } from '../js/entities/zombies.js?v=10.5';
+import { Zombie } from '../js/entities/zombies.js?v=10.6';
 import {
   checkLavaHazard,
   getHazardBurnBottomY,
@@ -36,7 +36,7 @@ import {
   getHazardBurnStyle,
   getHazardDamage,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.9';
+} from '../3d/js/hazard_ai.js?v=2.0';
 
 const DT = 1 / 60;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));

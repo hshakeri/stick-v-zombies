@@ -1,37 +1,16 @@
-import { particles } from '../engine/particles.js?v=10.5';
-import { audio } from '../engine/audio.js?v=10.5';
-import { projectiles } from '../entities/projectiles.js?v=10.5';
-import { speech } from '../engine/speech.js?v=10.5';
-import { combat } from './combat.js?v=10.5';
-import { save } from './save.js?v=10.5';
-const CAMPAIGN_ACTS = ['I - BUG ON THE LOOSE','II - DELETED TRAIL','III - REPLAY TRAP','IV - CREEPER CLAN CACHE','V - ROOT OF LUCK'];
-const CAMPAIGN_ROWS = [
-[0,'STOP THE DESKTOP BUG','TRAIL FOUND!','RESTORE.KEY WAS SPLIT',null,'red','BUGS NEED BONKS!'],
-[0,'FOLLOW THE BAD FRAMES','FRAMES REPAIRED!','THE BUG SKIPPED AHEAD',null,'green','FOUND THE BAD BEAT!'],
-[0,'CHECK THE FAKE DOWNLOAD','DOWNLOAD TRACED!','USER: H4C3R?',null,'blue','POTION THIEF!'],
-[0,'OPEN THE FIREWALL','FIREWALL OPEN!','KEY SIGNAL IN CRASH DUMP',null,'red','KNOCK KNOCK!'],
-[0,'DEFEAT THE TITAN','RESTORE KEY 1/3!','NEXT TRACE: RECYCLE BIN','TITAN UNDEAD','yellow','ONE KEY, TWO TO GO!'],
-[1,'UNDELETE THE TRAIL','TRACE RESTORED!','OLD BATTLES WERE COPIED',null,'cursor','UNDELETE COMPLETE.'],
-[1,'CROSS THE BLOCK BACKUP','BACKUP CLEAN!','REMOTE CODE BELOW',null,'yellow','BLOCKS? MY THING.'],
-[1,'RUN THE CLEANUP','REMOTE USER FOUND!','H4C3R IS CONNECTED',null,'cursor','USER TRACE LOCKED.'],
-[1,'SHUT THE VIRABOT NEXUS','NEXUS OFFLINE!','DARK BACKUP ACTIVE',null,'blue','THAT CODE LOOKS SICK.'],
-[1,'CLEAR THE DARK BACKUP','RESTORE KEY 2/3!','A REPLAY HOLDS PIECE 3','DARK LORD // BACKUP','red','BACKUP: BONKED.'],
-[2,"FREE THE KING'S REPLAY",'RESTORE KEY 3/3!','TRACE: ROOT://H4C3R','KING ORANGE // REPLAY','yellow','THAT WAS A COPY!'],
-[2,'CHASE THE FAKE TABS','RIGHT TAB FOUND!','TRACE MOVED TO CLOUD',null,'cursor','WRONG TAB. AGAIN.'],
-[2,'SYNC THE ROOT TRACE','TRACE LOCKED!','ROOT GATE LOCATED',null,'green','CLOUDS HAVE BAD WIFI.'],
-[2,'BREAK THE ROOT GATE','CLAN CACHE FOUND!','H4C3R LOADED THE CLAN',null,'red','NEW REPLAY. BIG BONK.'],
-[3,'DISARM CREEPER REPLAY','CROWN REPLAY CLEARED!','GIANT SIGNAL AHEAD','CREEPER LORD // REPLAY','yellow','NICE CROWN. BOINK!'],
-[3,'CALM THE GIANT REPLAY','CAT REPLAY CALMED!','LUCK GATE EXPOSED','GIANT CAT // REPLAY','blue','WHO NEEDS THAT NAP?'],
-[4,'OUTLUCK THE LUCKY ORB','ORB SENT HOME!','ROOT PORTAL EXPOSED','THE LUCKY ORB','yellow','LUCK RAN OUT!'],
-[4,'LOG OUT H4C3R','SYSTEM RESTORED!','RESTORE KEY COMPLETE','H4C3R','green','FINAL BOSS MUSIC!']
-];
-export const CAMPAIGN_BEATS = Object.freeze(Object.fromEntries(CAMPAIGN_ROWS.map((row, i) => [i + 1,
-Object.freeze({ act: CAMPAIGN_ACTS[row[0]], mission: row[1], clearText: row[2], clue: row[3], bossLabel: row[4],
-	allyReaction: Object.freeze({ ally: row[5], line: row[6] }) })
-])));
+import { particles } from '../engine/particles.js?v=10.6';
+import { audio } from '../engine/audio.js?v=10.6';
+import { projectiles } from '../entities/projectiles.js?v=10.6';
+import { speech } from '../engine/speech.js?v=10.6';
+import { combat } from './combat.js?v=10.6';
+import { save } from './save.js?v=10.6';
+/** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
+export const CAMPAIGN_BEATS = {};
+const beatOf = (stage) => CAMPAIGN_BEATS[stage]
+	|| { act: `STAGE ${stage}`, mission: 'CLEAR THE STAGE', clearText: 'STAGE CLEAR!', clue: null, bossLabel: null };
 const TROPHY_ROOM_BEAT = Object.freeze({
-act: 'EPILOGUE // TROPHY ROOM', mission: 'TOUR THE RESTORED DESKTOP', clearText: 'SYSTEM RESTORED!',
-clue: 'RESTORE.KEY COMPLETE', bossLabel: null
+act: 'EPILOGUE', mission: 'SEE WHO MADE IT HOME', clearText: 'THE DRAWING IS FINISHED!',
+clue: 'THE DRAWING IS FINISHED', bossLabel: null
 });
 export const MAX_ENVIRONMENT_DECORATIONS = 24;
 const ENVIRONMENT_COLORS = Object.freeze({
@@ -92,7 +71,7 @@ constructor() {
 	this.doorTransitionTimer = 0;
 	this.exitFocusTimer = -1;
 	this.stageTime = 0;
-	this.campaignBeat = CAMPAIGN_BEATS[1];
+	this.campaignBeat = beatOf(1);
 	this.environmentDecorations = Object.freeze([]);
 	this.solidPlatformsScratch = [];
 	this.loadStage(1);
@@ -108,7 +87,7 @@ loadStage(stageNum) {
 	this.doorTransitionTimer = 0;
 	this.exitFocusTimer = -1;
 	this.stageTime = 0;
-	this.campaignBeat = CAMPAIGN_BEATS[stage];
+	this.campaignBeat = beatOf(stage);
 	this.whiteVoidTarget = 0;
 	this.whiteVoidProgress = 0;
 	this.whiteVoidGlitch = 0;
@@ -210,7 +189,7 @@ enterTrophyRoom() {
 }
 getCampaignBeat(stageNum = this.currentStage) {
 	const stage = Math.max(1, Math.min(this.maxStage, Math.trunc(Number(stageNum)) || 1));
-	return CAMPAIGN_BEATS[stage];
+	return beatOf(stage);
 }
 resolveStageExit(nextStage, onComplete, onAdvance) {
 	if (this.currentStage >= this.maxStage) {

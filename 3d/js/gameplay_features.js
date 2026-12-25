@@ -10,21 +10,22 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.5';
-import { particles } from '../../js/engine/particles.js?v=10.5';
-import { audio } from '../../js/engine/audio.js?v=10.5';
-import { combat } from '../../js/systems/combat.js?v=10.5';
-import { save } from '../../js/systems/save.js?v=10.5';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
-import { speech3d } from './speech3d.js?v=11.5';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.9';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.3';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.9';
-import { getComboCam } from './combo_cam.js?v=1.8';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.6';
+import { particles } from '../../js/engine/particles.js?v=10.6';
+import { audio } from '../../js/engine/audio.js?v=10.6';
+import { combat } from '../../js/systems/combat.js?v=10.6';
+import { save } from '../../js/systems/save.js?v=10.6';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.6';
+import { speech3d } from './speech3d.js?v=11.6';
+import { speakerKey } from './story_cast.js?v=1.0';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.0';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.4';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=2.0';
+import { getComboCam } from './combo_cam.js?v=1.9';
 import { assignCreature } from './stage_creatures.js?v=1.0';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.6';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.7';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=1.0';
+import { SquadArrivals } from './progression.js?v=1.1';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -32,7 +33,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=1.1';
+} from './boss_registry.js?v=1.2';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -47,7 +48,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.6';
+} from './stage_toy_fx.js?v=1.7';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -402,19 +403,7 @@ export function installSecretBossesOnWaves(waves, onCreature) {
       row.intro.banner,
       boss.accentColor || '#ffffff'
     );
-    speech3d.spawnSpeechBubble(
-      boss,
-      row.intro.line,
-      {
-        style: row.voice || 'shout',
-        badge: row.badge,
-        mood: '💀',
-        priority: 5,
-        trauma: 0.9,
-        anchor: boss,
-        bypassCooldown: true
-      }
-    );
+    speech3d.triggerNamedBanter(`boss_${speakerKey(type)}_intro`, { anchor: boss });
     return boss;
   };
 }
@@ -2286,7 +2275,9 @@ export class MegaFeaturesController {
         stage: stageManager?.currentStage || 1,
         cleared: save.data?.highestStageCleared || 0,
         mode: this.mode,
-        creative: Boolean(callbacks.creative)
+        creative: Boolean(callbacks.creative),
+        trophyRoom: Boolean(stageManager?.isTrophyRoom),
+        groundY
       });
     }
     if (this.encore?.stage === 7) this.updateLedgeHint(dt, player, waves?.zombies || [], groundY);

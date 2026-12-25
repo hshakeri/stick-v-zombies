@@ -1,18 +1,18 @@
 import { CampaignRoute, showBriefing } from './route_ui.js?v=1.4';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=10.5';
-import { input } from '../../js/engine/input.js?v=10.5';
-import { Camera } from '../../js/engine/camera.js?v=10.5';
-import { particles } from '../../js/engine/particles.js?v=10.5';
-import { Player } from '../../js/entities/player.js?v=10.5';
-import { waves } from '../../js/systems/waves.js?v=10.5';
-import { combat } from '../../js/systems/combat.js?v=10.5';
-import { shop } from '../../js/systems/shop.js?v=10.5';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.5';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
-import { allies } from '../../js/entities/allies.js?v=10.5';
-import { speech3d as speech } from './speech3d.js?v=11.5';
-import { save } from '../../js/systems/save.js?v=10.5';
+import { audio } from '../../js/engine/audio.js?v=10.6';
+import { input } from '../../js/engine/input.js?v=10.6';
+import { Camera } from '../../js/engine/camera.js?v=10.6';
+import { particles } from '../../js/engine/particles.js?v=10.6';
+import { Player } from '../../js/entities/player.js?v=10.6';
+import { waves } from '../../js/systems/waves.js?v=10.6';
+import { combat } from '../../js/systems/combat.js?v=10.6';
+import { shop } from '../../js/systems/shop.js?v=10.6';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.6';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.6';
+import { allies } from '../../js/entities/allies.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=11.6';
+import { save } from '../../js/systems/save.js?v=10.6';
 
 import {
   Arena3DBuilder,
@@ -21,9 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.8';
+} from './arena3d.js?v=12.9';
 import { getStoryMonitor } from './story_monitors.js?v=1.0';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.0';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.1';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -50,7 +50,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.9';
+} from './hazard_ai.js?v=2.0';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -58,7 +58,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.6';
+} from './stage_toy_fx.js?v=1.7';
 import { installMenuInput } from './menu_input.js?v=1.1';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
@@ -76,7 +76,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.9';
+} from './models3d.js?v=12.0';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.0';
 import {
@@ -88,18 +88,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.7';
+} from './campaign3d.js?v=12.8';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.9';
+} from './bowsy_mario.js?v=2.0';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.9';
+} from './purple_ally.js?v=12.0';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -114,7 +114,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=13.0';
+} from './gameplay_features.js?v=13.1';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -132,19 +132,23 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.6';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.6';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.0';
-import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.1';
+} from './game_feel.js?v=2.7';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.7';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.1';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
 import { installMusicDirector } from './music_director.js?v=1.3';
+import { installVoices } from './voice_fx.js?v=1.0';
+import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
+import { createCast } from './story_cast.js?v=1.0';
+import { FightTalk, nextLine } from './fight_talk.js?v=1.0';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.6';
+} from './combat_juice.js?v=1.7';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.2';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.6';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.7';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.0';
@@ -179,7 +183,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.8';
+} from './combo_cam.js?v=1.9';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -893,6 +897,9 @@ export class Game3D {
     this.juice = installCombatJuice({ audio, camera: this.camera2D, save });
     installGameFeel({ waves, camera: this.camera2D });
     this.musicDirector = installMusicDirector(audio);
+    installVoices(audio);
+    loadSpeechFonts();
+    speech.cast = createCast({ allies, enemies: () => waves.zombies });
     listenToMusic(this.juice, this.musicDirector);
     installHitTextDepth(particles, () => this.player, () => waves.zombies);
     silence2DOnlyParticles(particles);
@@ -1028,13 +1035,6 @@ export class Game3D {
       worldToScreen: (wx, wy, wz = 0) => this.projectWorldToOverlay(wx, wy, wz)
     };
     this.lastHudValues = Object.create(null);
-
-    // Milestone 3 (F3.1, F3.2): Combat combo, grab, clutch & stage reaction tracking
-    this.lastComboMilestone = 0;
-    this.lastGrabHitApplied = false;
-    this.clutchReactionTriggered = false;
-    this.clutchCooldownTimer = 0;
-    this.lastStageObjectiveComplete = false;
 
     // Feature F2.2: Pools & Material Caches
     this.voxelParticles = [];
@@ -2051,15 +2051,7 @@ export class Game3D {
       if (el) {
         el.addEventListener('click', () => {
           if (this.state === 'PLAYING') {
-            const summoned = allies.summonAlly(type, this.player.x, this.groundY, this.player.facing, waves.zombies);
-            if (summoned) {
-              const summonedAlly = type === 'cursor'
-                ? allies.activeCursors?.[allies.activeCursors.length - 1]
-                : allies.activeAllies?.[allies.activeAllies.length - 1];
-              if (type !== 'purple' || !isKingOrangeWithPlayer(allies)) {
-                speech.triggerTeamBanter(type, 'summon', { anchor: summonedAlly });
-              }
-            }
+            allies.summonAlly(type, this.player.x, this.groundY, this.player.facing, waves.zombies);
           }
         });
       }
@@ -3020,82 +3012,7 @@ export class Game3D {
   }
 
   resetCombatSpeechState() {
-    this.lastComboMilestone = 0;
-    this.lastGrabHitApplied = false;
-    this.clutchReactionTriggered = false;
-    this.clutchCooldownTimer = 0;
-    this.lastStageObjectiveComplete = false;
-  }
-
-  updateCombatSpeechReactions(simDt) {
-    if (this.creativeMode && this.creativeGodMode) {
-      // God mode disables clutch reactions
-      return;
-    }
-
-    // ------------------------------------------------------------------------
-    // F3.1: Combat Combo Milestones (10-hit, 20-hit, 30-hit)
-    // ------------------------------------------------------------------------
-    const curCombo = combat.combo || 0;
-    if (curCombo < 10) {
-      this.lastComboMilestone = 0;
-    } else if (curCombo >= 30 && this.lastComboMilestone < 30) {
-      this.lastComboMilestone = 30;
-      speech.onCombatEvent?.('combo', { hits: 30, anchor: this.player });
-    } else if (curCombo >= 20 && this.lastComboMilestone < 20) {
-      this.lastComboMilestone = 20;
-      speech.onCombatEvent?.('combo', { hits: 20, anchor: this.player });
-    } else if (curCombo >= 10 && this.lastComboMilestone < 10) {
-      this.lastComboMilestone = 10;
-      speech.onCombatEvent?.('combo', { hits: 10, anchor: this.player });
-    }
-
-    // ------------------------------------------------------------------------
-    // F3.1: Grab Finisher Execution
-    // ------------------------------------------------------------------------
-    const move = this.player?.activeMove;
-    if (move && move.action === 'grab') {
-      if (move.hitApplied && !this.lastGrabHitApplied) {
-        this.lastGrabHitApplied = true;
-        const grabPhrases = ['SLAM DUNK!', 'SEISMIC SLAM!', 'KNOCKOUT SLAM!'];
-        const text = grabPhrases[Math.floor(Math.random() * grabPhrases.length)];
-        speech.onCombatEvent?.('grab', { text, anchor: this.player });
-      }
-    } else if (!move) {
-      this.lastGrabHitApplied = false;
-    }
-
-    // ------------------------------------------------------------------------
-    // F3.2: Low-HP Clutch Reactions (<25% HP)
-    // ------------------------------------------------------------------------
-    if (this.clutchCooldownTimer > 0) {
-      this.clutchCooldownTimer -= simDt;
-    }
-    const player = this.player;
-    if (player && !player.isDead && (player.maxHp || 0) > 0) {
-      const hpRatio = player.hp / player.maxHp;
-      if (hpRatio < 0.25 && player.hp > 0) {
-        if (!this.clutchReactionTriggered && this.clutchCooldownTimer <= 0) {
-          this.clutchReactionTriggered = true;
-          this.clutchCooldownTimer = 15.0; // 15-second cooldown against spam
-          speech.onCombatEvent?.('low_hp', { anchor: player });
-        }
-      } else if (hpRatio >= 0.28) {
-        // Hysteresis reset: clear triggered flag once healed back above 28%
-        this.clutchReactionTriggered = false;
-      }
-    }
-
-    // ------------------------------------------------------------------------
-    // F3.2: Stage Objective Clear Reaction
-    // ------------------------------------------------------------------------
-    if (this.stageManager?.isObjectiveComplete && !this.stageManager.isTrophyRoom && !this.lastStageObjectiveComplete) {
-      this.lastStageObjectiveComplete = true;
-      speech.onCombatEvent?.('stage_clear', {
-        stage: this.stageManager.currentStage,
-        anchor: this.player
-      });
-    }
+    (this.fightTalk ||= new FightTalk()).reset();
   }
 
   startGame(options = {}) {
@@ -3156,7 +3073,6 @@ export class Game3D {
     this.prepareWeaponPickup(stage);
     this.captureStageCheckpoint();
     this.showMissionStrip(stage, checkpoint ? 'CONTINUE' : '');
-    speech.onCombatEvent?.('stage_start', { stage, anchor: this.player });
 
     this.syncStageSelectors(stage);
   }
@@ -3213,7 +3129,6 @@ export class Game3D {
     this.prepareWeaponPickup(stage);
     this.captureStageCheckpoint();
     this.showMissionStrip(stage, 'RETRY');
-    speech.onCombatEvent?.('stage_start', { stage, anchor: this.player });
     waves.startWave(stage);
   }
 
@@ -3274,7 +3189,6 @@ export class Game3D {
     this.prepareWeaponPickup(nextStage);
     this.captureStageCheckpoint();
     this.showMissionStrip(nextStage);
-    speech.onCombatEvent?.('stage_start', { stage: nextStage, anchor: this.player });
 
     this.syncStageSelectors(nextStage);
   }
@@ -3318,13 +3232,6 @@ export class Game3D {
     audio.setBGMDucked?.(false);
     this.showMissionStrip(34, 'EPILOGUE');
     particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ 3D TROPHY ROOM UNLOCKED! ★', '#ffd54a');
-    speech.spawnSpeechBubble?.('orange', 'TROPHY ROOM UNLOCKED!', {
-      style: 'comic',
-      mood: '★',
-      priority: 4,
-      anchor: this.player
-    });
-
     this.syncStageSelectors(35);
   }
 
@@ -3361,12 +3268,6 @@ export class Game3D {
     projectiles.reset();
     allies.reset(false);
     this.player.cancelHook?.(true);
-    speech.spawnSpeechBubble?.('orange', 'VICTORY! WE WON!', {
-      style: 'comic',
-      mood: '★',
-      priority: 5,
-      anchor: this.player
-    });
     save.recordRun(combat.score, combat.maxCombo, combat.totalKills);
     save.recordVictory();
     this.syncContinueButton();
@@ -3867,18 +3768,8 @@ export class Game3D {
     });
     speech.observeFight(waves.zombies);
     speech.update(simDt, this.player);
-    this.updateCombatSpeechReactions(simDt);
+    this.fightTalk?.update(simDt, { player: this.player, enemies: waves.zombies, stages: this.stageManager, combo: combat.combo, allies });
     this.updateWeaponPickup();
-
-    // Ambient zombie comedy banter: occasional humorous retorts during active zombie waves
-    this.zombieRetortTimer = (this.zombieRetortTimer || 0) + simDt;
-    if (this.zombieRetortTimer >= 14.0) {
-      this.zombieRetortTimer = 0;
-      const normalZombies = (waves.zombies || []).filter((z) => !z.isDead && !z.isBoss && !z.isMercenary);
-      if (normalZombies.length >= 2) {
-        speech.triggerRandomZombieRetort?.({ anchor: normalZombies[0] });
-      }
-    }
 
     // Update 3D Arena, 3D Laser Contact Damage & Voxel Particles
     this.arena3D.update(simDt);
@@ -4364,11 +4255,11 @@ export class Game3D {
     audio.playUpgradeBuy?.();
     particles.addShockwave?.(this.player.x, this.groundY - 15, 110, '#38bdf8', 8);
     particles.createDust?.(this.player.x, this.groundY, 14);
-    speech.spawnSpeechBubble?.(this.player, 'WHOA! WATCH THE VOID!', {
+    speech.spawnSpeechBubble?.('orange', nextLine('fall'), {
+      anchor: this.player,
       style: 'comic',
       mood: '💧',
       priority: 3,
-      duration: 1.5,
       bypassCooldown: true
     });
   }

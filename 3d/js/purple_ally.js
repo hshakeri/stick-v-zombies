@@ -3,10 +3,10 @@
 // & Old Updates Playable Archive Catalog (Zero Three.js — Shared by 2D & 3D!)
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.5';
-import { particles } from '../../js/engine/particles.js?v=10.5';
-import { audio } from '../../js/engine/audio.js?v=10.5';
-import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=10.5';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.6';
+import { particles } from '../../js/engine/particles.js?v=10.6';
+import { audio } from '../../js/engine/audio.js?v=10.6';
+import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=10.6';
 
 const ALLY_ARENA_BOUND = 1030;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -132,6 +132,7 @@ export function isKingOrangeWithPlayer(alliesManager) {
   );
 }
 
+const JOINING_STAY = 5.5;
 function findActiveKingAlly(alliesManager) {
   if (!alliesManager?.activeAllies) return null;
   return alliesManager.activeAllies.find(
@@ -505,13 +506,17 @@ export function updatePurpleAlly(ally, dt, groundY, zombies, player, camera, all
         }
         ally.pose = 'wave';
         ally.saidHiToKing = true;
-        ally.kingReplyPending = true;
+        ally.kingReplyPending = !ally.joining;
         ally.kingReplyTimer = 0.36;
         ally.landedTargetDuration = PURPLE_ALLY_CONFIG.landedWithKingDuration;
         // Extend life so Purple finishes waving & King Orange finishes replying before smooth takeoff
         ally.life = Math.max(ally.life, ally.landedTargetDuration + PURPLE_ALLY_CONFIG.takeoffDuration + 0.15);
 
-        emitPurpleSpeech('HI, KING!', 'ally-purple', ally.x, ally.y, ally, speech2d, speech3d, {
+        if (ally.joining) {
+          // The first time they meet out here, both have more to say.
+          ally.landedTargetDuration = ally.life = JOINING_STAY;
+          speech3d?.triggerNamedBanter('join_purple');
+        } else emitPurpleSpeech('HI, KING!', 'ally-purple', ally.x, ally.y, ally, speech2d, speech3d, {
           priority: 4,
           mood: '★',
           duration: 1.7,

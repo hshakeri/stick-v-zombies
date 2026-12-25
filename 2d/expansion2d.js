@@ -18,17 +18,17 @@
 
 import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.4';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.0';
-import { audio } from '../js/engine/audio.js?v=10.5';
-import { input } from '../js/engine/input.js?v=10.5';
-import { particles } from '../js/engine/particles.js?v=10.5';
-import { Player } from '../js/entities/player.js?v=10.5';
-import { waves } from '../js/systems/waves.js?v=10.5';
-import { combat } from '../js/systems/combat.js?v=10.5';
-import { shop } from '../js/systems/shop.js?v=10.5';
-import { projectiles } from '../js/entities/projectiles.js?v=10.5';
-import { allies } from '../js/entities/allies.js?v=10.5';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.5';
-import { save } from '../js/systems/save.js?v=10.5';
+import { audio } from '../js/engine/audio.js?v=10.6';
+import { input } from '../js/engine/input.js?v=10.6';
+import { particles } from '../js/engine/particles.js?v=10.6';
+import { Player } from '../js/entities/player.js?v=10.6';
+import { waves } from '../js/systems/waves.js?v=10.6';
+import { combat } from '../js/systems/combat.js?v=10.6';
+import { shop } from '../js/systems/shop.js?v=10.6';
+import { projectiles } from '../js/entities/projectiles.js?v=10.6';
+import { allies } from '../js/entities/allies.js?v=10.6';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.6';
+import { save } from '../js/systems/save.js?v=10.6';
 
 import {
   OVERWORLD_OUTPOST_BLOCKS,
@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.7';
+} from '../3d/js/campaign3d.js?v=12.8';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.9';
+} from '../3d/js/bowsy_mario.js?v=2.0';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,14 +61,14 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.5';
+import { speech3d } from '../3d/js/speech3d.js?v=11.6';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=11.9';
+} from '../3d/js/purple_ally.js?v=12.0';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=13.0';
+} from '../3d/js/gameplay_features.js?v=13.1';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -98,12 +98,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=12.4';
+} from './arenas2d.js?v=12.5';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=12.2';
+} from './bosses2d.js?v=12.3';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -116,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=2.6';
+} from '../3d/js/game_feel.js?v=2.7';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -129,26 +129,30 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.8';
+} from '../3d/js/combo_cam.js?v=1.9';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.4';
 import { drawStageFloor2D } from './floors2d.js?v=1.0';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.9';
+} from '../3d/js/hazard_ai.js?v=2.0';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.1';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
-import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.1';
+import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
+import { installVoices } from '../3d/js/voice_fx.js?v=1.0';
+import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
+import { createCast } from '../3d/js/story_cast.js?v=1.0';
+import { FightTalk } from '../3d/js/fight_talk.js?v=1.0';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=1.6';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.0';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.6';
+} from '../3d/js/combat_juice.js?v=1.7';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.1';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.7';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
@@ -206,31 +210,6 @@ export const STAGE_OPTIONS_2D = Object.freeze([
 const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34]);
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-
-function map2DSpeakerTo3D(speakerType, anchor) {
-  if (anchor && typeof anchor === 'object') {
-    if (anchor.type) return anchor.type;
-    if (anchor.canDoubleJump !== undefined) return 'orange';
-  }
-  const raw = String(speakerType || 'orange');
-  if (raw.startsWith('player')) return 'orange';
-  if (raw.startsWith('ally-')) return raw.slice(5);
-  if (raw === 'darkLord') return 'dark_lord';
-  if (raw === 'kingOrange') return 'king_orange';
-  if (raw === 'creeperLord') return 'creeper_lord';
-  if (raw === 'giantCat') return 'giant_cat';
-  if (raw === 'luckyOrb') return 'lucky_orb';
-  if (raw === 'titan') return 'titan_boss';
-  return raw;
-}
-
-function inferStyleForSpeaker(speakerKey, priority = 1) {
-  if (speakerKey === 'cursor') return 'cyber';
-  const voice = bossVoice(speakerKey);
-  if (voice) return voice;
-  if (speakerKey.startsWith('mercenary_')) return 'pixel';
-  return priority >= 4 ? 'shout' : 'comic';
-}
 
 function ensure2DExpansionDOM() {
   if (typeof document === 'undefined') return;
@@ -496,6 +475,9 @@ export function install2DExpansion(game) {
   const juice = installCombatJuice({ audio, camera: game.camera, save });
   installGameFeel({ waves, camera: game.camera });
   const musicDirector = installMusicDirector(audio);
+  installVoices(audio);
+  loadSpeechFonts();
+  speech3d.cast = createCast({ allies, enemies: () => waves.zombies });
   listenToMusic(juice, musicDirector);
   installCameraFeel2D(game.camera);
   const comboCam = new ComboCam({ getPlayer: () => game.player });
@@ -566,8 +548,6 @@ export function install2DExpansion(game) {
     groundHoles: [],
     lastSpaceTapTime: 0,
     lastSafeIslandX: -650,
-    lastComboMilestone: 0,
-    lowHpCalloutCooldown: 0,
     activeDamagePhase: null,
     lastDamageCause: '',
     lastDeathReason: '',
@@ -656,39 +636,6 @@ export function install2DExpansion(game) {
       return projOut;
     }
   };
-
-  // Bridge base 2D speech.spawnBubble -> expressive comic speech3d when 2D game is running
-  if (!speech2d._bridgedToSpeech3D2D) {
-    speech2d._bridgedToSpeech3D2D = true;
-    const origSpawnBubble2D = speech2d.spawnBubble.bind(speech2d);
-    const origResetSpeech2D = speech2d.reset.bind(speech2d);
-
-    // speech2d.spawnBubble already forwards to speech3d (3d/js/speech3d.js), so calling both
-    // spawned every core line twice. Spawn once, with the 2D speaker mapping and the caller's cooldown.
-    speech2d.spawnBubble = (x, y, text, speakerType = 'player', duration = 1.6, options = {}) => {
-      if (!game._expansion2DInstalled) return origSpawnBubble2D(x, y, text, speakerType, duration, options);
-      const speakerKey = map2DSpeakerTo3D(speakerType, options?.anchor);
-      const style = options?.style || inferStyleForSpeaker(speakerKey, options?.priority || 1);
-      return Boolean(speech3d.spawnSpeechBubble(speakerKey, text, {
-        x,
-        y: y - 48,
-        z: 0,
-        duration,
-        style,
-        priority: options?.priority ?? 2,
-        anchor: options?.anchor || null,
-        repeatKey: options?.repeatKey,
-        eventKey: options?.eventKey,
-        cooldownMs: options?.cooldownMs,
-        bypassCooldown: options?.cooldownMs === 0 || Boolean(options?.bypassCooldown)
-      }));
-    };
-
-    speech2d.reset = () => {
-      origResetSpeech2D();
-      speech3d.reset?.();
-    };
-  }
 
   // --------------------------------------------------------------------------
   // Stage Manager Render & Solid-Platform Extensions
@@ -1499,7 +1446,9 @@ export function install2DExpansion(game) {
     }
   }
 
+  const fightTalk = new FightTalk();
   function resetMegaStageState(suppressModeReset = false) {
+    fightTalk.reset();
     if (!suppressModeReset) {
       mega.mode = 'campaign';
       mega.bossRushActive = false;
@@ -1609,7 +1558,6 @@ export function install2DExpansion(game) {
       : (checkpoint && checkpoint.stage >= 1 && checkpoint.stage <= 34 ? checkpoint.stage : 1);
 
     clearCreativeBlocks();
-    sandbox.lastComboMilestone = 0;
     sandbox.lastDamageCause = '';
     sandbox.lastDeathReason = '';
     // A new run drops last run's perks/mutators; Boss Rush & Endless pass
@@ -2350,43 +2298,12 @@ export function install2DExpansion(game) {
       onSpawnRainTNT: (x) => placeCreativeBlock('tnt_block', { x, y: game.groundY - 260, silent: true })
     });
 
-    if (combat.combo >= 10) {
-      const tier = combat.combo >= 30 ? 30 : (combat.combo >= 20 ? 20 : 10);
-      if (tier > sandbox.lastComboMilestone) {
-        sandbox.lastComboMilestone = tier;
-        const line = tier === 30
-          ? '30 HIT COMBO! UNSTOPPABLE!'
-          : (tier === 20 ? '20 HITS! STICK-TACULAR!' : '10 HIT STREAK! KEEP DRAWING!');
-        speech3d.spawnSpeechBubble('orange', line, {
-          style: tier >= 20 ? 'shout' : 'comic',
-          priority: 4,
-          mood: '⚡',
-          anchor: player,
-          fightLine: tier === 30 ? 'moment' : 'chatter',
-          bypassCooldown: true
-        });
-      }
-    } else if (combat.combo < 3) {
-      sandbox.lastComboMilestone = 0;
-    }
-
-    if (sandbox.lowHpCalloutCooldown > 0) sandbox.lowHpCalloutCooldown -= simDt;
-    if (!player.isDead && !player.isGodMode && player.hp > 0 && player.hp <= 28 && sandbox.lowHpCalloutCooldown <= 0) {
-      sandbox.lowHpCalloutCooldown = 14;
-      speech3d.spawnSpeechBubble('orange', 'LOW HP! NEED BLUE POTION!', {
-        style: 'shout',
-        priority: 4,
-        mood: '💧',
-        anchor: player,
-        bypassCooldown: true
-      });
-    }
-
     try {
       // speech2d.update forwards to speech3d.update, so one call ages bubbles once per frame.
       speech3d.playerRef = player;
       speech3d.observeFight(waves.zombies);
       speech3d.update(simDt);
+      fightTalk.update(simDt, { player, enemies: waves.zombies, stages: game.stageManager, combo: combat.combo, allies });
     } catch (e) {
       console.error('Speech update error:', e);
     }

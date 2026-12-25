@@ -5,6 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
+import { SCENES } from '../3d/js/story.js?v=1.0';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,16 +27,16 @@ import {
   resolveBossType,
   secretBossPillLabel,
   secretBossStage
-} from '../3d/js/boss_registry.js?v=1.1';
+} from '../3d/js/boss_registry.js?v=1.2';
 import {
   BOSS_RUSH_ROSTER,
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=13.0';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.0';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=11.5';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=12.7';
+} from '../3d/js/gameplay_features.js?v=13.1';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.1';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=11.6';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=12.8';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -52,7 +54,12 @@ test('Registry: every row is complete, types are unique and aliases never shadow
       assert.ok(row.badge, `${row.type} has a speech badge`);
       assert.ok(row.speechPriority >= 2, `${row.type} has a speech priority`);
     }
-    if (row.secret) assert.ok(row.intro?.banner && row.intro?.line, `secret ${row.type} has an intro`);
+    if (row.secret) {
+      assert.ok(row.intro?.banner, `secret ${row.type} has an intro banner`);
+      for (const event of ['intro', 'phase', 'defeat']) {
+        assert.ok(SCENES[`boss_${speakerKey(row.type)}_${event}`], `secret ${row.type} has an ${event} scene`);
+      }
+    }
     if (row.group) assert.ok(getBossRow(row.group), `${row.type} belongs to an existing squad`);
   }
   for (const row of BOSS_REGISTRY) {

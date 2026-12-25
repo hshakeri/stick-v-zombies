@@ -3,12 +3,12 @@
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.5';
-import { audio } from '../../js/engine/audio.js?v=10.5';
-import { combat } from '../../js/systems/combat.js?v=10.5';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
-import { speech3d as speech } from './speech3d.js?v=11.5';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.6';
+import { particles } from '../../js/engine/particles.js?v=10.6';
+import { audio } from '../../js/engine/audio.js?v=10.6';
+import { combat } from '../../js/systems/combat.js?v=10.6';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.6';
+import { speech3d as speech } from './speech3d.js?v=11.6';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.7';
 import {
   dampVx,
   stridePulse,
@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   ENDERMAN_GLITCH_CLEARANCE
-} from './boss_motion.js?v=2.0';
+} from './boss_motion.js?v=2.1';
 
 const LEFT = -950;
 const RIGHT = 950;
@@ -137,15 +137,7 @@ export class HerobrineBoss {
       particles.addShockwave(this.x, this.y - 45, 260, '#ffffff', 12);
       particles.addShockwave(this.x, this.y - 45, 190, '#c084fc', 10);
       particles.addTextBanner(this.x, this.y - 135, '👁️ HEROBRINE UNLEASHED! 👁️', '#ffffff');
-      speech.spawnSpeechBubble(this, 'YOU CANNOT DELETE A LEGEND.', {
-        style: 'shout',
-        badge: '👁️ HEROBRINE',
-        mood: '⚡',
-        priority: 5,
-        trauma: 1.0,
-        anchor: this,
-        bypassCooldown: true
-      });
+      speech.triggerNamedBanter('boss_herobrine_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -376,9 +368,8 @@ export class HerobrineBoss {
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.45 : 0.58;
     this.attackHit = false;
     this.blinkTargetX = clamp((player?.x ?? this.x) - ((player?.facing || 1) * 76), LEFT + 50, RIGHT - 50);
-    speech.spawnSpeechBubble(this, 'BLINK... BEHIND YOU.', {
+    speech.spawnSpeechBubble(this, 'BEHIND YOU.', {
       style: 'shout',
-      badge: '👁️ HEROBRINE',
       mood: '⚡',
       priority: 4,
       anchor: this
@@ -467,14 +458,7 @@ export class HerobrineBoss {
       audio.playFinisherImpact?.();
       particles.addShockwave(this.x, this.y - 45, 290, '#ffffff', 14);
       particles.addTextBanner(this.x, this.y - 135, '👁️ HEROBRINE BANISHED! 👁️', '#e9d5ff');
-      speech.spawnSpeechBubble(this, 'THE EYES... FADE...', {
-        style: 'shout',
-        badge: '👁️ HEROBRINE',
-        mood: '💀',
-        priority: 5,
-        anchor: this,
-        bypassCooldown: true
-      });
+      speech.triggerNamedBanter('boss_herobrine_defeat', { anchor: this });
     }
   }
 
@@ -686,15 +670,7 @@ export class VictimBoss {
       camera?.addShake?.(0.65);
       particles.addShockwave(this.x, this.y - 45, 270, '#38bdf8', 12);
       particles.addTextBanner(this.x, this.y - 135, '🕶️ WELCOME TO THE BOX! 🕶️', '#94a3b8');
-      speech.spawnSpeechBubble(this, 'IN THE BOX, I OWN EVERY FRAME.', {
-        style: 'pixel',
-        badge: '🕵️ VICTIM',
-        mood: '!',
-        priority: 5,
-        trauma: 1.0,
-        anchor: this,
-        bypassCooldown: true
-      });
+      speech.triggerNamedBanter('boss_victim_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -878,9 +854,8 @@ export class VictimBoss {
     this.state = 'clone_cast';
     this.stateDuration = this.stateTimer = 0.52;
     this.attackHit = false;
-    speech.spawnSpeechBubble(this, 'CLONE. DUPLICATE. OVERRUN.', {
+    speech.spawnSpeechBubble(this, 'COPY. PASTE. OVERRUN.', {
       style: 'pixel',
-      badge: '🕵️ VICTIM',
       mood: '!',
       priority: 4,
       anchor: this
@@ -945,14 +920,7 @@ export class VictimBoss {
       audio.playFinisherImpact?.();
       particles.addShockwave(this.x, this.y - 45, 290, '#38bdf8', 14);
       particles.addTextBanner(this.x, this.y - 135, '🕵️ VICTIM DEFEATED — THE BOX FALLS! 🕵️', '#38bdf8');
-      speech.spawnSpeechBubble(this, 'THE BOX... SHATTERED...', {
-        style: 'pixel',
-        badge: '🕵️ VICTIM',
-        mood: '💀',
-        priority: 5,
-        anchor: this,
-        bypassCooldown: true
-      });
+      speech.triggerNamedBanter('boss_victim_defeat', { anchor: this });
     }
   }
 

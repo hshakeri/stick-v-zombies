@@ -1,4 +1,4 @@
-import { audio } from './audio.js?v=10.5';
+import { audio } from './audio.js?v=10.6';
 export const MAX_SPEECH_CHARS = 24;
 export const MAX_SPEECH_LINES = 2;
 export const MAX_SPEECH_BUBBLES = 3;
@@ -84,55 +84,55 @@ export const SPEECH_CORPUS = {
 	chosen: ['NOT DONE.','RETURN.']
   },
   titan: {
-	default: ['BIG PROCESS. NO EXIT.', 'CRASH. EVERYTHING.'],
-	intro: ['TITAN.EXE AWAKE.', 'SYSTEM SMASH TIME.'],
-	phase: ['RAGE: OVERCLOCKED.', 'ERROR: NO MERCY.'],
-	defeat: ['TITAN... SLEEPS.', 'PROCESS KILLED.']
+	default: ['ONLY SMASH.', 'CRASH. EVERYTHING.'],
+	intro: ['NO LAST FRAME. NO END.', 'SMASH TIME.'],
+	phase: ['FALL DOWN. GET UP.', 'SMASH AGAIN.'],
+	defeat: ['TITAN... SLEEPS.', 'STAYING DOWN?']
   },
   darkLord: {
-	default: ['RUN, LITTLE FILE.', 'VIRABOTS, FETCH!', 'NO ESCAPE KEY.'],
-	intro: ['BACKUP ONLINE.', 'OLD FIGHT. NEW DOOM.'],
-	summon: ['SWARM, GO!', 'VIRABOTS, FETCH!'],
-	phase: ['POWER: MAX.', 'BACKUP OVERCLOCKED.'],
-	hurt: ['CORRUPTED, NOT WEAK.', 'THAT FRAME WAS MINE.'],
-	defeat: ['BACKUP DELETED.', 'NOT... AGAIN.']
+	default: ['RUN, LITTLE DRAWING.', 'VIRABOTS, FETCH!', 'NO ESCAPE KEY.'],
+	intro: ['I AM ONLY A COPY.', 'THE HATE IS REAL.'],
+	summon: ['SWARM. GO.', 'VIRABOTS, FETCH!'],
+	phase: ['COPY ME AGAIN.', 'I ONLY GET WORSE.'],
+	hurt: ['COPIED. NOT WEAK.', 'THAT FRAME WAS MINE.'],
+	defeat: ["I'LL BE BACK.", 'NOT... AGAIN.']
   },
   kingOrange: {
-	default: ['LOOP COMMAND: FIGHT.', 'REPLAYING ATTACK.', 'THE LOOP COMMANDS ME.'],
-	intro: ['REPLAY LOADED.', 'THIS IS ONLY A COPY.'],
-	command: ['BLOCKS: EXECUTE!', 'COMMAND STACK: GO!'],
-	phase: ['LOOP SPEED: DOUBLE.', 'REWIND. TRY AGAIN.'],
-	defeat: ['MY TURN TO HELP.', 'LOOP BROKEN. TEAM?']
+	default: ["IT WON'T STOP!", 'THE LOOP COMMANDS ME.', 'HELP ME... STOP!'],
+	intro: ["THE LOOP WON'T STOP.", 'PLEASE... HURRY!'],
+	command: ['BLOCKS... MOVE!', "IT'S MOVING MY HANDS!"],
+	phase: ['FASTER! TOO FAST!', 'KEEP LOOKING AT ME!'],
+	defeat: ["IT'S QUIET.", 'THE LOOP IS QUIET.']
   },
   creeperLord: {
-	default: ['TOTEM ONLINE.', 'CLAN CACHE: LOCKED.'],
-	intro: ['CLAN REPLAY: RISE!', 'CROWN ONLINE.'],
-	blast: ['HISS... HOLD THAT!', 'CROWN GOES BOOM!'],
-	phase: ['CLAN POWER: DOUBLE!', 'TOTEM: OVERCLOCKED!'],
-	defeat: ['REPLAY DISARMED.', 'TOTEM: OFFLINE.']
+	default: ['HOLD THAT POSE!', 'THE CROWN WINS!'],
+	intro: ['TAKE ONE!', 'THE CROWN WINS!'],
+	blast: ['HISS... HOLD THAT!', 'SPECIAL EFFECTS!'],
+	phase: ['TAKE TWO!', 'MORE FUSE!'],
+	defeat: ['CUT. CUT!', 'THAT WAS THE TAKE.']
   },
   giantCat: {
-	default: ['MROW.EXE!', 'BIG CAT. SMALL SCREEN.'],
-	intro: ['GIANT REPLAY: AWAKE!', 'WHO WOKE THE CAT?'],
+	default: ['MROW!', 'BIG CAT. SMALL SCREEN.'],
+	intro: ['WHO CANCELLED MY NAP?', 'MRROOOW!'],
 	pounce: ['ZOOMIES!', 'PAWS INCOMING!'],
-	phase: ['NAP CANCELLED!', 'CHONK MODE: ON!'],
-	defeat: ['CATNAP RESTORED.', 'MROW... TIME OUT.']
+	phase: ['NO NAP. NO MERCY.', 'CHONK MODE: ON!'],
+	defeat: ['BACK TO BED.', 'MROW... NAP TIME.']
   },
   luckyOrb: {
 	default: ['ROLL AGAIN?', 'LUCK: LOADED.'],
-	intro: ['CHANCE ENGINE: ON.', 'FEELING LUCKY?'],
+	intro: ['HEADS YOU LOSE.', 'TAILS YOU LOSE.'],
 	roll: ['BAD ROLL!', 'BOUNCE THIS!'],
 	drop: ['PICK A SAFE SPOT.', 'JACKPOT INCOMING!'],
-	phase: ['ODDS: DOUBLED.', 'REROLLING!'],
-	defeat: ['ORB SENT HOME.', 'LUCK RAN OUT!']
+	phase: ['ODDS: DOUBLED.', 'REROLL!'],
+	defeat: ['THE HOUSE... LOSES?', 'LUCK RAN OUT!']
   },
   h4c3r: {
-	default: ['ACCESS GRANTED.', 'PATCH THIS.', 'I AM ROOT.'],
-	intro: ['WELCOME TO MY SCREEN.', 'RESTORE KEY DETECTED.'],
+	default: ['MY CANVAS NOW.', 'UNDO THIS.', 'I WANT AN ENDING.'],
+	intro: ['YOU GOT AN ENDING.', 'I GOT A RECYCLE BIN.'],
 	select: ['CLICK. DRAG. DELETE.', 'YOU ARE SELECTED.'],
-	phase: ['NEW PHASE DEPLOYED.', 'PATCH REJECTED.'],
-	root: ['ROOT OWNS THIS CANVAS.', 'PERMISSION: DENIED.'],
-	defeat: ['SESSION TERMINATED.', 'LOGGING... OUT?']
+	phase: ['NOBODY FINISHES.', 'NOT WITHOUT ME.'],
+	root: ['UNDO. UNDO. UNDO!', 'NOT THE LAST FRAME!'],
+	defeat: ['NOBODY FINISHED ME.', 'JUST ONE MORE LINE...']
   }
 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));

@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=10.5';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=10.5';
+import { Camera } from '../js/engine/camera.js?v=10.6';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=10.6';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=10.5';
-import { AllyManager, allies } from '../js/entities/allies.js?v=10.5';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.5';
-import { H4C3R } from '../js/entities/h4c3r.js?v=10.5';
-import { KingOrange } from '../js/entities/king_orange.js?v=10.5';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=10.5';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.5';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=10.5';
-import { Zombie } from '../js/entities/zombies.js?v=10.5';
-import { weapons } from '../js/entities/weapons.js?v=10.5';
-import { combat } from '../js/systems/combat.js?v=10.5';
-import { SaveSystem, save } from '../js/systems/save.js?v=10.5';
-import { shop } from '../js/systems/shop.js?v=10.5';
-import { Game } from '../js/main.js?v=10.5';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=10.5';
+} from '../js/engine/speech.js?v=10.6';
+import { AllyManager, allies } from '../js/entities/allies.js?v=10.6';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.6';
+import { H4C3R } from '../js/entities/h4c3r.js?v=10.6';
+import { KingOrange } from '../js/entities/king_orange.js?v=10.6';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=10.6';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.6';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=10.6';
+import { Zombie } from '../js/entities/zombies.js?v=10.6';
+import { weapons } from '../js/entities/weapons.js?v=10.6';
+import { combat } from '../js/systems/combat.js?v=10.6';
+import { SaveSystem, save } from '../js/systems/save.js?v=10.6';
+import { shop } from '../js/systems/shop.js?v=10.6';
+import { Game } from '../js/main.js?v=10.6';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=10.6';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=10.5';
+} from '../js/systems/waves.js?v=10.6';
 
-const RELEASE_MODULE_VERSION = '10.5';
+const RELEASE_MODULE_VERSION = '10.6';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -977,7 +977,17 @@ test('clearing a stage gives the exit a brief camera cue', () => {
   projectiles.reset();
 });
 
-test('stage clear fires the written ally reaction and campaign clue', () => {
+/** Runs with one stage of a script loaded (the real one is 3d/js/story.js, checked in story.test.mjs). */
+function withBeat(stage, run, extra = {}) {
+  const beat = Object.freeze({
+    act: 'CHAPTER 1: TEST', mission: 'FIND THE BUTTON', clearText: 'BUTTON FOUND!', clue: 'IT LEADS DOWNSTAIRS',
+    bossLabel: null, allyReaction: { ally: 'yellow', line: 'I MADE A BUTTON.' }, ...extra
+  });
+  CAMPAIGN_BEATS[stage] = beat;
+  try { run(beat); } finally { delete CAMPAIGN_BEATS[stage]; }
+}
+
+test('stage clear fires the written ally reaction and campaign clue', () => withBeat(6, () => {
   projectiles.reset();
   particles.reset();
   speech.reset();
@@ -1001,7 +1011,7 @@ test('stage clear fires the written ally reaction and campaign clue', () => {
   projectiles.reset();
   particles.reset();
   speech.reset();
-});
+}));
 
 test('H4C3R defeat enters the trophy room after its full framing beat', () => {
   projectiles.reset();
@@ -1091,7 +1101,7 @@ test('the trophy-room Results door completes once without starting another wave'
   assert.equal(manager.exitDoor.isOpen, false);
 });
 
-test('boss-stage exit pans wait for the death explosion focus', () => {
+test('boss-stage exit pans wait for the death explosion focus', () => withBeat(11, () => {
   const manager = new StageManager();
   manager.loadStage(11);
   const calls = [];
@@ -1114,7 +1124,7 @@ test('boss-stage exit pans wait for the death explosion focus', () => {
 	assert.equal(calls[1][0], 'zoom');
 	for (let i = 0; i < 25; i += 1) manager.update(0.016, player, clearedWave, () => { exits += 1; }, camera);
 	assert.equal(exits, 1, 'door entry resumes after the framing and hold complete');
-});
+}, { bossLabel: 'KING ORANGE' }));
 
 test('new boss renderers are pure and expose the wave-director contract', () => {
   particles.reset();
@@ -1865,25 +1875,19 @@ function collectStringLeaves(value, output = []) {
   return output;
 }
 
-test('all 18 Restore Key missions are immutable and order the replay bosses correctly', () => {
-  assert.deepEqual(Object.keys(CAMPAIGN_BEATS).map(Number), Array.from({ length: 18 }, (_, index) => index + 1));
+test('the core plays without a script, and tells the story of whichever one is loaded', () => {
+  assert.deepEqual(Object.keys(CAMPAIGN_BEATS), [], 'the core carries no story text of its own');
+  const manager = new StageManager();
   for (let stage = 1; stage <= 18; stage += 1) {
-    const beat = CAMPAIGN_BEATS[stage];
-    assert.ok(Object.isFrozen(beat), `stage ${stage} metadata must be immutable`);
-    for (const key of ['act', 'mission', 'clearText', 'clue']) {
-      assert.ok(typeof beat[key] === 'string' && beat[key].length > 0, `stage ${stage} is missing ${key}`);
-    }
+    manager.loadStage(stage);
+    assert.equal(manager.campaignBeat.mission, 'CLEAR THE STAGE');
+    assert.equal(manager.campaignBeat.bossLabel, null);
   }
-
-  assert.match(CAMPAIGN_BEATS[3].clue, /H4C3R/);
-  assert.match(CAMPAIGN_BEATS[8].clue, /H4C3R/);
-  assert.match(CAMPAIGN_BEATS[14].clue, /H4C3R/);
-  assert.equal(CAMPAIGN_BEATS[10].bossLabel, 'DARK LORD // BACKUP');
-  assert.equal(CAMPAIGN_BEATS[11].bossLabel, 'KING ORANGE // REPLAY');
-  assert.equal(CAMPAIGN_BEATS[15].bossLabel, 'CREEPER LORD // REPLAY');
-  assert.equal(CAMPAIGN_BEATS[16].bossLabel, 'GIANT CAT // REPLAY');
-  assert.equal(CAMPAIGN_BEATS[17].bossLabel, 'THE LUCKY ORB');
-  assert.equal(CAMPAIGN_BEATS[18].bossLabel, 'H4C3R');
+  withBeat(3, (beat) => {
+    manager.loadStage(3);
+    assert.equal(manager.campaignBeat, beat);
+    assert.equal(manager.getCampaignBeat(3), beat);
+  });
 });
 
 test('authored wave recipes match every campaign total and pack budget', () => {

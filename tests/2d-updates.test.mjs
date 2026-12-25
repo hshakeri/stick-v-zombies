@@ -4,21 +4,21 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=10.5';
-import { Camera } from '../js/engine/camera.js?v=10.5';
-import { input } from '../js/engine/input.js?v=10.5';
-import { particles } from '../js/engine/particles.js?v=10.5';
-import { audio } from '../js/engine/audio.js?v=10.5';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.5';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.5';
-import { projectiles } from '../js/entities/projectiles.js?v=10.5';
-import { allies } from '../js/entities/allies.js?v=10.5';
-import { weapons } from '../js/entities/weapons.js?v=10.5';
-import { StageManager } from '../js/systems/stages.js?v=10.5';
-import { waves } from '../js/systems/waves.js?v=10.5';
-import { combat } from '../js/systems/combat.js?v=10.5';
-import { shop } from '../js/systems/shop.js?v=10.5';
-import { save } from '../js/systems/save.js?v=10.5';
+import { Game } from '../js/main.js?v=10.6';
+import { Camera } from '../js/engine/camera.js?v=10.6';
+import { input } from '../js/engine/input.js?v=10.6';
+import { particles } from '../js/engine/particles.js?v=10.6';
+import { audio } from '../js/engine/audio.js?v=10.6';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.6';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.6';
+import { projectiles } from '../js/entities/projectiles.js?v=10.6';
+import { allies } from '../js/entities/allies.js?v=10.6';
+import { weapons } from '../js/entities/weapons.js?v=10.6';
+import { StageManager } from '../js/systems/stages.js?v=10.6';
+import { waves } from '../js/systems/waves.js?v=10.6';
+import { combat } from '../js/systems/combat.js?v=10.6';
+import { shop } from '../js/systems/shop.js?v=10.6';
+import { save } from '../js/systems/save.js?v=10.6';
 
 import {
   EnderDragonBoss,
@@ -33,7 +33,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=12.7';
+} from '../3d/js/campaign3d.js?v=12.8';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -43,8 +43,8 @@ import {
   speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=1.9';
-import { speech3d } from '../3d/js/speech3d.js?v=11.5';
+} from '../3d/js/bowsy_mario.js?v=2.0';
+import { speech3d } from '../3d/js/speech3d.js?v=11.6';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -54,11 +54,11 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=12.4';
+} from '../2d/arenas2d.js?v=12.5';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=12.2';
+} from '../2d/bosses2d.js?v=12.3';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -67,17 +67,17 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=13.5';
+} from '../2d/expansion2d.js?v=13.6';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=11.9';
+} from '../3d/js/purple_ally.js?v=12.0';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.3';
+} from '../3d/js/secret_bosses.js?v=12.4';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -87,10 +87,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.0';
+} from '../3d/js/gameplay_features.js?v=13.1';
 
-import { Zombie } from '../js/entities/zombies.js?v=10.5';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.5';
+import { Zombie } from '../js/entities/zombies.js?v=10.6';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.6';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -104,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=2.6';
+} from '../3d/js/game_feel.js?v=2.7';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -129,7 +129,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=1.8';
+} from '../3d/js/combo_cam.js?v=1.9';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -255,7 +255,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=13\.5"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=13\.6"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -634,8 +634,8 @@ test('2D Expansion [7] Expressive 2D Comic Speech Bubbles: banter bridge, boss i
   combat.comboTimer = 2.0;
   game.update(0.05);
   assert.ok(
-    speech3d.activeBubbles.some((b) => String(b.text || '').includes('30 HIT COMBO')),
-    'reaching 30 hits in 2D must trigger an UNSTOPPABLE shout bubble'
+    speech3d.activeBubbles.some((b) => String(b.text || '').includes('30 HITS') && b.style === 'shout'),
+    'reaching 30 hits in 2D must trigger a shout'
   );
 
   calls.save = 0;
@@ -988,7 +988,7 @@ test('2D Expansion [11] Stage 10 AvA 8 Showdown Lake Arena: Outernet Lake, Water
   assert.equal(game.stageManager.currentStage, 10);
   assert.equal(game.stageManager.theme, 'dark_core');
   assert.equal(game.stageManager.stageName, 'Outernet Lake (AvA 8 Showdown)');
-  assert.equal(game.stageManager.campaignBeat?.act, 'II - THE SHOWDOWN (AVA 8)');
+  assert.equal(game.stageManager.campaignBeat?.act, 'CHAPTER 2: UNDELETE');
   assert.equal(game.stageManager.platforms[0]?.title, 'Waterfall_Cliff_Ledge');
   assert.equal(game.stageManager.platforms[1]?.title, 'Shack_Bluff_Overlook');
   assert.equal(game.stageManager.platforms[2]?.title, 'Showdown_Canyon_Crag');
@@ -3814,6 +3814,7 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
     assert.equal(spoken[0].lang, 'it-IT');
     assert.equal(spoken[0].voice?.name, 'Luca');
     assert.ok(spoken[0].pitch > 1.2, 'Mario voice pitch should be bright and playful');
+    speech3d.update(1 / 60); // a scene starts with the next frame
     assert.ok(
       speech3d.activeBubbles.some((b) => String(b.text || '').includes('I am a Mario again!')),
       `speech3d must display "${MARIO_CURED_BUBBLE}" bubble`

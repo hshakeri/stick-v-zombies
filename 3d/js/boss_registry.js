@@ -152,7 +152,7 @@ const BOSS_ROWS = [
     cast: { cured_mario: '🍄 MARIO', mario: '🍄 MARIO', MARIO: '🍄 MARIO' },
     aliases: ['bowser_mario', 'bowsymario', 'mario_boss'], speechPriority: 5, voice: 'shout', turnRate: 10.5,
     weapons: ['staff', 'stone_spear'], pillClass: 'bowsy-boss-pill',
-    intro: { banner: '🍄🔥 SECRET BOSS: BOWSY MARIO! 🔥🍄', line: "GWAHAHA! IT'S-A ME... BOWSY MARIO!!" },
+    intro: { banner: '🍄🔥 SECRET BOSS: BOWSY MARIO! 🔥🍄' },
     death: 'The Second Coming was ground-stomped by Bowsy Mario',
     deathBy: [
       [/axe/, "The Second Coming was chopped by Bowsy Mario's Spinning Axe"],
@@ -163,13 +163,13 @@ const BOSS_ROWS = [
     type: 'herobrine_boss', name: 'HEROBRINE', title: 'Herobrine', stage: 25, secret: true,
     badge: '👁️ HEROBRINE', color: '#4fb3c9', speakers: ['herobrine'], speechPriority: 5, voice: 'shout', turnRate: 16,
     weapons: ['vira_blades', 'staff'],
-    intro: { banner: '👁️ SECRET BOSS: HEROBRINE! 👁️', line: 'HEROBRINE HAS ENTERED THE CANVAS.' }
+    intro: { banner: '👁️ SECRET BOSS: HEROBRINE! 👁️' }
   },
   {
     type: 'victim_boss', name: 'VICTIM', title: 'Victim', stage: 33, secret: true, finale: true,
     badge: '🕵️ VICTIM', color: '#c0394b', speakers: ['victim'], speechPriority: 5, voice: 'pixel', turnRate: 13,
     weapons: ['toolbar_staff', 'pixel_bazooka', 'stone_spear', 'hazard_sign'],
-    intro: { banner: '🕵️ SECRET BOSS: VICTIM! 🕵️', line: 'WELCOME TO ROCKET CORP.' }
+    intro: { banner: '🕵️ SECRET BOSS: VICTIM! 🕵️' }
   }
 ];
 

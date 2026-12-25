@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from '../3d/lib/three.module.min.js';
-import { Game3D } from '../3d/js/game3d.js?v=14.6';
+import { Game3D } from '../3d/js/game3d.js?v=14.7';
 import { createCreatureRig, CreatureRig3D } from '../3d/js/creature_rigs.js?v=1.0';
 import { assignCreature, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.0';
 import { hitFlashColor, setRigFlash, setRigShadows } from '../3d/js/rig_feel3d.js?v=1.1';
-import { disposeHierarchy } from '../3d/js/models3d.js?v=11.9';
+import { disposeHierarchy } from '../3d/js/models3d.js?v=12.0';
 import { WORLD_TO_3D } from '../3d/js/physics3d.js?v=10.8';
-import { Zombie } from '../js/entities/zombies.js?v=10.5';
+import { Zombie } from '../js/entities/zombies.js?v=10.6';
 
 const stages = [2, 6, 7, 12, 23, 30];
 const model = z => Game3D.prototype.createEnemyRig3D(z);

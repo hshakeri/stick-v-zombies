@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-const { audio } = await import('../js/engine/audio.js?v=10.5');
-const { speech: speech2d } = await import('../js/engine/speech.js?v=10.5');
-const speechMod = await import('../3d/js/speech3d.js?v=11.5');
-const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.1');
+const { audio } = await import('../js/engine/audio.js?v=10.6');
+const { speech: speech2d } = await import('../js/engine/speech.js?v=10.6');
+const speechMod = await import('../3d/js/speech3d.js?v=11.6');
+const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.2');
 
 const {
   speech3d,
@@ -51,14 +51,26 @@ test('compact lessons and campaign results have priority over redundant player q
   active = false;
   assert.ok(mgr.onCombatEvent('stage_start', { stage: 2 }));
   mgr.reset();
-  mgr.triggerNamedBanter('boss_h4c3r_defeat');
+  mgr.triggerNamedBanter('boss_titan_defeat');
   mgr.update(0.1);
   active = true;
-  mgr.update(0.55);
-  assert.deepEqual(mgr.activeBubbles.map(b => b.speakerId), ['h4c3r']);
+  for (let t = 0; t < 1.4; t += 0.05) mgr.update(0.05);
+  assert.deepEqual(mgr.activeBubbles.map(b => b.speakerId), ['titan'], 'the summary replaces the answer to a beaten boss');
   assert.equal(mgr.onCombatEvent('stage_clear', {}), null);
   active = false;
+  mgr.reset();
   assert.ok(mgr.onCombatEvent('stage_clear', {}));
+
+  // The last boss is the end of the story: that conversation is always finished.
+  mgr.reset();
+  active = true;
+  mgr.triggerNamedBanter('boss_h4c3r_defeat');
+  const said = new Set();
+  for (let t = 0; t < 12; t += 0.05) {
+    mgr.update(0.05);
+    for (const b of mgr.activeBubbles) said.add(b.text);
+  }
+  assert.equal(said.size, speechMod.BANTER_CHAINS.boss_h4c3r_defeat.length);
 });
 
 const identityCam = {

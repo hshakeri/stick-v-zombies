@@ -1,5 +1,5 @@
 // ============================================================================
-// Player settings for both editions: music and sound-effect volume, key
+// Player settings for both editions: music, sound-effect and voice volume, key
 // remapping and the attack-warning palette, kept in the save file and edited
 // from a Settings panel opened from the title or pause menu.
 //
@@ -23,6 +23,7 @@ import {
 
 export const MUSIC_VOLUME_SETTING = 'musicVolume';
 export const SFX_VOLUME_SETTING = 'sfxVolume';
+export const VOICE_VOLUME_SETTING = 'voiceVolume';
 export const KEY_BINDINGS_SETTING = 'keyBindings';
 
 // The bus levels js/engine/audio.js init() sets; a volume of 1 keeps them.
@@ -106,6 +107,7 @@ export class PlayerSettings {
     this.edition = edition === '3d' ? '3d' : '2d';
     this.musicVolume = clampVolume(save?.getSetting?.(MUSIC_VOLUME_SETTING, 1));
     this.sfxVolume = clampVolume(save?.getSetting?.(SFX_VOLUME_SETTING, 1));
+    this.voiceVolume = clampVolume(save?.getSetting?.(VOICE_VOLUME_SETTING, 1));
     this.bindings = {};
     const stored = save?.getSetting?.(KEY_BINDINGS_SETTING, null);
     if (stored && typeof stored === 'object') {
@@ -134,9 +136,17 @@ export class PlayerSettings {
     return this.sfxVolume;
   }
 
-  /** Sets the music and effects bus levels; false until the audio engine has started. */
+  setVoiceVolume(value) {
+    this.voiceVolume = clampVolume(value);
+    this.save?.setSetting?.(VOICE_VOLUME_SETTING, this.voiceVolume);
+    this.applyVolumes();
+    return this.voiceVolume;
+  }
+
+  /** Sets the music, effects and voice levels; false until the audio engine has started. */
   applyVolumes() {
     const a = this.audio;
+    a?.voices?.setVolume(this.voiceVolume);
     if (!a?.ctx) return false;
     setGain(a, a.bgmGain, BASE_MUSIC_GAIN * this.musicVolume);
     setGain(a, a.sfxGain, BASE_SFX_GAIN * this.sfxVolume);
@@ -283,7 +293,7 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   if (!pauseModal?.after || !anchor) return null;
 
   const button = el(doc, 'button', { id: 'btn-settings', type: 'button', className: anchor.className || 'secondary-btn', text: 'Settings', 'aria-haspopup': 'dialog' });
-  button.setAttribute('title', 'Music and sound volume, controls and attack-warning colours');
+  button.setAttribute('title', 'Music, sound and voice volume, controls and attack-warning colours');
   if (anchor.id === 'btn-restart-game' && anchor.before) anchor.before(button);
   else anchor.after(button);
 
@@ -305,6 +315,8 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   const music = slider('settings-music', 'Music', () => settings.musicVolume, (v) => settings.setMusicVolume(v));
   const sfx = slider('settings-sfx', 'Sound effects', () => settings.sfxVolume, (v) => settings.setSfxVolume(v));
   sfx.input.addEventListener('change', () => settings.audio?.playJump?.());
+  const voices = slider('settings-voices', 'Voices', () => settings.voiceVolume, (v) => settings.setVoiceVolume(v));
+  voices.input.addEventListener('change', () => settings.audio?.voices?.sample());
 
   // Attack-warning palette.
   const paletteButtons = Object.values(TELEGRAPH_PALETTES).map((p) => {
@@ -379,7 +391,7 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   };
   const slot = (id) => el(doc, 'div', { id, className: 'settings-options' });
   const note = (text) => el(doc, 'div', { className: 'settings-note', text });
-  addSection('sound', 'Sound', [slot('sound-options'), music.row, sfx.row]);
+  addSection('sound', 'Sound', [slot('sound-options'), music.row, sfx.row, voices.row]);
   addSection('display', 'Display', [
     slot('display-options'),
     el(doc, 'div', { className: 'settings-head', text: 'Attack warnings' }),
@@ -417,6 +429,7 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   function refresh() {
     music.sync();
     sfx.sync();
+    voices.sync();
     for (const b of paletteButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-palette') === settings.paletteId));
     for (const r of keyRows) {
       const listening = settings.capturing === r.action.id;
