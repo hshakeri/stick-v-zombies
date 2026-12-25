@@ -38,7 +38,52 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     hazeMid: 'rgba(30, 32, 42, 0.18)',
     hazeBottom: 'rgba(20, 22, 30, 0.34)',
     bokehTint: '#fde68a',
-    motif: 'windows'
+    motif: 'film'
+  },
+  downloads: {
+    farTint: '#4ade80',
+    midTint: '#2dd4bf',
+    hazeTop: 'rgba(13, 26, 36, 0)',
+    hazeMid: 'rgba(20, 83, 45, 0.16)',
+    hazeBottom: 'rgba(6, 46, 40, 0.34)',
+    bokehTint: '#86efac',
+    motif: 'transfers'
+  },
+  recycle: {
+    farTint: '#cbd5d8',
+    midTint: '#8fb8bd',
+    hazeTop: 'rgba(23, 43, 53, 0)',
+    hazeMid: 'rgba(51, 82, 92, 0.18)',
+    hazeBottom: 'rgba(18, 40, 48, 0.36)',
+    bokehTint: '#d8eef0',
+    motif: 'drafts'
+  },
+  virabot: {
+    farTint: '#ff2368',
+    midTint: '#a21caf',
+    hazeTop: 'rgba(24, 10, 36, 0)',
+    hazeMid: 'rgba(112, 14, 68, 0.2)',
+    hazeBottom: 'rgba(62, 8, 52, 0.36)',
+    bokehTint: '#ff8ab5',
+    motif: 'hive'
+  },
+  command_realm: {
+    farTint: '#ffc042',
+    midTint: '#c2702a',
+    hazeTop: 'rgba(36, 19, 6, 0)',
+    hazeMid: 'rgba(146, 78, 20, 0.2)',
+    hazeBottom: 'rgba(92, 44, 8, 0.36)',
+    bokehTint: '#ffe0a3',
+    motif: 'blocks'
+  },
+  browser_glitch: {
+    farTint: '#6ee7ff',
+    midTint: '#ff3d81',
+    hazeTop: 'rgba(16, 25, 45, 0)',
+    hazeMid: 'rgba(46, 58, 110, 0.18)',
+    hazeBottom: 'rgba(24, 30, 66, 0.34)',
+    bokehTint: '#b7f3ff',
+    motif: 'torn_pages'
   },
   bsod: {
     farTint: '#93c5fd',
@@ -588,6 +633,84 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
       ctx.strokeStyle = tint;
       ctx.lineWidth = 4;
       ctx.strokeRect(cx - w * 0.32, groundLocalY - h * 0.72, w * 0.64, h * 0.45);
+    } else if (motif === 'film') {
+      // Distant animation cels, each with a pose a little further along than the last
+      const celY = 130 + ((hash >> 2) % 260);
+      const celW = w * 0.86;
+      ctx.fillStyle = tint;
+      ctx.fillRect(cx - celW * 0.5, celY, celW, celW * 0.66);
+      ctx.fillStyle = '#20222c';
+      for (let k = 0; k < 6; k++) {
+        ctx.fillRect(cx - celW * 0.45 + k * celW * 0.16, celY + 5, celW * 0.07, 9);
+        ctx.fillRect(cx - celW * 0.45 + k * celW * 0.16, celY + celW * 0.66 - 14, celW * 0.07, 9);
+      }
+      ctx.strokeStyle = '#ff8a00';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx, celY + celW * 0.24, celW * 0.07, 0, Math.PI * 2);
+      ctx.moveTo(cx, celY + celW * 0.31);
+      ctx.lineTo(cx + ((i % 3) - 1) * 14, celY + celW * 0.5);
+      ctx.stroke();
+    } else if (motif === 'transfers') {
+      // Stacks of half-finished transfers climbing out of sight
+      const bars = isMidLayer ? 5 : 7;
+      for (let k = 0; k < bars; k++) {
+        const barY = groundLocalY - 40 - k * 52 - (hash % 30);
+        const done = 0.25 + (((hash >> k) % 60) / 100);
+        ctx.fillStyle = '#123642';
+        ctx.fillRect(cx - w * 0.5, barY, w, 26);
+        ctx.fillStyle = (hash + k) % 5 === 0 ? '#fb7185' : tint;
+        ctx.fillRect(cx - w * 0.5, barY, w * done, 26);
+      }
+    } else if (motif === 'drafts') {
+      // Drifts of thrown-away pages
+      const heap = h * 0.5;
+      for (let k = 0; k < 9; k++) {
+        const px = cx + ((((hash >> 2) + k * 61) % 100) / 100 - 0.5) * w * 1.3;
+        const py = groundLocalY - ((k * 41 + hash) % Math.max(1, Math.round(heap)));
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(((hash + k * 53) % 628) / 100);
+        ctx.fillStyle = k % 3 === 0 ? '#ffffff' : tint;
+        ctx.fillRect(-24, -32, 48, 64);
+        ctx.restore();
+      }
+    } else if (motif === 'hive') {
+      // Pods strung across the nest
+      const podY = 150 + ((hash >> 2) % 300);
+      ctx.strokeStyle = tint;
+      ctx.lineWidth = isMidLayer ? 7 : 10;
+      ctx.beginPath();
+      ctx.moveTo(cx - stepX * 0.6, podY - 60 + (hash % 70));
+      ctx.quadraticCurveTo(cx, podY + 70, cx + stepX * 0.6, podY - 60 + ((hash >> 4) % 70));
+      ctx.stroke();
+      ctx.fillStyle = tint;
+      ctx.beginPath();
+      ctx.ellipse(cx, podY + 24, w * 0.24, w * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd0e2';
+      ctx.beginPath();
+      ctx.arc(cx, podY + 24, w * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (motif === 'blocks') {
+      // Command blocks stacked into stairs and columns
+      const size = isMidLayer ? 54 : 70;
+      const tall = 2 + (hash % 5);
+      for (let k = 0; k < tall; k++) {
+        const by = groundLocalY - (k + 1) * size;
+        ctx.fillStyle = (i + k) % 2 ? tint : '#8c5021';
+        ctx.fillRect(cx - size, by, size * (k < tall - 2 ? 2 : 1), size - 3);
+        ctx.fillStyle = '#ffe7b8';
+        ctx.fillRect(cx - size * 0.68, by + size * 0.3, size * 0.36, size * 0.36);
+      }
+    } else if (motif === 'torn_pages') {
+      // Web pages split into slices that no longer line up
+      const pageY = 110 + ((hash >> 2) % 230);
+      for (let k = 0; k < 5; k++) {
+        const slip = ((hash >> k) % 3 - 1) * 26;
+        ctx.fillStyle = k === 0 ? '#ffffff' : ((hash + k) % 4 === 0 ? '#ff3d81' : tint);
+        ctx.fillRect(cx - w * 0.5 + slip, pageY + k * 40, w, k === 0 ? 20 : 34);
+      }
     } else if (motif === 'windows') {
       // Out-of-focus distant OS application windows receding into desktop depth
       const winY = 120 + ((hash >> 2) % 310);

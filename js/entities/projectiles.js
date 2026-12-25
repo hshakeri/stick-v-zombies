@@ -1,6 +1,6 @@
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
 const MAX_PROJECTILES = 64;
 const MAX_HOSTILE_PROJECTILES = 32;
 const MAX_ACID_POOLS = 12;
@@ -227,7 +227,7 @@ try {
 	  for (const z of zombies) {
 		if (!z.isDead && Math.abs(z.x - p.x) < 140 && Math.abs(z.y - groundY) < 60) {
 		  const applied = z.takeDamage(p.damage, p.x < z.x ? 1 : -1, 700, true) ?? p.damage;
-		  if (p.ownerIsPlayer) combat.registerHit(applied, true);
+		  if (p.ownerIsPlayer) combat.registerHit(applied, true, p.type);
 		}
 	  }
 	  p.life = Math.min(p.life, 2.0);
@@ -340,7 +340,7 @@ try {
 		)) {
 		  p.hitZombies.add(z);
 		  const applied = z.takeDamage(p.damage, p.vx > 0 ? 1 : -1, p.knockback || 300, p.isCrit) ?? p.damage;
-		  if (p.ownerIsPlayer) combat.registerHit(applied, p.isCrit === true);
+		  if (p.ownerIsPlayer) combat.registerHit(applied, p.isCrit === true, p.type);
 		  particles.createHitSparks(p.x, p.y, 8, p.sparkColor || '#ffaa00');
 		  if (p.pierce > 0) {
 			p.pierce--;

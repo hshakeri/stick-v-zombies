@@ -4,21 +4,21 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=10.4';
-import { Camera } from '../js/engine/camera.js?v=10.4';
-import { input } from '../js/engine/input.js?v=10.4';
-import { particles } from '../js/engine/particles.js?v=10.4';
-import { audio } from '../js/engine/audio.js?v=10.4';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.4';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.4';
-import { projectiles } from '../js/entities/projectiles.js?v=10.4';
-import { allies } from '../js/entities/allies.js?v=10.4';
-import { weapons } from '../js/entities/weapons.js?v=10.4';
-import { StageManager } from '../js/systems/stages.js?v=10.4';
-import { waves } from '../js/systems/waves.js?v=10.4';
-import { combat } from '../js/systems/combat.js?v=10.4';
-import { shop } from '../js/systems/shop.js?v=10.4';
-import { save } from '../js/systems/save.js?v=10.4';
+import { Game } from '../js/main.js?v=10.5';
+import { Camera } from '../js/engine/camera.js?v=10.5';
+import { input } from '../js/engine/input.js?v=10.5';
+import { particles } from '../js/engine/particles.js?v=10.5';
+import { audio } from '../js/engine/audio.js?v=10.5';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.5';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.5';
+import { projectiles } from '../js/entities/projectiles.js?v=10.5';
+import { allies } from '../js/entities/allies.js?v=10.5';
+import { weapons } from '../js/entities/weapons.js?v=10.5';
+import { StageManager } from '../js/systems/stages.js?v=10.5';
+import { waves } from '../js/systems/waves.js?v=10.5';
+import { combat } from '../js/systems/combat.js?v=10.5';
+import { shop } from '../js/systems/shop.js?v=10.5';
+import { save } from '../js/systems/save.js?v=10.5';
 
 import {
   EnderDragonBoss,
@@ -33,7 +33,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=12.6';
+} from '../3d/js/campaign3d.js?v=12.7';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -43,8 +43,8 @@ import {
   speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=1.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.4';
+} from '../3d/js/bowsy_mario.js?v=1.9';
+import { speech3d } from '../3d/js/speech3d.js?v=11.5';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -54,30 +54,30 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=12.3';
+} from '../2d/arenas2d.js?v=12.4';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=12.1';
+} from '../2d/bosses2d.js?v=12.2';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.3';
+} from '../2d/depth2d.js?v=11.4';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=13.4';
+} from '../2d/expansion2d.js?v=13.5';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=11.8';
+} from '../3d/js/purple_ally.js?v=11.9';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.2';
+} from '../3d/js/secret_bosses.js?v=12.3';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -87,10 +87,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=12.9';
+} from '../3d/js/gameplay_features.js?v=13.0';
 
-import { Zombie } from '../js/entities/zombies.js?v=10.4';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.4';
+import { Zombie } from '../js/entities/zombies.js?v=10.5';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.5';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -104,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=2.5';
+} from '../3d/js/game_feel.js?v=2.6';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -129,7 +129,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=1.7';
+} from '../3d/js/combo_cam.js?v=1.8';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -214,6 +214,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
     '2d/arenas2d.js',
     '2d/bosses2d.js',
     '2d/depth2d.js',
+    '2d/floors2d.js',
     '3d/js/campaign3d.js',
     '3d/js/physics3d.js',
     '3d/js/speech3d.js',
@@ -254,7 +255,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=13\.4"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=13\.5"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -624,13 +625,17 @@ test('2D Expansion [7] Expressive 2D Comic Speech Bubbles: banter bridge, boss i
     'speech2d.spawnBubble must bridge into expressive speech3d comic bubbles'
   );
 
-  // 20-Hit Combo milestone triggers shout bubble
+  // Mid-boss, a 20-hit callout stays quiet so attack warnings can be read; 30 hits is a big moment.
   combat.combo = 20;
   combat.comboTimer = 2.0;
   game.update(0.05);
+  assert.ok(!speech3d.activeBubbles.some((b) => String(b.text || '').includes('20 HITS')));
+  combat.combo = 30;
+  combat.comboTimer = 2.0;
+  game.update(0.05);
   assert.ok(
-    speech3d.activeBubbles.some((b) => String(b.text || '').includes('20 HITS')),
-    'reaching 20 hits in 2D must trigger a STICK-TACULAR shout bubble'
+    speech3d.activeBubbles.some((b) => String(b.text || '').includes('30 HIT COMBO')),
+    'reaching 30 hits in 2D must trigger an UNSTOPPABLE shout bubble'
   );
 
   calls.save = 0;
@@ -1887,8 +1892,8 @@ test('2D Expansion [19] Purple Ally: Smooth Elytra Swoop, AoE Wind Strike, 2D El
   assert.ok(sawTakeoff && sawTakeoffUpPitch, 'Purple must smoothly pitch nose-up and soar away with his Elytra');
   assert.equal(allies.activeAllies.some((a) => a === purple), false, 'Purple must despawn cleanly after takeoff');
 
-  // 2. Now test WITH King Orange by your side (Stage 12+ / recruited King Orange)
-  controller.jumpToStage(12, { freshStart: true });
+  // 2. Now test WITH King Orange by your side (Purple joins the campaign squad on stage 13)
+  controller.jumpToStage(13, { freshStart: true });
   controller.nukeAllEnemies();
   speech3d.reset();
 
@@ -3559,7 +3564,7 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     assert.equal(boss.type, 'mutated_enderman');
     assert.equal(boss.name, 'MUTATED ENDERMAN');
     assert.equal(boss.isBoss, true);
-    assert.equal(boss.maxHp, 1950);
+    assert.equal(boss.maxHp, 3000);
     assert.equal(boss.phase, 1);
 
     // 1. Void Blink Ambush (teleports behind player & matches Perfect Dodge threat regex)
@@ -3685,7 +3690,7 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
     assert.equal(boss.type, 'bowsy_mario');
     assert.equal(boss.name, 'BOWSY MARIO');
     assert.equal(boss.isBoss, true);
-    assert.equal(boss.maxHp, 1580);
+    assert.equal(boss.maxHp, 2300);
 
     // 2. Jump & Stomp (high arc + locked leapTargetX + slam hit + balanced telegraph/draw)
     game.player.x = 180;
@@ -3764,7 +3769,7 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
     assert.equal(calls.save, calls.restore, 'crowded fireball draw must balance save/restore');
 
     // 5. Phase 2 Overdrive at <= 50% HP + twin bouncing stomp embers
-    boss.takeDamage(820, 1, 200, true);
+    boss.takeDamage(Math.ceil(boss.maxHp * 0.52), 1, 200, true);
     boss.update(0.016, 0, game.player, [], game.camera);
     assert.equal(boss.phase, 2, 'Bowsy Mario must enter Phase 2 at <= 50% HP');
     assert.equal(boss.state, 'phase_shift');

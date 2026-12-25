@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=10.4';
-import { input } from './engine/input.js?v=10.4';
-import { Camera } from './engine/camera.js?v=10.4';
-import { particles } from './engine/particles.js?v=10.4';
-import { Player } from './entities/player.js?v=10.4';
-import { waves } from './systems/waves.js?v=10.4';
-import { combat } from './systems/combat.js?v=10.4';
-import { shop } from './systems/shop.js?v=10.4';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.4';
-import { projectiles } from './entities/projectiles.js?v=10.4';
-import { allies } from './entities/allies.js?v=10.4';
-import { speech } from './engine/speech.js?v=10.4';
-import { save } from './systems/save.js?v=10.4';
+import { audio } from './engine/audio.js?v=10.5';
+import { input } from './engine/input.js?v=10.5';
+import { Camera } from './engine/camera.js?v=10.5';
+import { particles } from './engine/particles.js?v=10.5';
+import { Player } from './entities/player.js?v=10.5';
+import { waves } from './systems/waves.js?v=10.5';
+import { combat } from './systems/combat.js?v=10.5';
+import { shop } from './systems/shop.js?v=10.5';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=10.5';
+import { projectiles } from './entities/projectiles.js?v=10.5';
+import { allies } from './entities/allies.js?v=10.5';
+import { speech } from './engine/speech.js?v=10.5';
+import { save } from './systems/save.js?v=10.5';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -389,7 +389,7 @@ export class Game {
 	  4: 'FLANK SHIELDS · HEAVIES REVERSE H',
 	  6: 'F GRABS · BOOM-BUGS FLASH',
 	  7: 'STAFF PICKUP · E ANVIL',
-	  8: 'AIR CHASE · ALLIES 2–4',
+	  8: 'AIR CHASE · CALL GREEN',
 	  10: 'FULL METER? PRESS R',
 	  12: 'STALKERS BLINK · TURN FAST',
 	  13: 'WARDENS: FLANK OR GO HEAVY',
@@ -717,7 +717,14 @@ particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ TROPHY ROOM
 	}
 	const waveNum = this.getHudElement('hud-wave-number');
 	const zombieCount = this.getHudElement('hud-zombies-count');
-if (waveNum) waveNum.innerText = this.stageManager.isTrophyRoom ? 'EPILOGUE - TROPHY ROOM' : `${this.stageManager.currentStage} - ${this.stageManager.stageName}`;
+	if (waveNum) {
+	  const { isTrophyRoom, currentStage, stageName, stageTime } = this.stageManager;
+	  waveNum.innerText = isTrophyRoom ? 'EPILOGUE' : currentStage;
+	  const name = this.getHudElement('hud-stage-name');
+	  if (name) name.innerText = ` - ${isTrophyRoom ? 'TROPHY ROOM' : stageName}`;
+	  // Phones held sideways hide the name once it has been read (route.css).
+	  name?.classList.toggle('read', stageTime > 3);
+	}
 	if (zombieCount) {
 	  if (this.stageManager.exitDoor.isOpen) {
 	zombieCount.innerHTML = `<span style="color: #34d399;">${this.stageManager.isTrophyRoom ? '★ EXPLORE ➔ RESULTS' : '★ DOOR OPEN ➔ ENTER EXIT'}</span>`;

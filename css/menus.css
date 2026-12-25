@@ -181,6 +181,16 @@
 #stage-page #btn-creative-toggle .hud-btn-label { display: inline; color: inherit; font: inherit; }
 
 /* Put each purchase and its cost on one row. The wallet stays in view. */
+/* Upgrade cards: base look, refined for the shop below. */
+.upgrade-card{background:#252839;border:2px solid #3e425e;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s,border-color .2s,box-shadow .2s}
+.upgrade-card-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.upgrade-icon{font-size:24px;background:#181924;padding:8px;border-radius:8px;border:1px solid #444763}
+.upgrade-name{font-family:var(--font-pop-art);font-size:14px;color:#fff}
+.upgrade-desc{font-size:12px;color:#a5abcb;margin-bottom:12px;line-height:1.4}
+.upgrade-level{font-size:11px;font-weight:900;color:#f90;margin-bottom:8px}
+.upgrade-btn{background:linear-gradient(180deg,#f70,#d95500);border:none;color:#fff;font-family:var(--font-pop-art);font-size:13px;padding:8px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:filter .15s,transform .1s}
+.upgrade-btn:hover:not(:disabled){filter:brightness(1.15);transform:scale(1.02)}
+.upgrade-btn:disabled{background:#393c50;color:#727690;cursor:not-allowed}
 #shop-modal .modal-box {
   width: min(650px,100%); padding: 0; gap: 0; overflow: hidden;
   color: #f1f6ff; background: #111a2c; border: 1px solid #435675;
@@ -215,6 +225,18 @@
 #shop-modal .upgrade-btn:enabled:hover, #btn-close-shop:hover { background: #275f77; }
 #btn-resume-from-shop { color: #12192c; background: #ffda65; border: 0; min-width: 110px; }
 #shop-modal button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+/* A shadow at the lower edge while there is more to scroll to. */
+#shop-modal .modal-content {
+  background:
+    linear-gradient(transparent, #111a2c 70%) bottom/100% 48px no-repeat local,
+    linear-gradient(transparent, #03081499) bottom/100% 22px no-repeat scroll;
+}
+/* Two columns keep every upgrade in view on a laptop. */
+@media (min-width: 860px) {
+  #shop-modal .modal-box { width: min(960px,100%); }
+  #shop-modal .upgrades-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 28px; }
+  #shop-modal .upgrade-card:nth-child(2) { border-top: 0; }
+}
 @media (max-width: 540px) {
   #shop-modal .modal-header, #shop-modal .modal-footer { padding: 9px 12px; gap: 8px; }
   #shop-modal .modal-content { padding: 0 12px; }
@@ -276,3 +298,15 @@
   .menu-page .mode-choice { padding: 8px 12px; }
   .menu-body { padding-block: 12px; }
 }
+
+/* Friends who have not joined yet, and the one who just did. */
+.hud-allies .ally-slot.locked { opacity: .55 !important; filter: grayscale(1) !important; }
+.hud-allies .ally-slot.locked .ally-badge { opacity: .35; }
+.hud-allies .ally-slot.locked::after {
+  content: attr(data-joins); position: absolute; inset: 0; display: grid; place-items: center;
+  color: #fff; font: 800 clamp(9px, 1.1vw, 11px)/1 system-ui,sans-serif; white-space: nowrap; text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+.hud-allies .ally-slot.joined { animation: ally-joined .5s ease-in-out 6 alternate; }
+@keyframes ally-joined { to { box-shadow: 0 0 0 3px #ffe06b, 0 0 18px #ffe06b; } }
+@media (prefers-reduced-motion: reduce) { .hud-allies .ally-slot.joined { animation: none; box-shadow: 0 0 0 3px #ffe06b; } }
+#hud-hp-text.has-backup::before { content: '💾 '; }

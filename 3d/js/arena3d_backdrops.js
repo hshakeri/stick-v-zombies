@@ -5,7 +5,7 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=1.5';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=1.6';
 
 export const MONITOR_BACKDROPS = {
   drawAncientCityCavernBackdrop(ctx, w, h, sm) {
@@ -1425,5 +1425,42 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ff6b00';
     ctx.fillText(sm.isObjectiveComplete ? 'BLAST DOORS: UNLOCKED' : 'PERIMETER LOCKDOWN: ACTIVE', w - 28, h - 22);
+  },
+
+  // The End and the Aether: stars over drifting islands.
+  drawSkyMonitorBackdrop(ctx, w, h, sm, keyPieces) {
+    const end = sm.theme === 'the_end';
+    ctx.fillStyle = end ? '#120624' : '#0c3b5e';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = end ? '#d9b8ff' : '#d8f3ff';
+    for (let i = 0; i < 90; i++) {
+      const size = i % 7 === 0 ? 5 : 3;
+      ctx.fillRect((i * 197 + 41) % w, 130 + ((i * 83) % 200), size, size);
+    }
+    for (const [x, y, wide] of [[70, 330, 190], [360, 290, 120], [600, 344, 240], [900, 300, 100]]) {
+      ctx.fillStyle = end ? '#d9d29a' : '#6fd3a2';
+      ctx.fillRect(x, y, wide, 16);
+      ctx.fillStyle = end ? '#8f8a5c' : '#8fa3ad';
+      for (let step = 0; step < 4; step++) ctx.fillRect(x + step * wide * 0.12, y + 16 + step * 13, wide * (1 - step * 0.24), 13);
+    }
+
+    const beat = sm.campaignBeat || {};
+    ctx.fillStyle = 'rgba(4, 8, 16, 0.6)';
+    ctx.fillRect(0, 0, w, 122);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = end ? '#e9b8ff' : '#9ff0d8';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText(`${beat.act || 'ACT I'} // STAGE ${sm.currentStage}: ${String(sm.stageName || '').toUpperCase()}`, 28, 32);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 32px monospace';
+    ctx.fillText(beat.mission || sm.stageName || '', 28, 72);
+    ctx.font = 'bold 22px monospace';
+    if (beat.bossLabel) {
+      ctx.fillStyle = '#ffea00';
+      ctx.fillText(`⚠ BOSS: ${beat.bossLabel}`, 28, 106);
+    }
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffea00';
+    ctx.fillText(`RESTORE.KEY ${keyPieces}/3`, w - 28, 32);
   },
 };

@@ -18,14 +18,14 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=10.4';
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { allies } from '../../js/entities/allies.js?v=10.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
-import { waves } from '../../js/systems/waves.js?v=10.4';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.5';
+import { particles } from '../../js/engine/particles.js?v=10.5';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { allies } from '../../js/entities/allies.js?v=10.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
+import { waves } from '../../js/systems/waves.js?v=10.5';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.6';
 import { senseCombatMusic } from './music_director.js?v=1.3';
-import { senseCombatJuice } from './combat_juice.js?v=1.5';
+import { senseCombatJuice } from './combat_juice.js?v=1.6';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -73,6 +73,7 @@ export function beginFrame(frame, dt) {
  *   onStageExit(nextStage), onMonument(monument) (a stage toy that jumps to a
  *   stage), jumpToStage(stage, opts), onOfferPerks(perks),
  *   onSpawnRainTNT(x), beforeProjectiles() (e.g. player shots lighting TNT),
+ *   creative: true in the sandbox, where the whole squad is on call,
  *   seen: a Set that keeps repeated errors from flooding the console.
  */
 export function updateWorld(frame, simDt, opts) {
@@ -107,6 +108,8 @@ export function updateWorld(frame, simDt, opts) {
       mega.updateLootDrops(simDt, player, waves.zombies, allies, groundY, camera);
       mega.updateP2(simDt, player, hostileTargets, groundY, platforms, camera);
       mega.updateGameModes(simDt, stageManager, waves, player, groundY, camera, {
+        allies,
+        creative: opts.creative === true,
         jumpToStage: opts.jumpToStage,
         onOfferPerks: opts.onOfferPerks,
         onSpawnRainTNT: opts.onSpawnRainTNT

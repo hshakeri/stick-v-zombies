@@ -135,7 +135,8 @@ function positionBriefing() {
   // Long stage names wrap and the boss meter can appear after the briefing.
   // Respond to row size changes instead of measuring during the frame loop.
   const observer = new ResizeObserver(() => {
-    bar.style.setProperty('--below-wave', Math.ceil(row.getBoundingClientRect().bottom) + 'px');
+    // The briefing and the star-goal toast both sit below this row.
+    bar.parentElement.style.setProperty('--below-wave', Math.ceil(row.getBoundingClientRect().bottom) + 'px');
   });
   observer.observe(row);
 }

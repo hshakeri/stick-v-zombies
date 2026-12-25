@@ -10,9 +10,9 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=10.4';
-import { audio } from '../../js/engine/audio.js?v=10.4';
-import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.0';
+} from '../../js/engine/speech.js?v=10.5';
+import { audio } from '../../js/engine/audio.js?v=10.5';
+import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.1';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
@@ -62,6 +62,12 @@ export const BUSY_FIGHT_INTENSITY = 0.75;
 export const BUSY_FIGHT_MAX_BUBBLES = 2;
 export const BUSY_FIGHT_REJECT_PRIORITY = 1;
 export const BUSY_FIGHT_MOBS = 6; // a boss plus this many ordinary enemies counts as a busy fight
+
+// Mid-fight talk. Boss warnings and big moments speak; chatter waits for a quiet spell.
+export const FIGHT_MAX_BUBBLES = 2;
+export const FIGHT_WARNING_GAP_MS = 3000; // between any fight line and the next boss warning
+export const FIGHT_REPEAT_MS = 12000; // before a boss repeats the same warning
+export const FIGHT_CHATTER_GAP_MS = 9000; // between fight lines before a quip may join in
 
 const FILL_LUT_STEPS = 10;
 function buildFillLut(r, g, b, normalAlpha, combatAlpha, exactNormal = null, exactCombat = null) {
@@ -296,6 +302,43 @@ export const SPEAKER_BADGES = Object.freeze({
   zombie: '🧟 ZOMBIE',
   zombieGroan: '🧟 ZOMBIE'
 });
+
+// Bubble trim and name tag colour. Bosses use the colour of their registry row.
+const SPEAKER_COLORS = Object.freeze({
+  orange: '#ff8a00', player: '#ff8a00', playerattack: '#ff8a00', playerhurt: '#ff8a00', playerawakened: '#ff8a00',
+  red: '#ff3344', blue: '#2299ff', yellow: '#ffcc00', green: '#33dd66', cursor: '#7c8aa5', chosen: '#5b6172',
+  purple: '#a855f7', king: '#e0a100', virabot: '#ff2368', zombie: '#6cc24a'
+});
+
+const speakerColorCache = new Map();
+/** Speaker colour as { trim, ink }: the ink is the same hue, dark enough to read on the light name tag. */
+export function getSpeakerColors(speakerId, speakerType = '') {
+  const cacheKey = `${speakerId}|${speakerType}`;
+  let colors = speakerColorCache.get(cacheKey);
+  if (colors) return colors;
+  const lookup = (id) => {
+    const key = String(id || '').toLowerCase().replace(/[-\s]+/g, '_').replace(/^ally_/, '').replace(/:.*$/, '');
+    return bossSpeakerColor(key) || SPEAKER_COLORS[key] || (key.startsWith('zombie') ? SPEAKER_COLORS.zombie : null);
+  };
+  const trim = lookup(speakerId) || lookup(speakerType) || SPEAKER_COLORS.orange;
+  colors = Object.freeze({ trim, ink: inkOnLight(trim) });
+  if (speakerColorCache.size > 200) speakerColorCache.clear();
+  speakerColorCache.set(cacheKey, colors);
+  return colors;
+}
+
+// Scale a colour down until it holds 4.5:1 contrast on white.
+function inkOnLight(hex) {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const channel = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  let k = 1;
+  while (k > 0.1) {
+    const [r, g, b] = rgb.map((v) => channel(v * k));
+    if (1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5) break;
+    k -= 0.02;
+  }
+  return `#${rgb.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('')}`;
+}
 
 export const BANTER_CHAINS = Object.freeze({
   // --------------------------------------------------------------------------
@@ -789,6 +832,10 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     this._knownBosses = [];
     this.bossRefs = null;
     this.combatIntensity = null; // null = auto-derive from active boss anchors
+    this.fightSize = 0; // living enemies, from observeFight
+    this.bossFight = false;
+    this._lastFightLineAt = -Infinity;
+    this._fightLines = new Map(); // boss warning -> when it was last said
     const initialSlots = Math.max(8, this.maxActiveBubbles);
     this._layoutSlots = [];
     this._layoutOrder = [];
@@ -846,10 +893,36 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       if (e.isBoss) bosses++;
       else mobs++;
     }
+    this.fightSize = bosses + mobs;
+    this.bossFight = bosses > 0;
     this.combatIntensity = (bosses >= 2 || (bosses >= 1 && mobs >= BUSY_FIGHT_MOBS))
       ? BUSY_FIGHT_INTENSITY
       : (bosses >= 1 ? COMBAT_INTENSITY_BOSS_DEFAULT : 0);
     return this.combatIntensity;
+  }
+
+  /**
+   * What a line is worth while enemies are up: 'moment' (boss intro, phase and defeat, low health,
+   * full power), 'warning' (a boss naming its next attack) or 'chatter' (everything else).
+   */
+  _fightLineKind(speakerId, priority, options, anchor) {
+    if (options.fightLine) return options.fightLine;
+    const event = /:(intro|phase|defeat|default)$/.exec(options.repeatKey || '')?.[1];
+    if (event) return event === 'default' ? 'chatter' : 'moment';
+    if (anchor?.isBoss || bossSpeechPriority(speakerId)) {
+      return options.eventKey || options.repeatKey || options.cooldownMs > 0 ? 'warning' : 'moment';
+    }
+    return priority >= 3 ? 'moment' : 'chatter';
+  }
+
+  /** Whether a mid-fight line may be shown now. Records nothing. */
+  _fightLineAllowed(kind, text, now) {
+    if (kind === 'moment') return true;
+    const quiet = now - this._lastFightLineAt;
+    if (kind === 'warning') {
+      return quiet >= FIGHT_WARNING_GAP_MS && now - (this._fightLines.get(text) ?? -Infinity) >= FIGHT_REPEAT_MS;
+    }
+    return !this.bossFight && this.activeBubbles.length === 0 && quiet >= FIGHT_CHATTER_GAP_MS;
   }
 
   setBossRefs(bosses) {
@@ -1146,9 +1219,13 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       }
     }
 
-    // Active bubble cap (<= 3 normally, <= 2 during busy fight) and priority preemption check FIRST
-    const effectiveMax = isBusyFight
-      ? Math.min(this.maxActiveBubbles, BUSY_FIGHT_MAX_BUBBLES)
+    const inFight = this.fightSize > 0;
+    const fightKind = inFight ? this._fightLineKind(speakerId, priority, options, anchorObj) : null;
+    if (inFight && !this._fightLineAllowed(fightKind, cleanText, now)) return null;
+
+    // Active bubble cap (<= 3 normally, <= 2 during any fight) and priority preemption check FIRST
+    const effectiveMax = isBusyFight || inFight
+      ? Math.min(this.maxActiveBubbles, BUSY_FIGHT_MAX_BUBBLES, FIGHT_MAX_BUBBLES)
       : this.maxActiveBubbles;
     const evictScratch = this._evictScratch;
     evictScratch.length = 0;
@@ -1177,6 +1254,14 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           }
         }
         evictScratch.push(this.activeBubbles.splice(minIdx, 1)[0]);
+      }
+    }
+
+    if (inFight) {
+      this._lastFightLineAt = now;
+      if (fightKind === 'warning') {
+        if (this._fightLines.size > 64) this._fightLines.clear();
+        this._fightLines.set(cleanText, now);
       }
     }
 
@@ -1364,6 +1449,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         x: item.x ?? itemOpts.x,
         y: item.y ?? itemOpts.y,
         z: item.z ?? itemOpts.z,
+        // Authored scenes are moments unless the caller says otherwise.
+        fightLine: itemOpts.fightLine || options.fightLine || 'moment',
         bypassCooldown: true
       };
 
@@ -1382,8 +1469,16 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   }
 
   triggerNamedBanter(chainKey, options = {}) {
-    const chain = BANTER_CHAINS[chainKey];
+    let chain = BANTER_CHAINS[chainKey];
     if (!chain) return 0;
+    if (this.fightSize > 0 && !options.fightLine) {
+      // A boss calling its attack speaks alone; Orange answers intros, phases and defeats.
+      const kind = !/^(boss|merc)_/.test(chainKey) ? 'chatter'
+        : (/_(intro|phase|defeat|rollcall|contract|low_hp)$|_(casualty|vs)_/.test(chainKey) ? 'moment' : 'warning');
+      if (kind !== 'moment' && !this._fightLineAllowed(kind, chain[0].text, this._now())) return 0;
+      if (kind === 'warning') chain = chain.slice(0, 1);
+      options = { ...options, fightLine: kind };
+    }
     if (options.anchor || options.priority !== undefined) {
       const beats = [];
       for (let i = 0; i < chain.length; i++) {
@@ -1508,6 +1603,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       .toLowerCase()
       .replace(/[-\s]+/g, '_')
       .replace(/^_+|_+$/g, '');
+    if (this.fightSize > 0 && normalizedEvent === 'default') return false;
     let chainKey = `boss_${normalizedBoss}_${normalizedEvent}`;
     if (!BANTER_CHAINS[chainKey] && normalizedEvent === 'default') {
       const fallbackKey = `boss_${normalizedBoss}_intro`;
@@ -2322,7 +2418,6 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
             ctx.fillText?.(lineText, 0, lineY);
           } else {
             ctx.fillStyle = '#111111';
-            ctx.strokeText?.(lineText, 0, lineY);
             ctx.fillText?.(lineText, 0, lineY);
           }
         }
@@ -2541,7 +2636,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         ctx.stroke?.();
 
         // Inner accent border in speaker color
-        const accentColor = (SPEAKER_BADGES[bubble.speakerId]?.color) || '#ff8a00';
+        const accentColor = getSpeakerColors(bubble.speakerId, bubble.speakerType).trim;
         ctx.beginPath?.();
         if (typeof ctx.roundRect === 'function') {
           ctx.roundRect?.(x + 3, y + 3, w - 6, h - 6, 7);
@@ -2549,7 +2644,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           ctx.rect?.(x + 3, y + 3, w - 6, h - 6);
         }
         ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2;
         ctx.stroke?.();
 
         // Triangular pointer tail angled toward speaker
@@ -2609,7 +2704,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     ctx.stroke?.();
 
     if (textGlobalAlpha !== null) ctx.globalAlpha = textGlobalAlpha;
-    ctx.fillStyle = '#ff8a00';
+    ctx.fillStyle = getSpeakerColors(bubble?.speakerId || 'orange', bubble?.speakerType).ink;
     ctx.fillText?.(label, bx + 3, by + bh / 2);
     if (prevAlpha !== null) ctx.globalAlpha = prevAlpha;
     ctx.restore?.();
@@ -2664,6 +2759,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           return this.spawnSpeechBubble('orange', text, {
             style: 'comic',
             mood: '!',
+            fightLine: 'chatter',
             priority: payload.priority ?? 2,
             anchor
           });
@@ -2682,6 +2778,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         const grabTexts = ['SLAM DUNK!', 'SEISMIC SLAM!', 'KNOCKOUT SLAM!'];
         const text = payload.text || grabTexts[0];
         return this.spawnSpeechBubble('orange', text, {
+          fightLine: 'chatter',
           style: 'shout',
           mood: '⚡',
           priority: payload.priority ?? 3,
@@ -2916,6 +3013,10 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     this._knownBosses.length = 0;
     this.bossRefs = null;
     this.combatIntensity = null;
+    this.fightSize = 0;
+    this.bossFight = false;
+    this._lastFightLineAt = -Infinity;
+    this._fightLines.clear();
     this.soundTriggered.length = 0;
     if (speech2d && speech2d !== this && Array.isArray(speech2d.bubbles)) {
       speech2d.bubbles.length = 0;

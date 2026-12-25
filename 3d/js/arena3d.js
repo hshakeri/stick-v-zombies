@@ -16,12 +16,12 @@ import {
   CreakingBossRig3D,
   MutatedEndermanRig3D,
   BowsyMarioRig3D
-} from './models3d.js?v=11.8';
+} from './models3d.js?v=11.9';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.5';
-import { laserWarmup } from './hazard_ai.js?v=1.8';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.6';
+import { laserWarmup } from './hazard_ai.js?v=1.9';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 import {
   EMPTY_MONITOR_BEAT,
@@ -42,10 +42,11 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=1.5';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=1.5';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=1.5';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=1.5';
+} from './arena3d_shared.js?v=1.6';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=1.6';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=1.6';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=1.6';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.0';
 
 export {
   WORLD_TO_3D,
@@ -59,7 +60,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=1.5';
+} from './arena3d_shared.js?v=1.6';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -403,9 +404,13 @@ export class Arena3DBuilder {
     if (stageManager) this.stageManager = stageManager;
     const sm = stageManager || this.stageManager;
     const theme = themeOverride || sm?.theme || 'desktop';
-    const floorKey = getThemeFloorTextureKey(theme, false);
+    // Stage 16 shares the Creeper Clan theme but plays out on the cat's wooden desk.
+    const floorKey = theme === 'creeper_clan' && sm?.currentStage === 16 ? 'oak_planks' : getThemeFloorTextureKey(theme, false);
     const floorW = 62;
     const floorD = 26;
+
+    // The wall frame belongs to the stage's own world.
+    this.monitorFrame?.material?.color?.setHex(getStoryMonitor(theme, sm?.currentStage)?.frame ?? 0x0f172a);
 
     // Hide PC monitor stand neck when inside non-desktop biomes & Rocket Corp exteriors/facilities
     if (this.standNeck) {
@@ -622,6 +627,7 @@ export class Arena3DBuilder {
   }
 
   getThemeAccentColor(theme) {
+    if (theme === 'creeper_clan' && this.stageManager?.currentStage === 16) return 0xffa04d;
     return {
       desktop: 0x38bdf8,
       animate: 0xff7700,
@@ -1220,59 +1226,10 @@ export class Arena3DBuilder {
       this.drawSpotifyMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'slides') {
       this.drawSlidesMonitorBackdrop(ctx, w, h, sm);
+    } else if (getStoryMonitor(sm.theme, sm.currentStage)) {
+      drawStoryMonitor(ctx, w, h, sm, keyPieces);
     } else {
-      ctx.fillStyle = sm.theme === 'bsod' ? '#003999'
-        : (sm.theme === 'dark_core' ? '#1a0008'
-        : (sm.theme === 'the_end' ? '#120624'
-        : (sm.theme === 'aether' ? '#0c3b5e'
-        : (sm.theme === 'minecraft' ? '#291218'
-        : (sm.theme === 'trophy' ? '#051b3b' : '#0b192c')))));
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle cyber grid
-      ctx.strokeStyle = 'rgba(103, 232, 249, 0.14)';
-      ctx.lineWidth = 2;
-      for (let x = 0; x < w; x += 64) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y < h; y += 64) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-
-      const beat = sm.campaignBeat || {};
-      ctx.fillStyle = '#67e8f9';
-      ctx.font = 'bold 22px monospace';
-      ctx.fillText(`${beat.act || 'ACT I'} // STAGE ${sm.currentStage}: ${sm.stageName.toUpperCase()}`, 42, 54);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 34px monospace';
-      ctx.fillText(`MISSION: ${beat.mission || sm.stageName}`, 42, 104);
-
-      if (beat.bossLabel) {
-        ctx.fillStyle = '#ffea00';
-        ctx.font = 'bold 26px monospace';
-        ctx.fillText(`⚠ BOSS DETECTED: ${beat.bossLabel}`, 42, 150);
-      } else if (beat.clue) {
-        ctx.fillStyle = '#34d399';
-        ctx.font = 'bold 24px monospace';
-        ctx.fillText(`TRACE CLUE // ${beat.clue}`, 42, 150);
-      }
-
-      // Taskbar at bottom of monitor
-      ctx.fillStyle = '#0b4989';
-      ctx.fillRect(0, h - 52, w, 52);
-      ctx.fillStyle = '#1682c4';
-      ctx.fillRect(14, h - 44, 130, 36);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('🪟 START 3D', 26, h - 19);
-
-      const clearedThrough = sm.currentStage - (sm.isObjectiveComplete ? 0 : 1);
-      const keyPieces = sm.isTrophyRoom ? 3 : (clearedThrough < 5 ? 0 : (clearedThrough < 10 ? 1 : (clearedThrough < 11 ? 2 : 3)));
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#ffea00';
-      ctx.font = 'bold 22px monospace';
-      ctx.fillText(`RESTORE.KEY: ${keyPieces}/3`, w - 28, h - 18);
+      this.drawSkyMonitorBackdrop(ctx, w, h, sm, keyPieces);
     }
 
     ctx.restore();

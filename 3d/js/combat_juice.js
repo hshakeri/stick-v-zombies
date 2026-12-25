@@ -20,8 +20,8 @@
 //   (about two a second at most), and off with reduced effects or
 //   prefers-reduced-motion.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { particles } from '../../js/engine/particles.js?v=10.4';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { particles } from '../../js/engine/particles.js?v=10.5';
 
 export const JUICE_VIBRATION_SETTING = 'vibration';
 export const HAPTIC_PHONE_GAP_MS = 70;
@@ -482,8 +482,8 @@ function hookCombat(combatSystem) {
   combatSystem._juiceHooksInstalled = true;
   const origStrike = combatSystem.registerStrike;
   if (typeof origStrike === 'function') {
-    combatSystem.registerStrike = function registerStrikeWithJuice(totalApplied, hitCount = 1, isCrit = false) {
-      const res = origStrike.call(this, totalApplied, hitCount, isCrit);
+    combatSystem.registerStrike = function registerStrikeWithJuice(totalApplied, hitCount = 1, isCrit = false, move = '') {
+      const res = origStrike.call(this, totalApplied, hitCount, isCrit, move);
       activeJuice?.strike(totalApplied, hitCount, isCrit);
       return res;
     };

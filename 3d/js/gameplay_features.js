@@ -10,20 +10,21 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.4';
-import { particles } from '../../js/engine/particles.js?v=10.4';
-import { audio } from '../../js/engine/audio.js?v=10.4';
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { save } from '../../js/systems/save.js?v=10.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
-import { speech3d } from './speech3d.js?v=11.4';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.8';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.2';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=1.8';
-import { getComboCam } from './combo_cam.js?v=1.7';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.5';
+import { particles } from '../../js/engine/particles.js?v=10.5';
+import { audio } from '../../js/engine/audio.js?v=10.5';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { save } from '../../js/systems/save.js?v=10.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
+import { speech3d } from './speech3d.js?v=11.5';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=11.9';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.3';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=1.9';
+import { getComboCam } from './combo_cam.js?v=1.8';
 import { assignCreature } from './stage_creatures.js?v=1.0';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.5';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.6';
 import { titleArt } from './title_art.js?v=1.0';
+import { SquadArrivals } from './progression.js?v=1.0';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -31,7 +32,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=1.0';
+} from './boss_registry.js?v=1.1';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -46,7 +47,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.5';
+} from './stage_toy_fx.js?v=1.6';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -470,6 +471,7 @@ export class MegaFeaturesController {
     this.perkOfferings = [];
     this.pendingPerkBossRound = -1;
     this.prevComboForVamp = 0;
+    this.squad = new SquadArrivals();
     this.prevRollState = false;
     this.prevDeadEnemies = new WeakSet();
     this.perfectDodgeCount = 0;
@@ -729,8 +731,8 @@ export class MegaFeaturesController {
         player.heal?.(8);
         player.addSuper?.(6);
         particles.addDamageText(player.x, player.y - 54, '+8 HP 🩸', false, '#f43f5e');
-      } else if ((combat.combo || 0) < 5) {
-        this.prevComboForVamp = 0;
+      } else if (tier < this.prevComboForVamp) {
+        this.prevComboForVamp = tier;
       }
     }
 
@@ -2279,6 +2281,14 @@ export class MegaFeaturesController {
 
   updateGameModes(dt, stageManager, waves, player, groundY, camera, callbacks = {}) {
     this.stageElapsed += dt;
+    if (callbacks.allies) {
+      this.squad.update(dt, callbacks.allies, player, {
+        stage: stageManager?.currentStage || 1,
+        cleared: save.data?.highestStageCleared || 0,
+        mode: this.mode,
+        creative: Boolean(callbacks.creative)
+      });
+    }
     if (this.encore?.stage === 7) this.updateLedgeHint(dt, player, waves?.zombies || [], groundY);
     else if (this.ledgeWait) { this.ledgeWait = 0; this.ledgeTarget = null; }
     stageManager?.route?.track(combat.stageMaxCombo);

@@ -19,11 +19,11 @@ import {
   runStageToClear,
   unreadableHits
 } from './support/fight-sim.mjs';
-import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.8';
-import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.3';
-import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.0';
-import { waves } from '../js/systems/waves.js?v=10.4';
-import { projectiles } from '../js/entities/projectiles.js?v=10.4';
+import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=1.9';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.4';
+import { BOSS_REGISTRY, getBossRow } from '../3d/js/boss_registry.js?v=1.1';
+import { waves } from '../js/systems/waves.js?v=10.5';
+import { projectiles } from '../js/entities/projectiles.js?v=10.5';
 import {
   ACID_POOL_ARM_TIME,
   ENEMY_LUNGE_TELL,
@@ -31,11 +31,11 @@ import {
   VIRABOT_AIM_TIME,
   getWindupProgress,
   isWindingUp
-} from '../3d/js/game_feel.js?v=2.5';
-import { Zombie } from '../js/entities/zombies.js?v=10.4';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=12.9';
-import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=1.9';
-import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=12.2';
+} from '../3d/js/game_feel.js?v=2.6';
+import { Zombie } from '../js/entities/zombies.js?v=10.5';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=13.0';
+import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=2.0';
+import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=12.3';
 
 const sim = createFightSim({ dom: true });
 // Six brawler seeds steady the kill-time medians (squad fights vary most); the dodger needs fewer.
@@ -73,7 +73,9 @@ test('Fight sim: every Boss Rush boss falls to the scripted brawler without erro
     const { brawler, dodger } = fightsFor(entry.round);
     for (const r of brawler) {
       assert.equal(r.killed, true, `${entry.label} (seed ${r.seed}) must be beatable within the time limit`);
-      assert.ok(r.ttk >= 6 && r.ttk <= 30, `${entry.label} (seed ${r.seed}) took ${r.ttk.toFixed(1)} s; expected 6–30 s`);
+      // An un-upgraded player: ordinary bosses stay under half a minute, the three-phase finale under 45 s.
+      const longest = entry.bossType === 'h4c3r' ? 45 : 32;
+      assert.ok(r.ttk >= 6 && r.ttk <= longest, `${entry.label} (seed ${r.seed}) took ${r.ttk.toFixed(1)} s; expected 6–${longest} s`);
     }
     for (const r of [...brawler, ...dodger]) {
       assert.deepEqual(r.errors, [], `${entry.label} (${r.bot}, seed ${r.seed}) logged errors`);
@@ -118,6 +120,14 @@ test('Fight sim: late bosses last as long as the rest, and the secret finale is 
     const ttk = brawlerTtk(entry.round);
     assert.ok(ttk >= typical * 0.8, `${entry.label} falls in ${ttk.toFixed(1)} s; typical is ${typical.toFixed(1)} s`);
   }
+  const campaign = BOSS_RUSH_ROSTER.filter((e) => !getBossRow(e.bossType)?.secret);
+  const last = campaign.find((e) => e.bossType === 'h4c3r');
+  for (const entry of campaign) {
+    if (entry !== last) assert.ok(brawlerTtk(last.round) > brawlerTtk(entry.round) * 1.15, `H4C3R must outlast ${entry.label}`);
+  }
+  const early = median(campaign.filter((e) => e.stage <= 11).map((e) => brawlerTtk(e.round)));
+  const late = median(campaign.filter((e) => e.stage >= 19).map((e) => brawlerTtk(e.round)));
+  assert.ok(late > early * 1.25, `late bosses (${late.toFixed(1)} s) must outlast early ones (${early.toFixed(1)} s)`);
   const finale = BOSS_RUSH_ROSTER.find((e) => e.bossType === 'victim_boss');
   assert.ok(brawlerTtk(finale.round) >= typical, 'the secret finale lasts at least as long as a typical boss');
 });

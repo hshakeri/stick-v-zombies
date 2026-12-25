@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { projectiles } from './projectiles.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
+import { StickFigureRenderer } from './stickman.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { projectiles } from './projectiles.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
 export class DarkLord {
   constructor(x, y) {
 	this.x = x;
@@ -14,7 +14,7 @@ export class DarkLord {
 	this.type = 'dark_lord';
 	this.name = 'THE DARK LORD (TDL)';
 	this.isBoss = true;
-	this.maxHp = 950;
+	this.maxHp = 1100;
 	this.hp = this.maxHp;
 	this.speed = 190;
 	this.radius = 28;

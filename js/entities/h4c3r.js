@@ -1,14 +1,17 @@
-import { StickFigureRenderer } from './stickman.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { projectiles } from './projectiles.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
-import { stages } from '../systems/stages.js?v=10.4';
+import { StickFigureRenderer } from './stickman.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { projectiles } from './projectiles.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
+import { stages } from '../systems/stages.js?v=10.5';
 const ARENA_MIN_X = -980;
 const ARENA_MAX_X = 980;
 const CYAN = '#00f5ff';
 const LIME = '#8cff00';
+const ROOT_RED = '#ff3d5a';
+// Phase three: the attack that follows each opener.
+const FORKS = { packet: 'bracket', bracket: 'packet', terminal: 'terminal' };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const lerp = (from, to, amount) => from + (to - from) * amount;
 const smoothstep = (amount) => {
@@ -24,7 +27,7 @@ export class H4C3R {
 	this.type = 'h4c3r';
 	this.name = 'H4C3R';
 	this.isBoss = true;
-	this.maxHp = 1350;
+	this.maxHp = 4100;
 	this.hp = this.maxHp;
 	this.speed = 155;
 	this.radius = 30;
@@ -41,6 +44,7 @@ export class H4C3R {
 	this.isGrounded = true;
 	this.isAwakened = false;
 	this.phase = 1;
+	this.fork = '';
 	this.state = 'idle';
 	this.stateTimer = 0;
 	this.stateDuration = 0;
@@ -74,6 +78,8 @@ export class H4C3R {
 	this.friendlyTargets = friendlyTargets;
 	if (this.phase === 1 && this.hp <= this.maxHp * 0.55) {
 	  this.beginPhaseTwo(camera);
+	} else if (this.phase === 2 && this.state !== 'phase_shift' && this.hp <= this.maxHp * 0.27) {
+	  this.beginPhaseThree(camera);
 	}
 	if (this.hurtTimer > 0) {
 	  this.hurtTimer -= safeDt;
@@ -87,15 +93,15 @@ export class H4C3R {
 	}
 	this.auraTimer -= safeDt;
 	if ((this.isAwakened || this.isTelegraphing()) && this.auraTimer <= 0) {
-	  this.auraTimer = this.isAwakened ? 0.1 : 0.16;
+	  this.auraTimer = this.phase > 2 ? 0.06 : (this.isAwakened ? 0.1 : 0.16);
 	  particles.createHitSparks(
 		this.x + (Math.random() - 0.5) * 34,
 		this.y - 40 + (Math.random() - 0.5) * 52,
 		1,
-		this.isAwakened ? LIME : CYAN
+		this.phase > 2 ? ROOT_RED : (this.isAwakened ? LIME : CYAN)
 	  );
 	}
-	const timeScale = this.freezeTimer > 0 ? (this.phase === 2 ? 0.68 : 0.56) : 1;
+	const timeScale = this.freezeTimer > 0 ? (this.phase > 1 ? 0.68 : 0.56) : 1;
 	const stepDt = safeDt * timeScale;
 	if (this.stunTimer > 0 && this.state !== 'phase_shift') {
 	  this.stunTimer = Math.max(0, this.stunTimer - safeDt);
@@ -107,7 +113,20 @@ export class H4C3R {
 	this.applyPhysics(stepDt, groundY);
   }
   beginPhaseTwo(camera) {
-	this.phase = 2;
+	this.shiftPhase(2, 'FIREWALL: OFFLINE', LIME, camera);
+	camera?.focusOn?.(this.x, this.y - 75, 0.75, 1.06);
+	this.sayCorpus('phase', 1.55);
+	stages.beginWhiteVoid?.();
+	audio.setWhiteVoid?.(true);
+  }
+  // Fork bomb: every attack starts a second one, and only then does he rest.
+  beginPhaseThree(camera) {
+	this.shiftPhase(3, 'FORK BOMB: ARMED', ROOT_RED, camera);
+	this.sayEvent('TWO AT ONCE.', 'phase');
+  }
+  shiftPhase(phase, banner, color, camera) {
+	this.phase = phase;
+	this.fork = '';
 	this.isAwakened = true;
 	this.state = 'phase_shift';
 	this.stateTimer = 0.9;
@@ -119,14 +138,11 @@ export class H4C3R {
 	audio.setIntensity(1);
 	camera?.addShake?.(0.65);
 	camera?.addZoomPunch?.(0.075);
-	camera?.focusOn?.(this.x, this.y - 75, 0.75, 1.06);
-	particles.addShockwave(this.x, this.y - 34, 220, CYAN, 12);
-	particles.addTextBanner(this.x, this.y - 105, 'FIREWALL: OFFLINE', LIME);
-	this.sayCorpus('phase', 1.55);
-	stages.beginWhiteVoid?.();
-	audio.setWhiteVoid?.(true);
+	particles.addShockwave(this.x, this.y - 34, 220, phase > 2 ? ROOT_RED : CYAN, 12);
+	particles.addTextBanner(this.x, this.y - 105, banner, color);
   }
   updateAI(dt, player, camera) {
+	this.target = player;
 	if (!player || player.isDead) {
 	  this.pose = 'idle';
 	  this.vx *= Math.pow(0.04, dt * 10);
@@ -172,7 +188,7 @@ export class H4C3R {
 		  this.x = this.dashTargetX;
 		  particles.addShockwave(this.x, this.y - 30, 85, CYAN, 6);
 		  camera?.addShake?.(0.16);
-		  this.startRecovery(this.phase === 2 ? 0.62 : 0.78);
+		  this.startRecovery(this.phase > 1 ? 0.62 : 0.78);
 		}
 		break;
 	  }
@@ -196,7 +212,7 @@ export class H4C3R {
 		this.pose = 'awakening_god';
 		this.vx = 0;
 		this.resolveBracketHit(player);
-		if (this.stateTimer <= 0) this.startRecovery(this.phase === 2 ? 0.72 : 0.88);
+		if (this.stateTimer <= 0) this.startRecovery(this.phase > 1 ? 0.72 : 0.88);
 		break;
 	  }
 	  case 'terminal_telegraph': {
@@ -228,7 +244,7 @@ export class H4C3R {
 		this.vx *= Math.pow(0.02, dt * 10);
 		if (this.stateTimer <= 0) {
 		  this.state = 'idle';
-		  this.actionCooldown = this.phase === 2 ? 0.3 : 0.42;
+		  this.actionCooldown = this.phase > 1 ? 0.3 : 0.42;
 		}
 		break;
 	  }
@@ -240,9 +256,13 @@ export class H4C3R {
   chooseNextAttack(player, camera) {
 	const phaseOneOrder = ['packet', 'bracket', 'packet'];
 	const phaseTwoOrder = ['terminal', 'packet', 'bracket'];
-	const order = this.phase === 2 ? phaseTwoOrder : phaseOneOrder;
+	const order = this.phase > 1 ? phaseTwoOrder : phaseOneOrder;
 	const attack = order[this.attackIndex % order.length];
 	this.attackIndex++;
+	this.fork = this.phase > 2 ? FORKS[attack] : '';
+	this.startAttack(attack, player, camera);
+  }
+  startAttack(attack, player, camera) {
 	if (attack === 'terminal') this.startTerminalBeam(player, camera);
 	else if (attack === 'bracket') this.startBracketWall(player, camera);
 	else this.startPacketDash(player, camera);
@@ -251,7 +271,7 @@ export class H4C3R {
 	const dx = player.x - this.x;
 	const direction = dx === 0 ? (this.facing || 1) : Math.sign(dx);
 	this.state = 'packet_telegraph';
-	this.stateDuration = this.stateTimer = this.phase === 2 ? 0.52 : 0.62;
+	this.stateDuration = this.stateTimer = this.phase > 1 ? 0.52 : 0.62;
 	this.dashStartX = this.x;
 	this.dashDirection = direction;
 	this.facing = direction;
@@ -269,7 +289,7 @@ export class H4C3R {
   }
   launchPacketDash(camera) {
 	this.state = 'packet_dash';
-	this.stateDuration = this.stateTimer = this.phase === 2 ? 0.23 : 0.28;
+	this.stateDuration = this.stateTimer = this.phase > 1 ? 0.23 : 0.28;
 	this.dashStartX = this.x;
 	this.attackHit = false;
 	audio.playTeleportZap();
@@ -285,8 +305,8 @@ export class H4C3R {
   }
   startBracketWall(player, camera) {
 	this.state = 'bracket_telegraph';
-	this.stateDuration = this.stateTimer = this.phase === 2 ? 0.72 : 0.86;
-	this.safeGapHalf = this.phase === 2 ? 125 : 150;
+	this.stateDuration = this.stateTimer = this.phase > 1 ? 0.72 : 0.86;
+	this.safeGapHalf = this.phase > 1 ? 125 : 150;
 	const predictedX = player.x + clamp(player.vx || 0, -240, 240) * 0.22;
 	this.safeGapX = clamp(predictedX, ARENA_MIN_X + this.safeGapHalf + 50, ARENA_MAX_X - this.safeGapHalf - 50);
 	this.attackHit = false;
@@ -326,8 +346,14 @@ export class H4C3R {
 	});
   }
   startRecovery(duration) {
+	const next = this.fork;
+	this.fork = '';
+	if (next && this.target && !this.target.isDead) {
+	  this.startAttack(next, this.target, this.camera);
+	  return;
+	}
 	this.state = 'recover';
-	this.stateTimer = this.stateDuration = duration;
+	this.stateTimer = this.stateDuration = this.phase > 2 ? 1.25 : duration;
 	this.attackHit = false;
 	this.vx = 0;
   }
@@ -338,7 +364,7 @@ export class H4C3R {
 	const dy = (player.y - 30) - (this.y - 34);
 	if (Math.abs(dx) < 72 && Math.abs(dy) < 78) {
 	  this.attackHit = true;
-	  player.takeDamage(this.phase === 2 ? 25 : 21, this.dashDirection, 460);
+	  player.takeDamage(this.phase > 1 ? 25 : 21, this.dashDirection, 460);
 	  particles.createHitSparks(player.x, player.y - 30, 9, CYAN);
 	}
   }
@@ -347,13 +373,13 @@ export class H4C3R {
 	this.attackHit = true;
 	if (this.canHitPlayer(player) && Math.abs(player.x - this.safeGapX) > this.safeGapHalf) {
 	  const direction = player.x < this.safeGapX ? -1 : 1;
-	  player.takeDamage(this.phase === 2 ? 29 : 24, direction, 390);
+	  player.takeDamage(this.phase > 1 ? 29 : 24, direction, 390);
 	  particles.createHitSparks(player.x, player.y - 35, 10, CYAN);
 	}
 	for (const ally of this.friendlyTargets || []) {
 	  if (!ally || ally.isDead || ally.retreating || ally.isTargetable !== true) continue;
 	  if (Math.abs(ally.x - this.safeGapX) > this.safeGapHalf) {
-		ally.takeDamage(this.phase === 2 ? 29 : 24, ally.x < this.safeGapX ? -1 : 1, 390);
+		ally.takeDamage(this.phase > 1 ? 29 : 24, ally.x < this.safeGapX ? -1 : 1, 390);
 	  }
 	}
   }
@@ -395,13 +421,13 @@ export class H4C3R {
   }
   applyFreeze(duration = 4) {
 	if (this.isDead) return false;
-	const resistance = this.phase === 2 ? 0.14 : 0.2;
+	const resistance = this.phase > 1 ? 0.14 : 0.2;
 	this.freezeTimer = Math.max(this.freezeTimer, Math.min(0.9, Math.max(0, duration) * resistance));
 	return true;
   }
   applyStun(duration = 3) {
 	if (this.isDead) return false;
-	const resistance = this.phase === 2 ? 0.12 : 0.17;
+	const resistance = this.phase > 1 ? 0.12 : 0.17;
 	this.stunTimer = Math.max(this.stunTimer, Math.min(0.58, Math.max(0, duration) * resistance));
 	return true;
   }
@@ -415,7 +441,7 @@ export class H4C3R {
 	  this.vx = knockbackDir * Math.min(95, Math.max(0, knockbackPower) * 0.22);
 	}
 	particles.addDamageText(this.x, this.y - this.height * 0.8, applied, isCrit, CYAN);
-	particles.createHitSparks(this.x, this.y - this.height * 0.52, 6, this.phase === 2 ? LIME : CYAN);
+	particles.createHitSparks(this.x, this.y - this.height * 0.52, 6, this.phase > 1 ? LIME : CYAN);
 	if (this.hp <= 0) this.die();
 	return applied;
   }
@@ -613,7 +639,7 @@ export class H4C3R {
 	ctx.save();
 	ctx.globalAlpha = alpha;
 	ctx.strokeStyle = CYAN;
-	ctx.fillStyle = this.isAwakened ? LIME : CYAN;
+	ctx.fillStyle = this.phase > 2 ? ROOT_RED : (this.isAwakened ? LIME : CYAN);
 	ctx.shadowColor = CYAN;
 	ctx.shadowBlur = 9;
 	ctx.lineWidth = 2;

@@ -1,11 +1,11 @@
-import { Zombie } from '../entities/zombies.js?v=10.4';
-import { DarkLord } from '../entities/dark_lord.js?v=10.4';
-import { KingOrange } from '../entities/king_orange.js?v=10.4';
-import { H4C3R } from '../entities/h4c3r.js?v=10.4';
-import { LuckyOrb } from '../entities/lucky_orb.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
+import { Zombie } from '../entities/zombies.js?v=10.5';
+import { DarkLord } from '../entities/dark_lord.js?v=10.5';
+import { KingOrange } from '../entities/king_orange.js?v=10.5';
+import { H4C3R } from '../entities/h4c3r.js?v=10.5';
+import { LuckyOrb } from '../entities/lucky_orb.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
 const BOSS_WAVES = new Set([5, 10, 11, 15, 16, 17, 18]);
 const BOSS_SPAWNS = Object.freeze({
 titan_boss: [null, '#ff2244', '💀 TITAN UNDEAD 💀', 'titan', 105],
@@ -51,7 +51,7 @@ const RECIPE_PACKS = [
 [[1.1,'walker walker walker'],[1.15,'walker walker walker']],
 [[1.05,'crawler walker runner crawler'],[1.15,'runner walker crawler walker crawler']],
 [[.95,'spitter walker crawler runner'],[1.05,'crawler walker spitter crawler'],[1.15,'runner walker crawler runner']],
-[[.9,'runner walker crawler spitter crawler'],[1.05,'brute runner walker shieldbearer crawler'],[1.15,'shieldbearer spitter walker runner']],
+[[1.1,'walker runner crawler spitter crawler'],[1.15,'shieldbearer walker runner crawler walker'],[1.2,'brute spitter runner shieldbearer']],
 [[1.2,'titan_boss runner spitter runner']],
 [[.95,'walker spitter crawler runner crawler'],[1.05,'boom_bug runner walker shieldbearer crawler'],[1.15,'brute walker boom_bug spitter crawler']],
 [[.9,'crawler runner crawler spitter boom_bug'],[1.05,'brute shieldbearer crawler runner walker'],[1.2,'crawler spitter boom_bug brute crawler']],
@@ -100,6 +100,8 @@ audio.playWaveStart();
 audio.setMusicAct?.(this.currentWave <= 5 ? 1 : (this.currentWave <= 10 ? 2 : (this.currentWave <= 14 ? 3 : 4)));
 audio.setIntensity(BOSS_WAVES.has(this.currentWave) ? 0.95 : (this.currentWave >= 12 ? 0.55 : 0.2));
 this.generateWaveQueue(this.currentWave);
+// A crowd can walk in early. Bosses, with at most four helpers, keep their entrance.
+if (this.spawnQueue.length > 5) this.spawnTimer = 0.5;
  }
  stopWave() {
 this.zombies.length = 0;
@@ -150,6 +152,7 @@ if (this.spawnTimer <= 0 && this.spawnQueue.length > 0) {
 	this.spawnTimer = 0.2;
   } else {
 	const nextEnemy = this.spawnQueue.shift();
+	this.isOpening = nextEnemy.packIndex === 0;
 	this.spawnZombie(nextEnemy.type, player, groundY, camera);
 	this.spawnTimer = nextEnemy.delay || this.spawnInterval;
   }
@@ -168,7 +171,7 @@ if (this.isWaveActive && this.spawnQueue.length === 0 && this.zombies.length ===
 }
  }
  spawnZombie(type, player, groundY, camera = null) {
-const spawnX = this.getSafeSpawnX(player);
+const spawnX = this.getSafeSpawnX(player, this.isOpening && !BOSS_SPAWNS[type] ? camera : null);
 const bossConfig = BOSS_SPAWNS[type];
 if (bossConfig) {
   const [BossClass, color, banner, speechKey, focusY] = bossConfig;
@@ -194,7 +197,8 @@ this.zombies.push(zombie);
 particles.createDust(spawnX, groundY, 8);
 particles.addShockwave(spawnX, groundY - 30, 54, '#64ff7b', 4);
  }
- getSafeSpawnX(player) {
+ // The opening pack waits just past the edge of the view instead of across the arena.
+ getSafeSpawnX(player, camera = null) {
 const leftEdge = -920;
 const rightEdge = 920;
 const playerX = player && Number.isFinite(player.x) ? player.x : 0;
@@ -209,6 +213,11 @@ let spawnX = side > 0 ? rightEdge - inset : leftEdge + inset;
 if (Math.abs(spawnX - playerX) < 380) {
   side *= -1;
   spawnX = side > 0 ? rightEdge - inset : leftEdge + inset;
+}
+const view = camera?.getViewportSize?.();
+if (view) {
+  const reach = Math.max(420, (camera.x - playerX) * side + view.width / 2 / camera.getEffectiveZoom() + 30 + inset * 0.6);
+  spawnX = side > 0 ? Math.min(spawnX, playerX + reach) : Math.max(spawnX, playerX - reach);
 }
 return spawnX;
  }
@@ -248,16 +257,13 @@ for (const [side, group] of Object.entries(groups)) {
   ctx.arc(x, y, 20, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  const out = side === 'left' ? -1 : 1;
   ctx.fillStyle = '#75ff7b';
   ctx.beginPath();
-  if (side === 'left') {
-	ctx.moveTo(x - 10, y); ctx.lineTo(x - 2, y - 7); ctx.lineTo(x - 2, y + 7);
-  } else {
-	ctx.moveTo(x + 10, y); ctx.lineTo(x + 2, y - 7); ctx.lineTo(x + 2, y + 7);
-  }
+  ctx.moveTo(x + out * 16, y); ctx.lineTo(x + out * 7, y - 7); ctx.lineTo(x + out * 7, y + 7);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(group.count, x, y);
+  ctx.fillText(group.count, x - out * 5, y);
 }
 ctx.restore();
  }

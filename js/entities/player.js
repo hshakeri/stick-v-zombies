@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { projectiles } from './projectiles.js?v=10.4';
-import { weapons } from './weapons.js?v=10.4';
-import { allies } from './allies.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
+import { StickFigureRenderer } from './stickman.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { projectiles } from './projectiles.js?v=10.5';
+import { weapons } from './weapons.js?v=10.5';
+import { allies } from './allies.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -424,7 +424,7 @@ if (move.action === 'airChase') {
   const damage = def.damage * this.damageMultiplier;
   const appliedDamage = target.takeDamage(damage, this.facing, def.knockback, true) ?? damage;
   target.vy = 850;
-  combat.registerHit(appliedDamage, true);
+  combat.registerHit(appliedDamage, true, def.id);
   particles.emitImpact?.('heavy', target.x, target.y - 25, { color: '#ffdd00', direction: this.facing });
   this.addSuper(5 * this.superGainRate * Math.min(1, appliedDamage / damage));
   return;
@@ -650,7 +650,7 @@ if (target.isBoss || !this.isGrabExecutePrimed(target)) {
   audio.playFinisherImpact();
   const requested = 85 * this.damageMultiplier;
   const applied = target.takeDamage(requested, this.facing, 420, true) ?? requested;
-  combat.registerHit(applied, true);
+  combat.registerHit(applied, true, 'grab');
   particles.emitImpact?.('heavy', target.x, target.y - 30, { color: '#ff7700', direction: this.facing });
   particles.addComicPopup(target.x, target.y - 60, target.isBoss ? 'PROCESS BREAK!' : 'LOOSENED!', '#ff6600', '#ffffff');
   if (camera) {
@@ -827,7 +827,7 @@ for (const z of zombies) {
   if (isAhead && Math.abs(z.y - beamY) < 70) {
 	const dmg = 24 * (this.damageMultiplier || 1.0);
 	const appliedDamage = z.takeDamage(dmg, this.facing, 500, true) ?? dmg;
-	combat.registerHit(appliedDamage, true);
+	combat.registerHit(appliedDamage, true, 'laser');
   }
 }
  }
@@ -885,7 +885,7 @@ for (const z of zombies) {
   }
 }
 if (hitCount > 0) {
-  combat.registerStrike(totalApplied, hitCount, isCrit);
+  combat.registerStrike(totalApplied, hitCount, isCrit, this.activeMove?.definition.id.replace(/_\d$/, '') || 'strike');
   const meterGain = Math.min(11, 5 + 2 * (hitCount - 1));
   this.addSuper(meterGain * this.superGainRate * Math.min(1, totalApplied / Math.max(1, totalRequested)));
   if (this.lifesteal > 0) this.heal(totalApplied * this.lifesteal);
@@ -1049,7 +1049,7 @@ for (const z of zombies) {
   const direction = z.x >= this.x ? 1 : -1;
   const damage = baseDamage * this.damageMultiplier;
   const appliedDamage = z.takeDamage(damage, direction, 620, true) ?? damage;
-  combat.registerHit(appliedDamage, true);
+  combat.registerHit(appliedDamage, true, 'slam');
   particles.createHitSparks(z.x, z.y - 25, 8, '#ffaa00');
 }
 if (this.currentCamera) this.currentCamera.addShake(0.35);
@@ -1141,6 +1141,8 @@ this.standingPlatform = null;
 if (this.isDead || this.iFrames > 0 || this.isRolling || this.isAwakened) return;
 this.hp = Math.max(0, this.hp - amount);
 this.stageDamageTaken += amount;
+const lost = combat.breakCombo();
+if (lost > 1) particles.addDamageText(this.x, this.y - 68, `COMBO -${lost}`, false, '#ffb347');
 this.isHurt = true;
 this.hurtTimer = 0.25;
 this.iFrames = 0.9;

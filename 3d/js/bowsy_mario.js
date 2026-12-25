@@ -19,18 +19,18 @@
 //   via Web Speech Synthesis (preferring an it-IT voice when available).
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.4';
-import { audio } from '../../js/engine/audio.js?v=10.4';
-import { speech3d as speech } from './speech3d.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { FACING_DEADZONE } from './crowd_motion.js?v=1.5';
+import { particles } from '../../js/engine/particles.js?v=10.5';
+import { audio } from '../../js/engine/audio.js?v=10.5';
+import { speech3d as speech } from './speech3d.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { FACING_DEADZONE } from './crowd_motion.js?v=1.6';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=1.9';
+} from './boss_motion.js?v=2.0';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -482,8 +482,8 @@ export class BowsyMarioBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1580,
-      hp: 1580,
+      maxHp: 2300,
+      hp: 2300,
       radius: 44,
       height: 138,
       color: '#ef4444',

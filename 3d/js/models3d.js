@@ -1,6 +1,7 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=10.4';
+import { strikeTime } from '../../js/entities/stickman.js?v=10.5';
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
+import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
 
 export const SHOULDER_Y = 1.60;
 export const LINE_RADIUS = 0.052;
@@ -882,8 +883,8 @@ export class StickRig3D {
     if (this._emissiveKey !== emissiveKey) {
       this._emissiveKey = emissiveKey;
       if (flashing) {
-        this.material.emissive.setHex(0xffffff);
-        this.material.emissiveIntensity = 0.85;
+        this.material.emissive.setHex(hitFlashColor(this.material));
+        this.material.emissiveIntensity = HIT_FLASH_INTENSITY;
       } else if (isFrozen) {
         this.material.emissive.setHex(0x38bdf8);
         this.material.emissiveIntensity = 0.65;
@@ -2956,7 +2957,7 @@ export class MutatedEndermanRig3D {
     const stareTremble = stare > 0 ? Math.sin(animTimer * 58) * 0.06 * stare : 0;
     const jitterX = Math.sin(snapT * 73.1) * 0.06 * glitch + stareTremble;
 
-    // Respect rig_feel3d setRigFlash when white hit-flash is active
+    // Respect rig_feel3d setRigFlash while the hit flash is active
     if (!hitFlash && !this._flashOn) {
       if (isHurt) {
         this.bodyMat.emissive.setHex(0xe879f9);
@@ -3662,7 +3663,7 @@ export class BowsyMarioRig3D {
     const isFire = actionKind === 'bowsy_fire';
     const isRoar = actionKind === 'bowsy_roar';
 
-    // Respect rig_feel3d setRigFlash when white hit-flash is active
+    // Respect rig_feel3d setRigFlash while the hit flash is active
     if (!hitFlash && !this._flashOn) {
       if (isHurt) {
         this.shellGreenMat.emissive.setHex(0xf97316);

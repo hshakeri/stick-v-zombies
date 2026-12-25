@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-const { audio } = await import('../js/engine/audio.js?v=10.4');
-const { speech: speech2d } = await import('../js/engine/speech.js?v=10.4');
-const speechMod = await import('../3d/js/speech3d.js?v=11.4');
+const { audio } = await import('../js/engine/audio.js?v=10.5');
+const { speech: speech2d } = await import('../js/engine/speech.js?v=10.5');
+const speechMod = await import('../3d/js/speech3d.js?v=11.5');
+const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.1');
 
 const {
   speech3d,
@@ -1189,6 +1190,48 @@ test('observeFight: boss fights thin bubbles, 2+ bosses or a boss with a crowd s
   mgr.observeFight([boss('a'), boss('b')]);
   assert.equal(mgr.spawnSpeechBubble('zombie', 'BRAINS', { priority: 1, sound: false }), null);
   assert.ok(mgr.spawnSpeechBubble('titan', 'PHASE TWO!', { priority: 3, sound: false }));
+});
+
+test('Fights: big moments always speak, attack warnings are spaced out and do not repeat, chatter waits', () => {
+  let now = 100000;
+  const mgr = new SpeechBubbleManager3D(() => now);
+  const boss = { id: 'warden_boss', type: 'warden_boss', isBoss: true, isDead: false, hp: 900, x: 300, y: 300 };
+  const warn = (text) => mgr.spawnSpeechBubble('warden_boss', text, { anchor: boss, repeatKey: `warden:${text}`, sound: false });
+  mgr.observeFight([boss]);
+
+  assert.ok(warn('SONIC BOOM!'), 'the first warning is said');
+  now += 1000;
+  assert.equal(warn('SEISMIC SLAM!'), null, 'the next one waits its turn');
+  assert.ok(mgr.spawnSpeechBubble('warden_boss', 'I HEAR YOU ALL!', { anchor: boss, repeatKey: 'warden_boss:phase', sound: false }), 'a phase change is never held back');
+  now += 3500;
+  assert.equal(warn('SONIC BOOM!'), null, 'a warning just heard is not repeated');
+  assert.ok(warn('SEISMIC SLAM!'), 'a fresh one is');
+  assert.equal(mgr.spawnSpeechBubble('ally-red', 'NICE WEATHER', { priority: 1, sound: false }), null, 'no small talk during a boss');
+
+  // Two minutes of a boss naming an attack every second and friends chatting throughout.
+  mgr.reset();
+  mgr.observeFight([boss]); // the game does this every frame
+  let lines = 0;
+  for (let second = 0; second < 120; second++) {
+    now += 1000;
+    mgr.update(1);
+    if (warn(['SONIC BOOM!', 'SEISMIC SLAM!', 'BLIND CHARGE!'][second % 3])) lines++;
+    if (mgr.spawnSpeechBubble('ally-red', `CHAT ${second}`, { priority: 1, sound: false })) lines++;
+    assert.ok(mgr.activeBubbles.length <= 2, 'at most two bubbles in a fight');
+  }
+  assert.ok(lines >= 10 && lines <= 40, `${lines} lines in two minutes`);
+});
+
+test('Speaker colours: every campaign boss has a colour of its own to speak in', () => {
+  const orange = speechMod.getSpeakerColors('orange');
+  const seen = new Map();
+  for (const row of BOSS_REGISTRY) {
+    const colors = speechMod.getSpeakerColors(row.type);
+    assert.ok(colors?.ink && colors?.trim, row.type);
+    assert.notEqual(colors.trim, orange.trim, `${row.type} does not speak in Orange's colour`);
+    seen.set(colors.trim, row.type);
+  }
+  assert.ok(seen.size >= BOSS_REGISTRY.length * 0.6, `${seen.size} colours for ${BOSS_REGISTRY.length} bosses`);
 });
 
 test('Short boss barks stay fully opaque until their text is typed', () => {

@@ -25,16 +25,16 @@ import {
   resolveBossType,
   secretBossPillLabel,
   secretBossStage
-} from '../3d/js/boss_registry.js?v=1.0';
+} from '../3d/js/boss_registry.js?v=1.1';
 import {
   BOSS_RUSH_ROSTER,
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=12.9';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=1.9';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=11.4';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=12.6';
+} from '../3d/js/gameplay_features.js?v=13.0';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.0';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=11.5';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=12.7';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

@@ -16,19 +16,19 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.3';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.4';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.0';
-import { audio } from '../js/engine/audio.js?v=10.4';
-import { input } from '../js/engine/input.js?v=10.4';
-import { particles } from '../js/engine/particles.js?v=10.4';
-import { Player } from '../js/entities/player.js?v=10.4';
-import { waves } from '../js/systems/waves.js?v=10.4';
-import { combat } from '../js/systems/combat.js?v=10.4';
-import { shop } from '../js/systems/shop.js?v=10.4';
-import { projectiles } from '../js/entities/projectiles.js?v=10.4';
-import { allies } from '../js/entities/allies.js?v=10.4';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.4';
-import { save } from '../js/systems/save.js?v=10.4';
+import { audio } from '../js/engine/audio.js?v=10.5';
+import { input } from '../js/engine/input.js?v=10.5';
+import { particles } from '../js/engine/particles.js?v=10.5';
+import { Player } from '../js/entities/player.js?v=10.5';
+import { waves } from '../js/systems/waves.js?v=10.5';
+import { combat } from '../js/systems/combat.js?v=10.5';
+import { shop } from '../js/systems/shop.js?v=10.5';
+import { projectiles } from '../js/entities/projectiles.js?v=10.5';
+import { allies } from '../js/entities/allies.js?v=10.5';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.5';
+import { save } from '../js/systems/save.js?v=10.5';
 
 import {
   OVERWORLD_OUTPOST_BLOCKS,
@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.6';
+} from '../3d/js/campaign3d.js?v=12.7';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=1.8';
+} from '../3d/js/bowsy_mario.js?v=1.9';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,14 +61,14 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.4';
+import { speech3d } from '../3d/js/speech3d.js?v=11.5';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=11.8';
+} from '../3d/js/purple_ally.js?v=11.9';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=12.9';
+} from '../3d/js/gameplay_features.js?v=13.0';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -98,12 +98,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=12.3';
+} from './arenas2d.js?v=12.4';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=12.1';
+} from './bosses2d.js?v=12.2';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -116,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=2.5';
+} from '../3d/js/game_feel.js?v=2.6';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -129,30 +129,38 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.7';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.3';
+} from '../3d/js/combo_cam.js?v=1.8';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.4';
+import { drawStageFloor2D } from './floors2d.js?v=1.0';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=1.8';
+} from '../3d/js/hazard_ai.js?v=1.9';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.1';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
-import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.0';
+import { bossVoice, resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.1';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=1.5';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.5';
+} from '../3d/js/combat_juice.js?v=1.6';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.0';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.6';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.2';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
+
+// Backgrounds in arenas2d.js that paint their own ground.
+const OWN_GROUND_THEMES_2D = new Set([
+  'dark_core', 'stronghold', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands',
+  'the_sift', 'youtube', 'chrome', 'spotify', 'slides', 'rocket_corp_exterior', 'rocket_corp'
+]);
 
 // Fighters within this many px of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -670,6 +678,7 @@ export function install2DExpansion(game) {
         priority: options?.priority ?? 2,
         anchor: options?.anchor || null,
         repeatKey: options?.repeatKey,
+        eventKey: options?.eventKey,
         cooldownMs: options?.cooldownMs,
         bypassCooldown: options?.cooldownMs === 0 || Boolean(options?.bypassCooldown)
       }));
@@ -819,26 +828,11 @@ export function install2DExpansion(game) {
     ctx.restore();
   };
 
-  const origDrawTaskbar = stageManager.drawTaskbar.bind(stageManager);
-  stageManager.drawTaskbar = (ctx, groundY) => {
-    const nonDesktop = isOpenEdgeTheme(stageManager.theme) ||
-      stageManager.theme === 'dark_core' ||
-      stageManager.theme === 'stronghold' ||
-      stageManager.theme === 'ancient_city' ||
-      stageManager.theme === 'pale_garden' ||
-      stageManager.theme === 'ice_caves' ||
-      stageManager.theme === 'desert_pyramid' ||
-      stageManager.theme === 'overworld' ||
-      stageManager.theme === 'far_lands' ||
-      stageManager.theme === 'the_sift' ||
-      stageManager.theme === 'youtube' ||
-      stageManager.theme === 'chrome' ||
-      stageManager.theme === 'spotify' ||
-      stageManager.theme === 'slides' ||
-      stageManager.theme === 'rocket_corp_exterior' ||
-      stageManager.theme === 'rocket_corp';
-    if (nonDesktop) return;
-    origDrawTaskbar(ctx, groundY);
+  // Stages with their own landscape paint the ground with it; the rest have a themed floor.
+  stageManager.drawFloor = (ctx, groundY) => {
+    if (OWN_GROUND_THEMES_2D.has(stageManager.theme) || isOpenEdgeTheme(stageManager.theme)) return;
+    const halfView = game.camera.getViewportSize().width / 2 / (game.camera.getEffectiveZoom?.() || 1) + 80;
+    drawStageFloor2D(stageManager, ctx, groundY, game.camera.x - halfView, game.camera.x + halfView);
   };
 
   // --------------------------------------------------------------------------
@@ -847,10 +841,12 @@ export function install2DExpansion(game) {
   function decoratePlayerInstance(player) {
     if (!player || player._decorated2DExpansion) return player;
     player._decorated2DExpansion = true;
+    installBackupCopy(shop);
+    syncBackupHud();
 
     const origDie = player.die.bind(player);
     player.die = () => {
-      if (player.isDead) return;
+      if (player.isDead || spendBackupCopy(player, waves.zombies)) return;
       const reason = resolvePlayerDeathCause(player, sandbox.lastDamageCause);
       player.lastDeathReason = reason;
       sandbox.lastDeathReason = reason;
@@ -2117,7 +2113,8 @@ export function install2DExpansion(game) {
 
       if (player.hp <= 0 && !player.isGodMode) {
         player.die();
-      } else {
+      }
+      if (!player.isDead) {
         const safePt = findSafeGroundPoint(sandbox.lastSafeIslandX, 0, sandbox.groundHoles, {
           ignoreZ: true,
           entranceX: stageManager.entranceDoor?.x ?? -900,
@@ -2325,6 +2322,7 @@ export function install2DExpansion(game) {
     updateWorld(frame, simDt, {
       hostileTargets,
       platforms: currentPlatforms,
+      creative: sandbox.enabled,
       setPhase: setDamagePhase,
       seen: frameErrors,
       onStageExit: (nextStage) => {
@@ -2364,6 +2362,7 @@ export function install2DExpansion(game) {
           priority: 4,
           mood: '⚡',
           anchor: player,
+          fightLine: tier === 30 ? 'moment' : 'chatter',
           bypassCooldown: true
         });
       }

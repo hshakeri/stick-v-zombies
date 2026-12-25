@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { projectiles } from '../entities/projectiles.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
-import { combat } from './combat.js?v=10.4';
-import { save } from './save.js?v=10.4';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { projectiles } from '../entities/projectiles.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
+import { combat } from './combat.js?v=10.5';
+import { save } from './save.js?v=10.5';
 const CAMPAIGN_ACTS = ['I - BUG ON THE LOOSE','II - DELETED TRAIL','III - REPLAY TRAP','IV - CREEPER CLAN CACHE','V - ROOT OF LUCK'];
 const CAMPAIGN_ROWS = [
 [0,'STOP THE DESKTOP BUG','TRAIL FOUND!','RESTORE.KEY WAS SPLIT',null,'red','BUGS NEED BONKS!'],
@@ -377,8 +377,8 @@ buildStage4Firewall() {
 		height: 10,
 		timer: 0,
 		cycleDuration: 3.0,
-		activeDuration: 1.5,
-		damage: 20
+		activeDuration: 1.1,
+		damage: 15
 	});
 	this.laserHazards.push({
 		x: 300,
@@ -387,8 +387,8 @@ buildStage4Firewall() {
 		height: 10,
 		timer: 1.5,
 		cycleDuration: 3.0,
-		activeDuration: 1.5,
-		damage: 20
+		activeDuration: 1.1,
+		damage: 15
 	});
 }
 buildStage5BSOD() {
@@ -742,20 +742,15 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 		}
 	}
 	if (this.exitDoor.isOpen && player && !player.isDead && this.exitFocusTimer <= 0) {
-		const distToExit = Math.hypot(player.x - this.exitDoor.x, player.y - this.exitDoor.y);
-		if (distToExit < 60) {
-			this.doorTransitionTimer += safeDt;
-			particles.createAwakeningAura(this.exitDoor.x, this.exitDoor.y - 45, 2);
-			if (this.doorTransitionTimer > 0.4) {
-				this.doorTransitionTimer = -999;
-				this.exitDoor.isOpen = false;
-				audio.playDoorEnter();
-				if (onStageExit) {
-					onStageExit(this.currentStage + 1);
-				}
-			}
-		} else {
-			if (this.doorTransitionTimer > 0) this.doorTransitionTimer = 0;
+		// The timer is the door's own opening beat. After it, one touch at any speed leaves.
+		this.doorTransitionTimer += safeDt;
+		if (this.doorTransitionTimer > 0.4 && Math.abs(player.x - this.exitDoor.x) < 60 &&
+			Math.abs(player.y - this.exitDoor.y) < 110) {
+			this.doorTransitionTimer = -999;
+			this.exitDoor.isOpen = false;
+			particles.createAwakeningAura(this.exitDoor.x, this.exitDoor.y - 45, 12);
+			audio.playDoorEnter();
+			onStageExit?.(this.currentStage + 1);
 		}
 	}
 }
@@ -784,7 +779,7 @@ draw(ctx, groundY, crowded = false) {
 	this.drawDoors(ctx, groundY);
 	this.drawPlatforms(ctx);
 	this.drawLaserHazards(ctx);
-	if (voidBlend < 0.6) this.drawTaskbar(ctx, groundY);
+	if (voidBlend < 0.6) this.drawFloor?.(ctx, groundY);
 }
 drawWhiteVoid(ctx, groundY, blend) {
 	const minX = this.bounds.minX - 1600;
@@ -1126,21 +1121,23 @@ drawEnvironmentMotifs(ctx, layer) {
 drawCampaignSignal(ctx, minX, minY) {
 	const beat = this.campaignBeat;
 	if (!beat) return;
+	// Low enough to clear the score box that covers this corner of the screen.
+	const x = this.bounds.maxX - 48;
 	ctx.save();
 	ctx.textAlign = 'right';
 	ctx.textBaseline = 'alphabetic';
 	ctx.font = 'bold 12px monospace';
 	ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-	ctx.fillText(this.route?.chapterName || beat.act, this.bounds.maxX - 48, minY + 48);
+	ctx.fillText(this.route?.chapterName || beat.act, x, minY + 262);
 	ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-	ctx.fillText(`MISSION // ${beat.mission}`, this.bounds.maxX - 48, minY + 69);
+	ctx.fillText(`MISSION // ${beat.mission}`, x, minY + 283);
 	if (beat.bossLabel) {
 		ctx.fillStyle = this.theme === 'zero_day' ? '#67e8f9' : '#ffc857';
-		ctx.fillText(`TARGET // ${beat.bossLabel}`, this.bounds.maxX - 48, minY + 90);
+		ctx.fillText(`TARGET // ${beat.bossLabel}`, x, minY + 304);
 	}
 	if (beat.clue) {
 		ctx.fillStyle = '#67e8f9';
-		ctx.fillText(`TRACE // ${beat.clue}`, this.bounds.maxX - 48, minY + 111);
+		ctx.fillText(`TRACE // ${beat.clue}`, x, minY + 325);
 	}
 	ctx.restore();
 }
@@ -1304,44 +1301,6 @@ drawLaserHazards(ctx) {
 		ctx.fillRect(laser.x + laser.width, laser.y - 8, 8, 16);
 		ctx.restore();
 	}
-}
-drawTaskbar(ctx, groundY) {
-	const minX = this.bounds.minX - 500;
-	const maxX = this.bounds.maxX + 500;
-	ctx.save();
-	ctx.fillStyle = '#04162d';
-	ctx.fillRect(minX, groundY, maxX - minX, 1000);
-	ctx.fillStyle = '#0b4989';
-	ctx.strokeStyle = '#86d3ff';
-	ctx.lineWidth = 2;
-	ctx.fillRect(this.bounds.minX, groundY, this.bounds.maxX - this.bounds.minX, 42);
-	ctx.strokeRect(this.bounds.minX, groundY, this.bounds.maxX - this.bounds.minX, 42);
-	ctx.fillStyle = '#1682c4';
-	ctx.fillRect(this.bounds.minX + 10, groundY + 6, 80, 30);
-	ctx.fillStyle = '#ffffff';
-	ctx.font = "bold 12px 'Trebuchet MS', sans-serif";
-	ctx.textAlign = 'center';
-	ctx.fillText("🪟 START", this.bounds.minX + 50, groundY + 25);
-	const tabs = ['Stick_vs_Zombies.exe', 'Animation_v2.fla', 'Zombies_Horde.cmd'];
-	tabs.forEach((tab, i) => {
-		const tx = this.bounds.minX + 100 + i * 160;
-		ctx.fillStyle = i === 0 ? '#277db9' : '#15558d';
-		ctx.fillRect(tx, groundY + 6, 150, 28);
-		ctx.fillStyle = '#a5accb';
-		ctx.font = "11px 'Trebuchet MS', sans-serif";
-		ctx.textAlign = 'center';
-		ctx.fillText(tab, tx + 75, groundY + 23);
-	});
-	ctx.fillStyle = '#ffffff';
-	ctx.font = "bold 12px monospace";
-	ctx.textAlign = 'right';
-	const elapsedSeconds = Math.floor(this.stageTime);
-	const runMinutes = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
-	const runSeconds = String(elapsedSeconds % 60).padStart(2, '0');
-	const clearedThrough = this.currentStage - (this.isObjectiveComplete ? 0 : 1);
-	const keyPieces = clearedThrough < 5 ? 0 : (clearedThrough < 10 ? 1 : (clearedThrough < 11 ? 2 : 3));
-	ctx.fillText(`KEY ${keyPieces}/3 | RUN ${runMinutes}:${runSeconds}`, this.bounds.maxX - 20, groundY + 25);
-	ctx.restore();
 }
 drawScreenGuide(ctx, camera, viewportWidth, viewportHeight) {
 	if (!this.exitDoor.isOpen || !camera) return;

@@ -27,7 +27,8 @@
 //   voice         bubble style ('shout' | 'cyber' | 'pixel'); omitted = picked from the line
 //   turnRate      3D yaw easing (per second); omitted = BOSS_WEIGHT_TURN_RATES.default
 //   weapons       weapons unlocked by defeating it
-//   trophy        Trophy Room pedestal { label, icon, color }
+//   trophy        Trophy Room pedestal { label, icon, color }; the colour also marks the boss's speech
+//   color         speech colour for a boss without a pedestal
 //   intro         secret-boss arrival { banner, line }
 //   death         game-over line, with deathBy [[/action pattern/, line], ...] checked first
 // ============================================================================
@@ -117,25 +118,25 @@ const BOSS_ROWS = [
   },
   {
     type: 'mercenary_agent', name: 'AGENT', title: 'Agent', stage: 33, group: 'mercenary_squad',
-    badge: '🕶️ AGENT', speakers: ['agent'], speechPriority: 2, voice: 'pixel', turnRate: 14,
+    badge: '🕶️ AGENT', color: '#7f8ea3', speakers: ['agent'], speechPriority: 2, voice: 'pixel', turnRate: 14,
     weapons: ['toolbar_staff'],
     death: 'The Second Coming was paused & erased by Agent'
   },
   {
     type: 'mercenary_ballista', name: 'BALLISTA', title: 'Ballista', stage: 33, group: 'mercenary_squad',
-    badge: '🚀 BALLISTA', speakers: ['ballista'], speechPriority: 2, voice: 'pixel', turnRate: 9,
+    badge: '🚀 BALLISTA', color: '#3f8cff', speakers: ['ballista'], speechPriority: 2, voice: 'pixel', turnRate: 9,
     weapons: ['pixel_bazooka'],
     death: "The Second Coming was blown up by Ballista's 8-Bit Bazooka"
   },
   {
     type: 'mercenary_primal', name: 'PRIMAL', title: 'Primal', stage: 33, group: 'mercenary_squad',
-    badge: '🪓 PRIMAL', speakers: ['primal'], speechPriority: 2, voice: 'pixel', turnRate: 16,
+    badge: '🪓 PRIMAL', color: '#c2703a', speakers: ['primal'], speechPriority: 2, voice: 'pixel', turnRate: 16,
     weapons: ['stone_spear'],
     death: 'The Second Coming was speared by Primal'
   },
   {
     type: 'mercenary_hazard', name: 'HAZARD', title: 'Hazard', stage: 33, group: 'mercenary_squad',
-    badge: '☣️ HAZARD', speakers: ['hazard'], speechPriority: 2, voice: 'pixel', turnRate: 11,
+    badge: '☣️ HAZARD', color: '#d4c20a', speakers: ['hazard'], speechPriority: 2, voice: 'pixel', turnRate: 11,
     weapons: ['hazard_sign'],
     death: 'The Second Coming was electrocuted by Hazard'
   },
@@ -147,7 +148,7 @@ const BOSS_ROWS = [
   },
   {
     type: 'bowsy_mario', name: 'BOWSY MARIO', title: 'Bowsy Mario', stage: 18, secret: true,
-    badge: '🍄🔥 BOWSY MARIO', speakers: ['bowser_mario', 'bowsymario', 'BOWSY MARIO'],
+    badge: '🍄🔥 BOWSY MARIO', color: '#ff5a36', speakers: ['bowser_mario', 'bowsymario', 'BOWSY MARIO'],
     cast: { cured_mario: '🍄 MARIO', mario: '🍄 MARIO', MARIO: '🍄 MARIO' },
     aliases: ['bowser_mario', 'bowsymario', 'mario_boss'], speechPriority: 5, voice: 'shout', turnRate: 10.5,
     weapons: ['staff', 'stone_spear'], pillClass: 'bowsy-boss-pill',
@@ -160,13 +161,13 @@ const BOSS_ROWS = [
   },
   {
     type: 'herobrine_boss', name: 'HEROBRINE', title: 'Herobrine', stage: 25, secret: true,
-    badge: '👁️ HEROBRINE', speakers: ['herobrine'], speechPriority: 5, voice: 'shout', turnRate: 16,
+    badge: '👁️ HEROBRINE', color: '#4fb3c9', speakers: ['herobrine'], speechPriority: 5, voice: 'shout', turnRate: 16,
     weapons: ['vira_blades', 'staff'],
     intro: { banner: '👁️ SECRET BOSS: HEROBRINE! 👁️', line: 'HEROBRINE HAS ENTERED THE CANVAS.' }
   },
   {
     type: 'victim_boss', name: 'VICTIM', title: 'Victim', stage: 33, secret: true, finale: true,
-    badge: '🕵️ VICTIM', speakers: ['victim'], speechPriority: 5, voice: 'pixel', turnRate: 13,
+    badge: '🕵️ VICTIM', color: '#c0394b', speakers: ['victim'], speechPriority: 5, voice: 'pixel', turnRate: 13,
     weapons: ['toolbar_staff', 'pixel_bazooka', 'stone_spear', 'hazard_sign'],
     intro: { banner: '🕵️ SECRET BOSS: VICTIM! 🕵️', line: 'WELCOME TO ROCKET CORP.' }
   }
@@ -253,6 +254,7 @@ export const BOSS_SPEAKER_BADGES = Object.freeze(Object.fromEntries(BOSS_REGISTR
   ...Object.entries(row.cast || {})
 ])));
 
+const COLOR_BY_SPEAKER = new Map();
 const PRIORITY_BY_SPEAKER = new Map();
 const VOICE_BY_SPEAKER = new Map();
 const normalizeSpeaker = (id) => String(id || '').toLowerCase().replace(/[-\s]+/g, '_');
@@ -260,6 +262,8 @@ for (const row of BOSS_REGISTRY) {
   for (const key of [...speakerKeys(row), ...Object.keys(row.cast || {})]) {
     if (row.speechPriority) PRIORITY_BY_SPEAKER.set(key, row.speechPriority);
   }
+  const color = row.color || row.trophy?.color;
+  if (color) for (const key of [...speakerKeys(row), row.name]) COLOR_BY_SPEAKER.set(normalizeSpeaker(key), color);
   // The boss's own voice only: its cast speaks in whatever style their lines ask for.
   for (const key of speakerKeys(row)) if (row.voice) VOICE_BY_SPEAKER.set(normalizeSpeaker(key), row.voice);
 }
@@ -267,6 +271,11 @@ for (const row of BOSS_REGISTRY) {
 /** Bubble priority for a boss speaker id (exact id), or 0 when it is not a boss. */
 export function bossSpeechPriority(speakerId) {
   return PRIORITY_BY_SPEAKER.get(speakerId) || 0;
+}
+
+/** Bubble colour for a boss speaker id (any case, '-'/' ' or '_'), or null. */
+export function bossSpeakerColor(speakerId) {
+  return COLOR_BY_SPEAKER.get(normalizeSpeaker(speakerId)) || null;
 }
 
 /** Bubble style for a boss speaker id (any case, '-'/' ' or '_'), or null. */

@@ -1,8 +1,8 @@
-import { combat } from './combat.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { allies } from '../entities/allies.js?v=10.4';
-import { weapons } from '../entities/weapons.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
+import { combat } from './combat.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { allies } from '../entities/allies.js?v=10.5';
+import { weapons } from '../entities/weapons.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
 export class ShopSystem {
   constructor() {
 	this.upgrades = [
@@ -174,7 +174,7 @@ export class ShopSystem {
 		</div>
 		<div>
 		  <div class="upgrade-level">
-			${up.maxLevel === 1 ? (isMaxed ? 'UNLOCKED' : 'LOCKED') : `Level: ${up.level} / ${up.maxLevel}`}
+			${up.status || `Level: ${up.level} / ${up.maxLevel}`}
 		  </div>
 		  <button class="upgrade-btn" id="btn-buy-${up.id}" aria-labelledby="name-${up.id} btn-buy-${up.id}" ${isMaxed || !canAfford ? 'disabled' : ''}>
 			${isMaxed ? 'Max ✓' : `${cost} ink`}

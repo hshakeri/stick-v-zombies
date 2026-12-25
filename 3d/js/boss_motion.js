@@ -5,12 +5,12 @@
 // anti-repeat situational attack selection, heavy-hit flinch recoil, gaze/
 // glitch-step geometry helpers, and idempotent core boss prototype hooks.
 // ============================================================================
-import { easeToward, FACING_DEADZONE, isUnderPlayer, holdFacingInDeadzone } from './crowd_motion.js?v=1.5';
-import { Zombie } from '../../js/entities/zombies.js?v=10.4';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=10.4';
-import { KingOrange } from '../../js/entities/king_orange.js?v=10.4';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=10.4';
-import { BOSS_TURN_RATES } from './boss_registry.js?v=1.0';
+import { easeToward, FACING_DEADZONE, isUnderPlayer, holdFacingInDeadzone } from './crowd_motion.js?v=1.6';
+import { Zombie } from '../../js/entities/zombies.js?v=10.5';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=10.5';
+import { KingOrange } from '../../js/entities/king_orange.js?v=10.5';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=10.5';
+import { BOSS_TURN_RATES } from './boss_registry.js?v=1.1';
 
 export const ENDERMAN_GLITCH_CLEARANCE = 130;
 export const ENDERMAN_STARE_DWELL = 0.35;
@@ -776,7 +776,7 @@ function installH4C3RMotion(H4C3RClass) {
     proto.chooseNextAttack = function chooseNextAttackH4C3RWithMotion(player, camera) {
       const dist = player ? Math.abs(player.x - this.x) : 260;
       const far = dist > 260;
-      if (this.phase === 2) {
+      if (this.phase > 1) {
         H4_P2_WEIGHTS[0] = far ? 0.38 : 0.26; // terminal
         H4_P2_WEIGHTS[1] = far ? 0.36 : 0.42; // packet
         H4_P2_WEIGHTS[2] = far ? 0.26 : 0.32; // bracket

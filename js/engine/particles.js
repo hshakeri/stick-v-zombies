@@ -32,6 +32,17 @@ export const IMPACT_PROFILES = Object.freeze({
 });
 export const SPLATTER_LIMITS = Object.freeze({ droplets: 48, stains: 12 });
 const CRIMSON_SPLATTER_COLORS = Object.freeze(['#d11f3f', '#a70f32', '#741329']);
+// Slide a banner in from the screen edge, and shrink one wider than the screen.
+function keepBannerOnScreen(ctx, text) {
+  const m = ctx.getTransform?.();
+  const width = ctx.canvas?.width;
+  if (!m?.a || !width) return;
+  let half = (ctx.measureText(text).width / 2 + 8) * m.a;
+  const fit = Math.min(1, width / (2 * half));
+  half *= fit;
+  ctx.translate((Math.max(half, Math.min(width - half, m.e)) - m.e) / m.a, 0);
+  ctx.scale(fit, fit);
+}
 export class ParticleSystem {
   constructor() {
 	this.particles = [];
@@ -450,6 +461,7 @@ export class ParticleSystem {
 	  ctx.textBaseline = 'middle';
 	  ctx.strokeStyle = '#000000';
 	  ctx.lineWidth = 4;
+	  if (t.isBanner) keepBannerOnScreen(ctx, t.text);
 	  ctx.strokeText(t.text, 0, 0);
 	  ctx.fillStyle = t.color;
 	  ctx.fillText(t.text, 0, 0);

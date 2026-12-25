@@ -1,10 +1,10 @@
-import { StickFigureRenderer } from './stickman.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { projectiles } from './projectiles.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
-import { allies } from './allies.js?v=10.4';
+import { StickFigureRenderer } from './stickman.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { projectiles } from './projectiles.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
+import { allies } from './allies.js?v=10.5';
 const ARENA_LEFT = -980;
 const ARENA_RIGHT = 980;
 function clamp(value, min, max) {
@@ -25,7 +25,7 @@ export class KingOrange {
 	this.isBoss = true;
 	this.isCorruptedReplay = true;
 	this.projectileOwner = 'king_orange';
-	this.maxHp = 1180;
+	this.maxHp = 1650;
 	this.hp = this.maxHp;
 	this.speed = 155;
 	this.radius = 30;

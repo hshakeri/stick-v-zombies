@@ -1,13 +1,13 @@
-import { particles } from '../../js/engine/particles.js?v=10.4';
-import { audio } from '../../js/engine/audio.js?v=10.4';
-import { speech3d as speech } from './speech3d.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.4';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.4';
-import { paceEncounter } from './encounters.js?v=1.0';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.5';
-import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.0';
+import { particles } from '../../js/engine/particles.js?v=10.5';
+import { audio } from '../../js/engine/audio.js?v=10.5';
+import { speech3d as speech } from './speech3d.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.5';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.5';
+import { paceEncounter } from './encounters.js?v=1.1';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.6';
+import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.1';
 import {
   dampVx,
   stridePulse,
@@ -20,7 +20,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=1.9';
+} from './boss_motion.js?v=2.0';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -62,8 +62,8 @@ export class EnderDragonBoss {
       isGrounded: false,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1380,
-      hp: 1380,
+      maxHp: 2500,
+      hp: 2500,
       radius: 62,
       height: 145,
       color: '#d946ef',
@@ -480,7 +480,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#1e293b',
     scale: 1.24,
     weaponType: 'toolbar_staff',
-    maxHp: 790,
+    maxHp: 1230,
     speed: 235,
     introLine: 'TARGET LOCATED.',
     attackLine: 'PAUSE. CONTAIN.',
@@ -491,7 +491,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#e2e8f0',
     scale: 1.22,
     weaponType: 'pixel_bazooka',
-    maxHp: 730,
+    maxHp: 1140,
     speed: 215,
     introLine: '8-BIT LOCKED ON!',
     attackLine: 'PIXEL BARRAGE!',
@@ -502,7 +502,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#92400e',
     scale: 1.32,
     weaponType: 'stone_spear',
-    maxHp: 900,
+    maxHp: 1400,
     speed: 250,
     introLine: 'ROOOAAAR!!',
     attackLine: 'HUNT! SPEAR!',
@@ -513,7 +513,7 @@ const MERCENARY_PROFILES = Object.freeze({
     color: '#111827',
     scale: 1.22,
     weaponType: 'hazard_sign',
-    maxHp: 730,
+    maxHp: 1140,
     speed: 225,
     introLine: '⚠ CAUTION: DANGER!',
     attackLine: '⚠ HIGH VOLTAGE!',
@@ -993,8 +993,8 @@ export class WardenBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1520,
-      hp: 1520,
+      maxHp: 2600,
+      hp: 2600,
       radius: 54,
       height: 138,
       color: '#06b6d4',
@@ -1511,8 +1511,8 @@ export class CreakingBoss {
       isHurt: false,
       isAwakened: false,
       isObserved: false,
-      maxHp: 1480,
-      hp: 1480,
+      maxHp: 2700,
+      hp: 2700,
       radius: 44,
       height: 136,
       color: '#f97316',
@@ -2035,8 +2035,8 @@ export class MutatedEndermanBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1950,
-      hp: 1950,
+      maxHp: 3000,
+      hp: 3000,
       radius: 44,
       height: 162,
       color: '#e879f9',

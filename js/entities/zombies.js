@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=10.4';
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { projectiles } from './projectiles.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
+import { StickFigureRenderer } from './stickman.js?v=10.5';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { projectiles } from './projectiles.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
 const HOOK_PULL_ARENA_BOUND = 1060;
 const ZOMBIE_ARENA_BOUND = 1060;
 const ZOMBIE_STATS = Object.freeze({
@@ -17,8 +17,8 @@ warden: [260, 70, 24, 30, 84, '#3d6b52', 8, 1.5, 40, 420, 'anchor', 'brute', 1],
 boom_bug: [52, 105, 18, 22, 45, '#75661f', 6, .88, 14, 140, 'pullable'],
 brute: [160, 80, 24, 32, 80, '#1b5e20', 8, 1.45, 30, 300, 'anchor'],
 titan_boss: [750, 90, 32, 50, 120, '#0a2e0e', 12, 2.2, 120, 2000, 'anchor', '', 0, 1],
-creeper_lord: [440, 92, 30, 58, 152, '#91c94d', 10, 2.3, 150, 2600, 'anchor', '', 0, 1],
-giant_cat: [480, 116, 32, 72, 128, '#e88932', 10, 2.4, 180, 3000, 'anchor', '', 0, 1]
+creeper_lord: [640, 92, 30, 58, 152, '#91c94d', 10, 2.3, 150, 2600, 'anchor', '', 0, 1],
+giant_cat: [620, 116, 32, 72, 128, '#e88932', 10, 2.4, 180, 3000, 'anchor', '', 0, 1]
 });
 const box=(c,x,y,w,h)=>{c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h);};
 export class Zombie {

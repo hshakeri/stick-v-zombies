@@ -3,12 +3,12 @@
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.4';
-import { audio } from '../../js/engine/audio.js?v=10.4';
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
-import { speech3d as speech } from './speech3d.js?v=11.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.5';
+import { particles } from '../../js/engine/particles.js?v=10.5';
+import { audio } from '../../js/engine/audio.js?v=10.5';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
+import { speech3d as speech } from './speech3d.js?v=11.5';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.6';
 import {
   dampVx,
   stridePulse,
@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   ENDERMAN_GLITCH_CLEARANCE
-} from './boss_motion.js?v=1.9';
+} from './boss_motion.js?v=2.0';
 
 const LEFT = -950;
 const RIGHT = 950;
@@ -64,8 +64,8 @@ export class HerobrineBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 1800,
-      hp: 1800,
+      maxHp: 2200,
+      hp: 2200,
       radius: 30,
       height: 86,
       color: '#dc2626',
@@ -606,8 +606,8 @@ export class VictimBoss {
       isGrounded: true,
       isHurt: false,
       isAwakened: false,
-      maxHp: 2000,
-      hp: 2000,
+      maxHp: 3000,
+      hp: 3000,
       radius: 30,
       height: 86,
       color: '#64748b',

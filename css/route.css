@@ -91,7 +91,7 @@
   font: 700 14px/1.45 system-ui; margin: 8px auto 14px; max-width: 460px; color: #afeaff; text-align: center;
 }
 #route-toast {
-  position: absolute; top: clamp(74px, 11vh, 112px); left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(var(--below-wave, 17vh) + 8px); left: 50%; transform: translateX(-50%);
   border-radius: 20px; border: 1px solid #e3ab39; color: #ffdf66; background: #161529f0;
   padding: 6px 15px; font: 800 14px/1.25 system-ui; pointer-events: none; z-index: 23; opacity: 0;
 }
@@ -158,6 +158,8 @@ html[data-input-device="gamepad"] :is(.modal-overlay.active, dialog[open]) :focu
 @media (min-width: 861px) {
   #mission-strip { width: min(570px, calc(100vw - 540px)); padding-block: 7px; }
 }
+.zombies-left-text { white-space: nowrap; }
+@media (min-width: 861px) and (max-width: 1080px) { .wave-title { font-size: 15px; } }
 /* In landscape, reserve the gap between health and score. This keeps the
    playfield clear and the wave counter and allies visible on the next row. */
 @media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) {
@@ -189,13 +191,19 @@ html[data-input-device="gamepad"] :is(.modal-overlay.active, dialog[open]) :focu
   }
   #mission-act { display: none; }
   #mission-strip .mission-strip-lesson { line-height: 1.2; }
+  /* The stage name covers the fight here. Three seconds in, keep only its number. */
+  .hud-center { width: calc(100% - 262px); } /* the squad stands at the end of this row */
+  .hud-center .wave-badge { flex: 0 1 auto; min-width: 0; padding-inline: 10px; gap: 8px; }
+  .hud-center .wave-badge:has(.read) { flex: none; }
+  .wave-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .zombies-left-text { flex: none; }
+  #hud-stage-name.read { display: none; }
 }
 @media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) and (max-width: 720px) {
   #mission-strip { padding-block: 3px; row-gap: 1px; }
   #mission-strip .mission-strip-lesson { font-size: 11.5px; line-height: 1.1; }
-  .wave-badge { max-width: 100%; min-width: 0; padding-inline: 8px; }
-  .wave-title { font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .zombies-left-text { font-size: 10px; flex-shrink: 0; }
+  .wave-title { font-size: 13px; }
+  .zombies-left-text { font-size: 10px; padding-inline: 6px; }
 }
 @media (max-height: 475px) and (min-width: 671px) {
   #route-map .map-side:has(#map-resident:not([hidden])) #map-art { display: none; }

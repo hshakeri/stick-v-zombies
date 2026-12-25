@@ -10,6 +10,7 @@
 // ============================================================================
 
 import assert from 'node:assert/strict';
+import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -112,7 +113,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=11.8';
+import * as models3d from '../3d/js/models3d.js?v=11.9';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -138,7 +139,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=12.7';
+} from '../3d/js/arena3d.js?v=12.8';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -154,35 +155,35 @@ import {
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=12.6';
+} from '../3d/js/campaign3d.js?v=12.7';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
   resetBowsyMarioWorld,
   spawnBowsyAxe,
   spawnBowsyFireball
-} from '../3d/js/bowsy_mario.js?v=1.8';
+} from '../3d/js/bowsy_mario.js?v=1.9';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=14.5';
-import { Player } from '../js/entities/player.js?v=10.4';
-import { allies } from '../js/entities/allies.js?v=10.4';
-import { projectiles } from '../js/entities/projectiles.js?v=10.4';
-import { waves } from '../js/systems/waves.js?v=10.4';
-import { save } from '../js/systems/save.js?v=10.4';
+import { Game3D } from '../3d/js/game3d.js?v=14.6';
+import { Player } from '../js/entities/player.js?v=10.5';
+import { allies } from '../js/entities/allies.js?v=10.5';
+import { projectiles } from '../js/entities/projectiles.js?v=10.5';
+import { waves } from '../js/systems/waves.js?v=10.5';
+import { save } from '../js/systems/save.js?v=10.5';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=11.8';
+} from '../3d/js/purple_ally.js?v=11.9';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.2';
+} from '../3d/js/secret_bosses.js?v=12.3';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=12.9';
+} from '../3d/js/gameplay_features.js?v=13.0';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -472,8 +473,8 @@ test('Tier 1 [F4.4] Hurt Recoil: hurt state applies immediate backward torso lea
   rig.update({ pose: 'hurt', isHurt: true, animTimer: 0 });
 
   assert.ok(rig.poseAngles.torsoLean < 0, 'hurt torsoLean must recoil backwards (< 0)');
-  assert.equal(rig.material.emissiveIntensity, 0.85, 'hurt emissive intensity must spike to 0.85');
-  assert.equal(rig.material.emissive.getHex(), 0xffffff, 'hurt emissive color must be pure white');
+  assert.equal(rig.material.emissiveIntensity, HIT_FLASH_INTENSITY, 'the hurt flash uses the shared hit intensity');
+  assert.equal(rig.material.emissive.getHex(), hitFlashColor(rig.material), 'the hurt flash is the brightened body colour');
 });
 
 test('Tier 1 [F4.5] Smoothing Rates: attack poses blend faster (rate 28) than locomotion (rate 18)', () => {
@@ -1261,7 +1262,7 @@ test('Tier 3 [Pairwise 5] Hurt Recoil Interrupting Attack Combo: hit feedback pr
   for (let i = 0; i < 4; i++) {
     rig.update({ pose: 'hurt', isHurt: true, animTimer: 0, dt: 0.016 });
   }
-  assert.equal(rig.material.emissive.getHex(), 0xffffff, 'emissive must flash white');
+  assert.equal(rig.material.emissive.getHex(), hitFlashColor(rig.material), 'emissive must flash');
   assert.ok(rig.poseAngles.torsoLean < 0, 'torso must immediately lean backward in hurt recoil');
 });
 
@@ -1320,8 +1321,8 @@ test('Tier 4 [Scenario 2] Boss Fight: Ender Dragon Dual-Phase Combat Simulation'
   dragonRig.update({ animTimer: 1.0, actionKind: 'dragon_swoop' });
   assert.ok(dragonRig.flightGroup.rotation.x > 0.2, 'dragon swoops downward with positive pitch');
 
-  // Player deals 700 damage (takes dragon below 50% HP)
-  dragon.hp -= 700;
+  // Player takes the dragon just below 50% HP
+  dragon.hp -= Math.ceil(dragon.maxHp * 0.51);
   dragon.update(0.016, 0, null, null, null);
 
   assert.equal(dragon.phase, 2, 'dragon must enter phase 2');
@@ -1472,7 +1473,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=11.4');
+    speech3dModule = await import('../3d/js/speech3d.js?v=11.5');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -4721,7 +4722,7 @@ test('Ancient City [4] WardenBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic
   const warden = new WardenBoss(320, 0);
   assert.equal(warden.type, 'warden_boss', 'Boss type must be warden_boss so regular warden shield-zombies remain distinct');
   assert.equal(warden.name, 'THE WARDEN');
-  assert.equal(warden.maxHp, 1520);
+  assert.equal(warden.maxHp, 2600);
   assert.equal(warden.phase, 1);
 
   let playerHits = 0;
@@ -4779,12 +4780,12 @@ test('Ancient City [4] WardenBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic
   assert.equal(playerHits, 3, 'Player in Blind Charge path must take contact damage');
 
   // 4. Phase 2 Overdrive at <= 50% HP and final defeat
-  warden.takeDamage(800, -1, 300, true);
+  warden.takeDamage(Math.ceil(warden.maxHp * 0.52), -1, 300, true);
   warden.update(0.016, 0, mockPlayer, [], null);
   assert.equal(warden.phase, 2, 'Warden must enter Phase 2 at <= 50% HP');
   assert.equal(warden.isAwakened, true);
 
-  warden.takeDamage(1000, -1, 400, true);
+  warden.takeDamage(warden.maxHp, -1, 400, true);
   assert.equal(warden.isDead, true, 'Warden must die when HP reaches 0');
   assert.equal(warden.state, 'defeated');
 });
@@ -4931,7 +4932,7 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   const creaking = new CreakingBoss(360, 0);
   assert.equal(creaking.type, 'creaking_boss');
   assert.equal(creaking.name, 'THE CREAKING');
-  assert.equal(creaking.maxHp, 1480);
+  assert.equal(creaking.maxHp, 2700);
   assert.equal(creaking.phase, 1);
 
   let playerHits = 0;
@@ -5008,12 +5009,12 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   assert.equal(playerHits, 3, 'Nearby player in Resin Surge blast must take damage');
 
   // 5. Phase 2 Resin Overdrive at <= 50% HP and final defeat
-  creaking.takeDamage(800, -1, 300, true);
+  creaking.takeDamage(Math.ceil(creaking.maxHp * 0.52), -1, 300, true);
   creaking.update(0.016, 0, mockPlayer, [], null);
   assert.equal(creaking.phase, 2, 'Creaking must enter Phase 2 Resin Overdrive at <= 50% HP');
   assert.equal(creaking.isAwakened, true);
 
-  creaking.takeDamage(1000, -1, 400, true);
+  creaking.takeDamage(creaking.maxHp, -1, 400, true);
   assert.equal(creaking.isDead, true, 'Creaking must be severed and defeated at 0 HP');
   assert.equal(creaking.state, 'defeated');
 });
@@ -5342,7 +5343,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=14.5"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=14.6"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6402,7 +6403,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=11.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=11.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6461,7 +6462,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=11.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=11.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6672,7 +6673,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=11.4');
+  const mod = await import('../3d/js/speech3d.js?v=11.5');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6723,7 +6724,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=14.5');
+  const game3dModule = await import('../3d/js/game3d.js?v=14.6');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6754,7 +6755,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=1.7');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=1.8');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6802,9 +6803,9 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=1.7');
-  const { combat } = await import('../js/systems/combat.js?v=10.4');
-  const { Zombie } = await import('../js/entities/zombies.js?v=10.4');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=1.8');
+  const { combat } = await import('../js/systems/combat.js?v=10.5');
+  const { Zombie } = await import('../js/entities/zombies.js?v=10.5');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
@@ -6830,9 +6831,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=10.4');
-  const { audio } = await import('../js/engine/audio.js?v=10.4');
-  const { Zombie } = await import('../js/entities/zombies.js?v=10.4');
+  const { particles } = await import('../js/engine/particles.js?v=10.5');
+  const { audio } = await import('../js/engine/audio.js?v=10.5');
+  const { Zombie } = await import('../js/entities/zombies.js?v=10.5');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6918,7 +6919,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=10.4');
+  const { particles } = await import('../js/engine/particles.js?v=10.5');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6987,7 +6988,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=10.4');
+  const { particles } = await import('../js/engine/particles.js?v=10.5');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7040,7 +7041,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=1.5');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=1.6');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7074,9 +7075,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=10.4');
-  const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=2.5');
+  const { Zombie } = await import('../js/entities/zombies.js?v=10.5');
+  const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=2.6');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7118,7 +7119,8 @@ test('3D big fights: kills burst and collapse, models turn smoothly, block bosse
     const rest = bodyMat.emissive.getHex();
     markHitFlash(lord);
     sync();
-    assert.equal(bodyMat.emissive.getHex(), 0xffffff, 'the Creeper Lord flashes white');
+    assert.equal(bodyMat.emissive.getHex(), hitFlashColor(bodyMat), 'the Creeper Lord flashes');
+    assert.notEqual(bodyMat.emissive.getHex(), rest);
     lord._hitFlashAt = -1e9;
     sync();
     assert.equal(bodyMat.emissive.getHex(), rest, 'and returns to its own glow');
@@ -7262,10 +7264,10 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
   assert.ok(rig.orbitChunks.every((c) => !c.visible), 'heldChunks=0 must hide orbiting chunk cubes');
 
   // Hit flash via rig_feel3d works without being overwritten by rig.update
-  const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.0');
+  const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.1');
   setRigFlash(rig, true);
   rig.update({ pose: 'idle', animTimer: 1.7, hitFlash: true, isHurt: true });
-  assert.equal(rig.bodyMat.emissive.getHex(), 0xffffff, 'active hitFlash must keep crisp white emissive');
+  assert.equal(rig.bodyMat.emissive.getHex(), hitFlashColor(rig.bodyMat), 'active hitFlash must survive rig.update');
   setRigFlash(rig, false);
 
   // Clean GPU disposal frees unique rig assets without disposing cached shared voxel textures
@@ -7315,7 +7317,7 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=11.4');
+  const speechMod = await import('../3d/js/speech3d.js?v=11.5');
   assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
   assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -7341,11 +7343,11 @@ test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, s
     rig.update({ pose: 'idle', animTimer: 1.0, actionKind: 'bowsy_fire', mouthFireCharge: 0.85, jawOpen: 0.95 });
     assert.equal(rig.mouthFire.visible, true, 'mouthFireCharge must reveal fiery mouth ember');
 
-    // Hit flash stays white during rig.update
-    const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.0');
+    // Hit flash stays lit during rig.update
+    const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.1');
     setRigFlash(rig, true);
     rig.update({ pose: 'idle', animTimer: 1.2, hitFlash: true, isHurt: true });
-    assert.equal(rig.shellGreenMat.emissive.getHex(), 0xffffff, 'active hitFlash must preserve white emissive');
+    assert.equal(rig.shellGreenMat.emissive.getHex(), hitFlashColor(rig.shellGreenMat), 'active hitFlash must survive rig.update');
     setRigFlash(rig, false);
 
     // Seamless transformation into Normal Mario!
@@ -7426,7 +7428,7 @@ test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, s
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.bowsy-mario-boss') && css3d.includes('.bowsy-boss-pill'));
     assert.ok(css2d.includes('.bowsy-mario-boss') && css2d.includes('.bowsy-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=1.9');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.0');
     assert.ok(BOSS_WEIGHT_TURN_RATES.bowsy_mario > 0, 'BOSS_WEIGHT_TURN_RATES must define bowsy_mario');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);

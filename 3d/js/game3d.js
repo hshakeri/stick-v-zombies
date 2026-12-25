@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.3';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.4';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=10.4';
-import { input } from '../../js/engine/input.js?v=10.4';
-import { Camera } from '../../js/engine/camera.js?v=10.4';
-import { particles } from '../../js/engine/particles.js?v=10.4';
-import { Player } from '../../js/entities/player.js?v=10.4';
-import { waves } from '../../js/systems/waves.js?v=10.4';
-import { combat } from '../../js/systems/combat.js?v=10.4';
-import { shop } from '../../js/systems/shop.js?v=10.4';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.4';
-import { allies } from '../../js/entities/allies.js?v=10.4';
-import { speech3d as speech } from './speech3d.js?v=11.4';
-import { save } from '../../js/systems/save.js?v=10.4';
+import { audio } from '../../js/engine/audio.js?v=10.5';
+import { input } from '../../js/engine/input.js?v=10.5';
+import { Camera } from '../../js/engine/camera.js?v=10.5';
+import { particles } from '../../js/engine/particles.js?v=10.5';
+import { Player } from '../../js/entities/player.js?v=10.5';
+import { waves } from '../../js/systems/waves.js?v=10.5';
+import { combat } from '../../js/systems/combat.js?v=10.5';
+import { shop } from '../../js/systems/shop.js?v=10.5';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.5';
+import { allies } from '../../js/entities/allies.js?v=10.5';
+import { speech3d as speech } from './speech3d.js?v=11.5';
+import { save } from '../../js/systems/save.js?v=10.5';
 
 import {
   Arena3DBuilder,
@@ -21,7 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.7';
+} from './arena3d.js?v=12.8';
+import { getStoryMonitor } from './story_monitors.js?v=1.0';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.0';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -48,7 +50,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=1.8';
+} from './hazard_ai.js?v=1.9';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -56,7 +58,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.5';
+} from './stage_toy_fx.js?v=1.6';
 import { installMenuInput } from './menu_input.js?v=1.1';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
@@ -74,7 +76,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=11.8';
+} from './models3d.js?v=11.9';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.0';
 import {
@@ -86,18 +88,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.6';
+} from './campaign3d.js?v=12.7';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=1.8';
+} from './bowsy_mario.js?v=1.9';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=11.8';
+} from './purple_ally.js?v=11.9';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -112,7 +114,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=12.9';
+} from './gameplay_features.js?v=13.0';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -130,19 +132,19 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.5';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.5';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=1.9';
-import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.0';
+} from './game_feel.js?v=2.6';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.6';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.0';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.1';
 import { installMusicDirector } from './music_director.js?v=1.3';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.5';
+} from './combat_juice.js?v=1.6';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.2';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.5';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.6';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.0';
@@ -162,7 +164,7 @@ import {
   SHADOW_TIER_ALL,
   silence2DOnlyParticles,
   stepDyingEntry
-} from './rig_feel3d.js?v=1.0';
+} from './rig_feel3d.js?v=1.1';
 import { QualityGovernor } from './quality.js?v=1.1';
 import {
   ComboCam,
@@ -177,7 +179,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.7';
+} from './combo_cam.js?v=1.8';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -1462,10 +1464,12 @@ export class Game3D {
   decoratePlayer3D(player) {
     if (!player || player._decorated3D) return player;
     player._decorated3D = true;
+    installBackupCopy(shop);
+    syncBackupHud();
 
     const origDie = player.die.bind(player);
     player.die = () => {
-      if (player.isDead) return;
+      if (player.isDead || spendBackupCopy(player, waves.zombies)) return;
       const reason = resolvePlayerDeathCause(player, this.lastDamageCause);
       player.lastDeathReason = reason;
       this.lastDeathReason = reason;
@@ -3834,6 +3838,7 @@ export class Game3D {
     updateWorld(frame, simDt, {
       hostileTargets,
       platforms: allPlatforms,
+      creative: Boolean(this.creativeMode),
       setPhase: (name) => { this.activeDamagePhase = name; },
       seen: this._frameErrors || (this._frameErrors = new Set()),
       onStageExit: (nextStage) => {
@@ -4315,7 +4320,8 @@ export class Game3D {
           this.lastDeathReason = voidCause;
         }
         this.player.die();
-      } else {
+      }
+      if (!this.player.isDead) {
         this.player._pendingDamageCause = null;
         this.respawnPlayerOnIsland();
       }
@@ -4662,7 +4668,7 @@ export class Game3D {
       if (theme === 'the_sift') {
         this.applySiftTideAtmosphere3D();
       } else {
-        const bgHex = THEME_BG_HEX[theme] || 0x0b1528;
+        const bgHex = THEME_BG_HEX[theme] || getStoryMonitor(theme, this.stageManager.currentStage)?.air || 0x0b1528;
         this.scene.background.setHex(bgHex);
         this.scene.fog.color.setHex(bgHex);
         this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? DEFAULT_FOG_DENSITY;
@@ -5907,8 +5913,16 @@ export class Game3D {
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 4;
         ctx.fillStyle = ft.color || '#ffffff';
-        ctx.strokeText(ft.text, screen.x, screen.y);
-        ctx.fillText(ft.text, screen.x, screen.y);
+        // Banners slide in from the screen edge; maxWidth squeezes one wider than the screen.
+        if (ft.isBanner) {
+          const half = Math.min(width / 2, ctx.measureText(ft.text).width / 2 + 8);
+          const bannerX = Math.max(half, Math.min(width - half, screen.x));
+          ctx.strokeText(ft.text, bannerX, screen.y, width - 16);
+          ctx.fillText(ft.text, bannerX, screen.y, width - 16);
+        } else {
+          ctx.strokeText(ft.text, screen.x, screen.y);
+          ctx.fillText(ft.text, screen.x, screen.y);
+        }
         ctx.restore();
       }
     }
@@ -6057,10 +6071,15 @@ export class Game3D {
       const waveStr = this.stageManager.isTrophyRoom
         ? 'EPILOGUE - 3D TROPHY ROOM'
         : `${this.stageManager.currentStage} - ${this.stageManager.stageName}`;
+      const stageName = this.getHudElement('hud-stage-name');
       if (this.lastHudValues.waveStr !== waveStr) {
-        waveNum.textContent = waveStr;
+        const cut = waveStr.indexOf(' - ');
+        waveNum.textContent = waveStr.slice(0, cut);
+        if (stageName) stageName.textContent = waveStr.slice(cut);
         this.lastHudValues.waveStr = waveStr;
       }
+      // Phones held sideways hide the name once it has been read (route.css).
+      stageName?.classList?.toggle('read', this.stageManager.stageTime > 3);
     }
     if (zombieCount) {
       const isDoorOpen = this.stageManager.exitDoor.isOpen;

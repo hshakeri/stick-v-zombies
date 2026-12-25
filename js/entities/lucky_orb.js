@@ -1,7 +1,7 @@
-import { particles } from '../engine/particles.js?v=10.4';
-import { audio } from '../engine/audio.js?v=10.4';
-import { speech } from '../engine/speech.js?v=10.4';
-import { combat } from '../systems/combat.js?v=10.4';
+import { particles } from '../engine/particles.js?v=10.5';
+import { audio } from '../engine/audio.js?v=10.5';
+import { speech } from '../engine/speech.js?v=10.5';
+import { combat } from '../systems/combat.js?v=10.5';
 const LEFT = -980;
 const RIGHT = 980;
 const GOLD = '#ffd43b';
@@ -28,7 +28,7 @@ export class LuckyOrb {
 			type: 'lucky_orb', name: 'THE LUCKY ORB', hookClass: 'anchor',
 			speechOffsetY: -108, bannerOffsetY: -145,
 			isBoss: true, isDead: false, isGrounded: true, isHurt: false, isAwakened: false,
-			maxHp: 1220, hp: 1220, radius: 46, height: 118, color: GOLD,
+			maxHp: 1900, hp: 1900, radius: 46, height: 118, color: GOLD,
 			inkReward: 470, scoreReward: 8200,
 			phase: 1, state: 'idle', stateTimer: 0, stateDuration: 0,
 			actionCooldown: 1.05, attackIndex: 0, attackHit: false,

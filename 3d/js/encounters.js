@@ -16,7 +16,7 @@ const stages = {
   1: [lesson, march],
   2: [lesson, build],
   3: [lesson, pairs, build],
-  4: [rush, lesson, build],
+  4: [build, lesson, lesson],
 
   // A reset after the crash. Give the first exploder a clear entrance.
   6: [march, lesson, pairs],

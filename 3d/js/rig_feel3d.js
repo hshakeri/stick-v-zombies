@@ -6,7 +6,8 @@
 
 export const ENEMY_TURN_RATE = 16;        // 1/s: a 180° turn reads as a quick pivot (~0.2 s), not a snap
 export const DEPTH_WALK_SPEED = 25;       // depth speed (units/s) that shows a walk instead of a planted glide
-export const HIT_FLASH_INTENSITY = 0.85;
+export const HIT_FLASH_INTENSITY = 0.6;
+export const HIT_FLASH_TINT = 0xff6a48;    // lights textured models without washing out their pixels
 export const DYING_SECONDS = 0.24;        // a killed enemy's model collapses for this long before it goes
 export const BOSS_DYING_SECONDS = 0.42;
 export const DEATH_VOXELS = 16;
@@ -46,6 +47,17 @@ export function poseForDepthDrift(enemy) {
 }
 
 /**
+ * The light a hit throws on a material. Plain colours brighten toward white but
+ * keep their hue; textured ones glow warm, so the face and body stay readable.
+ */
+export function hitFlashColor(mat) {
+  const own = mat?.color && typeof mat.color.getHex === 'function' ? mat.color.getHex() : null;
+  if (own === null || mat.map) return HIT_FLASH_TINT;
+  const lift = (channel) => Math.round(channel + (255 - channel) * 0.45);
+  return (lift((own >> 16) & 255) << 16) | (lift((own >> 8) & 255) << 8) | lift(own & 255);
+}
+
+/**
  * Materials a rig can flash through (anything with an emissive colour), with
  * their resting emissive so the flash can be undone. Collected once per rig.
  */
@@ -61,7 +73,7 @@ export function collectFlashMaterials(root) {
       if (!mat || seen.has(mat) || !mat.emissive || typeof mat.emissive.getHex !== 'function') continue;
       if (mat.isShared) continue;
       seen.add(mat);
-      list.push({ mat, hex: mat.emissive.getHex(), intensity: mat.emissiveIntensity ?? 1 });
+      list.push({ mat, hex: mat.emissive.getHex(), intensity: mat.emissiveIntensity ?? 1, flash: hitFlashColor(mat) });
     }
   });
   return list;
@@ -80,7 +92,7 @@ export function setRigFlash(rig, flashing) {
   for (let i = 0; i < rig._flashMats.length; i++) {
     const entry = rig._flashMats[i];
     if (on) {
-      entry.mat.emissive.setHex(0xffffff);
+      entry.mat.emissive.setHex(entry.flash);
       entry.mat.emissiveIntensity = HIT_FLASH_INTENSITY;
     } else {
       entry.mat.emissive.setHex(entry.hex);

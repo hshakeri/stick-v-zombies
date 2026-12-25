@@ -55,11 +55,15 @@ In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pe
 | **Sketch Block / Anvil Drop** | `E`; `↓` + `E` or airborne `E` | Places a ground block, or drops an upgraded anvil from above |
 | **Roll Follow-up** | `Shift` / `L`, then `Q` or `W` | Converts a dodge into a low slide sweep |
 | **⚡ AWAKENING GOD MODE** | `R` (when meter is 100%) | Enter Awakening, then hold `W` or `Q` for the beam |
-| **Summon Stick Allies** | `1`, `2`, `3`, `4` | Red (Meteor), Blue (Heal/Freeze), Yellow (Turret), Green (Stun) |
+| **Summon Stick Allies** | `1`, `2`, `3`, `4` | Red (Meteor), Blue (Heal/Freeze), Yellow (Turret), Green (Stun). Friends join as the story reaches them; see below |
 | **Summon Animator Cursor** | `5` | The cursor deletes a regular zombie or heavily damages a boss |
 | **Summon The Chosen One** | `6` | The black stick figure sweeps the battlefield with fire energy |
-| **Open Upgrades Shop** | `B` | Spend collected Ink to upgrade stats and unlock allies |
+| **Open Upgrades Shop** | `B` | Spend collected Ink to upgrade stats or buy a Backup Copy |
 | **Pause Game** | `Esc` or `P` | Pause menu |
+
+**Combo rank:** Mixing moves lifts your rank and score faster than repeating one. After five of the same move in a row the rank slides and the HUD says `MIX IT UP!`. Taking a hit halves the chain and clears the variety bonus.
+
+**Leaving a stage:** Once the exit opens, touch it at any speed. You can run or jump straight through.
 
 On defeat, **Retry Current Stage** keeps the stage and upgrades while rewinding Ink and score to the stage-entry checkpoint (upgrades bought mid-stage are never lost). **Restart Campaign** remains available as a separate option.
 
@@ -104,6 +108,7 @@ The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/enc
 8. **Glitch Stalkers** (stage 12+): Purple corrupted sprinters that blink-teleport through your attacks — turn around fast, or set them up with stuns.
 9. **Wardens** (stage 12+): Tower-shielded brutes. Flank them or answer with heavy moves.
 10. **The Titan Undead (Boss)**: A multi-phase giant with enrage phases, seismic stomps, a telegraphed cross-arena leap, and its own war cries.
+11. **H4C3R (Final Boss)**: Fights in three phases. In the last one, the fork bomb, every attack starts a second before the boss rests. Save your counterattack for the pause after the pair.
 
 Enemy damage and speed scale gently with stage number (hard-capped), so the late campaign stays dangerous even as Orange grows stronger.
 
@@ -124,6 +129,7 @@ Look for a portrait on the campaign map. These creatures take existing enemy slo
 
 ### Tactical assists and the hook
 
+- **Squad arrivals:** Orange starts alone. Red joins on stage 2, Blue on 4, Yellow on 6, Green on 8, the Cursor on 10, the Chosen One on 11 and Purple on 13. An empty slot shows the stage its friend joins on. Replays keep everyone you have met. Boss Rush, Endless and the sandbox start with the whole squad.
 - Nearby zombies can intercept Red, Blue, Yellow, or Green during their entrance and action. One hit forces that ally to retreat and adds an injury delay to their cooldown, shown with a red `↻` timer on the summon slot.
 - Summon beside open space or after interrupting the nearest attacker. An ally that finishes its move returns on the normal timer; the Animator cursor remains an untargetable UI assist.
 - The Vector Hook reaches 420 world units in Orange's facing direction. It gathers walkers, spitters, crawlers, shieldbearers, and Boom-Bugs, leaves fast runners alone, and reverses if a brute, Titan, or story boss is caught. Pulling a flashing Boom-Bug closer is powerful but risky. The hook deals no damage and grants no invulnerability.
@@ -141,6 +147,7 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 - **Heavy Iron Anvil**: Increase anvil drop damage and shockwave radius.
 - **Stick Squad Synergy**: Shorten the normal return timer for Red, Blue, Yellow, and Green.
 - **Executioner's Rhythm**: Shorten the Grab & Throw cooldown.
+- **Backup Copy**: Repeatable. Gets you back on your feet once with half your health and shoves the crowd away. You can hold one, and each costs more than the last.
 - **Ink Battery**: Repeatable — convert 150 Ink into +35% Awakening meter on the spot.
 
 ---

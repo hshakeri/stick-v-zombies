@@ -11,7 +11,7 @@ import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.2
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=1.5';
+} from './arena3d_shared.js?v=1.6';
 
 export const WORLD_THEME_BUILDERS = {
   buildAncientCityRuins() {
@@ -1708,7 +1708,7 @@ export const WORLD_THEME_BUILDERS = {
       : (theme === 'command_realm' || theme === 'trophy' ? 'gold_block'
       : (theme === 'lucky_orb' ? 'lucky_block'
       : (theme === 'aether' ? 'holystone'
-      : (theme === 'creeper_clan' ? 'creeper_moss' : getThemeFloorTextureKey(theme)))));
+      : (theme === 'creeper_clan' ? this.currentFloorKey : getThemeFloorTextureKey(theme)))));
     const blockMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, 1, 4),
       roughness: 0.55

@@ -10,14 +10,14 @@ Math.random = () => {
   return seed / 4294967296;
 };
 
-const { Zombie } = await import('../js/entities/zombies.js?v=10.4');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=10.4');
-const { Camera } = await import('../js/engine/camera.js?v=10.4');
-const { audio } = await import('../js/engine/audio.js?v=10.4');
-const crowd = await import('../3d/js/crowd_motion.js?v=1.5');
+const { Zombie } = await import('../js/entities/zombies.js?v=10.5');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=10.5');
+const { Camera } = await import('../js/engine/camera.js?v=10.5');
+const { audio } = await import('../js/engine/audio.js?v=10.5');
+const crowd = await import('../3d/js/crowd_motion.js?v=1.6');
 const budget = await import('../3d/js/hit_budget.js?v=1.0');
-const feel = await import('../3d/js/game_feel.js?v=2.5');
-const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.0');
+const feel = await import('../3d/js/game_feel.js?v=2.6');
+const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
 
 const {
   BOSS_SPREAD_SPEED,
@@ -438,13 +438,23 @@ test('Block-built bosses flash on a hit and return to their own glow', () => {
   const shared = Object.assign(makeMat(0x123456), { isShared: true });
   const rig = { root: makeRoot([{ material: ruby }, { material: [robe, ruby] }, { material: shared }, { material: { color: 1 } }]) };
   assert.equal(rigFeel.setRigFlash(rig, true), true);
-  assert.equal(ruby.emissive.v, 0xffffff);
+  assert.equal(ruby.emissive.v, rigFeel.HIT_FLASH_TINT);
   assert.equal(robe.emissiveIntensity, rigFeel.HIT_FLASH_INTENSITY);
   assert.equal(shared.emissive.v, 0x123456, 'shared materials are never flashed');
   assert.equal(rigFeel.setRigFlash(rig, true), false, 'no work while it stays lit');
   rigFeel.setRigFlash(rig, false);
   assert.equal(ruby.emissive.v, 0x991b1b);
   assert.equal(ruby.emissiveIntensity, 0.8);
+});
+
+test('A hit flash keeps the model readable instead of turning it into a white block', () => {
+  const colored = (hex, map = null) => ({ color: { getHex: () => hex }, map });
+  assert.equal(rigFeel.hitFlashColor(colored(0xffffff, {})), rigFeel.HIT_FLASH_TINT, 'textured bodies glow warm');
+  const orange = rigFeel.hitFlashColor(colored(0xff8a00));
+  const [r, g, b] = [orange >> 16, (orange >> 8) & 255, orange & 255];
+  assert.ok(r > g && g > b, 'King Orange is still orange mid-hit');
+  assert.ok(g > 0x8a && b > 0, 'and visibly brighter');
+  assert.ok(rigFeel.HIT_FLASH_INTENSITY <= 0.65, 'the texture must survive the added light');
 });
 
 test('Quality tiers drop character shadow casters, never the light', () => {
@@ -502,7 +512,7 @@ test('3D never builds the 2D-only particles it cannot show', () => {
 });
 
 test('2D stick figures no longer re-roll their line boil every frame they move', async () => {
-  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=10.4');
+  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=10.5');
   const recordPath = (x) => {
     const calls = [];
     const ctx = new Proxy({}, {
@@ -530,7 +540,7 @@ test('2D stick figures no longer re-roll their line boil every frame they move',
 });
 
 test('Office walkers keep their tie and short step in both editions without changing attack poses', async (t) => {
-  const { Game3D } = await import('../3d/js/game3d.js?v=14.5');
+  const { Game3D } = await import('../3d/js/game3d.js?v=14.6');
   const roll = t.mock.method(Math, 'random', () => 0.1);
   const office = new Zombie(100, 0, 'walker');
   const runner = new Zombie(100, 0, 'runner');

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from '../3d/lib/three.module.min.js';
-import { Game3D } from '../3d/js/game3d.js?v=14.5';
+import { Game3D } from '../3d/js/game3d.js?v=14.6';
 import { createCreatureRig, CreatureRig3D } from '../3d/js/creature_rigs.js?v=1.0';
 import { assignCreature, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.0';
-import { setRigFlash, setRigShadows } from '../3d/js/rig_feel3d.js?v=1.0';
-import { disposeHierarchy } from '../3d/js/models3d.js?v=11.8';
+import { hitFlashColor, setRigFlash, setRigShadows } from '../3d/js/rig_feel3d.js?v=1.1';
+import { disposeHierarchy } from '../3d/js/models3d.js?v=11.9';
 import { WORLD_TO_3D } from '../3d/js/physics3d.js?v=10.8';
-import { Zombie } from '../js/entities/zombies.js?v=10.4';
+import { Zombie } from '../js/entities/zombies.js?v=10.5';
 
 const stages = [2, 6, 7, 12, 23, 30];
 const model = z => Game3D.prototype.createEnemyRig3D(z);
@@ -60,8 +60,8 @@ test('resident rigs share buffers but flash, freeze and shed shadows independent
     setRigFlash(a, true);
     z.freezeTimer = .3;
     a.update(z, false);
-    assert.equal(a.material.emissive.getHex(), 0xffffff);
-    assert.notEqual(b.material.emissive.getHex(), 0xffffff);
+    assert.equal(a.material.emissive.getHex(), hitFlashColor(a.material));
+    assert.notEqual(b.material.emissive.getHex(), hitFlashColor(b.material));
     setRigFlash(a, false);
     a.update(z, false);
     assert.ok(a.material.emissiveIntensity > 0);
