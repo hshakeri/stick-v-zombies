@@ -23,14 +23,14 @@ import { particles } from '../../js/engine/particles.js?v=10.7';
 import { audio } from '../../js/engine/audio.js?v=10.7';
 import { speech3d as speech } from './speech3d.js?v=11.8';
 import { combat } from '../../js/systems/combat.js?v=10.7';
-import { FACING_DEADZONE } from './crowd_motion.js?v=1.8';
+import { FACING_DEADZONE } from './crowd_motion.js?v=1.9';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=2.2';
+} from './boss_motion.js?v=2.3';
 
 const LEFT = -960;
 const RIGHT = 960;

@@ -23,9 +23,10 @@ import { combat } from '../../js/systems/combat.js?v=10.7';
 import { allies } from '../../js/entities/allies.js?v=10.7';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
 import { waves } from '../../js/systems/waves.js?v=10.7';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.8';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.9';
+import { stepWorldPlay } from './world_play.js?v=1.0';
 import { senseCombatMusic } from './music_director.js?v=1.3';
-import { senseCombatJuice } from './combat_juice.js?v=1.8';
+import { senseCombatJuice } from './combat_juice.js?v=1.9';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -88,6 +89,8 @@ export function updateWorld(frame, simDt, opts) {
       setPhase(null);
     }
   }, seen);
+
+  if (!(mega?.videoPauseTimer > 0)) guardStep('World play', () => stepWorldPlay(simDt, { player, zombies: waves.zombies, stageManager }), seen);
 
   if (opts.beforeProjectiles) guardStep('Projectile strikes', opts.beforeProjectiles, seen);
   guardStep('Projectiles update', () => {

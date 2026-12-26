@@ -14,7 +14,7 @@ import { WARDROBE, dress } from '../2d/characters2d.js?v=1.1';
 import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=1.1';
 const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=10.7');
 const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=11.8');
-const { StickRig3D } = await import('../3d/js/models3d.js?v=12.1');
+const { StickRig3D } = await import('../3d/js/models3d.js?v=12.2');
 
 const BEATS = Object.entries(STORY_BEATS).map(([stage, beat]) => ({ stage: Number(stage), ...beat }));
 const linesOf = (line) => (Array.isArray(line) ? line : [line]);

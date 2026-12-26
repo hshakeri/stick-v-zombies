@@ -18,7 +18,7 @@
 // The optional stage residents adjust their motions just before integration.
 // ============================================================================
 import { Zombie } from '../../js/entities/zombies.js?v=10.7';
-import { stepCreature } from './stage_creatures.js?v=1.0';
+import { stepCreature } from './stage_creatures.js?v=1.1';
 
 export const CROWD_GAP = 14;              // same spacing as the core shove (px beyond both radii)
 export const CROWD_STIFFNESS = 9;         // px/s of shove per px of overlap (the core value)
@@ -106,6 +106,8 @@ function isOnWalkPath(e) {
     && !(e.stunTimer > 0)
     && !(e.windupTimer > 0)
     && !(e.crawlerDashTimer > 0)
+    && !(e.lungeTimer > 0)
+    && !(e.bombTimer > 0)
     && !e.leapActive
     && (e.actionPhase === undefined || e.actionPhase === 'idle')
     && e.isGrounded !== false;

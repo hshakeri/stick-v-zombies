@@ -7,27 +7,37 @@
 // ============================================================================
 import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.7';
 import { audio } from '../../js/engine/audio.js?v=10.7';
+import { installWorldPlay } from './world_play.js?v=1.0';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
 import { Zombie } from '../../js/entities/zombies.js?v=10.7';
 import { DarkLord } from '../../js/entities/dark_lord.js?v=10.7';
 import { KingOrange } from '../../js/entities/king_orange.js?v=10.7';
 import { H4C3R } from '../../js/entities/h4c3r.js?v=10.7';
-import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.8';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=1.9';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=2.2';
+import { installBossMotion } from './boss_motion.js?v=2.3';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
+import { difficulty, DIFFICULTIES, MIN_TELL, tellTime } from './difficulty.js?v=1.0';
+import { isLesson } from './encounters.js?v=1.2';
+import {
+  countAttackers, hasLearned, installFightQuestions, isCommitted, isHeavyHit, isHeavyMove, LESSON_HOLD, returnAcid, withStrike
+} from './fight_questions.js?v=1.0';
 
 // Fairness tuning
 export const VIRABOT_AIM_TIME = 0.4;          // a Virabot holds still and shows "!" this long before each dart (s)
 export const MIN_ENEMY_WINDUP = 0.3;          // no ordinary enemy's bite or kick winds up faster than this (s)
-export const ENEMY_LUNGE_TELL = 0.3;          // crawlers, runners, stalkers and spitters crouch this long before a dash, leap or spit (s)
+export const ENEMY_LUNGE_TELL = 0.38;         // crawlers, runners, stalkers and spitters crouch this long before a dash, leap or spit (s)
+export const ENEMY_HIT_CAP = 0.45;            // most of a full health bar an ordinary enemy takes in one blow
+export const HEAVY_TELL = 0.72;               // a brute's or warden's slam, a boom bug's fuse (s)
+export const CRAWLER_DASH_FROM = 235;         // px: beyond punch reach...
+export const CRAWLER_DASH_TIME = 0.36;        // ...and long enough to get there (s)
+export const RUNNER_LEAP_FROM = 245;
 export const ACID_POOL_ARM_TIME = 0.3;        // a fresh acid pool waits this long before it burns (s)
-export const MAX_CONCURRENT_WINDUPS = 2;      // ordinary enemies winding up an attack at once
+export const MAX_CONCURRENT_WINDUPS = DIFFICULTIES.normal.attackers; // ordinary enemies attacking at once (difficulty.js)
 export const WINDUP_OVERFLOW_DELAY = 0.25;    // extra wait for an attacker over that cap (s)
 export const WAVE_BREATHER_ALIVE = 2;         // next pack waits until at most this many remain...
 export const WAVE_BREATHER_MAX_WAIT = 5;      // ...or this many seconds since the last pack started
 export const BOSS_PHASE_PAUSE = 0.9;          // bosses hold still this long after a phase change (s)
-export const HEAVY_ARMOUR_BREAK_DAMAGE = 60;  // hits this big still interrupt an armoured wind-up
 export const PLAYER_HIT_DEPTH = 130;          // 3D: player melee reaches enemies this close in depth
 export const BOSS_HIT_DEPTH = 220;            // 3D: bosses are wide, so they get a deeper lane
 export const ENEMY_HIT_DEPTH = 110;           // 3D: ordinary enemies only hurt the player this close in depth
@@ -54,6 +64,8 @@ const nowMs = () => (globalThis.performance?.now?.() ?? Date.now());
 /** One-call setup used by both editions. */
 export function installGameFeel({ waves = null, camera = null } = {}) {
   installEnemyFeel(Zombie, DarkLord);
+  installFightQuestions(Zombie);
+  installWorldPlay(Zombie);
   installCrowdMotion(Zombie, waves);
   for (const BossClass of [DarkLord, KingOrange, H4C3R]) installFacingDeadzone(BossClass?.prototype);
   installWaveBreather(waves);
@@ -90,9 +102,10 @@ export function installEnemyTells(ZombieClass = Zombie) {
     if (this._lungeCleared > 0) this._lungeCleared = Math.max(0, this._lungeCleared - step);
     // A crouch cut short by a hit (takeDamage clears windupTimer) earns nothing.
     if (this._lungeTell && !(this.windupTimer > 0)) this._lungeTell = false;
+    if (this._lungeTell) this.glitchHopCooldown = Math.max(this.glitchHopCooldown || 0, 0.5);
     const wasWinding = this.windupTimer > 0;
     if (!this._lungeTell && !(this._lungeCleared > 0) && lungeDue(this, player, friendlyTargets, step)) {
-      this.windupTimer = ENEMY_LUNGE_TELL;
+      this.windupTimer = this._windupTotal = tellTime(ENEMY_LUNGE_TELL);
       this.windupTarget = null; // no bite when the crouch ends: the dash, leap or spit follows
       this._lungeTell = true;
     }
@@ -102,10 +115,12 @@ export function installEnemyTells(ZombieClass = Zombie) {
         this.pose = 'crouch';
       } else {
         this._lungeTell = false;
-        this._lungeCleared = 0.15; // the core lunges on its next update if the target is still in reach
+        // A spitter spits on its next update. The others go now, wherever the target has moved to:
+        // the crouch promised a dash or a leap along the way they face.
+        if (this.behavior === 'spitter' || !wasWinding || !launchLunge(this)) this._lungeCleared = 0.15;
       }
-    } else if (!wasWinding && this.windupTimer > 0 && this.windupTimer < MIN_ENEMY_WINDUP) {
-      this.windupTimer = MIN_ENEMY_WINDUP;
+    } else if (!wasWinding && this.windupTimer > 0) {
+      this.windupTimer = Math.max(this.windupTimer, MIN_TELL, MIN_ENEMY_WINDUP * difficulty().tell);
     }
     if (this.crawlerDashTimer > 0 || this.leapActive) this._lungeCleared = 0;
     return res;
@@ -113,7 +128,29 @@ export function installEnemyTells(ZombieClass = Zombie) {
   return true;
 }
 
-/** True when the core is about to dash, leap or spit this update (mirrors zombies.js). */
+/** Starts the crawler's dash or the runner's and stalker's leap (the core's own moves, from farther out). */
+function launchLunge(z) {
+  if (z.isDead || z.isGrounded === false || z.hurtTimer > 0 || z.stunTimer > 0) return false;
+  const slow = z.freezeTimer > 0 ? 0.45 : 1;
+  if (z.behavior === 'crawler') {
+    z.crawlerDashTimer = CRAWLER_DASH_TIME;
+    z.attackCooldown = 1.35 * difficulty().rest;
+    z.pose = 'attack_slide';
+    particles.createDust(z.x, z.y, 3, -z.facing);
+  } else {
+    z.vy = -320;
+    z.vx = z.facing * z.speed * (z.gaitScale || 1) * 1.7 * slow;
+    z.isGrounded = false;
+    z.leapActive = true;
+    z.pose = 'jump_rise';
+    z.attackCooldown = 1.8 * difficulty().rest;
+    audio.playWhoosh();
+  }
+  audio.playRunnerScreech();
+  return true;
+}
+
+/** True when an enemy with a dash, leap or spit is ready and in reach (from farther out than the core's own check). */
 function lungeDue(z, player, friendlyTargets, dt) {
   const kind = z.behavior;
   if (kind !== 'crawler' && kind !== 'runner' && kind !== 'spitter') return false;
@@ -124,8 +161,8 @@ function lungeDue(z, player, friendlyTargets, dt) {
   const target = typeof z.selectCombatTarget === 'function' ? z.selectCombatTarget(player, friendlyTargets) : player;
   if (!target || !Number.isFinite(target.x)) return false;
   const dist = Math.hypot(target.x - z.x, (target.y || 0) - z.y);
-  if (kind === 'crawler') return z.isGrounded !== false && dist > 48 && dist <= 175;
-  if (kind === 'runner') return z.isGrounded !== false && dist > 50 && dist <= 180;
+  if (kind === 'crawler') return z.isGrounded !== false && dist > 48 && dist <= CRAWLER_DASH_FROM;
+  if (kind === 'runner') return z.isGrounded !== false && dist > 50 && dist <= RUNNER_LEAP_FROM;
   const pref = z.preferredDist || 280;
   const facing = target.x - z.x >= 0 ? 1 : -1;
   const retreatBlocked = (z.x <= -ZOMBIE_BOUND + 8 && facing > 0) || (z.x >= ZOMBIE_BOUND - 8 && facing < 0);
@@ -264,20 +301,14 @@ export function getWindupProgress(z) {
 
 /**
  * Call right after one enemy's update. When it has just started winding up while
- * MAX_CONCURRENT_WINDUPS others already are, it waits a beat instead, so the
- * player is never asked to answer three attacks at once.
+ * as many others as the difficulty allows are already attacking, it waits a beat
+ * instead, so the player is never asked to answer more at once.
  */
 export function enforceWindupCap(enemy, zombies, wasWindingUp) {
   if (!isWindingUp(enemy)) return false;
   if (wasWindingUp) return false;
   enemy._windupTotal = enemy.windupTimer > 0 ? enemy.windupTimer : 0;
-  if (!Array.isArray(zombies)) return false;
-  let others = 0;
-  for (let i = 0; i < zombies.length; i++) {
-    const z = zombies[i];
-    if (z !== enemy && isWindingUp(z)) others++;
-  }
-  if (others < MAX_CONCURRENT_WINDUPS) return false;
+  if (countAttackers(enemy, zombies) < difficulty().attackers) return false;
   enemy.windupTimer = 0;
   enemy.windupTarget = null;
   const delay = windupRetryDelay(enemy);
@@ -300,17 +331,6 @@ function settleRefusedAttacker(enemy) {
   enemy.squashY = 1;
 }
 
-/** How many enemies other than `self` are winding up an attack right now. */
-export function countOtherWindups(self, zombies) {
-  if (!Array.isArray(zombies)) return 0;
-  let others = 0;
-  for (let i = 0; i < zombies.length; i++) {
-    const z = zombies[i];
-    if (z !== self && isWindingUp(z)) others++;
-  }
-  return others;
-}
-
 export function isHitFlashing(entity, now = nowMs()) {
   return Boolean(entity && entity._hitFlashAt !== undefined && now - entity._hitFlashAt < HIT_FLASH_MS);
 }
@@ -330,10 +350,16 @@ export function getHeavyActionRadius(z) {
   return 150;
 }
 
+// What a light hit must not take from a committed enemy.
+const COMMITTED_STATE = Object.freeze([
+  'actionPhase', 'actionKind', 'actionTimer', 'actionDuration', 'actionHitApplied', 'actionHitTargets',
+  'windupTimer', 'windupTarget', 'crawlerDashTimer', 'leapActive', 'attackCooldown', 'pose', 'vx', 'vy'
+]);
+
 /**
  * Zombie prototype hooks:
  *  - every damaging hit records a hit-flash time;
- *  - brute-class ("anchor") enemies keep their wind-up through light hits;
+ *  - a committed enemy (a lunge, or a brute-class wind-up) keeps going through light hits;
  *  - bosses pause briefly after a phase change instead of attacking at once.
  */
 export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
@@ -343,27 +369,19 @@ export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
     const origTakeDamage = proto.takeDamage;
     proto.takeDamage = function takeDamageWithFeel(amount, knockbackDir, knockbackPower, isCrit, ...rest) {
       const hpBefore = this.hp;
-      const armoured = !this.isBoss && this.hookClass === 'anchor' && this.actionPhase === 'windup'
-        && !isCrit && !(amount >= HEAVY_ARMOUR_BREAK_DAMAGE) && !(knockbackPower >= 700);
+      const armoured = isCommitted(this) && !isHeavyHit(amount, knockbackPower, isCrit);
       if (!armoured) {
         const res = origTakeDamage.call(this, amount, knockbackDir, knockbackPower, isCrit, ...rest);
         if (this.hp < hpBefore) markHitFlash(this);
         return res;
       }
-      const saved = {
-        actionPhase: this.actionPhase,
-        actionKind: this.actionKind,
-        actionTimer: this.actionTimer,
-        actionDuration: this.actionDuration,
-        actionHitApplied: this.actionHitApplied,
-        actionHitTargets: this.actionHitTargets,
-        attackCooldown: this.attackCooldown,
-        pose: this.pose,
-        vx: this.vx
-      };
+      const saved = {};
+      for (const key of COMMITTED_STATE) saved[key] = this[key];
+      const { x } = this;
       const res = origTakeDamage.call(this, amount, knockbackDir, knockbackPower, isCrit, ...rest);
       if (this.hp < hpBefore) markHitFlash(this);
-      if (this.hp > 0 && !this.isDead) {
+      // A stalker that blinked away has left its attack behind.
+      if (this.hp > 0 && !this.isDead && this.x === x) {
         Object.assign(this, saved);
         this.hurtTimer = 0;
         this.isHurt = false;
@@ -375,12 +393,15 @@ export function installEnemyFeel(ZombieClass, DarkLordClass = null) {
     const origBeginHeavy = proto.beginHeavyAction;
     if (typeof origBeginHeavy === 'function') {
       proto.beginHeavyAction = function beginHeavyActionWithCap(...args) {
-        if (!this.isBoss && countOtherWindups(this, getStepCrowd()) >= MAX_CONCURRENT_WINDUPS) {
+        if (!this.isBoss && countAttackers(this, getStepCrowd()) >= difficulty().attackers) {
           this.attackCooldown = Math.max(this.attackCooldown || 0, windupRetryDelay(this));
           settleRefusedAttacker(this);
           return false;
         }
-        return origBeginHeavy.apply(this, args);
+        const began = origBeginHeavy.apply(this, args);
+        // A slam or a lit fuse covers 125 to 150 px: long enough to read it and walk out.
+        if (began && !this.isBoss) this.actionTimer = this.actionDuration = tellTime(HEAVY_TELL);
+        return began;
       };
     }
     wrapPhasePause(proto, (boss) => {
@@ -513,7 +534,10 @@ export function wrapMeleeFeedback(player, { audio = null, filterTargets = null }
   const origCheck = player.checkMeleeHits;
   player.checkMeleeHits = function checkMeleeHitsWithFeedback(zombies, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options) {
     const targets = filterTargets && Array.isArray(zombies) ? filterTargets(zombies, this) : zombies;
-    const hit = origCheck.call(this, targets, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options);
+    const move = this.activeMove?.definition?.id;
+    returnAcid(this, targets);
+    const hit = withStrike(this, move, isHeavyMove(move, isCrit), () =>
+      origCheck.call(this, targets, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options));
     if (filterTargets === filterTargetsByDepth && Array.isArray(zombies)) {
       this.laneMiss = null;
       if (!hit && targets.length < zombies.length) {
@@ -537,6 +561,12 @@ export function wrapMeleeFeedback(player, { audio = null, filterTargets = null }
     }
     return hit;
   };
+  const origSlam = player.applyGroundSlamDamage;
+  if (typeof origSlam === 'function') {
+    player.applyGroundSlamDamage = function slamWithMove(...args) {
+      return withStrike(this, 'dive', true, () => origSlam.apply(this, args));
+    };
+  }
   return player;
 }
 
@@ -583,14 +613,19 @@ export function isOutOfDepthLane(attacker, player) {
   return Math.abs(attacker.z - player.z) > ENEMY_HIT_DEPTH;
 }
 
-/** Taking damage: a small shake, a light hitstop and a brief flash. */
+/** Taking damage: the difficulty's share of it, a small shake, a light hitstop and a brief flash. */
 export function wrapDamageFeedback(player, getCamera) {
   if (!player || player._damageFeedbackWrapped || typeof player.takeDamage !== 'function') return player;
   player._damageFeedbackWrapped = true;
   const origTakeDamage = player.takeDamage;
-  player.takeDamage = function takeDamageWithFeedback(...args) {
+  player.takeDamage = function takeDamageWithFeedback(amount, ...rest) {
     const hpBefore = this.hp;
-    const res = origTakeDamage.apply(this, args);
+    const share = difficulty().damage;
+    // Late enemies hit for the health a player can have bought by then. Without it, still no one-hit knockouts.
+    const attacker = this._activeAttacker;
+    const most = attacker && !attacker.isBoss ? Math.round(this.maxHp * ENEMY_HIT_CAP) : Infinity;
+    const dealt = !(amount > 0) || (share === 1 && amount <= most) ? amount : Math.max(1, Math.round(Math.min(amount, most) * share));
+    const res = origTakeDamage.call(this, dealt, ...rest);
     if (this.hp < hpBefore) {
       markHitFlash(this);
       const camera = getCamera?.();
@@ -710,7 +745,8 @@ export function installWaveBreather(waves) {
     this._packClock = (this._packClock || 0) + step;
     const queue = this.spawnQueue || [];
     const head = queue[0];
-    if (head && this.isWaveActive && this.spawnTimer - step <= 0 && shouldHoldPack(this, head)) {
+    if (this._lessonLeft > 0) this._lessonLeft -= step;
+    if (head && this.isWaveActive && this.spawnTimer - step <= 0 && (inLesson(this) || shouldHoldPack(this, head))) {
       this.spawnTimer = step + 0.05;
     }
     const queuedBefore = queue.length;
@@ -733,6 +769,10 @@ export function installWaveBreather(waves) {
     if (head && (this.spawnQueue?.length || 0) < queuedBefore) {
       if (head.packIndex !== this._lastPackIndex) this._packClock = 0;
       this._lastPackIndex = head.packIndex;
+      if (isLesson(head) && !hasLearned(head.type)) {
+        this._lessonEnemy = this.zombies?.findLast?.((z) => z?.type === head.type) || null;
+        this._lessonLeft = LESSON_HOLD;
+      }
     }
     if (aliveBefore > 0 && (this.zombies?.length || 0) === 0 && (this.spawnQueue?.length || 0) === 0) {
       camera?.addHitstop?.(WAVE_CLEAR_HITSTOP);
@@ -745,10 +785,19 @@ export function installWaveBreather(waves) {
     waves.startWave = function startWaveWithBreather(...args) {
       this._lastPackIndex = undefined;
       this._packClock = 0;
+      this._lessonLeft = 0;
+      this._lessonEnemy = null;
       return origStart.apply(this, args);
     };
   }
   return waves;
+}
+
+/** A new kind stands alone until its answer has been given, it is down, or the lesson has run long. */
+function inLesson(waves) {
+  const z = waves._lessonEnemy;
+  if (!z || !(waves._lessonLeft > 0) || z.isDead || hasLearned(z.type)) return false;
+  return true;
 }
 
 function shouldHoldPack(waves, head) {

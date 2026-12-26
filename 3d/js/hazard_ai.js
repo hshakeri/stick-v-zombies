@@ -687,6 +687,9 @@ export function applyHazardAvoidance(enemy, hazards, prevX, dt, target) {
     return finishHazardAvoidance(enemy, code);
   }
 
+  // A lunge does not look where it is going: lure one across a pool and in it goes.
+  if (enemy.lungeTimer > 0) return finishHazardAvoidance(enemy, HAZARD_AVOID_NONE);
+
   // Winding up or attacking: not steered, but a crowd push or lunge never carries it in.
   if (isHazardAIMidAction(enemy)) {
     return finishHazardAvoidance(enemy, blockHazardEntry(enemy, hazards, prevX) ? HAZARD_AVOID_BLOCK : HAZARD_AVOID_NONE);

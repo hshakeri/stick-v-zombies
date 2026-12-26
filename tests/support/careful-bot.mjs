@@ -532,7 +532,8 @@ function heavyAction(z, out, ctx) {
   const damage = z.damage || 20;
   const circle = (t, cx, r, slack = 0) => out.push({
     key: z, label: kind, t0: t - slack, t1: t + slack, damage,
-    hit: (tt, x, h) => Math.hypot(x - cx, h) < r + margin.x
+    // Heights are from the enemy's own feet: it may be standing on a platform.
+    hit: (tt, x, h) => Math.hypot(x - cx, h - (z.isBoss ? 0 : ctx.groundY - z.y)) < r + margin.x
   });
   const dash = (offset) => {
     // The pounce only hits a player standing on the ground.
@@ -548,7 +549,9 @@ function heavyAction(z, out, ctx) {
   };
   if (phase === 'windup') {
     const t = z.actionTimer;
-    if (HEAVY_RADIUS[kind]) circle(t, z.x, HEAVY_RADIUS[kind]);
+    // A lit boom bug runs in while its fuse burns (fight_questions.js).
+    if (kind === 'boom_burst') circle(t, z.x + (z.facing || 1) * (z.speed || 0) * 1.5 * t, HEAVY_RADIUS[kind]);
+    else if (HEAVY_RADIUS[kind]) circle(t, z.x, HEAVY_RADIUS[kind]);
     else if (kind === 'cat_swipe') {
       const f = z.facing || 1;
       strikeAt(out, z, kind, t, damage, (tt, x, h) => {
@@ -570,6 +573,38 @@ function heavyAction(z, out, ctx) {
     return true;
   }
   dash(0);
+  return true;
+}
+
+/**
+ * The lunges of ordinary enemies: a crouch, then a dash along the way they face
+ * (LUNGES in fight_questions.js; the crawler's dash and the runner's leap in game_feel.js).
+ */
+const LUNGE_SHAPES = {
+  walker: { speed: 700, time: 0.32, reach: 52, h: 60 }, shieldbearer: { speed: 680, time: 0.32, reach: 52, h: 60 },
+  brute: { speed: 720, time: 0.32, reach: 52, h: 60 }, warden: { speed: 720, time: 0.32, reach: 52, h: 60 },
+  crawler: { gait: 2.65, time: 0.36, reach: 39, h: 39 }, runner: { gait: 1.7, time: 0.7, reach: 54, h: 90 },
+  stalker: { gait: 1.7, time: 0.7, reach: 54, h: 90 }
+};
+function lunge(z, out, ctx) {
+  const shape = LUNGE_SHAPES[z.type];
+  if (!shape) return false;
+  const tell = z.lungeTell || z._lungeTell;
+  const left = z.lungeTimer > 0 ? z.lungeTimer : (z.crawlerDashTimer > 0 ? z.crawlerDashTimer : (z.leapActive ? 0.5 : 0));
+  if (!tell && !(left > 0)) return false;
+  const start = tell ? z.windupTimer : 0;
+  const time = tell ? shape.time : left;
+  const v = (z.facing || 1) * (shape.speed || z.speed * (z.gaitScale || 1) * shape.gait);
+  out.push({
+    key: z, label: 'lunge', t0: start, t1: start + time + PLAN_STEP, damage: z.damage || 15,
+    hit: (t, x, h) => {
+      if (Math.abs(h - (ctx.groundY - z.y)) >= shape.h + margin.h) return false;
+      const a = z.x + v * Math.max(0, Math.min(time, t - start - PLAN_STEP));
+      const b = z.x + v * Math.max(0, Math.min(time, t - start));
+      const nearest = Math.max(Math.min(a, b), Math.min(Math.max(a, b), x));
+      return Math.abs(x - nearest) < shape.reach + margin.x;
+    }
+  });
   return true;
 }
 
@@ -604,7 +639,7 @@ export function readThreats(ctx) {
       }
     }
     const reader = READERS[z.type];
-    const described = (reader ? reader(z, out, ctx) : false) || heavyAction(z, out, ctx);
+    const described = (reader ? reader(z, out, ctx) : false) || heavyAction(z, out, ctx) || lunge(z, out, ctx);
     if (!described && z.type !== 'virabot' && ctx.hasTell(z)) genericTell(z, out, ctx);
   }
   for (const p of ctx.shots) {

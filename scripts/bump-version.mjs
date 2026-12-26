@@ -5,12 +5,14 @@
 // lets browsers cache each URL for minutes. So a changed file needs a new
 // version, and every file whose import line changes because of that needs
 // one too, all the way up to the HTML entry points. This script does that
-// cascade, compared with a git base (HEAD by default):
+// cascade, compared with a git base: what is published, meaning the commit where
+// this branch left origin/main (HEAD when there is no such branch). Players hold
+// the published files, so a change that is already committed still counts:
 //
-//   npm run bump                  bump every file changed since HEAD, cascading
+//   npm run bump                  bump every file changed since then, cascading
 //   npm run bump -- <file> ...    also treat the named files as changed
 //   npm run bump -- --dry-run     print the bumps without writing
-//   npm run bump -- --base <ref>  compare with <ref> instead of HEAD
+//   npm run bump -- --base <ref>  compare with <ref> instead
 //   npm run check:versions        exit 1 when a changed file still needs a bump
 //
 // Rules it keeps:
@@ -97,7 +99,16 @@ function rewrite(root, sources, target, from, to, pinsByName) {
   }
 }
 
-export function planBumps({ root = REPO_ROOT, base = 'HEAD', files = [] } = {}) {
+/** The commit players have: where HEAD left the published branch, or HEAD itself without one. */
+export function publishedBase(root = REPO_ROOT) {
+  try {
+    return execFileSync('git', ['merge-base', 'HEAD', 'refs/remotes/origin/main'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || 'HEAD';
+  } catch {
+    return 'HEAD';
+  }
+}
+
+export function planBumps({ root = REPO_ROOT, base = publishedBase(root), files = [] } = {}) {
   const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const tracked = new Set(git(['ls-tree', '-r', '--name-only', base]).split('\n').filter(Boolean));
   const scanned = walk(root);
@@ -154,7 +165,7 @@ export function applyWrites(writes, root = REPO_ROOT) {
 }
 
 function parseArgs(argv) {
-  const opts = { base: 'HEAD', dryRun: false, check: false, help: false, files: [] };
+  const opts = { base: publishedBase(), dryRun: false, check: false, help: false, files: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--dry-run') opts.dryRun = true;
@@ -170,7 +181,7 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    const header = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 25);
+    const header = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 27);
     console.log(header.map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
     return;
   }

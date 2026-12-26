@@ -37,7 +37,7 @@ export function stepCreature(z, dt) {
   switch (z.stageCreature) {
     case 'flipbook': {
       const folding = z._lungeTell && z.windupTimer > 0;
-      if (folding && !z._residentMove) z.windupTimer += .14;
+      if (folding && !z._residentMove) z._windupTotal = z.windupTimer += .14;
       z._residentMove = folding;
       break;
     }

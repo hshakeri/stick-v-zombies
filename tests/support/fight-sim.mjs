@@ -27,19 +27,21 @@ import { input } from '../../js/engine/input.js?v=10.7';
 import { particles } from '../../js/engine/particles.js?v=10.7';
 import { speech as speech2d } from '../../js/engine/speech.js?v=10.7';
 import { Player } from '../../js/entities/player.js?v=10.7';
+import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.0';
+import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.0';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
 import { allies } from '../../js/entities/allies.js?v=10.7';
 import { StageManager } from '../../js/systems/stages.js?v=10.7';
 import { waves } from '../../js/systems/waves.js?v=10.7';
 import { combat } from '../../js/systems/combat.js?v=10.7';
 import { shop } from '../../js/systems/shop.js?v=10.7';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=14.1';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=14.2';
 import { speech3d } from '../../3d/js/speech3d.js?v=11.8';
-import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.3';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.4';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.2';
 import { getComboCam } from '../../3d/js/combo_cam.js?v=2.0';
-import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.1';
-import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=2.2';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.2';
+import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=2.3';
 import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=10.8';
 import { CAREFUL_REACTION, choosePlan, platformsFrom, playerState, readThreats } from './careful-bot.mjs';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';
@@ -104,6 +106,8 @@ export function resetGlobalSystems() {
   speech3d.reset();
   shop.reset();
   combat.resetRun(50);
+  resetAnswers();
+  resetArenaCounts();
 }
 
 /**
@@ -316,6 +320,16 @@ function visibleThreats(run, threats) {
   });
 }
 
+/** The stage's hazards as { x, half } spans: beams, pools and unlit TNT. */
+export function hazardSpans(run) {
+  const sm = run.game.stageManager;
+  const out = [];
+  for (const l of sm.laserHazards || []) out.push({ kind: 'laser', x: l.x + l.width / 2, half: l.width / 2 });
+  for (const h of sm.lavaHazards || []) out.push({ kind: 'lava', x: h.x, half: h.width / 2 });
+  for (const b of run.controller.sandbox?.blocks || []) if (b?.texKey === 'tnt_block' && !b.broken) out.push({ kind: 'tnt', x: b.x, half: 34 });
+  return out;
+}
+
 function makeBot(kind, run) {
   return {
     kind,
@@ -331,6 +345,7 @@ function makeBot(kind, run) {
       this.weaponTimer -= dt;
       const target = pickTarget(player, true);
       if (this.kind === 'dodger' && this.careful(player, target)) return;
+      if (this.kind === 'lurer' && this.lure(player, dt)) return;
       // An attack pressed mid-roll turns the roll into a slide; the careful player lets it finish.
       if (target) this.fight(player, target, { swing: !(this.kind === 'dodger' && player.isRolling) });
     },
@@ -346,17 +361,89 @@ function makeBot(kind, run) {
         input.actions.jump = true;
         input.actions.jumpPressed = true;
       }
+      // Right above it on a platform: walk off the end and drop, instead of standing there.
+      if (!this.stepOff && above < -110 && dist < 60 && player.isGrounded) this.stepOff = { y: player.y, dir: player.x > 0 ? 1 : -1 };
+      if (this.stepOff) {
+        if (player.y > this.stepOff.y + 20) this.stepOff = null;
+        else {
+          input.actions.left = this.stepOff.dir < 0;
+          input.actions.right = this.stepOff.dir > 0;
+          return;
+        }
+      }
       if (!swing) return;
       if (dist < reach + 40 && this.attackTimer <= 0) {
         input.actions.attack = true;
         input.actions.attackPressed = true;
         this.attackTimer = ATTACK_INTERVAL;
       }
-      if (dist < 420 && this.weaponTimer <= 0) {
+      // In the air a weapon is a dive: not while something waits below.
+      if (dist < 420 && this.weaponTimer <= 0 && !(this.kind === 'dodger' && !player.isGrounded && this.lastThreats.length)) {
         input.actions.weapon = true;
         input.actions.weaponPressed = true;
         this.weaponTimer = WEAPON_INTERVAL;
       }
+    },
+    /**
+     * Uses the arena: holds the far end of a beam or a pool, so that whoever comes
+     * for it has to cross, and hits TNT once a crowd is on it.
+     * Returns false when there is nothing to use.
+     */
+    lure(player, dt) {
+      const spans = hazardSpans(run);
+      const live = waves.zombies.filter((z) => z && !z.isDead && !isBossEntity(z));
+      if (!spans.length || !live.length) return false;
+      const by = (list, x) => list.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+      const tnt = spans.find((s) => s.kind === 'tnt');
+      const crowd = tnt ? live.filter((z) => Math.abs(z.x - tnt.x) < 200).length : 0;
+      const span = tnt && (crowd >= 2 || spans.length === 1) ? tnt : by(spans.filter((s) => s !== tnt), player.x);
+      const target = by(live, player.x);
+      const dx = target.x - player.x;
+      const go = (x, slack = 14) => {
+        if (Math.abs(x - player.x) > slack) input.actions[x > player.x ? 'right' : 'left'] = true;
+        return Math.abs(x - player.x) <= slack;
+      };
+      const swing = () => {
+        if (dx * player.facing < 0) input.actions[dx > 0 ? 'right' : 'left'] = true;
+        else if (this.attackTimer <= 0) {
+          input.actions.attack = true;
+          input.actions.attackPressed = true;
+          this.attackTimer = ATTACK_INTERVAL;
+        }
+      };
+      if (span.kind !== 'tnt') {
+        // Just past its end, on the side the target is not on: a lunge has to cross it.
+        // Whoever will not come across (a spitter) gets fetched.
+        const side = target.x >= span.x ? -1 : 1;
+        this.waited = Math.abs(dx) < 150 ? 0 : (this.waited || 0) + dt;
+        if (this.waited > 2.5) {
+          this.fetching = 2.5;
+          this.waited = 0;
+        }
+        if (this.fetching > 0) {
+          this.fetching -= dt;
+          this.fight(player, target);
+          return true;
+        }
+        if (this.edge?.span.x !== span.x || Math.abs(target.x - span.x) > span.half + 60) this.edge = { span, side };
+        // Walk to the spot and turn there; on the way only what is already in front gets hit.
+        const there = go(span.x + this.edge.side * (span.half + (span.kind === 'laser' ? 34 : 60)));
+        if (there ? Math.abs(dx) < 150 : Math.abs(dx) < 90 && dx * player.facing > 0) swing();
+        return true;
+      }
+      if (crowd < 2) {
+        this.fight(player, target);
+        return true;
+      }
+      if (go(span.x - Math.sign(span.x - player.x || 1) * 60)) {
+        input.actions[span.x > player.x ? 'right' : 'left'] = true;
+        if (this.attackTimer <= 0) {
+          input.actions.attack = true;
+          input.actions.attackPressed = true;
+          this.attackTimer = ATTACK_INTERVAL;
+        }
+      }
+      return true;
     },
     /** Plans around what it can see; returns false when nothing threatens it. */
     careful(player, target) {
@@ -451,7 +538,7 @@ function installHitRecorder(run) {
         fromBoss = isBossEntity(attacker);
       } else if (phase === 'projectiles' || phase === 'enemies' || (phase === 'other' && nearestProjectile(this, 140))) {
         // Shots, including Bowsy's fireballs, which update outside the enemy pass.
-        const p = nearestProjectile(this);
+        const p = nearestProjectile(this, Infinity, dir) || nearestProjectile(this);
         const f = p ? r.flights.get(p) : null;
         source = `projectile:${p?.type || p?.kind || (p && Number.isFinite(p.duration) && p.radius ? 'acid_pool' : '?')}${f?.caster ? ` (${f.caster})` : ''}`;
         warning = f ? hitTime - f.born : 0;
@@ -505,10 +592,13 @@ function nearestOwned(attacker, player) {
   return best;
 }
 
-function nearestProjectile(player, maxDist = Infinity) {
+function nearestProjectile(player, maxDist = Infinity, dir = undefined) {
   let best = null;
   let bestD = maxDist;
   for (const p of hostileProjectiles()) {
+    // A pool burns with no direction; a shot always has one. Two blobs can land on one frame.
+    if (dir !== undefined && (Number.isFinite(p.duration) && !Number.isFinite(p.vx)) !== (dir === 0)) continue;
+    if (dir === 0 && p.tickTimer > 0) continue; // not this pool: it is not due
     const d = Math.hypot((p.x || 0) - player.x, (p.y || 0) - (player.y - 30));
     if (d < bestD) {
       bestD = d;
@@ -725,9 +815,10 @@ export function runStageSmoke(sim, stage, { seconds = 6, dt = 1 / 30, seed = 1, 
 /**
  * Plays one stage until its exit opens (every wave cleared), up to maxTime, with
  * a bot. Damage is what a real player would have taken (the bot cannot die).
+ * onStart(run, bot) runs before the first frame, onFrame(run, bot) after each.
  * @returns {{stage, bot, seed, cleared, time, damage, hits, errors}}
  */
-export function runStageToClear(sim, stage, { bot = 'brawler', seed = 1, dt = 1 / 30, maxTime = 240 } = {}) {
+export function runStageToClear(sim, stage, { bot = 'brawler', seed = 1, dt = 1 / 30, maxTime = 240, onStart = null, onFrame = null } = {}) {
   const { game, controller } = sim;
   const { value, errors } = captureConsole(() => withSeededRandom(seed * 104729 + stage * 31, () => {
     resetGlobalSystems();
@@ -737,9 +828,11 @@ export function runStageToClear(sim, stage, { bot = 'brawler', seed = 1, dt = 1 
     const run = beginRun(sim, dt);
     const brain = makeBot(bot, run);
     let clearedAt = null;
+    onStart?.(run, brain);
     try {
       while (run.clock.t < maxTime) {
         stepFrame(run, brain, dt);
+        onFrame?.(run, brain);
         if (game.stageManager.exitDoor?.isOpen === true) {
           clearedAt = run.clock.t;
           break;
@@ -749,7 +842,7 @@ export function runStageToClear(sim, stage, { bot = 'brawler', seed = 1, dt = 1 
       activeRun = null;
       clearInput();
     }
-    return { cleared: clearedAt !== null, time: clearedAt ?? maxTime, hits: run.hits };
+    return { cleared: clearedAt !== null, time: clearedAt ?? maxTime, hits: run.hits, kills: combat.totalKills, arena: { ...arenaCounts } };
   }));
   const damage = value.hits.reduce((sum, h) => sum + h.damage, 0);
   return { stage, bot, seed, ...value, damage, errors };

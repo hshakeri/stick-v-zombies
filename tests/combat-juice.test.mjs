@@ -25,7 +25,7 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=1.8';
+} from '../3d/js/combat_juice.js?v=1.9';
 import { MusicDirector } from '../3d/js/music_director.js?v=1.3';
 import { Camera } from '../js/engine/camera.js?v=10.7';
 import { particles } from '../js/engine/particles.js?v=10.7';

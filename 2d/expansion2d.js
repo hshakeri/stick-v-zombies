@@ -16,8 +16,8 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.6';
-import { dressCreature2D } from './stage_creatures2d.js?v=1.0';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.7';
+import { dressCreature2D } from './stage_creatures2d.js?v=1.1';
 import { audio } from '../js/engine/audio.js?v=10.7';
 import { input } from '../js/engine/input.js?v=10.7';
 import { particles } from '../js/engine/particles.js?v=10.7';
@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=13.0';
+} from '../3d/js/campaign3d.js?v=13.1';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=2.2';
+} from '../3d/js/bowsy_mario.js?v=2.3';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=13.3';
+} from '../3d/js/gameplay_features.js?v=13.4';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -98,12 +98,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=12.7';
+} from './arenas2d.js?v=12.8';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=12.5';
+} from './bosses2d.js?v=12.6';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -116,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=2.8';
+} from '../3d/js/game_feel.js?v=2.9';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -136,8 +136,10 @@ import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.1';
-import { installMenuInput } from '../3d/js/menu_input.js?v=1.2';
+} from '../3d/js/hazard_ai.js?v=2.2';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.0';
+import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.0';
+import { installMenuInput } from '../3d/js/menu_input.js?v=1.3';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
@@ -152,14 +154,14 @@ import {
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=1.8';
+} from '../3d/js/combat_juice.js?v=1.9';
 import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.3';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.8';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.9';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
 import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.0';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.3';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.4';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
@@ -519,6 +521,8 @@ export function install2DExpansion(game) {
   });
   game.debugOverlay = debugOverlay;
   mountSettingsPanel(playerSettings, globalThis.document, { debugOverlay });
+  const offerStory = mountStoryOffer(playerSettings);
+  loadAnswers(save);
   // The core draws stage lasers red; the colour-blind palette draws them yellow with an outline.
   const origDrawLaserHazards = game.stageManager.drawLaserHazards?.bind(game.stageManager);
   if (origDrawLaserHazards) {
@@ -1139,7 +1143,7 @@ export function install2DExpansion(game) {
       const dist = Math.hypot(z.x - block.x, z.y - block.y);
       if (dist <= 240) {
         const dir = z.x >= block.x ? 1 : -1;
-        z.takeDamage?.(220, dir, 720, true);
+        withArena('tnt', () => z.takeDamage?.(220, dir, 720, true));
       }
     }
 
@@ -1755,6 +1759,7 @@ export function install2DExpansion(game) {
       resolvePlayerDeathCause(game.player, sandbox.lastDamageCause);
     updateDeathBannerDOM(deathReason);
     origGameOver();
+    if (mega.mode === 'campaign' && !sandbox.enabled) offerStory(stageManager.currentStage);
   };
 
   // Fix HUD boss label & sync Purple ally slot cooldown in 2D HUD
@@ -2215,7 +2220,7 @@ export function install2DExpansion(game) {
           } else if (z.y >= VOID_FALL_THRESHOLD && z.type !== 'ender_dragon' && !z.isFlying) {
             particles.addShockwave(clamp(z.x, -990, 990), game.groundY + 35, 85, '#38bdf8', 6);
             particles.addComicPopup(clamp(z.x, -960, 960), game.groundY - 35, 'VOID KO!', '#38bdf8', '#ffffff');
-            if (typeof z.die === 'function') z.die(true);
+            if (typeof z.die === 'function') withArena('fall', () => z.die(true));
             else {
               z.isDead = true;
               combat.registerKill(z);
@@ -2231,7 +2236,7 @@ export function install2DExpansion(game) {
             if (burned) {
               const style = getHazardBurnStyle(lh, theme);
               particles.createHitSparks(z.x, z.y - 20, 8, style.sparkColor);
-              particles.addDamageText(z.x, z.y - 50, lh.damage !== undefined ? lh.damage : 20, false, style.textColor);
+              particles.addDamageText(z.x, z.y - 50, noteBurn(z, lh.damage !== undefined ? lh.damage : 20), false, style.textColor);
               if (!sizzledThisFrame) {
                 sizzledThisFrame = true;
                 audio.playAcidSizzle?.();
@@ -2251,7 +2256,7 @@ export function install2DExpansion(game) {
             hazardDt = 0;
             if (burned) {
               particles.createHitSparks(z.x, z.y - 20, 8, '#f97316');
-              particles.addDamageText(z.x, z.y - 50, b.damage !== undefined ? b.damage : 20, false, '#fb923c');
+              particles.addDamageText(z.x, z.y - 50, noteBurn(z, b.damage !== undefined ? b.damage : 20), false, '#fb923c');
               if (!sizzledThisFrame) {
                 sizzledThisFrame = true;
                 audio.playAcidSizzle?.();
@@ -2444,6 +2449,8 @@ export function install2DExpansion(game) {
           const z = list[i];
           if (isWindingUp(z)) drawWindupAlert(layerCtx, z.x, z.y - (z.height || 60) - 24, getWindupProgress(z) ?? 0);
         }
+        const pupil = mega.mode === 'campaign' ? lessonTarget(list, game.player) : null;
+        if (pupil) drawLesson(layerCtx, pupil.x, pupil.y - (pupil.height || 60) - 46, lessonText(pupil));
         // Virabots aiming a dart (installVirabotAim)
         const shots = projectiles.projectiles;
         for (let i = 0; i < shots.length; i++) {

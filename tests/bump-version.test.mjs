@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { applyWrites, nextVersion, planBumps } from '../scripts/bump-version.mjs';
+import { applyWrites, nextVersion, planBumps, publishedBase } from '../scripts/bump-version.mjs';
 
 // Fixture sources are assembled at runtime so the repo-wide ?v= scans in the
 // other tests (and the bump script itself) never read them as real imports.
@@ -37,7 +37,7 @@ function makeRepo() {
   git('init', '-q');
   git('add', '-A');
   git('commit', '-qm', 'base');
-  return { root, read: (f) => readFileSync(join(root, f), 'utf8'), edit: (f, extra) => writeFileSync(join(root, f), readFileSync(join(root, f), 'utf8') + extra) };
+  return { root, git, read: (f) => readFileSync(join(root, f), 'utf8'), edit: (f, extra) => writeFileSync(join(root, f), readFileSync(join(root, f), 'utf8') + extra) };
 }
 
 const summary = (bumps) => Object.fromEntries([...bumps].map(([t, { from, to }]) => [t.split('\\').join('/'), `${from}->${to}`]));
@@ -98,6 +98,20 @@ test('mismatched ?v= strings for one module stop the bump with a clear error', (
   try {
     repo.edit('js/fx_core.js', imp('leaf', '../app/fx_leaf.js', '3.8'));
     assert.throws(() => planBumps({ root: repo.root }), /fx_leaf\.js is imported with more than one \?v=/);
+  } finally {
+    rmSync(repo.root, { recursive: true, force: true });
+  }
+});
+
+test('the default base is what is published, so a committed change without a bump is still caught', () => {
+  const repo = makeRepo();
+  try {
+    assert.equal(publishedBase(repo.root), 'HEAD', 'no published branch to compare with');
+    repo.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    repo.edit('app/fx_leaf.js', '// changed\n');
+    repo.git('commit', '-qam', 'forgot the bump');
+    assert.equal(planBumps({ root: repo.root, base: 'HEAD' }).bumps.size, 0, 'HEAD alone sees nothing');
+    assert.deepEqual(summary(planBumps({ root: repo.root }).bumps), { 'app/fx_leaf.js': '3.9->4.0', 'app/fx_entry.js': '1.0->1.1' });
   } finally {
     rmSync(repo.root, { recursive: true, force: true });
   }

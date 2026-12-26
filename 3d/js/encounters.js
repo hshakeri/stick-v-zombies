@@ -46,8 +46,25 @@ const stages = {
   32: [build, pairs, march, echo]
 };
 
+// A kind's first pack: it comes in alone, and the pack waits while the player
+// learns its answer (fight_questions.js). Marked here so endless waves and
+// creative spawns never stop to teach.
+const lessons = {
+  2: ['crawler', 'runner'], 3: ['spitter'], 4: ['shieldbearer', 'brute'], 6: ['boom_bug'], 12: ['stalker', 'warden']
+};
+const taught = new WeakSet();
+export const isLesson = entry => taught.has(entry);
+
+function markLessons(stage, queue) {
+  for (const type of lessons[stage] || []) {
+    const lead = queue.find((entry, i) => entry.type === type && entry.packIndex !== queue[i - 1]?.packIndex);
+    if (lead) taught.add(lead);
+  }
+}
+
 export function paceEncounter(stage, queue) {
   const plan = stages[stage];
+  if (queue) markLessons(stage, queue);
   if (!plan || !queue?.length) return;
   let slot = 0;
   for (let i = 0; i < queue.length - 1; i++) {

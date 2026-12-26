@@ -2,6 +2,7 @@
 // Player settings (3d/js/player_settings.js, 3d/js/telegraph_palette.js):
 // volume, key remapping, the Settings panel and the colour-blind palette.
 // ============================================================================
+import { DIFFICULTY_SETTING, difficulty, setDifficulty } from '../3d/js/difficulty.js?v=1.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -15,9 +16,9 @@ import {
   installKeyRemap,
   isBindableKey,
   keyLabel,
-  mountSettingsPanel,
+  mountSettingsPanel, mountStoryOffer,
   organizeSettings
-} from '../3d/js/player_settings.js?v=1.3';
+} from '../3d/js/player_settings.js?v=1.4';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
@@ -25,8 +26,8 @@ import {
   setTelegraphPalette,
   telegraphPalette
 } from '../3d/js/telegraph_palette.js?v=1.0';
-import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.7';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=2.8';
+import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.8';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=2.9';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {
@@ -279,6 +280,57 @@ function findAll(node, pred, out = []) {
 }
 const keyEvent = (code) => ({ code, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; } });
 
+test('Panel: the dial has its own pause button, turns at once, and is remembered', () => {
+  const doc = fakeDoc();
+  const save = fakeSave();
+  const s = new PlayerSettings({ save, audio: fakeAudio(), input: { resetHeldInputs() {} } });
+  const panel = mountSettingsPanel(s, doc);
+  const dial = doc.getElementById('btn-difficulty');
+  assert.equal(dial.textContent, 'Difficulty: Normal');
+  dial.fire('click');
+  assert.equal(panel.modal.classList.contains('active'), true);
+  assert.equal(doc.getElementById('settings-difficulty').hidden, false, 'it opens on the dial');
+  const button = (id) => findAll(panel.modal, (n) => n.attrs?.['data-difficulty'] === id)[0];
+  assert.equal(doc.activeElement, button('normal'), 'with the current setting focused');
+  button('hard').fire('click');
+  assert.equal(difficulty().id, 'hard');
+  assert.equal(save.settings[DIFFICULTY_SETTING], 'hard');
+  assert.equal(dial.textContent, 'Difficulty: Hard');
+  assert.deepEqual(['story', 'normal', 'hard'].map((id) => button(id).getAttribute('aria-pressed')), ['false', 'false', 'true']);
+  setDifficulty('normal');
+  new PlayerSettings({ save, audio: fakeAudio(), input: { resetHeldInputs() {} } });
+  assert.equal(difficulty().id, 'hard', 'the next visit starts where this one stopped');
+  setDifficulty('normal');
+});
+
+test('Defeat screen: Story is offered after three losses on a stage, and taking it retries the stage', () => {
+  const doc = fakeDoc();
+  const save = fakeSave();
+  const row = doc.createElement('div');
+  const retry = doc.createElement('button');
+  retry.setAttribute('id', 'btn-try-again');
+  let retries = 0;
+  retry.click = () => { retries++; };
+  retry.parentNode = row;
+  row.append(retry);
+  const s = new PlayerSettings({ save, audio: fakeAudio(), input: { resetHeldInputs() {} } });
+  const panel = mountSettingsPanel(s, doc);
+  const offer = mountStoryOffer(s, doc);
+  const box = doc.getElementById('story-offer');
+  assert.equal(box.hidden, true);
+  assert.deepEqual([offer(7), offer(7), offer(7)], [false, false, true]);
+  assert.equal(box.hidden, false);
+  doc.getElementById('btn-story-offer').fire('click');
+  assert.equal(difficulty().id, 'story');
+  assert.equal(retries, 1);
+  assert.equal(box.hidden, true);
+  panel.button.fire('click');
+  assert.equal(doc.getElementById('btn-difficulty').textContent, 'Difficulty: Story');
+  setDifficulty('normal');
+  assert.deepEqual([offer(7), offer(7), offer(7)], [false, false, false], 'once per stage');
+  assert.equal(mountStoryOffer(s, { getElementById: () => null })(1), false, 'no defeat screen, no offer');
+});
+
 test('Panel: the pause menu opens Settings; it sets volume, palette and keys, and Escape backs out', () => {
   const doc = fakeDoc();
   const save = fakeSave();
@@ -366,7 +418,7 @@ test('Settings group existing toggles, show one section at a time and return to 
   }
   assert.equal(clicks, toggles.size, 'reorganizing the controls keeps every original listener');
   const only = selected => {
-    for (const id of ['sound', 'display', 'controls', 'device']) {
+    for (const id of ['difficulty', 'sound', 'display', 'controls', 'device']) {
       assert.equal(get('settings-' + id).hidden, id !== selected);
       assert.equal(get('settings-tab-' + id).getAttribute('aria-pressed'), String(id === selected));
     }

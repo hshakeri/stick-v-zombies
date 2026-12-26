@@ -19,11 +19,13 @@ import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
 import { speech3d } from './speech3d.js?v=11.8';
 import { speakerKey } from './story_cast.js?v=1.1';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.1';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.6';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=2.2';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.7';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=2.3';
 import { getComboCam } from './combo_cam.js?v=2.0';
-import { assignCreature } from './stage_creatures.js?v=1.0';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.8';
+import { assignCreature } from './stage_creatures.js?v=1.1';
+import { difficulty } from './difficulty.js?v=1.0';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.0';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.9';
 import { titleArt } from './title_art.js?v=1.0';
 import { SquadArrivals } from './progression.js?v=1.3';
 import {
@@ -236,7 +238,7 @@ const BOSS_THREAT_STATE = /windup|telegraph|attack|charge|slam|dash|swipe|lunge|
 /** True while an enemy is winding up or swinging an attack (used by Perfect Dodge). */
 export function isAttackThreat(z) {
   if (!z || z.isDead) return false;
-  if (z.windupTimer > 0 || z.leapActive || z.crawlerDashTimer > 0) return true;
+  if (z.windupTimer > 0 || isStriking(z)) return true;
   if (z.actionPhase === 'windup' || z.actionPhase === 'active') return true;
   return typeof z.state === 'string' && BOSS_THREAT_STATE.test(z.state);
 }
@@ -1592,6 +1594,7 @@ export class MegaFeaturesController {
     this.perfectDodgeCount++;
     if (this.encore) this.encore.lastDodge = this.stageElapsed;
     player.perfectCounterReady = true;
+    onPerfectDodge(player, zombies);
     player.addSuper?.(18);
     audio.playFlashStep?.();
     camera?.addHitstop?.(0.05);
@@ -1968,7 +1971,8 @@ export class MegaFeaturesController {
         if (p2.mode === 'versus' && player1 && !player1.isDead) {
           if (Math.abs(player1.x - (p2.x + p2.facing * 45)) <= reach && Math.abs(player1.y - p2.y) <= 78) {
             player1._pendingDamageCause = 'Player 2 won the 1v1 Stickman Duel!';
-            player1.takeDamage(dmg, p2.facing, isHeavy ? 520 : 340);
+            // A duel is even: the difficulty softens zombies, never a friend.
+            player1.takeDamage(dmg / difficulty().damage, p2.facing, isHeavy ? 520 : 340);
             particles.createHitSparks(player1.x, player1.y - 32, 10, ch.color);
             camera?.addShake?.(0.24);
           }

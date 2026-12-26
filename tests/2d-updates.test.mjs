@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.0';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,7 +34,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.0';
+} from '../3d/js/campaign3d.js?v=13.1';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -43,7 +44,7 @@ import {
   speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=2.2';
+} from '../3d/js/bowsy_mario.js?v=2.3';
 import { speech3d } from '../3d/js/speech3d.js?v=11.8';
 
 import {
@@ -54,11 +55,11 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=12.7';
+} from '../2d/arenas2d.js?v=12.8';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=12.5';
+} from '../2d/bosses2d.js?v=12.6';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -67,7 +68,7 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.1';
+} from '../2d/expansion2d.js?v=14.2';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -77,7 +78,7 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.6';
+} from '../3d/js/secret_bosses.js?v=12.7';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -87,7 +88,7 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.3';
+} from '../3d/js/gameplay_features.js?v=13.4';
 
 import { Zombie } from '../js/entities/zombies.js?v=10.7';
 import { DarkLord } from '../js/entities/dark_lord.js?v=10.7';
@@ -104,7 +105,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=2.8';
+} from '../3d/js/game_feel.js?v=2.9';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -255,7 +256,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.1"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.2"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -3461,7 +3462,8 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
     clearWave();
     shownDamage.length = 0;
     const brute = new Zombie(pool.x, 0, 'brute', 1);
-    brute.hp = brute.maxHp = 5000;
+    brute.hp = 5000;
+    brute.maxHp = 500;
     brute.stunTimer = 99; // stays put in the pool, and is left alone by the hazard AI
     waves.zombies.push(brute);
     for (let i = 0; i < 120; i++) {
@@ -3471,7 +3473,9 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
     }
     const ichorTicks = shownDamage.filter((d) => d.color === '#f472b6');
     assert.ok(ichorTicks.length >= 3 && ichorTicks.length <= 5, `2 s in Ichor ticks about every 0.45 s (got ${ichorTicks.length})`);
-    assert.ok(ichorTicks.every((d) => d.amount === pool.damage), 'enemy Ichor numbers show the real damage (18), not 20');
+    const burn = Math.round(500 * ARENA_SHARE.lava);
+    assert.ok(burn > pool.damage && ichorTicks.every((d) => d.amount === burn), `a burn takes an enemy a share of its health (${burn}), and the number shows it`);
+    assert.equal(brute.hp, 5000 - shownDamage.reduce((sum, d) => sum + d.amount, 0), 'the numbers (an ally may land one too) add up to the health lost');
 
     // 4. A hazard kill stays listed (dead) for one frame, then the next waves.update removes it,
     //    which gives the last kill its wave-clear hitstop.
@@ -3496,6 +3500,7 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
     player.x = pool.x + 260;
     player.y = 0;
     const walker = new Zombie(pool.x - 200, 0, 'walker', 1);
+    walker.lungeRest = 99; // walking only: a lunge does not look where it goes
     walker.hp = walker.maxHp = 5000; // allies may chip at it; only Ichor burns matter here
     waves.zombies.push(walker);
     shownDamage.length = 0;

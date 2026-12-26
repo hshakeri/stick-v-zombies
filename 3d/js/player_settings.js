@@ -14,6 +14,7 @@
 //   new action. Gamepad and mouse buttons are not remapped.
 // - Palette: see telegraph_palette.js.
 // ============================================================================
+import { DIFFICULTIES, DIFFICULTY_SETTING, StoryOffer, difficulty, setDifficulty } from './difficulty.js?v=1.0';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
@@ -118,6 +119,7 @@ export class PlayerSettings {
     /** The action waiting for a key while the panel listens for one, else null. */
     this.capturing = null;
     setTelegraphPalette(save?.getSetting?.(TELEGRAPH_PALETTE_SETTING, 'default'));
+    setDifficulty(save?.getSetting?.(DIFFICULTY_SETTING, 'normal'));
     this.hookAudio();
   }
 
@@ -179,6 +181,13 @@ export class PlayerSettings {
     const palette = setTelegraphPalette(id);
     this.save?.setSetting?.(TELEGRAPH_PALETTE_SETTING, palette.id);
     return palette;
+  }
+
+  // --- Difficulty -----------------------------------------------------------
+  chooseDifficulty(id) {
+    const chosen = setDifficulty(id);
+    this.save?.setSetting?.(DIFFICULTY_SETTING, chosen.id);
+    return chosen;
   }
 
   // --- Keys -----------------------------------------------------------------
@@ -318,6 +327,19 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   const voices = slider('settings-voices', 'Voices', () => settings.voiceVolume, (v) => settings.setVoiceVolume(v));
   voices.input.addEventListener('change', () => settings.audio?.voices?.sample());
 
+  // Difficulty: its own button in the pause menu, so it is two presses away mid-fight.
+  const dialBtn = el(doc, 'button', { id: 'btn-difficulty', type: 'button', className: anchor.className || 'secondary-btn', 'aria-haspopup': 'dialog' });
+  button.before?.(dialBtn);
+  const dialNote = el(doc, 'div', { className: 'settings-note', role: 'status', 'aria-live': 'polite' });
+  const dialButtons = Object.values(DIFFICULTIES).map((d) => {
+    const b = el(doc, 'button', { type: 'button', className: 'secondary-btn', 'data-difficulty': d.id, text: d.label });
+    b.addEventListener('click', () => {
+      settings.chooseDifficulty(d.id);
+      refresh();
+    });
+    return b;
+  });
+
   // Attack-warning palette.
   const paletteButtons = Object.values(TELEGRAPH_PALETTES).map((p) => {
     const swatches = [p.ring('warden_boss'), p.laser, p.accent].map((color) => {
@@ -391,6 +413,10 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   };
   const slot = (id) => el(doc, 'div', { id, className: 'settings-options' });
   const note = (text) => el(doc, 'div', { className: 'settings-note', text });
+  addSection('difficulty', 'Difficulty', [
+    el(doc, 'div', { className: 'settings-choice settings-dial' }, dialButtons), dialNote,
+    note('Change it any time. Stars, story and endings are the same on every setting.')
+  ]);
   addSection('sound', 'Sound', [slot('sound-options'), music.row, sfx.row, voices.row]);
   addSection('display', 'Display', [
     slot('display-options'),
@@ -430,6 +456,9 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
     music.sync();
     sfx.sync();
     voices.sync();
+    for (const b of dialButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-difficulty') === difficulty().id));
+    dialNote.textContent = difficulty().note;
+    dialBtn.textContent = `Difficulty: ${difficulty().label}`;
     for (const b of paletteButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-palette') === settings.paletteId));
     for (const r of keyRows) {
       const listening = settings.capturing === r.action.id;
@@ -448,14 +477,15 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   }
 
   const isOpen = () => modal.classList.contains('active');
-  function open(event) {
+  function open(event, section = 'sound') {
     const trigger = event?.currentTarget || button;
     modal.setAttribute('data-return-focus', trigger.id);
     // The HUD may have changed mute without using this panel.
     if (settings.audio) doc.getElementById('btn-pause-audio')?.setAttribute('aria-pressed', String(settings.audio.enabled !== false));
-    selectSection('sound');
+    selectSection(section);
     modal.classList.add('active');
-    music.input.focus?.({ preventScroll: true });
+    const first = section === 'difficulty' ? dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true') : music.input;
+    first?.focus?.({ preventScroll: true });
   }
   function close() {
     settings.capturing = null;
@@ -463,7 +493,8 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
     settings.input?.resetHeldInputs?.();
     doc.getElementById(modal.getAttribute('data-return-focus'))?.focus?.();
   }
-  button.addEventListener('click', open);
+  button.addEventListener('click', (e) => open(e));
+  dialBtn.addEventListener('click', (e) => open(e, 'difficulty'));
   done.addEventListener('click', close);
 
   // While the panel is open: the next key goes to the action waiting for one,
@@ -511,6 +542,34 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   return api;
 }
 
+/**
+ * Offers Story on the defeat screen: after a few losses on one stage, once per
+ * stage. Returns shown(stage), which the editions call after a campaign loss.
+ */
+export function mountStoryOffer(settings, doc = globalThis.document) {
+  const retry = doc?.getElementById?.('btn-try-again');
+  if (!settings || !retry || !doc.createElement) return () => false;
+  const offers = new StoryOffer(settings.save);
+  const row = retry.parentNode;
+  const accept = el(doc, 'button', { type: 'button', id: 'btn-story-offer', className: 'secondary-btn', text: 'Retry in Story' });
+  const box = el(doc, 'div', { id: 'story-offer', className: 'story-offer' }, [
+    el(doc, 'p', { text: 'This one takes a few tries. In Story, enemies come one at a time and hit half as hard. Stars and story stay the same, and you can switch back from Pause.' }),
+    accept
+  ]);
+  box.hidden = true;
+  row?.before?.(box);
+  accept.addEventListener('click', () => {
+    settings.chooseDifficulty('story');
+    doc._settingsPanel?.refresh?.();
+    box.hidden = true;
+    retry.click?.();
+  });
+  return (stage) => {
+    box.hidden = !offers.lost(stage);
+    return !box.hidden;
+  };
+}
+
 // Both editions install their own camera, effects and audio handlers. Move
 // those buttons after startup so each option still uses its original handler.
 export function organizeSettings(doc = globalThis.document) {
@@ -518,7 +577,7 @@ export function organizeSettings(doc = globalThis.document) {
   if (!panel) return;
   const title = doc.getElementById('title-options');
   title?.setAttribute('aria-haspopup', 'dialog');
-  title?.addEventListener('click', panel.open);
+  title?.addEventListener('click', (e) => panel.open(e));
   const move = (id, slot, name) => {
     const button = doc.getElementById(id);
     if (!button) return;

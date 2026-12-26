@@ -3,7 +3,7 @@
 // Repeated encounters share geometry. Only the flash material belongs to a rig.
 import * as THREE from '../lib/three.module.min.js';
 import { WORLD_TO_3D } from './physics3d.js?v=10.8';
-import { creatureFor, creaturePose } from './stage_creatures.js?v=1.0';
+import { creatureFor, creaturePose } from './stage_creatures.js?v=1.1';
 
 const shapes = new Map();
 const ball = new THREE.SphereGeometry(1, 10, 7);

@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WaveDirector } from '../js/systems/waves.js?v=10.7';
 import { Zombie } from '../js/entities/zombies.js?v=10.7';
-import { installSecretBossesOnWaves, MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.3';
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.0';
-import { installGameFeel } from '../3d/js/game_feel.js?v=2.8';
-import { assignCreature, creatureFor, creaturePose, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.0';
-import { drawCreaturePortrait, dressCreature2D } from '../2d/stage_creatures2d.js?v=1.0';
+import { installSecretBossesOnWaves, MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.4';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.1';
+import { installGameFeel } from '../3d/js/game_feel.js?v=2.9';
+import { assignCreature, creatureFor, creaturePose, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.1';
+import { drawCreaturePortrait, dressCreature2D } from '../2d/stage_creatures2d.js?v=1.1';
 import { createCanvasMock } from './support/stub-dom.mjs';
 
 const stages = [2, 6, 7, 12, 23, 30];
@@ -56,16 +56,19 @@ function encounter(stage, x = 125, hz = 60) {
   return { z, player, frames };
 }
 
-test('paper folds and rattling lids extend their warnings once and hits interrupt either', () => {
+test('paper folds and rattling lids extend their warnings once and heavy hits interrupt either', () => {
   for (const stage of [2, 6]) {
     const { z, player, frames } = encounter(stage, 100);
-    frames(stage === 2 ? 21 : 45);
+    frames(stage === 2 ? 25 : 42);
     const pose = creaturePose(z);
     assert.ok(pose.charging && pose.windup > .65 && pose.windup < 1);
     assert.equal(player.hits, 0);
     z.takeDamage(1, 1, 0);
     frames(1);
-    assert.equal(creaturePose(z).charging, false);
+    assert.equal(creaturePose(z).charging, true, 'a light hit does not stop it');
+    z.takeDamage(1, 1, 700, true);
+    frames(1);
+    assert.equal(creaturePose(z).charging, false, 'a heavy one does');
     assert.equal(z.crawlerDashTimer, 0);
   }
 });
@@ -74,7 +77,7 @@ test('Cinder Newts bound low while Tab Moths rise above a normal leap', () => {
   for (const hz of [30, 60]) {
     for (const stage of [7, 12]) {
       const { z, frames } = encounter(stage, 165, hz);
-      frames(Math.round(.48 * hz));
+      frames(Math.round(.57 * hz));
       assert.ok(stage === 7 ? z.y < -5 && z.y > -20 : z.y < -40);
       assert.ok(z.x > 20 && z.x < 110, 'launch does not multiply every frame');
     }
@@ -84,9 +87,9 @@ test('Cinder Newts bound low while Tab Moths rise above a normal leap', () => {
 test('Frost Pup glides harmlessly after missing a dash, brakes on contact or stun', () => {
   for (const hz of [30, 60]) {
     const miss = encounter(23, 125, hz);
-    miss.frames(Math.round(.37 * hz));
+    miss.frames(Math.round(.45 * hz));
     miss.player.x = -140;
-    miss.frames(Math.round(.23 * hz));
+    miss.frames(Math.round(.36 * hz));
     assert.ok(miss.z._skid > 0 && miss.z.vx > 0);
     assert.equal(miss.z.crawlerDashTimer, 0);
     assert.equal(miss.player.hits, 0);

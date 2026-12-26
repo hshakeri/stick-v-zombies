@@ -374,6 +374,17 @@ function tone(audio, { type = 'sine', from, to, start = 0, dur, vol }) {
   osc.stop(t + dur + 0.02);
 }
 
+const ANSWER_VOICES = Object.freeze({
+  crawler: { wave: 'sine', body: 210, bodyTo: 48, grit: 520, note: 523.25, step: 1.5 },
+  runner: { wave: 'triangle', body: 300, bodyTo: 900, grit: 2600, note: 659.25, step: 4 / 3 },
+  spitter: { wave: 'sine', body: 420, bodyTo: 1250, grit: 3400, note: 587.33, step: 1.5 },
+  shieldbearer: { wave: 'square', body: 760, bodyTo: 190, grit: 5200, note: 493.88, step: 4 / 3 },
+  brute: { wave: 'triangle', body: 120, bodyTo: 36, grit: 340, note: 392, step: 1.5 },
+  boom_bug: { wave: 'sawtooth', body: 160, bodyTo: 620, grit: 1500, note: 698.46, step: 1.5 },
+  stalker: { wave: 'triangle', body: 980, bodyTo: 330, grit: 4200, note: 622.25, step: 1.5 },
+  warden: { wave: 'square', body: 520, bodyTo: 90, grit: 4600, note: 440, step: 2 }
+});
+
 /**
  * Replaces the core's two fixed punch sounds with a varied one and adds the
  * crit crack, kill pop and multi-kill stinger. Install before the hit budget
@@ -450,6 +461,20 @@ export function installJuiceSounds(audio, getCombo = () => combat.combo) {
       const lift = 2 ** (Math.min(6, Math.max(0, streak - 1)) * 2 / 12);
       tone(this, { type: 'triangle', from: 620 * lift, to: 330 * lift, dur: 0.09, vol: 0.28 });
       this.createNoiseBurst?.(0.03, 0.16, 2600);
+    } catch { /* audio unavailable */ }
+  };
+
+  // The right answer to an enemy's attack: two quick notes of its own per kind, up for a
+  // clean read, over a body that says what happened (a squash, a clang, a pop).
+  audio.playAnswer = function playAnswer(type) {
+    const v = ANSWER_VOICES[type];
+    if (!v || !ready() || !gap('answer', 90)) return;
+    try {
+      this.resume?.();
+      tone(this, { type: v.wave, from: v.body, to: v.bodyTo, dur: 0.16, vol: 0.4 });
+      this.createNoiseBurst?.(0.06, 0.26, v.grit);
+      tone(this, { type: 'square', from: v.note, to: v.note, start: 0.05, dur: 0.07, vol: 0.12 });
+      tone(this, { type: 'square', from: v.note * v.step, to: v.note * v.step, start: 0.12, dur: 0.13, vol: 0.14 });
     } catch { /* audio unavailable */ }
   };
 

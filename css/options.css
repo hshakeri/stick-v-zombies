@@ -192,3 +192,15 @@
   .settings-row input { height: 28px; }
   .settings-head { margin-block: 10px 6px; }
 }
+.settings-dial { margin-bottom: 12px; }
+.story-offer {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #8ee9ff;
+  border-radius: 12px;
+  background: #13263b;
+}
+.story-offer[hidden] { display: none; }
+.story-offer p { margin: 0; font: 500 14px/1.45 system-ui, sans-serif; color: #dbe7f7; }

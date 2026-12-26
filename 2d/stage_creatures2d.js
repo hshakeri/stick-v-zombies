@@ -1,6 +1,6 @@
 // The campaign map in both editions shares these drawings with the 2D fight.
 // Coordinates use the enemy's feet as the origin, facing right.
-import { creaturePose, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.0';
+import { creaturePose, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.1';
 
 const INK = '#171631';
 const WHITE = '#fffef1';

@@ -648,6 +648,7 @@ export class StickRig3D {
       shieldGroup.add(plate, rim);
       shieldGroup.position.set(0, -0.1, 0.48);
       this.chest.add(shieldGroup);
+      this.shield = shieldGroup;
     } else if (type === 'spitter') {
       const sacMat = new THREE.MeshStandardMaterial({
         color: 0x64dd17,

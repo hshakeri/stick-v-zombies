@@ -1,4 +1,4 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.6';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.7';
 import * as THREE from '../lib/three.module.min.js';
 import { audio } from '../../js/engine/audio.js?v=10.7';
 import { input } from '../../js/engine/input.js?v=10.7';
@@ -21,7 +21,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=13.1';
+} from './arena3d.js?v=13.2';
 import { getStoryMonitor } from './story_monitors.js?v=1.0';
 import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.3';
 import {
@@ -50,7 +50,9 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=2.1';
+} from './hazard_ai.js?v=2.2';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.0';
+import { noteBurn, withArena } from './world_play.js?v=1.0';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -59,7 +61,7 @@ import {
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
 } from './stage_toy_fx.js?v=1.8';
-import { installMenuInput } from './menu_input.js?v=1.2';
+import { installMenuInput } from './menu_input.js?v=1.3';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -76,9 +78,9 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=12.1';
+} from './models3d.js?v=12.2';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
-import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.0';
+import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.1';
 import {
   extendCampaignFor3D,
   OVERWORLD_OUTPOST_BLOCKS,
@@ -88,12 +90,12 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=13.0';
+} from './campaign3d.js?v=13.1';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=2.2';
+} from './bowsy_mario.js?v=2.3';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -114,7 +116,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=13.3';
+} from './gameplay_features.js?v=13.4';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -132,9 +134,9 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.8';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.8';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.2';
+} from './game_feel.js?v=2.9';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.9';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.3';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
 import { installMusicDirector } from './music_director.js?v=1.3';
 import { installVoices } from './voice_fx.js?v=1.1';
@@ -148,9 +150,9 @@ import {
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.8';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.3';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.8';
+} from './combat_juice.js?v=1.9';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.4';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.9';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.0';
@@ -942,7 +944,11 @@ export class Game3D {
         };
       }
     });
-    if (typeof document !== 'undefined') mountSettingsPanel(this.playerSettings, document, { debugOverlay: this.debugOverlay });
+    if (typeof document !== 'undefined') {
+      mountSettingsPanel(this.playerSettings, document, { debugOverlay: this.debugOverlay });
+      this.offerStory = mountStoryOffer(this.playerSettings, document);
+    }
+    loadAnswers(save);
     applyTelegraphPalette3D(telegraphPalette());
     onTelegraphPaletteChange(applyTelegraphPalette3D);
     // Touch players have no Tab key and the HUD camera button is hidden on coarse pointers,
@@ -2597,7 +2603,7 @@ export class Game3D {
       const dist = Math.hypot(enemy.x - cb.x, (enemy.z || 0) - cz);
       if (dist <= 280) {
         const dir = enemy.x >= cb.x ? 1 : -1;
-        enemy.takeDamage?.(280, dir, 520, true);
+        withArena('tnt', () => enemy.takeDamage?.(280, dir, 520, true));
       }
     }
 
@@ -3426,6 +3432,7 @@ export class Game3D {
     if (elCombo) elCombo.innerText = `${combat.maxCombo} HITS`;
     if (elBest) elBest.innerText = save.data.best.score;
     this.showModal('gameover-modal');
+    if (this.mega?.mode === 'campaign' && !this.creativeMode) this.offerStory?.(this.stageManager.currentStage);
   }
 
   showModal(id) {
@@ -3955,8 +3962,9 @@ export class Game3D {
         for (let j = 0; j < hazards.length; j++) {
           const h = hazards[j];
           if (isInHazardFootprint(e, h, ez)) {
-            const dmg = h.damage !== undefined ? h.damage : 20;
+            let dmg = h.damage !== undefined ? h.damage : 20;
             e.hp = Math.max(0, (e.hp || 100) - dmg);
+            dmg = noteBurn(e, dmg);
             e.vy = -260;
             e.isGrounded = false;
             e.standingPlatform = null;
@@ -4096,6 +4104,8 @@ export class Game3D {
       if (isCreakingStatue) {
         vz = 0;
         e.vz = 0;
+      } else if (e.lungeTimer > 0) {
+        vz = 0; // a lunge is a straight line: sidestepping it in depth is an answer too
       } else if (e.isBoss) {
         const turnRate = BOSS_WEIGHT_TURN_RATES[e.type] || BOSS_WEIGHT_TURN_RATES.default;
         vz = easeToward(e.vz || 0, vz, turnRate * 0.7, dt);
@@ -4550,6 +4560,7 @@ export class Game3D {
       _enemyRigUpdateScratch.mouthFireCharge = enemy.mouthFireCharge || 0;
       _enemyRigUpdateScratch.isCured = Boolean(enemy.isCured);
       _enemyRigUpdateScratch.dt = dt;
+      if (rig.shield) rig.shield.visible = enemy.hasShield !== false; // broken shields are gone
       rig.update(_enemyRigUpdateScratch);
     }
   }
@@ -5786,6 +5797,13 @@ export class Game3D {
       const screen = this.projectWorldToOverlay(z.x, z.y - (z.height || 60) - 26, z.z || 0);
       if (screen.visible === false) continue;
       drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(z) ?? 0, Math.max(0.7, Math.min(1.4, screen.scale || 1)));
+    }
+    // The answer to an enemy the player has not beaten its own way yet.
+    const pupil = this.mega?.mode === 'campaign' ? lessonTarget(alertZombies, this.player) : null;
+    if (pupil) {
+      const screen = this.projectWorldToOverlay(pupil.x, pupil.y - (pupil.height || 60) - 26, pupil.z || 0);
+      const scale = Math.max(0.85, Math.min(1.3, screen.scale || 1));
+      if (screen.visible !== false) drawLesson(ctx, screen.x, screen.y - 24 * scale, lessonText(pupil), scale);
     }
     // Virabots aiming a dart (installVirabotAim)
     const alertShots = projectiles.projectiles;
