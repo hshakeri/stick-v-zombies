@@ -18,17 +18,17 @@
 
 import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.4';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.0';
-import { audio } from '../js/engine/audio.js?v=10.6';
-import { input } from '../js/engine/input.js?v=10.6';
-import { particles } from '../js/engine/particles.js?v=10.6';
-import { Player } from '../js/entities/player.js?v=10.6';
-import { waves } from '../js/systems/waves.js?v=10.6';
-import { combat } from '../js/systems/combat.js?v=10.6';
-import { shop } from '../js/systems/shop.js?v=10.6';
-import { projectiles } from '../js/entities/projectiles.js?v=10.6';
-import { allies } from '../js/entities/allies.js?v=10.6';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.6';
-import { save } from '../js/systems/save.js?v=10.6';
+import { audio } from '../js/engine/audio.js?v=10.7';
+import { input } from '../js/engine/input.js?v=10.7';
+import { particles } from '../js/engine/particles.js?v=10.7';
+import { Player } from '../js/entities/player.js?v=10.7';
+import { waves } from '../js/systems/waves.js?v=10.7';
+import { combat } from '../js/systems/combat.js?v=10.7';
+import { shop } from '../js/systems/shop.js?v=10.7';
+import { projectiles } from '../js/entities/projectiles.js?v=10.7';
+import { allies } from '../js/entities/allies.js?v=10.7';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.7';
+import { save } from '../js/systems/save.js?v=10.7';
 
 import {
   OVERWORLD_OUTPOST_BLOCKS,
@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.8';
+} from '../3d/js/campaign3d.js?v=12.9';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=2.0';
+} from '../3d/js/bowsy_mario.js?v=2.1';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,14 +61,14 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.6';
+import { speech3d } from '../3d/js/speech3d.js?v=11.7';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=12.0';
+} from '../3d/js/purple_ally.js?v=12.1';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=13.1';
+} from '../3d/js/gameplay_features.js?v=13.2';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -98,12 +98,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=12.5';
+} from './arenas2d.js?v=12.6';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=12.3';
+} from './bosses2d.js?v=12.4';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -116,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=2.7';
+} from '../3d/js/game_feel.js?v=2.8';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -129,14 +129,14 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=1.9';
+} from '../3d/js/combo_cam.js?v=2.0';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.4';
 import { drawStageFloor2D } from './floors2d.js?v=1.0';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.0';
+} from '../3d/js/hazard_ai.js?v=2.1';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.1';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
@@ -144,15 +144,17 @@ import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
 import { installVoices } from '../3d/js/voice_fx.js?v=1.0';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
 import { createCast } from '../3d/js/story_cast.js?v=1.0';
-import { FightTalk } from '../3d/js/fight_talk.js?v=1.1';
+import { createHudSpace } from '../3d/js/hud_space.js?v=1.0';
+import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.0';
+import { FightTalk } from '../3d/js/fight_talk.js?v=1.2';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=1.7';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.1';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.7';
+} from '../3d/js/combat_juice.js?v=1.8';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.2';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
@@ -478,6 +480,7 @@ export function install2DExpansion(game) {
   installVoices(audio);
   loadSpeechFonts();
   speech3d.cast = createCast({ allies, enemies: () => waves.zombies });
+  speech3d.hud = createHudSpace({ canvas: game.canvas });
   listenToMusic(juice, musicDirector);
   installCameraFeel2D(game.camera);
   const comboCam = new ComboCam({ getPlayer: () => game.player });
@@ -527,6 +530,7 @@ export function install2DExpansion(game) {
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves, z => dressCreature2D(z, comboCam));
   installPurpleAllySystem(allies, input, speech2d, speech3d, shop);
+  dressSquad2D(allies);
   ensure2DExpansionDOM();
   const oldUpdatesMenu = installOldUpdatesMenu({ isSubdir: false, from: '2d' });
   const mega = new MegaFeaturesController({ is3D: false });
@@ -2426,6 +2430,7 @@ export function install2DExpansion(game) {
         game.groundY,
         isOpenEdgeTheme(stageManager.theme)
       ));
+      dressCast2D({ player: game.player, mega, enemies: waves.zombies });
       game.renderLayer('enemies', (layerCtx) => {
         waves.draw(layerCtx);
         if (bowsyMarioState.curedMarios.length > 0) drawCuredMarios2D(layerCtx, crowded);

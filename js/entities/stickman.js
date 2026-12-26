@@ -49,6 +49,7 @@ export class StickFigureRenderer {
 	if (weaponType === 'pencil' && pose === 'idle' && !isHurt) bones.handR.y -= 7;
 	if (!clip && hasActionPhase) applyActionEnvelope(bones, easedActionPhase);
 	if (pose !== 'idle' || isHurt || !isGrounded) applyLineBoil(bones, animTimer, x);
+	this.gear?.(ctx, bones, state, false);
 	if (reveal >= 0.12) this.drawLimb(ctx, bones.hip, bones.kneeL, bones.footL);
 	if (reveal >= 0.26) this.drawLimb(ctx, bones.hip, bones.kneeR, bones.footR);
 	if (reveal >= 0.4) {
@@ -174,6 +175,7 @@ export class StickFigureRenderer {
 		this.drawWeapon(ctx, bones.handL, weaponType, -angle * 0.85, isAwakened);
 	  }
 	}
+	this.gear?.(ctx, bones, state, true);
 	ctx.restore();
   }
   drawLimb(ctx, start, mid, end) {

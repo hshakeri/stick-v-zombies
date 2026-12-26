@@ -5,9 +5,9 @@
 //      upgrades are bought: it gets you back on your feet once.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.6';
-import { audio } from '../../js/engine/audio.js?v=10.6';
-import { speech3d } from './speech3d.js?v=11.6';
+import { particles } from '../../js/engine/particles.js?v=10.7';
+import { audio } from '../../js/engine/audio.js?v=10.7';
+import { speech3d } from './speech3d.js?v=11.7';
 import { FRIEND_JOINS } from './story.js?v=1.0';
 
 /** The first stage each friend can be called on. King Orange joins through his own fight. */
@@ -23,7 +23,7 @@ const LOCKED_HINT_GAP = 1.2;
 const WALK_ON_HEIGHT = 420;
 const LANDING_SPEED = 1100;
 const LEAVE_TIME = 0.8;
-const PARTY = ['red', 'blue', 'yellow', 'green', 'chosen', 'h4c3r', 'purple'];
+const PARTY = ['h4c3r', 'red', 'blue', 'yellow', 'green', 'chosen', 'purple']; // the newest friend stands next to Orange
 const PARTY_SPACING = 74;
 
 /**

@@ -10,22 +10,22 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.6';
-import { particles } from '../../js/engine/particles.js?v=10.6';
-import { audio } from '../../js/engine/audio.js?v=10.6';
-import { combat } from '../../js/systems/combat.js?v=10.6';
-import { save } from '../../js/systems/save.js?v=10.6';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.6';
-import { speech3d } from './speech3d.js?v=11.6';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.7';
+import { particles } from '../../js/engine/particles.js?v=10.7';
+import { audio } from '../../js/engine/audio.js?v=10.7';
+import { combat } from '../../js/systems/combat.js?v=10.7';
+import { save } from '../../js/systems/save.js?v=10.7';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
+import { speech3d } from './speech3d.js?v=11.7';
 import { speakerKey } from './story_cast.js?v=1.0';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.0';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.4';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=2.0';
-import { getComboCam } from './combo_cam.js?v=1.9';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.1';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.5';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=2.1';
+import { getComboCam } from './combo_cam.js?v=2.0';
 import { assignCreature } from './stage_creatures.js?v=1.0';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.7';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.8';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=1.1';
+import { SquadArrivals } from './progression.js?v=1.2';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -48,7 +48,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=1.7';
+} from './stage_toy_fx.js?v=1.8';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -479,7 +479,6 @@ export class MegaFeaturesController {
     this.versusWinner = null;
 
     // Player 1 overlay renderer helper
-    this.playerCrownColor = '#ffd54a';
   }
 
   createP2State() {
@@ -832,15 +831,6 @@ export class MegaFeaturesController {
         wingSpread: player.wingSpread ?? 0.2,
         timer: player.animTimer || 0
       }, false);
-      ctx.restore();
-    }
-    if (player.hasCrown) {
-      ctx.save();
-      ctx.fillStyle = this.playerCrownColor;
-      ctx.fillRect(player.x - 13, player.y - 84, 26, 6);
-      ctx.fillRect(player.x - 11, player.y - 92, 5, 8);
-      ctx.fillRect(player.x - 2.5, player.y - 96, 5, 12);
-      ctx.fillRect(player.x + 6, player.y - 92, 5, 8);
       ctx.restore();
     }
     if (this.goldenShieldTimer > 0) {
@@ -2111,15 +2101,6 @@ export class MegaFeaturesController {
       isHurt: p2.isHurt,
       weaponType: p2.weaponTimer > 0 ? p2.weaponType : null
     });
-    if (ch.hasCrown) {
-      ctx.save();
-      ctx.fillStyle = '#ffd54a';
-      ctx.fillRect(p2.x - 13, p2.y - 84, 26, 6);
-      ctx.fillRect(p2.x - 11, p2.y - 92, 5, 8);
-      ctx.fillRect(p2.x - 2.5, p2.y - 96, 5, 12);
-      ctx.fillRect(p2.x + 6, p2.y - 92, 5, 8);
-      ctx.restore();
-    }
     // Overhead P2 tag + mini HP bar
     ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';

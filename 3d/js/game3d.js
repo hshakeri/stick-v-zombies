@@ -1,18 +1,18 @@
 import { CampaignRoute, showBriefing } from './route_ui.js?v=1.4';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=10.6';
-import { input } from '../../js/engine/input.js?v=10.6';
-import { Camera } from '../../js/engine/camera.js?v=10.6';
-import { particles } from '../../js/engine/particles.js?v=10.6';
-import { Player } from '../../js/entities/player.js?v=10.6';
-import { waves } from '../../js/systems/waves.js?v=10.6';
-import { combat } from '../../js/systems/combat.js?v=10.6';
-import { shop } from '../../js/systems/shop.js?v=10.6';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.6';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.6';
-import { allies } from '../../js/entities/allies.js?v=10.6';
-import { speech3d as speech } from './speech3d.js?v=11.6';
-import { save } from '../../js/systems/save.js?v=10.6';
+import { audio } from '../../js/engine/audio.js?v=10.7';
+import { input } from '../../js/engine/input.js?v=10.7';
+import { Camera } from '../../js/engine/camera.js?v=10.7';
+import { particles } from '../../js/engine/particles.js?v=10.7';
+import { Player } from '../../js/entities/player.js?v=10.7';
+import { waves } from '../../js/systems/waves.js?v=10.7';
+import { combat } from '../../js/systems/combat.js?v=10.7';
+import { shop } from '../../js/systems/shop.js?v=10.7';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.7';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
+import { allies } from '../../js/entities/allies.js?v=10.7';
+import { speech3d as speech } from './speech3d.js?v=11.7';
+import { save } from '../../js/systems/save.js?v=10.7';
 
 import {
   Arena3DBuilder,
@@ -21,9 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=12.9';
+} from './arena3d.js?v=13.0';
 import { getStoryMonitor } from './story_monitors.js?v=1.0';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.1';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.2';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -50,7 +50,7 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=2.0';
+} from './hazard_ai.js?v=2.1';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -58,7 +58,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=1.7';
+} from './stage_toy_fx.js?v=1.8';
 import { installMenuInput } from './menu_input.js?v=1.1';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
@@ -76,7 +76,7 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=12.0';
+} from './models3d.js?v=12.1';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.0';
 import {
@@ -88,18 +88,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.8';
+} from './campaign3d.js?v=12.9';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=2.0';
+} from './bowsy_mario.js?v=2.1';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=12.0';
+} from './purple_ally.js?v=12.1';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -114,7 +114,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=13.1';
+} from './gameplay_features.js?v=13.2';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -132,23 +132,25 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=2.7';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.7';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.1';
+} from './game_feel.js?v=2.8';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=1.8';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.2';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
 import { installMusicDirector } from './music_director.js?v=1.3';
 import { installVoices } from './voice_fx.js?v=1.0';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
 import { createCast } from './story_cast.js?v=1.0';
-import { FightTalk, nextLine } from './fight_talk.js?v=1.1';
+import { createHudSpace } from './hud_space.js?v=1.0';
+import { dressRig } from './characters3d.js?v=1.0';
+import { FightTalk, nextLine } from './fight_talk.js?v=1.2';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=1.7';
+} from './combat_juice.js?v=1.8';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.2';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.7';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.0';
@@ -183,7 +185,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=1.9';
+} from './combo_cam.js?v=2.0';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -900,6 +902,7 @@ export class Game3D {
     installVoices(audio);
     loadSpeechFonts();
     speech.cast = createCast({ allies, enemies: () => waves.zombies });
+    speech.hud = createHudSpace({ canvas: this.overlayCanvas });
     listenToMusic(this.juice, this.musicDirector);
     installHitTextDepth(particles, () => this.player, () => waves.zombies);
     silence2DOnlyParticles(particles);
@@ -1127,6 +1130,7 @@ export class Game3D {
       hasElytra: def.hasElytra,
       weaponType: this.player?.weaponType || def.starterWeapon || 'pencil'
     });
+    dressRig(this.playerRig, def.id, () => this.player);
     this.playerRig.root.rotation.order = 'YXZ';
     this.scene.add(this.playerRig.root);
 
@@ -1159,6 +1163,7 @@ export class Game3D {
         ? this.creativeWeaponOverride
         : (this.player?.weaponType || def.starterWeapon || 'pencil')
     });
+    dressRig(this.playerRig, def.id, () => this.player);
     this.playerRig.root.rotation.order = 'YXZ';
     this.scene.add(this.playerRig.root);
     if (this.playerLight?.color) {
@@ -4764,6 +4769,7 @@ export class Game3D {
           hasElytra: ch.hasElytra,
           weaponType: p2.weaponType || ch.starterWeapon || 'pencil'
         });
+        dressRig(this.p2Rig3D, ch.id, () => this.mega.p2);
         this.p2Rig3D.root.rotation.order = 'YXZ';
         this.p2RigCharId = p2.characterId;
         this.dynamicGroup.add(this.p2Rig3D.root);
@@ -4939,20 +4945,20 @@ export class Game3D {
       });
     }
     if (enemy.type === 'king_orange') {
-      return new StickRig3D({
-        color: '#ff8a00',
+      return dressRig(new StickRig3D({
+        color: '#cc6600',
         scale: 1.32,
         hasCrown: true,
         weaponType: 'staff'
-      });
+      }), 'king_orange', () => enemy);
     }
     if (enemy.type === 'h4c3r') {
-      return new StickRig3D({
+      return dressRig(new StickRig3D({
         color: '#89939c',
         scale: 1.34,
         isHollowHead: true,
         zombieType: 'h4c3r'
-      });
+      }), 'h4c3r_boss', () => enemy);
     }
     if (enemy.type === 'herobrine_boss') {
       return new StickRig3D({
@@ -5272,7 +5278,8 @@ export class Game3D {
       green: '#33dd66',
       chosen: '#0a0a0a',
       purple: '#9333ea',
-      king: '#ff8a00'
+      king: '#cc6600', // as in 2D and in his portrait: darker than Orange
+      h4c3r: '#22b8c9'
     };
     for (const ally of activeAllies) {
       let rig = this.allyRigs.get(ally);
@@ -5280,11 +5287,12 @@ export class Game3D {
         rig = new StickRig3D({
           color: allyColors[ally.type] || '#ff3344',
           scale: ally.type === 'king' ? 1.18 : (ally.type === 'chosen' ? 1.08 : 1.02),
-          isHollowHead: ally.type === 'chosen',
+          isHollowHead: ally.type === 'chosen' || ally.type === 'h4c3r',
           hasCrown: ally.type === 'king',
           hasElytra: ally.type === 'purple',
           weaponType: ally.type === 'king' ? 'staff' : null
         });
+        dressRig(rig, ally.type);
         rig.root.rotation.order = 'YXZ';
         this.dynamicGroup.add(rig.root);
         this.allyRigs.set(ally, rig);

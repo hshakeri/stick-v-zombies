@@ -17,8 +17,8 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=10.6';
-import { audio } from '../../js/engine/audio.js?v=10.6';
+} from '../../js/engine/speech.js?v=10.7';
+import { audio } from '../../js/engine/audio.js?v=10.7';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
 import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.0';
 import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.0';
@@ -67,6 +67,11 @@ export const BOSS_BODY_HALF_WIDTH = 44; // fallback world half-width for boss an
 // Placement & overlap-resolution tuning
 export const VIEWPORT_MARGIN_PX = 8;
 export const BUBBLE_OVERLAP_GAP_PX = 6;
+export const READABLE_MIN_SCALE = 0.82;
+export const SCENE_MIN_SCALE = 0.96;
+export const SPOT_HOLD_PX = 60; // how much better a new spot beside the HUD must be before a bubble moves to it
+export const BESIDE_SPEAKER_PX = 26;
+const NO_HUD = Object.freeze([]);
 export const LAYOUT_EASE_RATE = 16; // exponential ease rate (1/s) for smoothed layoutX/layoutY
 
 // Spam control & busy-fight cap tuning
@@ -146,6 +151,7 @@ function createBubbleRecord() {
     theme: null,
     portrait: '',
     callIn: false,
+    spotX: null,
     dockSide: -1,
     totalDisplayChars: 0,
     style: 'comic',
@@ -441,6 +447,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     this._lastFightLineAt = -Infinity;
     this._fightLines = new Map(); // boss warning -> when it was last said
     const initialSlots = Math.max(8, this.maxActiveBubbles);
+    this._spotXs = [];
     this._layoutSlots = [];
     this._layoutOrder = [];
     for (let i = 0; i < initialSlots; i++) {
@@ -451,7 +458,12 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     this.playerRef = null;
     /** Where the characters are ({ joined, find }, see story_cast.js); null: every speaker counts as present. */
     this.cast = null;
+    /** The HUD panels on show ((width, height) => rects, see hud_space.js); null: nothing covers the canvas. */
+    this.hud = null;
+    this._hudRects = NO_HUD;
     this._teamTalkAt = new Map(); // friend -> when they last called out
+    this._heardAt = new Map(); // scene with variants -> its place in the order they were heard
+    this._heardCount = 0;
     this._turns = new Map(); // scene line -> how often it was said, for lines with variants
   }
 
@@ -928,6 +940,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     bubble.portrait = portrait;
     bubble.callIn = callIn;
     // A call-in sits behind the player, away from the action.
+    bubble.spotX = null;
     bubble.dockSide = (this.playerRef?.facing ?? 1) > 0 ? -1 : 1;
     bubble.totalDisplayChars = totalDisplayChars;
     bubble.style = style;
@@ -1175,7 +1188,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     const hurt = this.playerRef?.maxHp > 0 && this.playerRef.hp < this.playerRef.maxHp * 0.5;
     const fitting = candidates.filter((c) => c.endsWith('_clutch') === hurt);
     const pool = fitting.length > 0 ? fitting : candidates;
-    return this.triggerNamedBanter(pool[Math.floor(Math.random() * pool.length)], options);
+    return this.triggerNamedBanter(this._freshest(pool), options);
   }
 
   triggerBossTrashTalk(bossName, eventName = 'intro', options = {}) {
@@ -1213,8 +1226,18 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       const friend = speakerKey(BANTER_CHAINS[key][1].speaker);
       return !this.cast || friend === 'orange' || this.cast.find(friend);
     });
-    const choice = keys[Math.floor(Math.random() * keys.length)];
-    return this.triggerNamedBanter(choice, options);
+    return keys.length > 0 ? this.triggerNamedBanter(this._freshest(keys), options) : 0;
+  }
+
+  /** One of the scenes heard longest ago, so everything is heard once before anything repeats. */
+  _freshest(keys) {
+    const heard = this._heardAt;
+    const age = (key) => heard.get(key) ?? 0;
+    const oldest = Math.min(...keys.map(age));
+    const fresh = keys.filter((key) => age(key) === oldest);
+    const pick = fresh[Math.floor(Math.random() * fresh.length)];
+    heard.set(pick, ++this._heardCount);
+    return pick;
   }
 
   triggerZombieComedy(anchor = null, options = {}) {
@@ -1618,12 +1641,84 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   _hasSlotOverlap(cx, cy, s, placedCount) {
     const order = this._layoutOrder;
     const gap = BUBBLE_OVERLAP_GAP_PX;
+    if (this._isUnderHud(s, cx, cy)) return true;
     for (let j = 0; j < placedCount; j++) {
       if (slotsOverlap(cx, cy, s, order[j], gap)) {
         return true;
       }
     }
     return false;
+  }
+
+  _isUnderHud(s, x, y) {
+    for (const r of this._hudRects) {
+      if (rectsOverlap(x - s.halfW, x + s.halfW, y - s.topExt, y + s.botExt, r.left, r.right, r.top, r.bottom)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Finds the spot nearest to where the bubble wants to be that no HUD panel covers:
+   * straight down or up from a panel, or beside it. Moves the bubble's own limits
+   * there, so the steps after this one stay clear of the HUD as well.
+   */
+  _clearHud(s, vpWidth, vpHeight) {
+    const rects = this._hudRects;
+    const b = s.bubble;
+    const callIn = b.callIn;
+    const gap = BUBBLE_OVERLAP_GAP_PX;
+    const pb = this._playerBox;
+    const speakerIsPlayer = s.anchor === this.playerRef;
+    const xs = this._spotXs;
+    xs.length = 0;
+    const homeX = this._clampCoord(s.desiredX, s.minX, s.maxX, vpWidth * 0.5);
+    xs.push(homeX);
+    if (callIn) {
+      if (!b.layoutInitialized) xs.push(vpWidth - homeX); // the other side of the screen
+    } else {
+      const y = this._clampCoord(s.desiredY, s.minY, s.maxY, vpHeight * 0.5);
+      for (const r of rects) {
+        if (!rectsOverlap(homeX - s.halfW, homeX + s.halfW, y - s.topExt, y + s.botExt, r.left, r.right, r.top, r.bottom)) continue;
+        xs.push(r.right + gap + s.halfW, r.left - gap - s.halfW);
+      }
+      if (xs.length > 1 || this._isUnderHud(s, homeX, y)) {
+        // On a phone there may be no room above the speaker: beside them, then.
+        const beside = s.halfW + BESIDE_SPEAKER_PX;
+        xs.push(s.rawX + beside, s.rawX - beside);
+      }
+    }
+    let best = Infinity;
+    let pick = homeX;
+    let pickMin = s.minY;
+    let pickMax = s.maxY;
+    for (const x of xs) {
+      if (x !== homeX && (x < s.minX || x > s.maxX)) continue;
+      let minY = s.minY;
+      let maxY = s.maxY;
+      for (const r of rects) {
+        if (r.right + gap <= x - s.halfW || r.left - gap >= x + s.halfW) continue;
+        if ((r.top + r.bottom) * 0.5 < vpHeight * 0.5) minY = Math.max(minY, r.bottom + gap + s.topExt);
+        else maxY = Math.min(maxY, r.top - gap - s.botExt - s.tailDownPad);
+      }
+      if (minY > maxY) continue;
+      const y = clamp(s.desiredY, minY, maxY);
+      let cost = Math.abs(x - s.desiredX) + Math.abs(y - s.desiredY);
+      // Going down must not hide the face that is speaking.
+      if (!callIn && Math.abs(x - s.rawX) < s.halfW + 16) cost += Math.max(0, y + s.botExt - s.rawY) * 3;
+      if (pb.valid && !speakerIsPlayer && rectsOverlap(x - s.halfW, x + s.halfW, y - s.topExt, y + s.botExt, pb.left, pb.right, pb.top, pb.bottom)) cost += callIn ? 2000 : 240;
+      if (x === b.spotX) cost -= SPOT_HOLD_PX; // stay unless another spot is clearly better
+      if (cost < best) { best = cost; pick = x; pickMin = minY; pickMax = maxY; }
+    }
+    if (best === Infinity) return homeX;
+    b.spotX = pick;
+    s.minY = pickMin;
+    s.maxY = pickMax;
+    if (callIn && Math.abs(pick - homeX) > 1) {
+      b.dockSide = -b.dockSide;
+      s.desiredX = pick;
+      s.rawX = b.screenX = b.dockSide < 0 ? 0 : vpWidth;
+    }
+    return pick;
   }
 
   _clampCoord(val, min, max, fallbackCenter) {
@@ -1638,12 +1733,12 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     const centerXFallback = vpWidth * 0.5;
     const centerYFallback = vpHeight * 0.5;
 
-    let sx = this._clampCoord(s.desiredX, s.minX, s.maxX, centerXFallback);
+    let sx = this._clearHud(s, vpWidth, vpHeight);
     let sy = this._clampCoord(s.desiredY, s.minY, s.maxY, centerYFallback);
 
     // Avoid covering the player's body box by pushing above the player's head box,
     // preserving upward linear + vapour rise when the anchor itself sits inside the body.
-    if (pb.valid) {
+    if (pb.valid && !s.bubble.callIn) {
       const clampedRawY = this._clampCoord(s.rawY, s.minY, s.maxY, centerYFallback);
       if (rectsOverlap(sx - s.halfW, sx + s.halfW, clampedRawY - s.topExt, clampedRawY + s.botExt, pb.left, pb.right, pb.top, pb.bottom)) {
         const liftedY = this._clampCoord(pb.top - gap - s.botExt - s.riseY, s.minY, s.maxY, centerYFallback);
@@ -1785,6 +1880,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     const vpWidth = width || cameraAdapter?.getViewportSize?.()?.width || ctx.canvas?.clientWidth || ctx.canvas?.width || 1280;
     const vpHeight = height || cameraAdapter?.getViewportSize?.()?.height || ctx.canvas?.clientHeight || ctx.canvas?.height || 720;
     const count = this.activeBubbles.length;
+    this._hudRects = this.hud?.(vpWidth, vpHeight) || NO_HUD;
 
     // Grow pre-allocated scratch arrays only if maxActiveBubbles was expanded past initial capacity
     while (this._layoutSlots.length < count) {
@@ -1820,10 +1916,14 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       const screen = this.projectBubble(at.x, at.y, at.z, cameraAdapter, vpWidth, vpHeight, camera3D, this._scratchScreen);
       b.screenX = Number.isFinite(screen.x) ? screen.x : 0;
       b.screenY = Number.isFinite(screen.y) ? screen.y : 0;
-      b.depthScale = Number.isFinite(screen.scale) ? screen.scale : 1.0;
+      // Far away is smaller, but never too small to read, and a scene is read at full size.
+      b.depthScale = Math.max(b.priority >= 4 ? SCENE_MIN_SCALE : READABLE_MIN_SCALE, Number.isFinite(screen.scale) ? screen.scale : 1.0);
       b.visible = Boolean(screen.visible);
 
       // A friend behind the 3D camera is heard as a call-in too.
+      // One who is just dropping in from above speaks for themselves.
+      const landing = !camera3D && b.screenY < 0 && b.screenX > 0 && b.screenX < vpWidth;
+      if (landing) b.visible = true;
       if (!b.visible && this.cast && b.portrait && anchor !== this.playerRef) b.callIn = true;
       if (b.callIn) {
         b.visible = true;

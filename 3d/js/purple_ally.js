@@ -3,10 +3,10 @@
 // & Old Updates Playable Archive Catalog (Zero Three.js — Shared by 2D & 3D!)
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.6';
-import { particles } from '../../js/engine/particles.js?v=10.6';
-import { audio } from '../../js/engine/audio.js?v=10.6';
-import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=10.6';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=10.7';
+import { particles } from '../../js/engine/particles.js?v=10.7';
+import { audio } from '../../js/engine/audio.js?v=10.7';
+import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=10.7';
 
 const ALLY_ARENA_BOUND = 1030;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -40,11 +40,15 @@ export const PURPLE_QUIPS = Object.freeze({
   ]),
   kingHi: Object.freeze([
     'HI, KING!',
-    'HI! GOOD TO SEE YOU!'
+    'STILL OUT HERE? GOOD!',
+    'DID YOU SEE THAT LANDING?',
+    'ROOM FOR ONE MORE?'
   ]),
   kingReply: Object.freeze([
     'HI, PURPLE!',
-    'GLAD YOU FLEW IN!'
+    'OUT FOR GOOD.',
+    'I SAW. BOTH FEET, THIS TIME.',
+    'ALWAYS, FOR YOU.'
   ]),
   hurt: Object.freeze([
     'WING CLIPPED!',
@@ -506,9 +510,14 @@ export function updatePurpleAlly(ally, dt, groundY, zombies, player, camera, all
         }
         ally.pose = 'wave';
         ally.saidHiToKing = true;
-        ally.kingReplyPending = !ally.joining;
-        ally.kingReplyTimer = 0.36;
-        ally.landedTargetDuration = PURPLE_ALLY_CONFIG.landedWithKingDuration;
+        // They wave each time, but only talk when nobody else is in the middle of a scene.
+        const canTalk = !ally.joining && !speech3d?.inScene?.();
+        ally.greeting = (alliesManager.kingGreetings || 0) % PURPLE_QUIPS.kingHi.length;
+        ally.kingReplyPending = canTalk;
+        // The king answers once Purple has finished the line.
+        const spoken = canTalk ? (PURPLE_QUIPS.kingHi[ally.greeting].length - 9) / 42 : 0;
+        ally.kingReplyTimer = 0.36 + spoken;
+        ally.landedTargetDuration = PURPLE_ALLY_CONFIG.landedWithKingDuration + spoken;
         // Extend life so Purple finishes waving & King Orange finishes replying before smooth takeoff
         ally.life = Math.max(ally.life, ally.landedTargetDuration + PURPLE_ALLY_CONFIG.takeoffDuration + 0.15);
 
@@ -516,12 +525,15 @@ export function updatePurpleAlly(ally, dt, groundY, zombies, player, camera, all
           // The first time they meet out here, both have more to say.
           ally.landedTargetDuration = ally.life = JOINING_STAY;
           speech3d?.triggerNamedBanter('join_purple');
-        } else emitPurpleSpeech('HI, KING!', 'ally-purple', ally.x, ally.y, ally, speech2d, speech3d, {
-          priority: 4,
-          mood: '★',
-          duration: 1.7,
-          speakerKey: 'purple:king-hi'
-        });
+        } else if (canTalk) {
+          alliesManager.kingGreetings = ally.greeting + 1;
+          emitPurpleSpeech(PURPLE_QUIPS.kingHi[ally.greeting], 'ally-purple', ally.x, ally.y, ally, speech2d, speech3d, {
+            priority: 4,
+            mood: '★',
+            duration: 1.7,
+            speakerKey: 'purple:king-hi'
+          });
+        }
       } else {
         ally.pose = 'idle';
         ally.landedTargetDuration = PURPLE_ALLY_CONFIG.landedDuration;
@@ -556,7 +568,7 @@ export function updatePurpleAlly(ally, dt, groundY, zombies, player, camera, all
           ally.kingReplied = true;
           const kx = kingAlly ? kingAlly.x : (player ? player.x - (player.facing || 1) * 70 : ally.x - ally.facing * 70);
           const ky = kingAlly ? kingAlly.y : groundY;
-          emitPurpleSpeech('HI, PURPLE!', 'ally-king', kx, ky, kingAlly || null, speech2d, speech3d, {
+          emitPurpleSpeech(PURPLE_QUIPS.kingReply[ally.greeting], 'ally-king', kx, ky, kingAlly || null, speech2d, speech3d, {
             priority: 4,
             mood: '★',
             duration: 1.65,

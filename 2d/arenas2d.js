@@ -8,8 +8,8 @@ import {
   getHazardBurnTopY,
   isOpenEdgeTheme
 } from '../3d/js/physics3d.js?v=10.8';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.7';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.0';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.8';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.1';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([

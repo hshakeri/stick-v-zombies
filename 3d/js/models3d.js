@@ -1,4 +1,4 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=10.6';
+import { strikeTime } from '../../js/entities/stickman.js?v=10.7';
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture } from './textures3d.js?v=11.2';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
@@ -459,22 +459,27 @@ export class StickRig3D {
 
     if (hasCrown) {
       const crownMat = new THREE.MeshStandardMaterial({
-        color: 0xffd700,
-        metalness: 0.7,
-        roughness: 0.2,
-        emissive: 0x664400
+        color: 0xffd23e,
+        metalness: 0.2,
+        roughness: 0.3,
+        emissive: 0x8a5a00
       });
       const crownGroup = new THREE.Group();
-      crownGroup.position.y = 0.34;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.56), crownMat);
+      crownGroup.position.y = 0.3;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.28, 0.15, 12, 1, true), crownMat);
+      crownMat.side = THREE.DoubleSide;
       crownGroup.add(band);
-      for (let sx = -1; sx <= 1; sx++) {
-        for (let sz = -1; sz <= 1; sz++) {
-          if (sx === 0 && sz === 0) continue;
-          const spike = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.12), crownMat);
-          spike.position.set(sx * 0.2, 0.16, sz * 0.2);
-          crownGroup.add(spike);
-        }
+      const ruby = new THREE.MeshStandardMaterial({ color: 0xe53950, emissive: 0x9b1020, roughness: 0.15 });
+      const sapphire = new THREE.MeshStandardMaterial({ color: 0x4fc3ff, emissive: 0x0b5c8f, roughness: 0.15 });
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const x = Math.sin(angle);
+        const z = Math.cos(angle);
+        const point = new THREE.Mesh(new THREE.ConeGeometry(0.1, i % 3 ? 0.2 : 0.28, 4), crownMat);
+        point.position.set(x * 0.3, i % 3 ? 0.16 : 0.2, z * 0.3);
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), i % 2 ? sapphire : ruby);
+        gem.position.set(x * 0.31, 0, z * 0.31);
+        crownGroup.add(point, gem);
       }
       this.headGroup.add(crownGroup);
     }
@@ -924,6 +929,7 @@ export class StickRig3D {
     const frame = clip ? strikeTime(actionPhase, contact) : 0;
     const target = clip ? sampleStrike(this._targetPose, clip, frame)
       : this.computeNaturalPoseAngles(pose, animTimer, isGrounded, isHurt, actionKind, actionPhase, state.stridePhase, state.rollAngle);
+    if (!clip && !isHurt) this.gear?.pose(target, pose, animTimer);
     const isExitingRoll = (this.lastPose === 'roll' && pose !== 'roll');
     if (!this.poseAngles) {
       this.poseAngles = {
@@ -1139,6 +1145,8 @@ export class StickRig3D {
       this.handR.rotation.x = weaponPitch;
       this.handL.rotation.x = fAngleL * 0.65 + 0.15;
     }
+
+    this.gear?.move(pose, animTimer, rolling ? headAngle : a.headTilt + a.torsoLean * 0.4, turn, neckY - cp.y, neckZ - cp.z);
 
     // 6. Articulated Minecraft Elytra wings (smooth spread/fold + airflow flutter)
     if (this.elytraGroup && this.elytraWingL && this.elytraWingR) {
@@ -1574,8 +1582,9 @@ export class StickRig3D {
         out.kneeR = 0.14;
         out.uArmL = -0.16;
         out.elbowL = 0.62;
-        out.uArmR = 2.48 + wave * 0.28;
-        out.elbowR = 0.56 + Math.abs(wave) * 0.22;
+        // In front of the face, so the hand is seen from the side camera.
+        out.uArmR = 1.95 + wave * 0.12;
+        out.elbowR = 0.6 + wave * 0.34;
         break;
       }
       case 'awakening_god': {

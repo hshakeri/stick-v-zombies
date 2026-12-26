@@ -1,8 +1,8 @@
-import { StickFigureRenderer } from './stickman.js?v=10.6';
-import { particles } from '../engine/particles.js?v=10.6';
-import { audio } from '../engine/audio.js?v=10.6';
-import { projectiles } from './projectiles.js?v=10.6';
-import { speech } from '../engine/speech.js?v=10.6';
+import { StickFigureRenderer } from './stickman.js?v=10.7';
+import { particles } from '../engine/particles.js?v=10.7';
+import { audio } from '../engine/audio.js?v=10.7';
+import { projectiles } from './projectiles.js?v=10.7';
+import { speech } from '../engine/speech.js?v=10.7';
 const ALLY_ARENA_BOUND = 1030;
 const ALLY_READY_TIME = 0.55;
 const clampAllyX=x=>Math.max(-ALLY_ARENA_BOUND,Math.min(ALLY_ARENA_BOUND,x));
@@ -443,7 +443,6 @@ export class AllyManager {
 	  const renderer = this.renderers[ally.type];
 	  if (renderer) {
 		renderer.draw(ctx,{x:ally.x,y:ally.y,facing:ally.facing,pose:ally.pose||'idle',animTimer:ally.timer,isGrounded:true,isHurt:ally.isHurt===true,isAwakened:ally.type==='chosen',weaponType:ally.type==='king'?'staff':null});
-		if(ally.type==='king'){ctx.fillStyle='#ffd54a';ctx.fillRect(ally.x-15,ally.y-98,30,7);ctx.fillRect(ally.x-13,ally.y-108,6,10);ctx.fillRect(ally.x-3,ally.y-113,6,15);ctx.fillRect(ally.x+7,ally.y-108,6,10);}
 	  }
 	}
 	for (const c of this.activeCursors) {
