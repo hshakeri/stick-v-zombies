@@ -187,6 +187,7 @@ test('Answers: a warden loses its shield to a weapon, and a grab finishes the le
   heavy(player, z);
   assert.equal(z.hasShield, false);
   assert.equal(hasLearned('warden'), false, 'half the answer');
+  assert.equal(lessonTarget([z], player), null, 'the lesson makes room for SHIELD DOWN! GRAB!');
   z.die(true);
   assert.ok(hasLearned('warden'));
 });

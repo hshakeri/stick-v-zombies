@@ -598,7 +598,7 @@ export function lessonTarget(zombies, player) {
   let best = null;
   let bestD = 420;
   for (const z of zombies || []) {
-    if (!lessonText(z)) continue;
+    if (!lessonText(z) || z._answerLeft > 0) continue; // the word it just earned goes there
     const d = Math.abs(z.x - (player?.x || 0)) - (isAttacking(z) || z._blinkedAt > 0 ? 200 : 0);
     if (d < bestD) { bestD = d; best = z; }
   }
