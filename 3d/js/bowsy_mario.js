@@ -21,7 +21,7 @@
 
 import { particles } from '../../js/engine/particles.js?v=10.7';
 import { audio } from '../../js/engine/audio.js?v=10.7';
-import { speech3d as speech } from './speech3d.js?v=11.7';
+import { speech3d as speech } from './speech3d.js?v=11.8';
 import { combat } from '../../js/systems/combat.js?v=10.7';
 import { FACING_DEADZONE } from './crowd_motion.js?v=1.8';
 import {

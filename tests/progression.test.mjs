@@ -9,7 +9,7 @@ import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 installStubDom?.();
 
 const { ALLY_ARRIVALS, BACKUP_COPY_ID, SquadArrivals, installBackupCopy, spendBackupCopy, squadReach } =
-  await import('../3d/js/progression.js?v=1.2');
+  await import('../3d/js/progression.js?v=1.3');
 const { CombatSystem, combat } = await import('../js/systems/combat.js?v=10.7');
 const { shop } = await import('../js/systems/shop.js?v=10.7');
 const { WaveDirector } = await import('../js/systems/waves.js?v=10.7');

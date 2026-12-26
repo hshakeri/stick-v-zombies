@@ -651,6 +651,13 @@ const PORTRAITS = {
     line(c, '#8cff00', 0.13, -0.3, -0.08, -0.08, 0.06, -0.3, 0.2);
     line(c, '#8cff00', 0.13, 0.08, 0.24, 0.34, 0.24 + o * 0.1);
   },
+  victim: (c, col, o) => {
+    poly(c, [-0.56, 1, 0.56, 1, 0.34, 0.62, -0.34, 0.62]);
+    paint(c, '#f4f6fa', INK, 0.08);
+    poly(c, [-0.13, 0.62, 0.13, 0.62, 0.2, 1, -0.2, 1]);
+    paint(c, '#c0394b', INK, 0.06);
+    ring(c, '#94a3b8', o);
+  },
   agent: (c, col, o) => { face(c, '#4a5870', o); poly(c, [-0.5, -0.2, 0.72, -0.2, 0.62, 0.12, 0.26, 0.12, 0.14, -0.06, 0.02, 0.12, -0.36, 0.12]); paint(c, INK); },
   ballista: (c, col, o) => { block(c, '#e9eef7'); block(c, '#3f8cff', -0.68, -0.62, 1.36, 0.42); eyes(c, INK, 0.26, 0.12, 0.13); mouth(c, INK, o, 0, 0.5); },
   primal: (c, col, o) => { poly(c, [-0.7, 0, -0.9, -0.7, -0.46, -0.6, -0.2, -1.04, 0.1, -0.62, 0.5, -0.94, 0.68, -0.1]); paint(c, '#5a2c12', INK, 0.1); face(c, '#c2703a', o); line(c, '#ffffff', 0.16, -0.24, -0.02, 0.4, -0.06); },
@@ -659,7 +666,7 @@ const PORTRAITS = {
   cured_mario: (c, col, o) => { face(c, '#ffc79b', o); poly(c, [-0.72, -0.12, -0.5, -0.74, 0.4, -0.76, 1, -0.12]); paint(c, '#e52521', INK, 0.12); line(c, INK, 0.16, -0.06, 0.24, 0.5, 0.24); },
   herobrine: (c, col, o) => { block(c, '#b98a68'); block(c, '#3b2616', -0.68, -0.62, 1.36, 0.36); eyes(c, '#ffffff', 0.28, 0.04, 0.17); mouth(c, '#3b2616', o, 0, 0.46); }
 };
-const PORTRAIT_ALIASES = { player: 'orange', victim: 'chosen', mario: 'cured_mario' };
+const PORTRAIT_ALIASES = { player: 'orange', mario: 'cured_mario' };
 
 /** The portrait drawn for a normalized speaker id, or '' when there is none. */
 export const portraitFor = (id) => (PORTRAITS[id] ? id : (PORTRAITS[PORTRAIT_ALIASES[id]] ? PORTRAIT_ALIASES[id] : ''));

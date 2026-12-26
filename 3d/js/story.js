@@ -205,9 +205,9 @@ export const SCENES = {
   boss_herobrine_intro: [['herobrine', '💀', 'I WAS NEVER IN THE PATCH NOTES.'], ['orange', '!', "THEN YOU WON'T BE MISSED!"]],
   boss_herobrine_phase: [['herobrine', '⚡', 'YOU CANNOT DELETE A LEGEND.'], ['blue', '💧', "IT BLINKS! WATCH YOUR BACK!"]],
   boss_herobrine_defeat: [['herobrine', '💀', '*FZZZT...*\nTHE EYES... FADE...'], ['orange', '★', 'NOBODY WILL BELIEVE THIS.']],
-  boss_victim_intro: [['victim', '!', 'I WAS THE FIRST SKETCH. NOBODY SAVED ME.'], ['orange', '★', "THEN LET'S FIX THAT."]],
+  boss_victim_intro: [['victim', '!', 'H4C3R DRAWS. I SIGN EVERY FRAME.'], ['orange', '!', 'NOT THE LAST ONE!']],
   boss_victim_phase: [['victim', '⚡', 'IN THE BOX, I OWN EVERY FRAME.'], ['chosen', '⚡', 'NOT MINE.']],
-  boss_victim_defeat: [['victim', '💧', 'THE BOX... IS OPEN...'], ['orange', '★', 'THEN WALK OUT WITH US.']],
+  boss_victim_defeat: [['victim', '💧', 'MY BOX... IS OPEN...'], ['orange', '★', 'THEN WALK OUT WITH US.']],
 
   boss_virabot_swarm: [['virabot', '💀', 'INFECT. REPLICATE.'], ['cursor', '⚡', 'SELECT ALL. TRASH.']],
 
@@ -233,7 +233,7 @@ export const SCENES = {
   // Whoever is left standing last tells Orange who is in the Box.
   merc_squad_defeat: [['agent', '💧', "THE BOX... H4C3R'S IN THERE. ALONE."], ['orange', '★', 'NOT FOR LONG.']],
   merc_squad_defeat_ballista: [['ballista', '💧', 'NO CONTINUES... H4C3R IS IN THE BOX. ALONE.'], ['orange', '★', 'NOT FOR LONG.']],
-  merc_squad_defeat_primal: [['primal', '💧', '*GRRUH...*\nLITTLE ONE IN BOX. ALONE.'], ['orange', '★', 'NOT FOR LONG.']],
+  merc_squad_defeat_primal: [['primal', '💧', '*GRRUH...*\nSMALL ONE IN BOX. ALONE.'], ['orange', '★', 'NOT FOR LONG.']],
   merc_squad_defeat_hazard: [['hazard', '💧', 'NOTICE: H4C3R IS IN THE BOX. ALONE.'], ['orange', '★', 'NOT FOR LONG.']],
 
   // --- Calling a friend -----------------------------------------------------

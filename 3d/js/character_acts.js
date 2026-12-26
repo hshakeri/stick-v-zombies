@@ -4,7 +4,7 @@
 // script and pose their own figure from it.
 // ============================================================================
 import { save } from '../../js/systems/save.js?v=10.7';
-import { speech3d } from './speech3d.js?v=11.7';
+import { speech3d } from './speech3d.js?v=11.8';
 
 export const LAST_STAGE = 34;
 /** The pencil Orange carries turns gold once the drawing is finished. */

@@ -8,7 +8,7 @@
 // in the figure's own space, so everything follows the pose.
 // ============================================================================
 import { StickFigureRenderer } from '../js/entities/stickman.js?v=10.7';
-import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from '../3d/js/character_acts.js?v=1.0';
+import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from '../3d/js/character_acts.js?v=1.1';
 
 const INK = '#10131c';
 const TAU = Math.PI * 2;

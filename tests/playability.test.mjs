@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.2';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.3';
 import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=2.8';
 import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.0';
 import { SaveSystem } from '../js/systems/save.js?v=10.7';

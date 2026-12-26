@@ -33,9 +33,9 @@ import {
   isWindingUp
 } from '../3d/js/game_feel.js?v=2.8';
 import { Zombie } from '../js/entities/zombies.js?v=10.7';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=13.2';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=13.3';
 import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=2.2';
-import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=12.5';
+import { HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=12.6';
 
 const sim = createFightSim({ dom: true });
 // Six brawler seeds steady the kill-time medians (squad fights vary most); the dodger needs fewer.

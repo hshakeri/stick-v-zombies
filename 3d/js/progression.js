@@ -7,8 +7,8 @@
 
 import { particles } from '../../js/engine/particles.js?v=10.7';
 import { audio } from '../../js/engine/audio.js?v=10.7';
-import { speech3d } from './speech3d.js?v=11.7';
-import { FRIEND_JOINS } from './story.js?v=1.0';
+import { speech3d } from './speech3d.js?v=11.8';
+import { FRIEND_JOINS } from './story.js?v=1.1';
 
 /** The first stage each friend can be called on. King Orange joins through his own fight. */
 export const ALLY_ARRIVALS = Object.freeze(Object.fromEntries(Object.entries(FRIEND_JOINS).filter(([key]) => key !== 'king')));

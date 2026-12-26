@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=12.9';
+} from '../3d/js/campaign3d.js?v=13.0';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=2.1';
+} from '../3d/js/bowsy_mario.js?v=2.2';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,7 +61,7 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.8';
-import { speech3d } from '../3d/js/speech3d.js?v=11.7';
+import { speech3d } from '../3d/js/speech3d.js?v=11.8';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=13.2';
+} from '../3d/js/gameplay_features.js?v=13.3';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -103,7 +103,7 @@ import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=12.4';
+} from './bosses2d.js?v=12.5';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -141,19 +141,19 @@ import { installMenuInput } from '../3d/js/menu_input.js?v=1.1';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
-import { installVoices } from '../3d/js/voice_fx.js?v=1.0';
+import { installVoices } from '../3d/js/voice_fx.js?v=1.1';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
-import { createCast } from '../3d/js/story_cast.js?v=1.0';
+import { createCast } from '../3d/js/story_cast.js?v=1.1';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.0';
-import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.0';
-import { FightTalk } from '../3d/js/fight_talk.js?v=1.2';
+import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.1';
+import { FightTalk } from '../3d/js/fight_talk.js?v=1.3';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
 } from '../3d/js/combat_juice.js?v=1.8';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.2';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.3';
 import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';

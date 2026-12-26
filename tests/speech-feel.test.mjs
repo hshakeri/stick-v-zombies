@@ -6,7 +6,7 @@ import test from 'node:test';
 import * as THREE from '../3d/lib/three.module.min.js';
 const { audio } = await import('../js/engine/audio.js?v=10.7');
 const { speech: speech2d } = await import('../js/engine/speech.js?v=10.7');
-const speechMod = await import('../3d/js/speech3d.js?v=11.7');
+const speechMod = await import('../3d/js/speech3d.js?v=11.8');
 const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.2');
 
 const {

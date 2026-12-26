@@ -155,16 +155,16 @@ import {
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=12.9';
+} from '../3d/js/campaign3d.js?v=13.0';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
   resetBowsyMarioWorld,
   spawnBowsyAxe,
   spawnBowsyFireball
-} from '../3d/js/bowsy_mario.js?v=2.1';
+} from '../3d/js/bowsy_mario.js?v=2.2';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=14.9';
+import { Game3D } from '../3d/js/game3d.js?v=15.0';
 import { Player } from '../js/entities/player.js?v=10.7';
 import { allies } from '../js/entities/allies.js?v=10.7';
 import { projectiles } from '../js/entities/projectiles.js?v=10.7';
@@ -177,13 +177,13 @@ import {
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.5';
+} from '../3d/js/secret_bosses.js?v=12.6';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=13.2';
+} from '../3d/js/gameplay_features.js?v=13.3';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1473,7 +1473,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=11.7');
+    speech3dModule = await import('../3d/js/speech3d.js?v=11.8');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -5343,7 +5343,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=14.9"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=15.0"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -6403,7 +6403,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=11.7');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=11.8');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6462,7 +6462,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=11.7');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=11.8');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6673,7 +6673,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=11.7');
+  const mod = await import('../3d/js/speech3d.js?v=11.8');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6724,7 +6724,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=14.9');
+  const game3dModule = await import('../3d/js/game3d.js?v=15.0');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -7317,7 +7317,7 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=11.7');
+  const speechMod = await import('../3d/js/speech3d.js?v=11.8');
   assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
   assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from '../3d/lib/three.module.min.js';
-import { Game3D } from '../3d/js/game3d.js?v=14.9';
+import { Game3D } from '../3d/js/game3d.js?v=15.0';
 import { createCreatureRig, CreatureRig3D } from '../3d/js/creature_rigs.js?v=1.0';
 import { assignCreature, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.0';
 import { hitFlashColor, setRigFlash, setRigShadows } from '../3d/js/rig_feel3d.js?v=1.1';

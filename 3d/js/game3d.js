@@ -11,7 +11,7 @@ import { shop } from '../../js/systems/shop.js?v=10.7';
 import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=10.7';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
 import { allies } from '../../js/entities/allies.js?v=10.7';
-import { speech3d as speech } from './speech3d.js?v=11.7';
+import { speech3d as speech } from './speech3d.js?v=11.8';
 import { save } from '../../js/systems/save.js?v=10.7';
 
 import {
@@ -23,7 +23,7 @@ import {
   to3DZ
 } from './arena3d.js?v=13.0';
 import { getStoryMonitor } from './story_monitors.js?v=1.0';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.2';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.3';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -88,12 +88,12 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=12.9';
+} from './campaign3d.js?v=13.0';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from './bowsy_mario.js?v=2.1';
+} from './bowsy_mario.js?v=2.2';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
@@ -114,7 +114,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=13.2';
+} from './gameplay_features.js?v=13.3';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -137,12 +137,12 @@ import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.2';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
 import { installMusicDirector } from './music_director.js?v=1.3';
-import { installVoices } from './voice_fx.js?v=1.0';
+import { installVoices } from './voice_fx.js?v=1.1';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=1.0';
+import { createCast } from './story_cast.js?v=1.1';
 import { createHudSpace } from './hud_space.js?v=1.0';
-import { dressRig } from './characters3d.js?v=1.0';
-import { FightTalk, nextLine } from './fight_talk.js?v=1.2';
+import { dressRig } from './characters3d.js?v=1.1';
+import { FightTalk, nextLine } from './fight_talk.js?v=1.3';
 import {
   drawImpactFlash,
   installCombatJuice,

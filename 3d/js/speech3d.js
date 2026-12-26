@@ -20,13 +20,13 @@ import {
 } from '../../js/engine/speech.js?v=10.7';
 import { audio } from '../../js/engine/audio.js?v=10.7';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.0';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.0';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.0';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.1';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.1';
+import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.1';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
-} from './bubble_art.js?v=1.0';
+} from './bubble_art.js?v=1.1';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
@@ -1677,14 +1677,11 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       if (!b.layoutInitialized) xs.push(vpWidth - homeX); // the other side of the screen
     } else {
       const y = this._clampCoord(s.desiredY, s.minY, s.maxY, vpHeight * 0.5);
-      for (const r of rects) {
-        if (!rectsOverlap(homeX - s.halfW, homeX + s.halfW, y - s.topExt, y + s.botExt, r.left, r.right, r.top, r.bottom)) continue;
-        xs.push(r.right + gap + s.halfW, r.left - gap - s.halfW);
-      }
-      if (xs.length > 1 || this._isUnderHud(s, homeX, y)) {
-        // On a phone there may be no room above the speaker: beside them, then.
+      if (this._isUnderHud(s, homeX, y)) {
+        // On a phone there may be no room above the speaker: beside them, then, or beside a panel.
         const beside = s.halfW + BESIDE_SPEAKER_PX;
         xs.push(s.rawX + beside, s.rawX - beside);
+        for (const r of rects) xs.push(r.right + gap + s.halfW, r.left - gap - s.halfW);
       }
     }
     let best = Infinity;

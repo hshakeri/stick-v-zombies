@@ -12,7 +12,7 @@
 //
 // Creature noises (*ROAR*, *PURR*, *SNIFF*) have their own recipes.
 // ============================================================================
-import { speakerKey } from './story_cast.js?v=1.0';
+import { speakerKey } from './story_cast.js?v=1.1';
 import { getMusicDirector } from './music_director.js?v=1.3';
 
 /** Characters typed per second by a speaker without a pace of their own. */
@@ -68,6 +68,7 @@ export const VOICES = Object.freeze({
   bowsy_mario: voice(92, 'sawtooth', 0.78, 30, { range: 7, sub: 0.4, breath: 0.6, fx: { drive: 2 }, level: 1.45 }),
   herobrine: voice(74, 'triangle', 0.7, 20, { range: 0.6, breath: 0.9, fx: { echo: 0.5 }, level: 2 }),
   // Rocket Corp and the crowd
+  victim: voice(128, 'triangle', 0.9, 25, { range: 1.5, breath: 0.3, fx: { echo: 0.22 }, level: 1.9 }),
   agent: voice(118, 'square', 0.95, 38, { range: 0.8, glide: 0.004, breath: 0.2, fx: { radio: true }, level: 0.82 }),
   ballista: voice(240, 'square', 1.15, 38, { range: 7, steps: 2, glide: 0.002, breath: 0.1, level: 0.85 }),
   primal: voice(88, 'sawtooth', 0.76, 28, { range: 4, sub: 0.3, breath: 0.7, fx: { drive: 2 }, level: 1.45 }),

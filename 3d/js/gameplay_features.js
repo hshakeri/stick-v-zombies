@@ -16,16 +16,16 @@ import { audio } from '../../js/engine/audio.js?v=10.7';
 import { combat } from '../../js/systems/combat.js?v=10.7';
 import { save } from '../../js/systems/save.js?v=10.7';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
-import { speech3d } from './speech3d.js?v=11.7';
-import { speakerKey } from './story_cast.js?v=1.0';
+import { speech3d } from './speech3d.js?v=11.8';
+import { speakerKey } from './story_cast.js?v=1.1';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.1';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.5';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=2.1';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.6';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=2.2';
 import { getComboCam } from './combo_cam.js?v=2.0';
 import { assignCreature } from './stage_creatures.js?v=1.0';
 import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=2.8';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=1.2';
+import { SquadArrivals } from './progression.js?v=1.3';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
