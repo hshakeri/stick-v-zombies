@@ -16,7 +16,7 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.4';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.5';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.0';
 import { audio } from '../js/engine/audio.js?v=10.7';
 import { input } from '../js/engine/input.js?v=10.7';
@@ -137,7 +137,7 @@ import {
   getHazardBurnStyle,
   getHazardEdgeProximity
 } from '../3d/js/hazard_ai.js?v=2.1';
-import { installMenuInput } from '../3d/js/menu_input.js?v=1.1';
+import { installMenuInput } from '../3d/js/menu_input.js?v=1.2';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.3';
@@ -158,7 +158,7 @@ import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.2';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.3';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 

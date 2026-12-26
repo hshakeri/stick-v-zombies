@@ -1,4 +1,4 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.4';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.5';
 import * as THREE from '../lib/three.module.min.js';
 import { audio } from '../../js/engine/audio.js?v=10.7';
 import { input } from '../../js/engine/input.js?v=10.7';
@@ -59,7 +59,7 @@ import {
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
 } from './stage_toy_fx.js?v=1.8';
-import { installMenuInput } from './menu_input.js?v=1.1';
+import { installMenuInput } from './menu_input.js?v=1.2';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -149,7 +149,7 @@ import {
   listenToMusic,
   mountVibrationToggle
 } from './combat_juice.js?v=1.8';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.2';
+import { PlayerSettings, installKeyRemap, mountSettingsPanel } from './player_settings.js?v=1.3';
 import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';

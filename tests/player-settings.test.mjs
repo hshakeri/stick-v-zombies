@@ -17,7 +17,7 @@ import {
   keyLabel,
   mountSettingsPanel,
   organizeSettings
-} from '../3d/js/player_settings.js?v=1.2';
+} from '../3d/js/player_settings.js?v=1.3';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
