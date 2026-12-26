@@ -458,7 +458,7 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
     voices.sync();
     for (const b of dialButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-difficulty') === difficulty().id));
     dialNote.textContent = difficulty().note;
-    dialBtn.textContent = `Difficulty: ${difficulty().label}`;
+    (dialBtn.querySelector?.('span') || dialBtn).textContent = `Difficulty: ${difficulty().label}`;
     for (const b of paletteButtons) b.setAttribute('aria-pressed', String(b.getAttribute('data-palette') === settings.paletteId));
     for (const r of keyRows) {
       const listening = settings.capturing === r.action.id;
@@ -553,11 +553,11 @@ export function mountStoryOffer(settings, doc = globalThis.document) {
   const row = retry.parentNode;
   const accept = el(doc, 'button', { type: 'button', id: 'btn-story-offer', className: 'secondary-btn', text: 'Retry in Story' });
   const box = el(doc, 'div', { id: 'story-offer', className: 'story-offer' }, [
-    el(doc, 'p', { text: 'This one takes a few tries. In Story, enemies come one at a time and hit half as hard. Stars and story stay the same, and you can switch back from Pause.' }),
+    el(doc, 'p', { text: 'Story sends one attacker at a time, and hits land half as hard. Same stars, same story.' }),
     accept
   ]);
   box.hidden = true;
-  row?.before?.(box);
+  row?.after?.(box);
   accept.addEventListener('click', () => {
     settings.chooseDifficulty('story');
     doc._settingsPanel?.refresh?.();

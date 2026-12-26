@@ -31,6 +31,8 @@ Choose **Play campaign** or **Continue** on the title screen. Select the fighter
 
 During a fight, pause and open **Stage options** to jump to another stage, toggle Creative or restart the campaign. **Settings** is available from the title and pause menus. Choose Sound for the music, effects and voice levels, Display for the camera and effects, Controls to remap keys, or Device for vibration and diagnostics.
 
+**Difficulty** has its own button in the pause menu. Story sends one attacker at a time and halves their damage, Normal sends two, and Hard sends three with quicker warnings and harder hits. Change it any time: stars, story and endings are the same on every setting. After three losses on a stage, the defeat screen offers Story once.
+
 Use Tab to move through a menu and Enter or Space to choose. In a 3D fight, Tab changes the camera. With a standard controller, use the D-pad to navigate, the bottom face button to confirm and the right face button to go back. Start pauses or resumes. In combat, the bottom button jumps, the left button strikes, the top button swings the weapon and the right button rolls.
 
 In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pencil. A short blue arrow at your feet after a close miss shows which way to move to line up the next hit.
@@ -122,6 +124,25 @@ Enemy damage and speed scale gently with stage number (hard-capped), so the late
 
 Switch off comic splatter and its short-lived floor marks in **Settings → Display**.
 
+### What each enemy asks
+
+Enemies warn you (a crouch under a `!`), then commit. Punches hurt a lunging enemy without stopping it: jump it, roll through it or land a heavy blow. Afterwards it stands winded for a moment. Each kind also has one best answer, shown over its head until you have given it once:
+
+| Enemy | Its question | The best answer |
+| --- | --- | --- |
+| Crawler | A low dash | Jump, then ↓ + hit |
+| Runner | A leap | ↑ + hit as it leaps |
+| Spitter | Acid | Hit the acid back |
+| Shieldbearer | A shield charge | A weapon breaks the shield |
+| Brute | A long lunge | Roll at the last moment and its fist gets stuck |
+| Boom-Bug | Lights its fuse and runs at you | ↑ + hit launches it into its friends |
+| Glitch Stalker | Blinks behind you | Turn and hit |
+| Warden | A shield charge | Break the shield with a weapon, then grab |
+
+The arena takes sides too. Walking enemies wait for a laser to pass, but one that is knocked, pulled or lunging gets burned. Lure a lunge across lava or into a block you drew. Drawn blocks also stop acid, a bursting bug sets off the next one, and a thrown zombie smashes shields.
+
+The rules are in [fight_questions.js](3d/js/fight_questions.js), [world_play.js](3d/js/world_play.js) and [difficulty.js](3d/js/difficulty.js).
+
 ### Stage creatures
 
 Look for a portrait on the campaign map. These creatures take existing enemy slots, so a stage keeps its wave size and the same targets count toward its challenges. The stage list and behavior are defined in [stage_creatures.js](3d/js/stage_creatures.js) and [gameplay_features.js](3d/js/gameplay_features.js).
@@ -183,3 +204,13 @@ The repository includes zero-dependency regression tests for canvas state safety
 ```bash
 npm test
 ```
+
+### The balance bench
+
+```bash
+npm run bench
+```
+
+Three scripted players fight all 34 stages headlessly in about ten seconds: one that mashes, one that reads the warnings, and one that uses the arena. The table shows how long each stage took and how much health it cost. `--difficulty all` compares the three settings, `--stages 4,8,28-32` narrows it down, and `--check` fails when a stage leaves its range. `npm test` runs the same check. The ranges are in [balance-probe.mjs](tests/support/balance-probe.mjs); after a change that is meant to move the balance, update them from the table.
+
+Run `npm run bump` after editing a script or stylesheet. It gives the changed files, and everything that imports them, a new `?v=` compared with what is published, so returning players never mix old and new files.

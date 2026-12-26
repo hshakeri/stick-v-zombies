@@ -96,6 +96,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     if (next.id === 'title-screen') refreshTitle?.();
     const restore = by(previous?.dataset?.returnFocus || RETURN[previous?.id]);
     const preferred = next.contains(restore) ? restore :
+      next.id === 'settings-modal' && next.contains(doc.activeElement) ? doc.activeElement : // it opened on that section
       next.id === 'title-screen' ? campaignButton() :
       next.id === 'fighters-page' ? next.querySelector('.char-pick-btn.active') : by(ENTRY[next.id]);
     const target = preferred && !preferred.disabled && preferred.getClientRects().length

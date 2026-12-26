@@ -172,7 +172,7 @@
 #pause-modal.menu-ready .pause-actions { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 #pause-modal .menu-play { min-height: 54px; margin-bottom: 4px; }
 #pause-modal .menu-tile { font-size: 15px; min-height: 48px; }
-#stage-options, #btn-pause-menu { grid-column: 1/-1; }
+#btn-difficulty, #stage-options, #btn-pause-menu { grid-column: 1/-1; }
 #stage-page .menu-body { display: flex; flex-direction: column; gap: 12px; }
 #stage-page .menu-body > button { flex-shrink: 0; }
 #stage-page #btn-restart-game { color: #ffb9ab; }
@@ -293,7 +293,7 @@
   #pause-modal.menu-ready .pause-actions { gap: 8px; }
   #pause-modal.menu-ready .pause-actions > * { min-height: 38px; padding-block: 6px; }
   #pause-modal.menu-ready .modal-title { font-size: 19px; }
-  #stage-options, #btn-pause-menu { grid-column: auto; }
+  #btn-difficulty, #stage-options { grid-column: auto; }
   #pause-modal #btn-pause-menu { justify-content: center; }
   .menu-page .mode-choice { padding: 8px 12px; }
   .menu-body { padding-block: 12px; }

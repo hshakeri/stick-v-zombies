@@ -241,6 +241,15 @@ test('Lessons: remembered across visits, one at a time, and drawn without a canv
   drawLesson(ctx, 10, 20, 'JUMP');
   assert.ok(calls.some(([k, text]) => k === 'fillText' && text === 'JUMP'));
   drawLesson(null, 0, 0, 'x');
+  const at = (...args) => {
+    calls.length = 0;
+    drawLesson(ctx, ...args);
+    return calls.find(([k]) => k === 'fillText').slice(2);
+  };
+  const [cx, cy] = at(300, 100, 'JUMP', 1, 800, [{ left: 200, right: 400, top: 60, bottom: 130 }]);
+  assert.ok(cx === 300 && cy > 130, 'it moves out from under a HUD panel');
+  assert.equal(at(300, 100, 'JUMP', 1, 800, [{ left: 500, right: 600, top: 60, bottom: 130 }])[1], at(300, 100, 'JUMP')[1]);
+  assert.ok(at(790, 100, 'JUMP', 1, 800)[0] < 760, 'and stays on screen');
 });
 
 test('Threat: grows with the stages, gently at first', () => {

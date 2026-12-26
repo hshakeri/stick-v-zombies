@@ -605,8 +605,11 @@ export function lessonTarget(zombies, player) {
   return best;
 }
 
-/** A small label with the answer, drawn over the enemy by both editions. */
-export function drawLesson(ctx, x, y, text, scale = 1) {
+/**
+ * A small label with the answer, drawn over the enemy by both editions, on screen and
+ * under any HUD panel in the way (`hud`: their rectangles, see hud_space.js).
+ */
+export function drawLesson(ctx, x, y, text, scale = 1, width = Infinity, hud = null) {
   if (!ctx || !text || !Number.isFinite(x) || !Number.isFinite(y)) return;
   ctx.save();
   ctx.font = `800 ${Math.round(12 * scale)}px 'Trebuchet MS', 'Segoe UI', sans-serif`;
@@ -614,6 +617,11 @@ export function drawLesson(ctx, x, y, text, scale = 1) {
   ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + 18 * scale;
   const h = 22 * scale;
+  x = Math.max(w / 2 + 6, Math.min(width - w / 2 - 6, x));
+  for (let i = 0; i < (hud?.length || 0); i++) {
+    const r = hud[i];
+    if (r.left < x + w / 2 && r.right > x - w / 2 && r.top < y && r.bottom > y - h) y = r.bottom + h + 4;
+  }
   ctx.fillStyle = 'rgba(16, 16, 20, 0.86)';
   ctx.strokeStyle = '#ffd400';
   ctx.lineWidth = 1.5;

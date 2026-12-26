@@ -2449,8 +2449,6 @@ export function install2DExpansion(game) {
           const z = list[i];
           if (isWindingUp(z)) drawWindupAlert(layerCtx, z.x, z.y - (z.height || 60) - 24, getWindupProgress(z) ?? 0);
         }
-        const pupil = mega.mode === 'campaign' ? lessonTarget(list, game.player) : null;
-        if (pupil) drawLesson(layerCtx, pupil.x, pupil.y - (pupil.height || 60) - 46, lessonText(pupil));
         // Virabots aiming a dart (installVirabotAim)
         const shots = projectiles.projectiles;
         for (let i = 0; i < shots.length; i++) {
@@ -2495,7 +2493,15 @@ export function install2DExpansion(game) {
       game.renderLayer('door-sketch', (layerCtx) => doorMotif.draw(layerCtx, cameraAdapter2D, width, height));
       game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
     }
-    if (comboCam.blend < 0.05) game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));
+    if (comboCam.blend < 0.05) {
+      game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));
+      // The answer to an enemy the player has not beaten its own way yet.
+      const pupil = mega.mode === 'campaign' ? lessonTarget(waves.zombies, game.player) : null;
+      if (pupil) game.renderLayer('lesson', (layerCtx) => {
+        const at = game.camera.worldToScreen(pupil.x, pupil.y - (pupil.height || 60) - 24);
+        drawLesson(layerCtx, at.x, at.y - 24, lessonText(pupil), 1, width, speech3d.hud?.(width, height));
+      });
+    }
   };
 
   // Combo cam: the whole frame (world and screen-space guides alike) is drawn

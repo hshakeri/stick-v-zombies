@@ -9,6 +9,7 @@ const lineArt = {
   settings: 'M3 6h5m4 0h9 M3 12h11m4 0h3 M3 18h3m4 0h11 M8 4v4h4V4z M14 10v4h4v-4z M6 16v4h4v-4z',
   fighter: 'M16.5 6a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0 M12 11v5l-5 6m5-6 5 6 M4 11l8 2 8-2',
   shop: 'M3 9h18l-2 12H5L3 9z M8 10V7a4 4 0 0 1 8 0v3',
+  dial: 'M4 18a9 9 0 1 1 16 0 M12 14l4-5 M12 14h.2',
   flag: 'M5 22V3h14l-3 5 3 5H5',
   back: 'M11 5l-7 7 7 7 M4 12h16',
   play: 'M6 3l14 9-14 9z'
@@ -220,11 +221,13 @@ export function organizeMenus(doc) {
   heading.removeAttribute('style');
   const shop = label(by('btn-pause-shop'), 'shop', 'Upgrades', 'menu-tile');
   const settings = label(by('btn-settings'), 'settings', 'Settings', 'menu-tile');
+  const dial = by('btn-difficulty');
+  label(dial, 'dial', dial.textContent, 'menu-tile');
   const quit = by('btn-pause-menu');
   quit.textContent = 'Main menu';
   quit.className = 'menu-link';
   label(resume, 'play', 'Resume', 'menu-play');
-  pauseActions.append(resume, shop, settings, change, quit);
+  pauseActions.append(resume, shop, settings, dial, change, quit);
   organizeSettings(doc);
   title.classList.add('menu-ready');
   pause.classList.add('menu-ready');

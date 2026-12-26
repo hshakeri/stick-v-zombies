@@ -196,7 +196,7 @@
 .story-offer {
   display: grid;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-top: 14px;
   padding: 12px 14px;
   border: 1px solid #8ee9ff;
   border-radius: 12px;
@@ -204,3 +204,10 @@
 }
 .story-offer[hidden] { display: none; }
 .story-offer p { margin: 0; font: 500 14px/1.45 system-ui, sans-serif; color: #dbe7f7; }
+/* Beside Retry on a phone held sideways, above the stats. */
+@media (max-height: 520px) {
+  .story-offer { order: 1; grid-template-columns: 1fr auto; align-items: center; margin: 0 0 12px; padding: 8px 12px; text-align: left; }
+  .story-offer p { font-size: 13px; }
+  #gameover-modal .modal-box:has(> .story-offer:not([hidden])) { padding-block: 14px; }
+  #gameover-modal .modal-box:has(> .story-offer:not([hidden])) > p { display: none; }
+}

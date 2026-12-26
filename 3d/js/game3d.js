@@ -5798,13 +5798,6 @@ export class Game3D {
       if (screen.visible === false) continue;
       drawWindupAlert(ctx, screen.x, screen.y, getWindupProgress(z) ?? 0, Math.max(0.7, Math.min(1.4, screen.scale || 1)));
     }
-    // The answer to an enemy the player has not beaten its own way yet.
-    const pupil = this.mega?.mode === 'campaign' ? lessonTarget(alertZombies, this.player) : null;
-    if (pupil) {
-      const screen = this.projectWorldToOverlay(pupil.x, pupil.y - (pupil.height || 60) - 26, pupil.z || 0);
-      const scale = Math.max(0.85, Math.min(1.3, screen.scale || 1));
-      if (screen.visible !== false) drawLesson(ctx, screen.x, screen.y - 24 * scale, lessonText(pupil), scale);
-    }
     // Virabots aiming a dart (installVirabotAim)
     const alertShots = projectiles.projectiles;
     for (let i = 0; i < alertShots.length; i++) {
@@ -5933,6 +5926,13 @@ export class Game3D {
       this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
     }
     if (!(this.comboCam?.blend > 0.05)) speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);
+    // The answer to an enemy the player has not beaten its own way yet.
+    const pupil = this.mega?.mode === 'campaign' && !(this.comboCam?.blend > 0.05) ? lessonTarget(waves.zombies, this.player) : null;
+    if (pupil) {
+      const screen = this.projectWorldToOverlay(pupil.x, pupil.y - (pupil.height || 60) - 26, pupil.z || 0);
+      const scale = Math.max(0.85, Math.min(1.3, screen.scale || 1));
+      if (screen.visible !== false) drawLesson(ctx, screen.x, screen.y - 24 * scale, lessonText(pupil), scale, width, speech.hud?.(width, height));
+    }
   }
 
   getHudElement(id) {
