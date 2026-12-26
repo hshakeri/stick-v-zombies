@@ -29,7 +29,7 @@ python3 -m http.server 8088
 
 Choose **Play campaign** or **Continue** on the title screen. Select the fighter’s name to change characters. **More modes** holds the stage picker, Creative, Boss Rush, Endless, local multiplayer and secret fights. Switch between the 2D and 3D editions at the bottom.
 
-During a fight, pause and open **Stage options** to jump to another stage, toggle Creative or restart the campaign. **Settings** is available from the title and pause menus. Choose Sound for volume, Display for the camera and effects, Controls to remap keys, or Device for vibration and diagnostics.
+During a fight, pause and open **Stage options** to jump to another stage, toggle Creative or restart the campaign. **Settings** is available from the title and pause menus. Choose Sound for the music, effects and voice levels, Display for the camera and effects, Controls to remap keys, or Device for vibration and diagnostics.
 
 Use Tab to move through a menu and Enter or Space to choose. In a 3D fight, Tab changes the camera. With a standard controller, use the D-pad to navigate, the bottom face button to confirm and the right face button to go back. Start pauses or resumes. In combat, the bottom button jumps, the left button strikes, the top button swings the weapon and the right button rolls.
 
@@ -90,6 +90,12 @@ Clearing a stage also reveals its **◇ Encore** on the map. Try the trick on a 
 | The quiet side | 19–23 | Watch the dragon’s low pass, follow the song through the sky and face the moving tree in the garden. |
 | Echoes in the sand | 24–27 | Kick a minecart into the crowd, cross the world’s edge and strike the Tide Chime. |
 | The last edit | 28–34 | Hit Pause, Skip and Present in their arenas. Break through the tower and recover the final frame at the mainframe. |
+
+### The story
+
+Someone took the last frame of Orange's drawing, and without an ending nothing can end: deleted things keep getting up. The trail runs through three pieces of a key, a king who cannot stop, a tune played back by the sand, and a thief who signs in as H4C3R. Friends join as the story reaches them, talk to each other on the way, and all meet again in the last frame.
+
+Every line lives in one [script](3d/js/story.js) shared by both editions. A friend speaks from the stage they join. The tests check that each line fits its bubble and that every speaker has a name tag, a portrait and a voice of their own.
 
 The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/encounters.js) and [stage music](3d/js/score.js) drive both editions. Each chapter has its own sound. Listen for the desktop melody again in the trophy room.
 
@@ -154,15 +160,16 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 
 ## 🎨 Visual & Audio Features
 - **Hand-Drawn Line Boil**: Every stick figure's line work shimmers on a slow deterministic clock, like ink re-drawn frame to frame; sketch blocks draw themselves into existence and Orange is re-inked limb by limb at every stage door.
-- **Comic-Book Speech Bubbles**: White bubbles with wobbling ink outlines and per-speaker accent keylines.
-- **Embedded Pop-Art Font**: A 5KB OFL-licensed Bungee subset ships inside the stylesheet as a data URI, so the display type looks right on every platform with zero downloads.
+- **Comic-Book Speech Bubbles**: Each bubble carries its speaker's portrait, name tag and lettering. Friends talk in pale round bubbles, villains in dark jagged ones, H4C3R in a terminal. Someone off screen calls in from the edge. Bubbles settle beside the HUD and the touch controls, and the letters appear in time with the voice.
+- **A Voice for Everyone**: Speech is synthesized syllable by syllable from the words themselves, with a pitch, tone and pace for each character. Questions rise, shouts sit high, and the Warden really sniffs. Voices have their own volume slider.
+- **A Dressed Cast**: Red's headband, Blue's hat and flask, Yellow's goggles, Green's headphones, Purple's scarf, the Chosen One's embers and the king's crown and cape look the same in 2D, in 3D and on the portraits. Mouths move with the words, and everyone has a habit when they stand idle.
+- **Embedded Fonts**: A Bungee subset for the display type ships inside the stylesheet, and subsets of Comic Neue, Bangers, Silkscreen and JetBrains Mono for the bubbles ship [as a module](3d/js/speech_fonts.js). All five are under the SIL Open Font License 1.1, and none needs a download.
 - **100% Procedural Web Audio Synthesizer**: Crunchy punch impacts, whooshes, monster snarls, laser beams, and dynamic battle music — now on a jitter-free lookahead scheduler with a master compressor, per-act key and tempo changes, and music that ducks on menus.
 - **Responsive Canvas Framing**: Resolution-independent camera coordinates, capped pixel density, safe arena bounds, and compact portrait/landscape HUD layouts.
 - **Readable Stick Animation**: Procedural skeleton poses, silhouettes, anticipation, afterimages, and motion lines.
 - **Combat Juice**: Hitstop impact frames, dynamic camera tracking and screen shake, comic star sparks, and stylized floating damage popups.
 - **Boss Finish Bursts**: Every boss ends in a capped procedural explosion of colored character shards, rings, speedlines, and a comic `KABOOM!`.
 - **Cinematic Camera Beats**: Brief boss reveals, exit-door pans, and capped impact zooms keep encounters lively without stealing control.
-- **Readable Character Banter**: Short, character-specific quips for Orange, every ally, the bosses, and the zombie malware stay fixed in screen space.
 - **Lightweight Rendering**: Canvas 2D vectors and Web Audio only, with bounded particles and throttled continuous effects.
 
 ---
