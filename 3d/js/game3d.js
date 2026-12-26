@@ -1,4 +1,4 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.5';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.6';
 import * as THREE from '../lib/three.module.min.js';
 import { audio } from '../../js/engine/audio.js?v=10.7';
 import { input } from '../../js/engine/input.js?v=10.7';
@@ -21,7 +21,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=13.0';
+} from './arena3d.js?v=13.1';
 import { getStoryMonitor } from './story_monitors.js?v=1.0';
 import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.3';
 import {
@@ -154,6 +154,7 @@ import { beginFrame, updateWorld } from './frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.0';
+import { DoorSign } from './stage_logos.js?v=1.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -910,6 +911,7 @@ export class Game3D {
     this.quality = new QualityGovernor({ maxTier: 3, onChange: (tier) => this.applyQualityTier(tier) });
     this.comboCam = new ComboCam({ getPlayer: () => this.player });
     this.doorMotif = new DoorMotif(this);
+    this.doorSign = new DoorSign(this);
     installComboCamHooks();
     cancelComboCamOnSnap(this.camera2D);
     this.comboLetterbox = createComboLetterbox(document);
@@ -5907,7 +5909,9 @@ export class Game3D {
       drawLaneMiss(ctx, this.player, cameraAdapter, this.comboCam?.reducedMotion);
       if (this.mega?.ledgeTarget) this.mega.drawLedgeHint(ctx, cameraAdapter, this.player);
       this.mega?.encore?.drawNotes(ctx, cameraAdapter, width, height, waves.zombies, this.comboCam?.reducedMotion);
-      this.doorMotif?.draw(ctx, cameraAdapter, width, height, this.arena3D?.exitPortalCore?.parent?.position.z / WORLD_TO_3D);
+      const portalZ = this.arena3D?.exitPortalCore?.parent?.position.z / WORLD_TO_3D;
+      this.doorSign?.draw(ctx, cameraAdapter, portalZ || 0, height);
+      this.doorMotif?.draw(ctx, cameraAdapter, width, height, portalZ);
       this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
     }
     if (!(this.comboCam?.blend > 0.05)) speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);

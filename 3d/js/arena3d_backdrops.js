@@ -369,22 +369,9 @@ export const MONITOR_BACKDROPS = {
     ctx.font = '16px monospace';
     ctx.fillText('🔒 https://chrome.google.com/stick-vs-zombies/arena', 144, 76);
 
-    // 2. Browser Viewport + 4-Color Google Emblem + Offline Dino Horizon
+    // 2. Browser Viewport + Offline Dino Horizon (the four-colour ring hangs in front of it, in 3D)
     ctx.fillStyle = '#f8f9fa';
     ctx.fillRect(0, 94, w, h - 144);
-
-    const gColors = ['#4285f4', '#ea4335', '#fbbc05', '#34a853'];
-    gColors.forEach((col, i) => {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.arc(w / 2, 178, 44, (i * Math.PI) / 2, ((i + 1) * Math.PI) / 2);
-      ctx.stroke();
-    });
-    ctx.fillStyle = '#4285f4';
-    ctx.beginPath();
-    ctx.arc(w / 2, 178, 19, 0, Math.PI * 2);
-    ctx.fill();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#202124';

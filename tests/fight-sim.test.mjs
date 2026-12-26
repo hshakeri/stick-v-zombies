@@ -20,7 +20,7 @@ import {
   unreadableHits
 } from './support/fight-sim.mjs';
 import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=2.1';
-import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.6';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=12.7';
 import { BOSS_REGISTRY, getBossRow } from '../3d/js/boss_registry.js?v=1.2';
 import { waves } from '../js/systems/waves.js?v=10.7';
 import { projectiles } from '../js/entities/projectiles.js?v=10.7';

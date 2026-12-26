@@ -45,8 +45,9 @@ import {
 } from './arena3d_shared.js?v=1.8';
 import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=1.8';
 import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=1.8';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=1.8';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=1.9';
 import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.0';
+import { drawWallBand } from './stage_logos.js?v=1.0';
 
 export {
   WORLD_TO_3D,
@@ -1231,6 +1232,8 @@ export class Arena3DBuilder {
     } else {
       this.drawSkyMonitorBackdrop(ctx, w, h, sm, keyPieces);
     }
+    // The app stages keep their own footers: they are part of the joke.
+    if (!whiteVoid && !sm.isTrophyRoom && (sm.currentStage < 28 || sm.currentStage > 30)) drawWallBand(ctx, w, h, sm.currentStage);
 
     ctx.restore();
     this.monitorTexture.needsUpdate = true;

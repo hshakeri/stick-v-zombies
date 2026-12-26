@@ -75,6 +75,8 @@ Progress persists in your browser: the title screen offers **Continue** at your 
 
 Open **Campaign map** below Play to browse the chapters. Choose any stage, or select the current checkpoint to continue with your upgrades. Replaying an earlier stage from this map preserves your later Continue save.
 
+Every stage has its own mark, drawn from its story: the wall that burns, the crown on strings, the eye behind a play button. The frame takes the chapter's colour and a boss stage wears horns. You meet the same mark on the map, in the HUD, on the briefing card and on the walls of the arena, and an open exit door shows the mark of the stage behind it. All of them live in [stage_logos.js](3d/js/stage_logos.js), as one set of shapes that comes out as SVG for the page and as canvas paths in a fight.
+
 Every stage awards one star for a clear and two for optional challenges. You can earn them on separate attempts. Check the pause screen for progress and a tactical hint. Times stop when the exit opens. Your best combo, time and grade can come from different runs. Both editions share browser progress on the same site.
 
 Clear every stage in a chapter to unlock its footstep ink. The first unlock equips itself. Use the map to change colors or reset to the arena’s natural colors. Ink colors are cosmetic.

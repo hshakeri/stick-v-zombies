@@ -1,5 +1,6 @@
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.1';
 import { chapterArt } from './route_art.js?v=1.0';
+import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.0';
 import { Encore, ENCORES } from './encore.js?v=1.0';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.0';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.0';
@@ -30,7 +31,7 @@ function mountMap(save, start) {
       </section><section class="map-main">
         <nav id="map-steps" aria-label="Stages in chapter"></nav>
         <div id="map-detail" aria-live="polite">
-          <h3 id="map-stage"></h3><p id="map-story"></p>
+          <div class="map-title"><span id="map-logo"></span><h3 id="map-stage"></h3></div><p id="map-story"></p>
           <ul id="map-goals"></ul><p id="map-encore" hidden></p><p id="map-best"></p>
         </div>
         <button id="map-play"></button>
@@ -76,7 +77,7 @@ function mountMap(save, start) {
       if (mask & 1) clears++;
       const encore = entry(data, s).encore;
       steps.push(`<button data-stage="${s}" aria-label="Stage ${s}, ${ROUTE[s - 1].name}, ${stars(mask)} stars${encore ? ', encore complete' : ''}"
-        aria-pressed="${s === stage}">${pad(s)}${encore ? ' ◆' : ''}<small>${[1,2,4].map(bit => mask & bit ? '★' : '<i>☆</i>').join('')}</small></button>`);
+        aria-pressed="${s === stage}">${logoSVG(s)}<b>${pad(s)}${encore ? ' ◆' : ''}</b><small>${[1,2,4].map(bit => mask & bit ? '★' : '<i>☆</i>').join('')}</small></button>`);
     }
     el('map-steps').innerHTML = steps.join('');
     el('map-progress').textContent = clears + ' / ' + steps.length + ' stages cleared';
@@ -84,6 +85,7 @@ function mountMap(save, start) {
     ink.textContent = complete ? (equipped ? '✓ ' + c.ink + ' ink  ·  Reset' : 'Equip ' + c.ink + ' ink') :
       'Clear chapter for ' + c.ink + ' ink';
     el('map-stage').textContent = scene.name;
+    el('map-logo').innerHTML = logoSVG(stage);
     el('map-story').textContent = scene.story;
     const extra = el('map-encore');
     extra.hidden = !(earned & 1);
@@ -177,9 +179,21 @@ function openingLesson(settings, is3D) {
     .filter(Boolean).join(' · ');
 }
 
-function strip(game, chapter, heading, title, line, hint, duration) {
+/** The mark of a stage beside a line of the HUD. */
+function mark(host, id, stage) {
+  if (!host?.insertAdjacentHTML) return;
+  if (!el(id)) host.insertAdjacentHTML('afterbegin', `<span id="${id}"></span>`);
+  const slot = el(id);
+  if (slot && slot.dataset?.stage !== String(stage)) {
+    slot.innerHTML = logoSVG(stage);
+    if (slot.dataset) slot.dataset.stage = stage;
+  }
+}
+
+function strip(game, chapter, heading, title, line, hint, duration, stage) {
   const bar = el('mission-strip');
   if (!bar) return;
+  mark(bar, 'mission-logo', stage);
   bar.style?.setProperty?.('--ink', chapter.color);
   for (const [id, text] of [['act', heading], ['text', title], ['clue', line], ['lesson', hint]]) {
     const node = el('mission-' + id);
@@ -201,7 +215,7 @@ export function showBriefing(game, stage, prefix, is3D = false) {
   if (manager.isTrophyRoom) {
     strip(game, chapter, 'Epilogue', 'The last frame', game.trophyVisitOnly ?
       'A gallery of old rivals.' : 'The door opens. In the last frame, everyone walks home.',
-      'Visit a monument for a rematch or walk to Results.', 5);
+      'Visit a monument for a rematch or walk to Results.', 5, EPILOGUE_LOGO);
     return;
   }
   const heading = (prefix ? prefix + '  ·  ' : '') + pad(scene.chapter) + ' / ' + chapter.name;
@@ -211,7 +225,7 @@ export function showBriefing(game, stage, prefix, is3D = false) {
     game.route.opening = { is3D, device: settings?.input?.lastDevice, bindings: settings?.save?.getSetting(KEY_BINDINGS_SETTING) };
   }
   strip(game, chapter, heading, beat.mission || scene.name, prefix === 'RETRY' ? scene.tip : game.route?.encoreLabel || scene.story,
-    opening ? openingLesson(settings, is3D) : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), 4.5);
+    opening ? openingLesson(settings, is3D) : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), 4.5, stage);
 }
 
 export class CampaignRoute {
@@ -273,6 +287,7 @@ export class CampaignRoute {
     this.stop();
     this.mega.perkPickerOpen = false;
     const manager = this.game.stageManager;
+    mark(globalThis.document?.querySelector?.('.wave-badge'), 'hud-stage-logo', manager.isTrophyRoom ? EPILOGUE_LOGO : manager.currentStage);
     if (manager.isTrophyRoom) {
       this.music?.setStage?.(35);
       return;
@@ -402,7 +417,7 @@ export class CampaignRoute {
       (result.added ? '   ·   +' + stars(result.added) + ' ★' : '');
     const line = completed ? '◆ Encore complete  ·  ' + ENCORES[stage][0] :
       next ? 'Next  /  ' + next.name : 'Your drawing is safe. Take the door home.';
-    strip(game, chapter, 'Stage ' + pad(stage) + ' clear', title, summary, line, 4.5);
+    strip(game, chapter, 'Stage ' + pad(stage) + ' clear', title, summary, line, 4.5, stage + 1);
     const perk = el('route-perk');
     if (perk) {
       perk.textContent = title + '    ' + summary;

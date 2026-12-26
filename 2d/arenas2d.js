@@ -10,6 +10,7 @@ import {
 } from '../3d/js/physics3d.js?v=10.8';
 import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=1.8';
 import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.1';
+import { drawLogo } from '../3d/js/stage_logos.js?v=1.0';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
@@ -3460,24 +3461,8 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(vidX, vidY, vidW, vidH);
     ctx.strokeRect(vidX, vidY, vidW, vidH);
 
-    // Subtle Theater Ambient Glow + Center Play Emblem
-    const playScale = 1 + Math.sin(t * 3.4) * 0.05;
-    ctx.save();
-    ctx.translate(0, vidY + vidH * 0.46);
-    ctx.scale(playScale, playScale);
-    ctx.fillStyle = 'rgba(255, 0, 51, 0.88)';
-    ctx.fillRect(-62, -42, 124, 84);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-62, -42, 124, 84);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(-16, -22);
-    ctx.lineTo(-16, 22);
-    ctx.lineTo(26, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    // The one viewer: the stage's mark, clear of the platform that hangs below it
+    drawLogo(ctx, 28, 0, vidY + 62, 138 * (1 + Math.sin(t * 3.4) * 0.05), { framed: false });
 
     // Video Player Scrubbing Timeline & Controls
     const scrubRatio = 0.52 + Math.sin(t * 0.85) * 0.32;
@@ -3734,7 +3719,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     // 2. Center Spinning Vinyl LP & Playlist Header
     const vinylX = -150;
-    const vinylY = groundY - 355;
+    const vinylY = groundY - 392;
     ctx.save();
     ctx.translate(vinylX, vinylY);
     ctx.rotate(t * 1.9);
@@ -3915,7 +3900,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     }
     ctx.fillStyle = '#334155';
     ctx.font = 'bold 16px monospace';
-    ctx.fillText('• 1. Build Voxel Cover [V / B]', boxX + 26, boxY + 54);
+    ctx.fillText('• 1. Build Voxel Cover [V / B]', boxX + 26, boxY + 36);
     ctx.fillText('• 2. Equip Giant Pink Eraser', boxX + 26, boxY + 106);
     ctx.fillText('• 3. Launch Air Juggle Combos', boxX + 26, boxY + 158);
     ctx.fillText('• 4. Breach Rocket Corp Next →', boxX + 26, boxY + 210);

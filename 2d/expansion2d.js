@@ -16,7 +16,7 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.5';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.6';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.0';
 import { audio } from '../js/engine/audio.js?v=10.7';
 import { input } from '../js/engine/input.js?v=10.7';
@@ -98,7 +98,7 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=12.6';
+} from './arenas2d.js?v=12.7';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
@@ -158,6 +158,7 @@ import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=1.8';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.0';
 import { PlayerSettings, installKeyRemap, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.3';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
@@ -486,6 +487,7 @@ export function install2DExpansion(game) {
   const comboCam = new ComboCam({ getPlayer: () => game.player });
   game.comboCam = comboCam;
   const doorMotif = new DoorMotif(game);
+  const doorSign = new DoorSign(game);
   installComboCamHooks();
   cancelComboCamOnSnap(game.camera);
   const comboLetterbox = createComboLetterbox(globalThis.document);
@@ -688,6 +690,7 @@ export function install2DExpansion(game) {
       depthPlaneGroundY,
       particles.reducedEffects === true || qualityTier >= 1
     );
+    drawMural(depthPlaneCtx, stageManager, game.camera, depthPlaneGroundY);
   };
   stageManager.drawDesktopBackground = (ctx, groundY) => {
     depthPlaneCtx = ctx;
@@ -2481,6 +2484,7 @@ export function install2DExpansion(game) {
       if (mega.ledgeTarget) game.renderLayer('ledge-hint', ctx => mega.drawLedgeHint(ctx, cameraAdapter2D, game.player));
       if (mega.encore?.pulseId) game.renderLayer('echo-notes', layerCtx =>
         mega.encore.drawNotes(layerCtx, cameraAdapter2D, width, height, waves.zombies, comboCam.reducedMotion));
+      game.renderLayer('door-sign', (layerCtx) => doorSign.draw(layerCtx, cameraAdapter2D, 0, height));
       game.renderLayer('door-sketch', (layerCtx) => doorMotif.draw(layerCtx, cameraAdapter2D, width, height));
       game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
     }
