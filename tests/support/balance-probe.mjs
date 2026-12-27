@@ -15,7 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { waves } from '../../js/systems/waves.js?v=10.9';
 import { combat } from '../../js/systems/combat.js?v=10.9';
 import { shop } from '../../js/systems/shop.js?v=10.9';
-import { CHAPTERS } from '../../3d/js/route.js?v=1.1';
+import { CHAPTERS, ROUTE, earnedMask } from '../../3d/js/route.js?v=1.2';
+import { ARSENAL } from '../../3d/js/arsenal.js?v=1.0';
+import { stageLog } from '../../3d/js/choices.js?v=1.0';
 import { DIFFICULTIES, setDifficulty } from '../../3d/js/difficulty.js?v=1.0';
 import { attackStage, createFightSim, median, runStageToClear, unreadableHits } from './fight-sim.mjs';
 
@@ -65,6 +67,7 @@ function goShopping(player, stage) {
 export function probeStage(sim, stage, { bot = 'masher', seed = 1, maxTime = 120, difficulty = 'normal' } = {}) {
   setDifficulty(difficulty);
   const seen = new Map();
+  let dodgesBefore = 0;
   let bar = 100;
   let ink = 0;
   const r = runStageToClear(sim, stage, {
@@ -74,6 +77,7 @@ export function probeStage(sim, stage, { bot = 'masher', seed = 1, maxTime = 120
     onStart: (run) => {
       if (bot === 'masher') goShopping(run.game.player, stage);
       combat.stageMaxCombo = 0;
+      dodgesBefore = sim.controller.mega.perfectDodgeCount;
       bar = run.game.player.maxHp;
     },
     onFrame: () => {
@@ -90,6 +94,8 @@ export function probeStage(sim, stage, { bot = 'masher', seed = 1, maxTime = 120
     }
   });
   setDifficulty('normal');
+  const { mega } = sim.controller;
+  const mask = earnedMask(ROUTE[stage - 1], { ...stageLog.stats, damage: r.damage, time: r.time, combo: combat.stageMaxCombo, dodge: mega.perfectDodgeCount - dodgesBefore, toy: mega.stageToyUsed ? 1 : 0 });
   const enemies = {};
   const row = (type) => (enemies[type] ||= { count: 0, idle: 0, started: 0, landed: 0, damage: 0 });
   for (const s of seen.values()) {
@@ -113,8 +119,26 @@ export function probeStage(sim, stage, { bot = 'masher', seed = 1, maxTime = 120
     ink, hazards, enemies, kills: r.kills, arenaKills: r.arena.kills,
     unreadable: unreadableHits(r, { bossOnly: false }).length,
     combo: combat.stageMaxCombo,
+    stars: [2, 4].map((bit) => (mask & bit ? 1 : 0)), // the two bonus stars
+    log: { ...stageLog.stats },
     errors: r.errors
   };
+}
+
+/** Ordinary stages of every length, for comparing weapons. */
+export const WEAPON_STAGES = Object.freeze([4, 8, 13, 20, 27, 29, 31]);
+
+/** Seconds it takes to clear WEAPON_STAGES with one weapon and nothing else, no upgrades. */
+export function probeWeapon(sim, weapon, { seeds = 2, stages = WEAPON_STAGES } = {}) {
+  let total = 0;
+  for (const stage of stages) {
+    total += median(Array.from({ length: seeds }, (_, i) => runStageToClear(sim, stage, {
+      bot: 'armed', seed: i + 1, maxTime: 150,
+      onStart: (run) => { run.game.player.weaponType = weapon; },
+      onFrame: (run) => { run.game.player.weaponType = weapon; }
+    }).time));
+  }
+  return total;
 }
 
 /** Medians over seeds for one stage and bot, with the enemy counts added up. */
@@ -142,6 +166,7 @@ export function summarize(rows) {
     kills: rows.reduce((n, r) => n + r.kills, 0),
     arenaKills: rows.reduce((n, r) => n + r.arenaKills, 0),
     combo: med('combo'),
+    stars: [0, 1].map((i) => rows.filter((r) => r.stars[i]).length / rows.length),
     unreadable: rows.reduce((n, r) => n + r.unreadable, 0),
     enemies,
     errors: rows.flatMap((r) => r.errors.map((e) => `stage ${r.stage} (${r.bot}, seed ${r.seed}): ${e.split('\n')[0]}`))
@@ -150,6 +175,7 @@ export function summarize(rows) {
 
 function runJobs(jobs) {
   const sim = createFightSim({ dom: true });
+  if (jobs[0]?.weapon) return jobs.map(({ weapon, seeds }) => ({ weapon, time: probeWeapon(sim, weapon, { seeds }) }));
   return jobs.map(({ stage, bot, seeds, firstSeed, difficulty }) => summarize(
     Array.from({ length: seeds }, (_, i) => probeStage(sim, stage, { bot, seed: firstSeed + i, difficulty }))
   ));
@@ -163,8 +189,14 @@ export async function runBench({ seeds = 8, firstSeed = 1, stages = null, bots =
   const list = stages || Array.from({ length: STAGE_COUNT }, (_, i) => i + 1);
   const jobs = [];
   for (const bot of bots) for (const stage of list) jobs.push({ stage, bot, seeds, firstSeed, difficulty });
+  const out = new Map();
+  for (const s of await deal(jobs, workers)) out.set(`${s.bot}:${s.stage}`, s);
+  return out;
+}
+
+/** Deals the jobs out like cards, so no worker gets all the long ones. */
+async function deal(jobs, workers) {
   const lanes = Math.max(1, Math.min(workers, jobs.length));
-  // Deal the stages out like cards, so no worker gets all the long ones.
   const hands = Array.from({ length: lanes }, (_, i) => jobs.filter((_job, j) => j % lanes === i));
   const parts = await Promise.all(hands.map((hand) => new Promise((resolve, reject) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { balanceJobs: hand } });
@@ -172,9 +204,12 @@ export async function runBench({ seeds = 8, firstSeed = 1, stages = null, bots =
     w.once('error', reject);
     w.once('exit', (code) => code && reject(new Error(`balance worker stopped with code ${code}`)));
   })));
-  const out = new Map();
-  for (const s of parts.flat()) out.set(`${s.bot}:${s.stage}`, s);
-  return out;
+  return parts.flat();
+}
+
+/** Seconds for WEAPON_STAGES with each weapon: [{ weapon, time }], fastest first. */
+export async function runWeapons({ seeds = 3, workers = LANES } = {}) {
+  return (await deal(Object.keys(ARSENAL).map((weapon) => ({ weapon, seeds })), workers)).sort((a, b) => a.time - b.time);
 }
 
 // ---------------------------------------------------------------------------
@@ -185,16 +220,18 @@ export async function runBench({ seeds = 8, firstSeed = 1, stages = null, bots =
 
 /** Masher on Normal, medians: [seconds, health bars lost] for stages 1 to 34. */
 export const REFERENCE = Object.freeze([
-  [9, 0.8], [11, 1], [14, 0.7], [20, 1.1], [14, 0.3], [18, 1.1], [14, 1], [19, 1.3], [20, 1.3], [15, 0.4], [13, 0.2], [18, 0.8],
-  [18, 0.7], [21, 1], [11, 0.1], [11, 0.1], [13, 0.1], [19, 1.1], [14, 0.4], [23, 1.3], [14, 0.2], [15, 0.5], [22, 1.4], [20, 1.3],
-  [21, 0.8], [13, 0.4], [19, 1.2], [27, 1.1], [25, 1.6], [22, 1], [28, 2], [29, 2.1], [15, 0.3], [20, 0.4]
+  [9, 0.9], [11, 0.8], [14, 0.6], [21, 1.1], [31, 1.3], [17, 1], [14, 1.2], [19, 0.8], [21, 1.6], [23, 0.7], [23, 0.5], [18, 1],
+  [18, 0.7], [21, 1], [22, 0.6], [25, 0.8], [25, 0.2], [20, 1.1], [25, 0.5], [22, 1.3], [24, 0.8], [24, 0.9], [23, 1.3], [20, 1.3],
+  [20, 0.7], [25, 0.7], [17, 0.9], [26, 1.1], [23, 1.5], [24, 1], [28, 2.6], [29, 2.4], [28, 1], [45, 0.9]
 ]);
 export const CAMPAIGN_LIMITS = Object.freeze({
-  masherSeconds: 653,       // fights may grow 15% over the 568 s they took before enemies asked questions
+  masherSeconds: 850,       // 568 s before enemies asked questions, 15% on top for that, and bosses in three acts
   masherHurtStages: 12,     // stages that cost a masher a full health bar or more
   carefulDamage: 251,       // what a careful player lost over the campaign before that
   carefulStageDamage: 80,   // and at most on any one wave stage
-  arenaShare: 0.25          // of a luring player's knockouts on hazard stages
+  arenaShare: 0.25,         // of a luring player's knockouts on hazard stages
+  masherStars: 10,          // of the 68 bonus stars; choices earn the others
+  weaponSpread: 1.25        // slowest weapon over the fastest
 });
 
 export function stageRange(stage) {
@@ -231,6 +268,8 @@ export function checkBench(results) {
     const seconds = total(of('masher'), 'time');
     const hurt = of('masher').filter((r) => r.bars >= 1).length;
     if (seconds > CAMPAIGN_LIMITS.masherSeconds) out.push(`campaign: ${seconds.toFixed(0)} s of fighting, at most ${CAMPAIGN_LIMITS.masherSeconds}`);
+    const stars = bonusStars(results, 'masher');
+    if (stars >= CAMPAIGN_LIMITS.masherStars) out.push(`campaign: mashing earns ${stars.toFixed(1)} of the 68 bonus stars, fewer than ${CAMPAIGN_LIMITS.masherStars} allowed`);
     if (hurt < CAMPAIGN_LIMITS.masherHurtStages) out.push(`campaign: mashing costs a full health bar on ${hurt} stages, at least ${CAMPAIGN_LIMITS.masherHurtStages}`);
   }
   if (of('careful').length === STAGE_COUNT) {
@@ -242,6 +281,11 @@ export function checkBench(results) {
     if (share < CAMPAIGN_LIMITS.arenaShare) out.push(`arena: ${(share * 100).toFixed(0)}% of a luring player's knockouts, at least ${CAMPAIGN_LIMITS.arenaShare * 100}%`);
   }
   return out;
+}
+
+/** Bonus stars one player earns over the campaign, on average. */
+export function bonusStars(results, bot) {
+  return [...results.values()].filter((r) => r.bot === bot).reduce((n, r) => n + r.stars[0] + r.stars[1], 0);
 }
 
 export function arenaShare(results) {

@@ -1,0 +1,17 @@
+/* One of two ways for an upgrade, and the other half of a perk (3d/js/choices.js). */
+.fork { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 8px 0; }
+.fork-way {
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 2px solid #3e425e;
+  border-radius: 8px;
+  background: #1b1e2c;
+  color: #cbd5e1;
+  font: 700 12px/1.2 'Trebuchet MS', 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+.fork-way.on { border-color: #ffda65; background: #3a3420; color: #ffda65; }
+.fork-way:disabled:not(.on) { opacity: .5; cursor: not-allowed; }
+.fork-way:focus-visible { outline: 3px solid #8ee9ff; outline-offset: 2px; }
+.perk-pair { margin-top: 8px; font-size: 12px; color: #94a3b8; }
+.perk-pair.ready { color: #facc15; font-weight: 700; }

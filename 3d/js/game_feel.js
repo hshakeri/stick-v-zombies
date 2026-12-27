@@ -17,6 +17,7 @@ import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEne
 import { installHitBudget } from './hit_budget.js?v=1.0';
 import { installBossMotion } from './boss_motion.js?v=2.5';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
+import { onWeaponLanded } from './arsenal.js?v=1.0';
 import { difficulty, DIFFICULTIES, MIN_TELL, tellTime } from './difficulty.js?v=1.0';
 import { isLesson } from './encounters.js?v=1.2';
 import {
@@ -559,9 +560,14 @@ export function wrapMeleeFeedback(player, { audio = null, filterTargets = null }
   player.checkMeleeHits = function checkMeleeHitsWithFeedback(zombies, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options) {
     const targets = filterTargets && Array.isArray(zombies) ? filterTargets(zombies, this) : zombies;
     const move = this.activeMove?.definition?.id;
+    range *= 1 + (this.reachBonus || 0);
     returnAcid(this, targets);
     const hit = withStrike(this, move, isHeavyMove(move, isCrit), () =>
       origCheck.call(this, targets, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options));
+    if (hit && this.activeMove?.action === 'weapon') {
+      const reach = range + 60;
+      onWeaponLanded(this, targets.filter((z) => z && Math.abs(z.x - this.x) < reach && (z.x - this.x) * this.facing > -45), targets);
+    }
     if (filterTargets === filterTargetsByDepth && Array.isArray(zombies)) {
       this.laneMiss = null;
       if (!hit && targets.length < zombies.length) {
@@ -644,7 +650,7 @@ export function wrapDamageFeedback(player, getCamera) {
   const origTakeDamage = player.takeDamage;
   player.takeDamage = function takeDamageWithFeedback(amount, ...rest) {
     const hpBefore = this.hp;
-    const share = difficulty().damage;
+    const share = difficulty().damage * (this._activeAttacker?.isBoss ? this._bossHeat || 1 : 1);
     // Late enemies hit for the health a player can have bought by then. Without it, still no one-hit knockouts.
     const attacker = this._activeAttacker;
     const most = attacker && !attacker.isBoss ? Math.round(this.maxHp * ENEMY_HIT_CAP) : Infinity;

@@ -698,6 +698,14 @@ export function readThreats(ctx) {
       hit: (t, x, h) => ctx.inLava(hazard, x - margin.x, h) || ctx.inLava(hazard, x + margin.x, h)
     });
   }
+  for (const s of ctx.drops || []) {
+    // What the arena drops in a boss's second act: marked on the floor, and it lands once.
+    if (s.landed) continue;
+    out.push({
+      key: s, label: 'drop', t0: Math.max(0, s.t - PLAN_STEP), t1: s.t + PLAN_STEP, damage: 14,
+      hit: (t, x) => Math.abs(x - s.x) < ctx.dropRadius + margin.x
+    });
+  }
   for (const hole of ctx.holes) {
     out.push({
       key: hole, label: 'hole', t0: 0, t1: PLAN_HORIZON, damage: 30, ground: true,

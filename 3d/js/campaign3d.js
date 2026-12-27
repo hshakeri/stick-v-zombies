@@ -2373,7 +2373,7 @@ export class MutatedEndermanBoss {
   startVoidBlink(player, camera) {
     this.state = 'blink_windup';
     this.actionKind = 'ender_blink';
-    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.46 : 0.58;
+    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.58;
     this.rollStartX = this.x;
     const playerFacing = Math.sign(player.facing || 1) || 1;
     // Prefer blinking behind the player's back like a true Enderman ambush

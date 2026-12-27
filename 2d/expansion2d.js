@@ -16,7 +16,7 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.8';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.9';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.1';
 import { audio } from '../js/engine/audio.js?v=10.9';
 import { input } from '../js/engine/input.js?v=10.9';
@@ -138,6 +138,10 @@ import {
   getHazardEdgeProximity
 } from '../3d/js/hazard_ai.js?v=2.4';
 import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.2';
+import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.0';
+import { bossActs } from '../3d/js/boss_acts.js?v=1.0';
+import { forkTime, installForks } from '../3d/js/choices.js?v=1.0';
+import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=1.0';
 import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.1';
 import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=1.1';
 import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.2';
@@ -162,7 +166,7 @@ import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.1';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
-import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.0';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.1';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.5';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
@@ -528,6 +532,7 @@ export function install2DExpansion(game) {
   installPencil(Player);
   installPencilTouch();
   pencil.load(save);
+  bossActs.moveName = (move) => (move === 'uppercut' ? '↑ + HIT' : `${move === 'grab' ? 'GRAB' : 'WEAPON'} (${keyLabel(playerSettings.keyFor(move)) || (move === 'grab' ? 'F' : 'W')})`);
   pencil.blockKey = () => keyLabel(playerSettings.keyFor('block')) || 'E';
   // The core draws stage lasers red; the colour-blind palette draws them yellow with an outline.
   const origDrawLaserHazards = game.stageManager.drawLaserHazards?.bind(game.stageManager);
@@ -806,6 +811,7 @@ export function install2DExpansion(game) {
     if (!player || player._decorated2DExpansion) return player;
     player._decorated2DExpansion = true;
     installBackupCopy(shop);
+    installForks(shop, { save, between: () => sandbox.enabled || forkTime(stageManager) });
     syncBackupHud();
 
     const origDie = player.die.bind(player);
@@ -839,23 +845,7 @@ export function install2DExpansion(game) {
     player.executeWeaponAttack = (zombies, camera) => {
       const started = origExecuteWeaponAttack(zombies, camera);
       if (!started) return false;
-      const wType = player.weaponType;
-      if (wType === 'pixel_bazooka') {
-        projectiles.spawnJavelin?.(
-          player.x + player.facing * 42,
-          player.y - 38,
-          player.facing,
-          Math.round(75 * (player.damageMultiplier || 1))
-        );
-        particles.addShockwave(player.x + player.facing * 36, player.y - 38, 54, '#ef4444', 5);
-      } else if (wType === 'hazard_sign') {
-        particles.addShockwave(player.x + player.facing * 52, player.y - 24, 88, '#facc15', 6);
-        particles.createHitSparks(player.x + player.facing * 52, player.y - 28, 8, '#facc15');
-      } else if (wType === 'toolbar_staff') {
-        particles.createHitSparks(player.x + player.facing * 56, player.y - 36, 7, '#38bdf8');
-      } else if (wType === 'vira_blades') {
-        particles.addShockwave(player.x + player.facing * 48, player.y - 34, 76, '#ff1744', 6);
-      }
+      onWeaponSwing(player);
 
       // Check Creative Block hits (ignite TNT, crack Lucky Block, pulse Creaking Heart)
       triggerCreativeBlockStrike(player.x + player.facing * 68, player.y - 30, 95);
@@ -2480,6 +2470,8 @@ export function install2DExpansion(game) {
       });
       guide = mega.mode === 'campaign' && !(comboCam.blend > 0.05) && !lessonTarget(waves.zombies, game.player)
         ? pencil.guide(game.player, waves.zombies) : null;
+      game.renderLayer('ink-lines', (layerCtx) => drawInkLines(layerCtx));
+      game.renderLayer('boss-drops', (layerCtx) => drawDrops(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true }));
       game.renderLayer('pencil-tip', (layerCtx) => drawPencilFront(layerCtx, stageManager.stageTime, guide, game.player,
         { reduced: particles.reducedEffects === true }));
       game.renderLayer('foreground-depth', (layerCtx) => depth2d.drawForegroundBokeh(
@@ -2513,6 +2505,11 @@ export function install2DExpansion(game) {
         const at = game.camera.worldToScreen(pupil.x, pupil.y - (pupil.height || 60) - 24);
         drawLesson(layerCtx, at.x, at.y - 24, lessonText(pupil), 1, width, speech3d.hud?.(width, height));
       });
+      const dizzy = comboCam.blend > 0.05 ? null : bossActs.prompt()?.boss;
+      if (dizzy) game.renderLayer('boss-sign', (layerCtx) => drawBossSign(layerCtx,
+        game.camera.worldToScreen(dizzy.x, dizzy.y - Math.max(120, (dizzy.height || 70) * 1.7)),
+        game.camera.worldToScreen(dizzy.x, game.groundY), stageManager.stageTime,
+        { width, hud: speech3d.hud?.(width, height), reduced: particles.reducedEffects === true }));
       // What to draw here, when no enemy has a lesson of its own on show.
       if (guide) game.renderLayer('pencil-lesson', (layerCtx) => {
         const at = guide.door

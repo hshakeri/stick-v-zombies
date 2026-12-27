@@ -10,7 +10,7 @@ import {
 } from '../3d/js/physics3d.js?v=10.8';
 import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.0';
 import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.4';
-import { drawLogo } from '../3d/js/stage_logos.js?v=1.0';
+import { drawLogo } from '../3d/js/stage_logos.js?v=1.1';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([

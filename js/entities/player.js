@@ -60,7 +60,7 @@ this.isAwakened = false;
 this.awakenedTimer = 0;
 this.awakenedDuration = 12.0;
 this.awakeningAuraTimer = 0;
-this.laserTickTimer = 0;
+this.laserTickTimer = this.beamHold = 0;
 this.isFiringLaser = false;
 this.isRolling = false;
 this.rollTimer = 0;
@@ -169,6 +169,7 @@ if (this.hookVisualTimer > 0) {
   }
 }
 if (this.laserTickTimer > 0) this.laserTickTimer -= dt;
+if (this.beamHold > 0) this.beamHold -= dt;
 if (this.ghostTrailTimer > 0) this.ghostTrailTimer -= dt;
 if (this.coyoteTimer > 0) this.coyoteTimer -= dt;
 if (this.jumpBuffer > 0) this.jumpBuffer -= dt;
@@ -444,7 +445,8 @@ this.checkMeleeHits(
 if (def.id === 'combo_5') speech.shout(this.x, this.y, 'playerAttack', null, 1.25, { anchor: this });
  }
  handleCombatInputs(input, zombies, camera, groundY) {
-if (this.isAwakened && (input.actions.weapon || input.actions.attack)) {
+if (input.actions.weapon || input.actions.attack) this.beamHold = 0.28; // tapping keeps the beam lit
+if (this.isAwakened && this.beamHold > 0) {
   this.isFiringLaser = true;
   if (this.laserTickTimer <= 0) {
 	this.laserTickTimer = 0.12;
@@ -680,7 +682,7 @@ const ripBanners = ['DECOMPILED!', 'UNZIPPED!', 'FILE SPLIT!', 'MOVE TO TRASH!']
 const bannerText = ripBanners[Math.abs(((target.x || 0) * 17 + this.simTime * 10) | 0) % ripBanners.length];
 particles.addComicPopup(this.x + this.facing * 60, this.y - 45, bannerText, '#ff0033', '#ffffff');
 target.die(true);
-projectiles.spawnThrownZombie(this.x + this.facing * 40, this.y - 30, this.facing, 90);
+projectiles.spawnThrownZombie(this.x + this.facing * 40, this.y - 30, this.facing, 90 * (this.throwBonus || 1));
 speech.shout(this.x, this.y, 'playerAttack', null, 1.25, { anchor: this });
  }
  executeJavelinThrow(zombies, camera) {
@@ -825,8 +827,8 @@ for (const z of zombies) {
   const isAhead = (this.facing > 0 && z.x > beamStartX && z.x < beamStartX + beamLength) ||
 				  (this.facing < 0 && z.x < beamStartX && z.x > beamStartX - beamLength);
   if (isAhead && Math.abs(z.y - beamY) < 70) {
-	const dmg = 24 * (this.damageMultiplier || 1.0);
-	const appliedDamage = z.takeDamage(dmg, this.facing, 500, true) ?? dmg;
+	const dmg = 40 * (this.damageMultiplier || 1.0);
+	const appliedDamage = z.takeDamage(dmg, this.facing, 130, true) ?? dmg;
 	combat.registerHit(appliedDamage, true, 'laser');
   }
 }

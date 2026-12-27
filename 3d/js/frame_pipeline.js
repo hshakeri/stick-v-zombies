@@ -27,6 +27,10 @@ import { waves } from '../../js/systems/waves.js?v=10.9';
 import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.1';
 import { stepWorldPlay } from './world_play.js?v=1.2';
 import { senseCombatMusic } from './music_director.js?v=1.5';
+import { stepArsenal } from './arsenal.js?v=1.0';
+import { stageLog } from './choices.js?v=1.0';
+import { bossActs } from './boss_acts.js?v=1.0';
+import { syncBossBar } from './boss_acts_art.js?v=1.0';
 import { pencil, syncPencilHud } from './pencil.js?v=1.1';
 import { senseCombatJuice } from './combat_juice.js?v=2.1';
 
@@ -66,6 +70,7 @@ export function beginFrame(frame, dt) {
   senseCombatJuice(frame.juice, dt, player);
   pencil.sense(dt, frame); // the block button; the world slows while a line is drawn
   syncPencilHud();
+  syncBossBar();
   const simDt = (camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (comboCam?.timeScale ?? 1) * pencil.timeScale;
   game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
   game.updateMissionStrip(simDt);
@@ -96,6 +101,9 @@ export function updateWorld(frame, simDt, opts) {
   }, seen);
 
   guardStep('Pencil', () => pencil.step(simDt, { player, zombies: waves.zombies, stageManager }), seen);
+  guardStep('Stage log', () => stageLog.step(simDt, { player, zombies: waves.zombies, stageManager, mega, allies }), seen);
+  guardStep('Arsenal', () => stepArsenal(simDt, waves.zombies), seen);
+  guardStep('Boss acts', () => bossActs.step(simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   if (!(mega?.videoPauseTimer > 0)) guardStep('World play', () => stepWorldPlay(simDt, { player, zombies: waves.zombies, stageManager }), seen);
 
   if (opts.beforeProjectiles) guardStep('Projectile strikes', opts.beforeProjectiles, seen);

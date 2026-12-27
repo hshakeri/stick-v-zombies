@@ -5,9 +5,9 @@ import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedb
 import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.2';
 import { SaveSystem } from '../js/systems/save.js?v=10.9';
 import { Player } from '../js/entities/player.js?v=10.9';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=1.8';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=1.9';
 import { ENCORES } from '../3d/js/encore.js?v=1.0';
-import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.1';
+import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.2';
 
 test('a close-up releases near a hot pool or live laser without changing combat time', () => {
   function shot(stage, x = 0) {

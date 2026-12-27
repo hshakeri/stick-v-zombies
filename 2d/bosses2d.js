@@ -6,11 +6,11 @@
 //   - MutatedEndermanBoss (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
 //   - BowsyMarioBoss      (Secret Boss: Mutated Bowser-Mario + Cured Normal Mario!)
 //   - MercenaryBoss       (Stage 33: Rocket Corp — Agent, Ballista, Primal, Hazard)
-//   - 8-Weapon Armory stats & 2D StickFigureRenderer weapon visuals
+//   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
 import { StickFigureRenderer } from '../js/entities/stickman.js?v=10.9';
-import { weapons } from '../js/entities/weapons.js?v=10.9';
+import { installArsenal } from '../3d/js/arsenal.js?v=1.0';
 import {
   EnderDragonBoss,
   WardenBoss,
@@ -23,67 +23,14 @@ import {
   bowsyMarioState
 } from '../3d/js/bowsy_mario.js?v=2.5';
 
-const EXTRA_WEAPON_STATS = Object.freeze({
-  toolbar_staff: {
-    name: 'UI Toolbar Staff (Agent)',
-    damage: 46,
-    range: 185,
-    knockback: 580,
-    slashArc: Math.PI * 1.15,
-    cooldown: 0.3
-  },
-  pixel_bazooka: {
-    name: '8-Bit Pixel Bazooka (Ballista)',
-    damage: 58,
-    range: 195,
-    knockback: 680,
-    slashArc: Math.PI * 0.9,
-    cooldown: 0.38
-  },
-  stone_spear: {
-    name: 'Prehistoric Stone Spear (Primal)',
-    damage: 52,
-    range: 190,
-    knockback: 620,
-    slashArc: Math.PI * 0.85,
-    cooldown: 0.33
-  },
-  hazard_sign: {
-    name: 'High-Voltage Caution Sign (Hazard)',
-    damage: 50,
-    range: 165,
-    knockback: 640,
-    slashArc: Math.PI,
-    cooldown: 0.35
-  },
-  vira_blades: {
-    name: 'Dual Vira-Blades (The Dark Lord)',
-    damage: 64,
-    range: 175,
-    knockback: 640,
-    slashArc: Math.PI * 1.35,
-    cooldown: 0.26
-  }
-});
-
 let installed2DBosses = false;
 
 export function install2DBossAndWeaponRenderers() {
   if (installed2DBosses) return;
   installed2DBosses = true;
 
-  // 1. Extend WeaponManager.getWeaponStats for Creative & Mercenary weapons
-  const origGetWeaponStats = weapons.getWeaponStats.bind(weapons);
-  weapons.getWeaponStats = (type, level = 1) => {
-    if (EXTRA_WEAPON_STATS[type]) {
-      const base = EXTRA_WEAPON_STATS[type];
-      return {
-        ...base,
-        damage: base.damage * (type === 'toolbar_staff' ? 1 : (weapons.pencilSharpness || 1))
-      };
-    }
-    return origGetWeaponStats(type, level);
-  };
+  // 1. The weapons' numbers and jobs: 3d/js/arsenal.js
+  installArsenal();
 
   // 2. Extend StickFigureRenderer.prototype.drawWeapon for Mercenary weapons
   const origDrawWeapon = StickFigureRenderer.prototype.drawWeapon;

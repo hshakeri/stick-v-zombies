@@ -2212,6 +2212,12 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           anchor
         });
       }
+      case 'boss_open': {
+        const lines = payload.why === 'lure' ? QUIPS.bossLure : QUIPS.bossOpen;
+        const turn = this._turns.get(payload.why) || 0;
+        this._turns.set(payload.why, turn + 1);
+        return this.spawnSpeechBubble('orange', lines[turn % lines.length], { style: 'shout', mood: '!', fightLine: 'moment', priority: 3, anchor });
+      }
       case 'low_hp': {
         const text = payload.text || 'CLUTCH TIME!\nNOT GIVING UP!';
         return this.spawnSpeechBubble('orange', text, {

@@ -144,6 +144,18 @@ The arena takes sides too. Walking enemies wait for a laser to pass, but one tha
 
 The rules are in [fight_questions.js](3d/js/fight_questions.js), [world_play.js](3d/js/world_play.js) and [difficulty.js](3d/js/difficulty.js).
 
+### Bosses in three acts
+
+A boss fight has three acts, with a break between them. No blow, however big, skips one: the notches on the health bar show where they are.
+
+1. **The boss alone.** After a big attack it is dizzy for a moment and takes 60% more damage.
+2. **The arena joins in.** Things drop where you stand, after a ring on the floor warns you. They hit the boss just as hard, so walk it under them.
+3. **Both at once**, with shorter rests.
+
+At the end the boss is held at its last breath and the screen names the blow that suits it. Any blow ends the fight; that one pays 60 ink.
+
+The acts are in [boss_acts.js](3d/js/boss_acts.js): one row per boss with its health, what the arena drops and the last blow.
+
 ### Drawing
 
 On Downloads (3), Nether Core (7), the Stronghold (18) and in the last fight (34) the block button draws. The world slows down while the pencil moves.
@@ -186,11 +198,27 @@ Look for a portrait on the campaign map. These creatures take existing enemy slo
 
 ## 🛒 Animator Workshop Upgrades
 
+Three lines go one of two ways, and between stages you can change your mind for free: **Thick Skin** (more health) or **Second Wind** (heal on right answers and perfect dodges), **Quick Feet** (speed and jump) or **Long Arms** (reach), **Quick Spark** (awaken sooner) or **Long Burn** (stay awakened longer).
+
+Every weapon has a job, and none is more than a quarter faster than another:
+
+| Weapon | Its job |
+| --- | --- |
+| Giant Pencil | Leaves a line that keeps hurting |
+| Command Staff | Longest reach, sweeps the whole crowd |
+| Pink Eraser | Wipes shots out of the air |
+| Toolbar Staff | Pauses whoever it hits |
+| 8-Bit Bazooka | One big rocket, then it reloads |
+| Stone Spear | Pins what it hits |
+| High-Voltage Sign | The shock jumps to the next one |
+| Vira-Blades | Quick cuts that charge the Awakening |
+
+After a boss you pick one of three perks. The sixteen come in eight pairs that do more together, and the other half of one you hold is always on offer. Bonus stars ask for choices: different moves, right answers, dodges, letting the arena do the work, a perfect last blow.
+
+The numbers are in [arsenal.js](3d/js/arsenal.js), [choices.js](3d/js/choices.js) and [route.js](3d/js/route.js).
+
 Defeated zombies drop **Ink** (✒️) which can be spent between waves in the Upgrade Shop:
-- **Max Health**: Boost HP capacity and heal to full.
 - **Martial Power**: Increase damage for all punches, kicks, and weapon attacks.
-- **Agility & Speed**: Boost movement speed and jump height.
-- **Awakening Affinity**: Charge your God Mode meter faster.
 - **Ink Recharge**: Recycle a little strike damage into Orange’s HP.
 - **Heavy Iron Anvil**: Increase anvil drop damage and shockwave radius.
 - **Stick Squad Synergy**: Shorten the normal return timer for Red, Blue, Yellow, and Green.
@@ -230,7 +258,7 @@ npm test
 npm run bench
 ```
 
-Three scripted players fight all 34 stages headlessly in about ten seconds: one that mashes, one that reads the warnings, and one that uses the arena. The table shows how long each stage took and how much health it cost. `--difficulty all` compares the three settings, `--stages 4,8,28-32` narrows it down, and `--check` fails when a stage leaves its range. `npm test` runs the same check. The ranges are in [balance-probe.mjs](tests/support/balance-probe.mjs); after a change that is meant to move the balance, update them from the table.
+Three scripted players fight all 34 stages headlessly in about ten seconds: one that mashes, one that reads the warnings, and one that uses the arena. The table shows how long each stage took and how much health it cost. `--difficulty all` compares the three settings, `--stages 4,8,28-32` narrows it down, and `--check` fails when a stage leaves its range. `--weapons` compares the eight weapons. `npm test` runs the same check. The ranges are in [balance-probe.mjs](tests/support/balance-probe.mjs); after a change that is meant to move the balance, update them from the table.
 
 ### The voices
 

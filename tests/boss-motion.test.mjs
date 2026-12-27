@@ -670,7 +670,7 @@ test('M1 [MutatedEnderman]: range-aware anti-repeat attack choice and P1/P2 dama
   };
 
   checkFairness(1, { blinkWindup: 0.58, blinkDmg: 25, chunkWindup: 0.64, chunkDmg: 24, screamWindup: 0.66, screamDmg: 26 });
-  checkFairness(2, { blinkWindup: 0.46, blinkDmg: 31, chunkWindup: 0.52, chunkDmg: 30, screamWindup: 0.54, screamDmg: 33 });
+  checkFairness(2, { blinkWindup: 0.54, blinkDmg: 31, chunkWindup: 0.52, chunkDmg: 30, screamWindup: 0.54, screamDmg: 33 });
 });
 
 test('M1 [MutatedEnderman]: heavy-hit flinch displaces boss across 10 frames while light/active hits never interrupt', () => {

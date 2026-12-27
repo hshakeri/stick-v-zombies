@@ -8,7 +8,7 @@
 //   - one idea from the stage's story per mark, and no two share a silhouette;
 //   - the frame wears its chapter's colour, and a boss stage's frame has horns.
 // ============================================================================
-import { CHAPTERS, ROUTE } from './route.js?v=1.1';
+import { CHAPTERS, ROUTE } from './route.js?v=1.2';
 
 const INK = '#10132a';
 const PAPER = '#fff8e2';

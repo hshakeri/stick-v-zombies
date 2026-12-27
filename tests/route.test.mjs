@@ -3,13 +3,14 @@ import test from 'node:test';
 import { SaveSystem } from '../js/systems/save.js?v=10.9';
 import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=13.3';
 import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.6';
-import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.1';
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.8';
+import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.2';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.9';
 import { PlayerSettings } from '../3d/js/player_settings.js?v=1.5';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';
+import { arenaCounts } from '../3d/js/world_play.js?v=1.2';
 import { scoreForStage } from '../3d/js/score.js?v=1.1';
 
-const perfect = { damage: 0, time: 10, combo: 20, dodge: 3, toy: 1 };
+const perfect = { damage: 0, time: 10, combo: 20, dodge: 3, toy: 1, variety: 8, answers: 9, arena: 9, lured: 3, endings: 1 };
 
 test('the seven chapters cover every campaign stage once, including the finale', () => {
   const save = new SaveSystem(null);
@@ -162,6 +163,7 @@ test('a clear is recorded exactly once, using stage-local dodges, before walking
   assert.equal(totalStars(save.data), 0, 'no free award on stage entry');
   manager.exitDoor.isOpen = manager.isObjectiveComplete = true;
   mega.stageElapsed = 12;
+  arenaCounts.kills += 2; // the stage's other star
   mega.updateGameModes(0.1, manager, {}, game.player, 0, null);
   assert.equal(entry(save.data, 4).mask, 5, 'earlier dodges do not count');
   assert.equal(entry(save.data, 4).ms, 12100);
@@ -207,7 +209,7 @@ test('toy challenges have a real interactable in each edition and reset on repla
   for (const is3D of [false, true]) {
     const mega = new MegaFeaturesController({ is3D });
     for (const [stage, theme] of [[25,'overworld'], [27,'the_sift'], [28,'youtube'], [30,'spotify'], [31,'slides']]) {
-      assert.equal(ROUTE[stage - 1].goals[0].type, 'toy');
+      if (stage !== 28 && stage !== 31) assert.equal(ROUTE[stage - 1].goals[0].type, 'toy');
       mega.spawnStageToys({ theme }, 0);
       const toy = mega.stageToys.find(t => t.kind === 'minecart' || t.kind.startsWith('app_'));
       assert.ok(toy);

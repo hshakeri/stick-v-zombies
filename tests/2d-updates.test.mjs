@@ -45,6 +45,7 @@ import {
 } from '../3d/js/bowsy_mario.js?v=2.5';
 import { clipFor } from '../3d/js/voice_fx.js?v=1.3';
 import { CAST } from '../scripts/voice-lines.mjs';
+import { ACTS } from '../3d/js/boss_acts.js?v=1.0';
 import { speech3d } from '../3d/js/speech3d.js?v=12.0';
 
 import {
@@ -2359,7 +2360,7 @@ test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret 
   assert.ok(game.player.hp >= 80 && mega.goldenShieldTimer > 0, 'Collecting Golden Apple must heal +40 HP & grant shield');
 
   // 3. Roguelike Perks (1-of-3 Picker + Stat Effects)
-  assert.equal(ROGUELIKE_PERKS.length, 8);
+  assert.equal(ROGUELIKE_PERKS.length, 16);
   const picks = mega.rollPerkChoices(3);
   assert.equal(picks.length, 3, 'Perk picker must offer 3 choices');
   assert.equal(new Set(picks.map((p) => p.id)).size, 3, 'All 3 offered perks must be distinct');
@@ -3574,7 +3575,7 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     assert.equal(boss.type, 'mutated_enderman');
     assert.equal(boss.name, 'MUTATED ENDERMAN');
     assert.equal(boss.isBoss, true);
-    assert.equal(boss.maxHp, 3000);
+    assert.equal(boss.maxHp, 3000 * ACTS.mutated_enderman.hp, 'three acts long in the campaign');
     assert.equal(boss.phase, 1);
 
     // 1. Void Blink Ambush (teleports behind player & matches Perfect Dodge threat regex)
@@ -3662,7 +3663,8 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     assert.equal(boss.applyStun(3), true);
 
     game.comboCam.cancel();
-    boss.takeDamage(5000, 1, 400, true);
+    boss._acts.release(); // the acts have their own tests (boss-acts.test.mjs)
+    boss.takeDamage(boss.maxHp, 1, 400, true);
     assert.equal(boss.isDead, true);
     assert.equal(boss.state, 'defeated');
     assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Mutated Enderman must trigger boss combo cam');

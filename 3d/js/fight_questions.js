@@ -15,6 +15,7 @@
 // Like the rest of the feel layer this wraps the core instead of editing it,
 // and it allocates nothing per frame: an enemy's state is scalars on the enemy.
 // ============================================================================
+import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 import { audio } from '../../js/engine/audio.js?v=10.9';
 import { particles } from '../../js/engine/particles.js?v=10.9';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
@@ -238,7 +239,7 @@ function stepLunge(z, cfg, dt, groundY, sketchBlocks, player, friendlyTargets) {
   restAfter(z, cfg.rest);
   z.vx = 0;
   // Winded: this is when to hit it.
-  z.lungeOpen = LUNGE_OPENING;
+  z.lungeOpen = LUNGE_OPENING * (hasPerk('long_opening') ? 1.4 : 1);
   z.attackCooldown = Math.max(z.attackCooldown || 0, LUNGE_OPENING + 0.3);
 }
 
@@ -403,7 +404,7 @@ export function returnAcid(player, zombies) {
     p.isHostile = false;
     p.ownerIsPlayer = true;
     p.isCrit = true;
-    p.damage = Math.round(48 * (player.damageMultiplier || 1));
+    p.damage = Math.round(48 * (player.damageMultiplier || 1) * (hasPerk('return_policy') ? 2 : 1));
     p.knockback = 420;
     p.returned = true;
     p.hitZombies = null;
@@ -523,6 +524,7 @@ export function installFightQuestions(ZombieClass) {
     }
     // Punching a lit bug does not put it out: it takes the hit and still goes off.
     if (this.type === 'boom_bug' && this.actionPhase === 'windup' && !isHeavyHit(amount, power, crit)) amount = Math.min(amount, this.hp - 1);
+    if (this.lungeOpen > 0 && hasPerk('critic')) amount *= hasPair('long_opening', 'critic') ? 1.5 : 1.35;
     const wardenDown = this.type === 'warden' && answer;
     if (answer && this.hasShield) breakShield(this);
     const x = this.x;

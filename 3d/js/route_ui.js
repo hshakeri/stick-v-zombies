@@ -1,6 +1,7 @@
-import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.1';
+import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.2';
+import { stageLog } from './choices.js?v=1.0';
 import { chapterArt } from './route_art.js?v=1.0';
-import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.0';
+import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.1';
 import { Encore, ENCORES } from './encore.js?v=1.0';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.1';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.1';
@@ -359,14 +360,8 @@ export class CampaignRoute {
     for (let i = 0; i < 2; i++) {
       if (this.notified & (1 << i)) continue;
       const goal = this.scene.goals[i];
-      let value;
-      switch (goal.type) {
-        case 'combo': value = combo; break;
-        case 'toy': value = this.mega.stageToyUsed ? 1 : 0; break;
-        case 'dodge': value = this.mega.perfectDodgeCount - this.startDodges; break;
-        default: this.notified |= 1 << i; continue;
-      }
-      if (value < goal.target) continue;
+      if (goal.type === 'time' || goal.type === 'damage') { this.notified |= 1 << i; continue; } // known at the end
+      if (!(this.stats(combo)[goal.type] >= goal.target)) continue;
       this.notified |= 1 << i;
       if (!announcement) this.announce('★  ' + goal.label + '  ✓');
     }
@@ -375,7 +370,8 @@ export class CampaignRoute {
   stats(combo) {
     return {
       combo, time: this.mega.stageElapsed, damage: this.game.player?.stageDamageTaken || 0,
-      dodge: this.mega.perfectDodgeCount - this.startDodges, toy: this.mega.stageToyUsed ? 1 : 0
+      dodge: this.mega.perfectDodgeCount - this.startDodges, toy: this.mega.stageToyUsed ? 1 : 0,
+      ...stageLog.stats
     };
   }
 

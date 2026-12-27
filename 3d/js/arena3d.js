@@ -47,7 +47,7 @@ import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.0';
 import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.1';
 import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.1';
 import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.0';
-import { drawWallBand } from './stage_logos.js?v=1.0';
+import { drawWallBand } from './stage_logos.js?v=1.1';
 
 export {
   WORLD_TO_3D,

@@ -1,4 +1,4 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=1.8';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=1.9';
 import * as THREE from '../lib/three.module.min.js';
 import { audio } from '../../js/engine/audio.js?v=10.9';
 import { input } from '../../js/engine/input.js?v=10.9';
@@ -52,6 +52,10 @@ import {
   getHazardEdgeProximity
 } from './hazard_ai.js?v=2.4';
 import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.2';
+import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.0';
+import { bossActs } from './boss_acts.js?v=1.0';
+import { forkTime, installForks } from './choices.js?v=1.0';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.0';
 import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.1';
 import { drawPencilFront } from './pencil_art.js?v=1.1';
 import { Pencil3D } from './pencil3d.js?v=1.1';
@@ -159,7 +163,7 @@ import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.1';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
-import { DoorSign } from './stage_logos.js?v=1.0';
+import { DoorSign } from './stage_logos.js?v=1.1';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -953,8 +957,10 @@ export class Game3D {
     }
     loadAnswers(save);
     installPencil(Player);
+    installArsenal();
     installPencilTouch();
     pencil.load(save);
+    bossActs.moveName = (move) => (move === 'uppercut' ? '↑ + HIT' : `${move === 'grab' ? 'GRAB' : 'WEAPON'} (${keyLabel(this.playerSettings.keyFor(move)) || (move === 'grab' ? 'F' : 'K')})`);
     pencil.blockKey = () => keyLabel(this.playerSettings.keyFor('block')) || 'E';
     applyTelegraphPalette3D(telegraphPalette());
     onTelegraphPaletteChange(applyTelegraphPalette3D);
@@ -1486,6 +1492,7 @@ export class Game3D {
     if (!player || player._decorated3D) return player;
     player._decorated3D = true;
     installBackupCopy(shop);
+    installForks(shop, { save, between: () => this.isCreativeMode === true || this.creativeMode === true || forkTime(this.stageManager) });
     syncBackupHud();
 
     const origDie = player.die.bind(player);
@@ -1525,6 +1532,7 @@ export class Game3D {
       player.executeWeaponAttack = (zombies, camera) => {
         const started = origExecWeapon(zombies, camera);
         if (started) {
+          onWeaponSwing(player);
           this.triggerCreativeBlockStrike3D(player.x + player.facing * 68, player.y - 30, player.z || 0, 105);
           this.mega?.onPlayerMeleeOrWeaponHit(player, zombies, camera, true);
         }
@@ -5942,6 +5950,14 @@ export class Game3D {
     const pupil = calm ? lessonTarget(waves.zombies, this.player) : null;
     // What to draw here, when no enemy has a lesson of its own on show.
     const guide = calm && !pupil ? pencil.guide(this.player, waves.zombies) : null;
+    const still = particles.reducedEffects === true;
+    drawInkLines(ctx, { at: (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {}) });
+    drawDrops(ctx, this.stageManager.stageTime || 0, { reduced: still, at: (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {}) });
+    const dizzy = this.comboCam?.blend > 0.05 ? null : bossActs.prompt()?.boss;
+    if (dizzy) {
+      drawBossSign(ctx, this.projectWorldToOverlay(dizzy.x, dizzy.y - Math.max(120, (dizzy.height || 70) * 1.7), dizzy.z || 0, {}),
+        this.projectWorldToOverlay(dizzy.x, bossActs.groundY, dizzy.z || 0, {}), this.stageManager.stageTime || 0, { width, hud: speech.hud?.(width, height), reduced: still });
+    }
     drawPencilFront(ctx, this.stageManager.stageTime || 0, guide, this.player, {
       solid: true, reduced: particles.reducedEffects === true,
       at: (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {})

@@ -20,6 +20,9 @@ import { speech3d } from './speech3d.js?v=12.0';
 import { speakerKey } from './story_cast.js?v=1.3';
 import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.3';
 import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=12.9';
+import { ARSENAL } from './arsenal.js?v=1.0';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.0';
+import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
 import { BowsyMarioBoss } from './bowsy_mario.js?v=2.5';
 import { getComboCam } from './combo_cam.js?v=2.2';
 import { assignCreature } from './stage_creatures.js?v=1.1';
@@ -271,8 +274,17 @@ export const ROGUELIKE_PERKS = Object.freeze([
   { id: 'vampiric_combo', icon: '🩸', name: 'Vampiric Combos', desc: 'Every 5 combo hits restores +8 HP and +6% Awakening!' },
   { id: 'mega_awakening', icon: '🌟', name: 'Overclocked Awakening', desc: 'Awakening fills 35% faster and lasts +3.5 seconds longer!' },
   { id: 'slime_boots', icon: '🟩', name: 'Slime Bounce Boots', desc: '+110 Jump Force & bouncing landings shock nearby zombies!' },
-  { id: 'golden_magnet', icon: '🧲', name: 'Jackpot Magnet', desc: 'Doubles rare Power-Up drop rate & awards +50% bonus Ink!' }
+  { id: 'golden_magnet', icon: '🧲', name: 'Jackpot Magnet', desc: 'Doubles rare Power-Up drop rate & awards +50% bonus Ink!' },
+  ...NEW_PERKS
 ]);
+
+/** The line under a perk about its other half: a promise, or the reason to take it now. */
+function pairNote(id, owned) {
+  const other = partnerOf(id);
+  const perk = other && ROGUELIKE_PERKS.find((p) => p.id === other.id);
+  if (!perk) return '';
+  return `<div class="perk-pair${owned.has(other.id) ? ' ready' : ''}">${owned.has(other.id) ? '★ With your' : 'Pairs with'} ${perk.name}${owned.has(other.id) ? `: ${other.both}` : ''}</div>`;
+}
 
 export const P2_KEY_CODES = Object.freeze([
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
@@ -457,7 +469,8 @@ export class MegaFeaturesController {
 
     // 5. Combat Depth: Perfect Dodge, Loot Drops, Roguelike Perks
     this.lootDrops = [];
-    this.activePerks = new Set();
+    this.activePerks = ownedPerks; // shared: the fight code asks perk_state.js
+    ownedPerks.clear();
     this.perkPickerOpen = false;
     this.perkOfferings = [];
     this.pendingPerkBossRound = -1;
@@ -577,7 +590,8 @@ export class MegaFeaturesController {
     player.temporaryWeaponTimer = 0;
     const meta = BOSS_WEAPON_CATALOG.find((w) => w.id === nextId) || BOSS_WEAPON_CATALOG[0];
     audio.playMouseClick?.();
-    particles.addDamageText(player.x, player.y - 78, `${meta.icon} ${meta.name.toUpperCase()}`, false, meta.color);
+    particles.addDamageText(player.x, player.y - 96, `${meta.icon} ${meta.name.toUpperCase()}`, false, meta.color);
+    if (ARSENAL[nextId]) particles.addDamageText(player.x, player.y - 72, ARSENAL[nextId].note.toUpperCase(), false, '#ffffff');
     return nextId;
   }
 
@@ -795,6 +809,7 @@ export class MegaFeaturesController {
           z.takeDamage?.(this.activePerks.has('explosive_dive') ? 95 : 42, z.x >= player.x ? 1 : -1, 540, true);
         }
       }
+      if (hasPair('explosive_dive', 'slime_boots')) player.vy = -520;
     }
 
     // Chain-Lightning Strikes perk
@@ -815,7 +830,7 @@ export class MegaFeaturesController {
       particles.addComicPopup(player.x + player.facing * 60, player.y - 68, 'TNT GRAB!', '#ef4444', '#fde047');
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
-        if (Math.abs(z.x - (player.x + player.facing * 60)) < 210) {
+        if (Math.abs(z.x - (player.x + player.facing * 60)) < (hasPair('tnt_grab', 'return_policy') ? 300 : 210)) {
           z.takeDamage?.(85, z.x >= player.x ? 1 : -1, 560, true);
         }
       }
@@ -1751,15 +1766,8 @@ export class MegaFeaturesController {
   }
 
   rollPerkChoices(count = 3) {
-    const pool = ROGUELIKE_PERKS.filter((p) => !this.activePerks.has(p.id));
-    const source = pool.length >= count ? [...pool] : [...ROGUELIKE_PERKS];
-    const picked = [];
-    while (picked.length < count && source.length > 0) {
-      const idx = Math.floor(Math.random() * source.length);
-      picked.push(source.splice(idx, 1)[0]);
-    }
-    this.perkOfferings = picked;
-    return picked;
+    this.perkOfferings = offerPerks(ROGUELIKE_PERKS, this.activePerks, count);
+    return this.perkOfferings;
   }
 
   applyPerk(perkId, player, allies) {
@@ -2554,6 +2562,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
         <div class="perk-choice-icon">${p.icon}</div>
         <div class="perk-choice-name">${p.name}</div>
         <div class="perk-choice-desc">${p.desc}</div>
+        ${pairNote(p.id, controller.activePerks)}
       `;
       card.addEventListener('click', () => {
         modal.classList.remove('active');
@@ -2572,7 +2581,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       const meta = BOSS_WEAPON_CATALOG.find((w) => w.id === player.weaponType) || BOSS_WEAPON_CATALOG[0];
       if (wIcon.textContent !== meta.icon) wIcon.textContent = meta.icon;
       const unlockedCount = controller.getUnlockedWeaponList(isCreative).length;
-      if (wChip) wChip.title = `Weapon: ${meta.name} (${unlockedCount}/8 Unlocked — Press T to Swap)`;
+      if (wChip) wChip.title = `Weapon: ${meta.name}. ${ARSENAL[meta.id]?.note || ''} (${unlockedCount}/8 Unlocked — Press T to Swap)`;
     }
 
     const modeBadge = document.getElementById('hud-mode-badge');

@@ -1,0 +1,21 @@
+/* The three acts on a boss's health bar (3d/js/boss_acts.js). */
+.boss-bar-bg { position: relative; }
+.boss-bar-bg::before, .boss-bar-bg::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0; bottom: 0;
+  width: 3px; margin-left: -1.5px;
+  background: #fff8d8;
+  box-shadow: 0 0 0 1.5px #101014;
+}
+.boss-bar-bg::before { left: var(--act2, -9px); }
+.boss-bar-bg::after { left: var(--act3, -9px); }
+.boss-name[data-act]:not([data-act=''])::after {
+  content: attr(data-act);
+  margin-left: 9px; padding: 1px 7px;
+  border-radius: 6px;
+  background: #ffd400;
+  color: #101014;
+  text-shadow: none;
+}

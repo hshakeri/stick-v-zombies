@@ -37,6 +37,7 @@ import { combat } from '../../js/systems/combat.js?v=10.9';
 import { shop } from '../../js/systems/shop.js?v=10.9';
 import { install2DExpansion } from '../../2d/expansion2d.js?v=14.4';
 import { speech3d } from '../../3d/js/speech3d.js?v=12.0';
+import { STRIKE_RADIUS, bossActs } from '../../3d/js/boss_acts.js?v=1.0';
 import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.6';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.2';
 import { getComboCam } from '../../3d/js/combo_cam.js?v=2.2';
@@ -298,6 +299,8 @@ function threatContext(run, player) {
     lasers: game.stageManager?.laserHazards || [],
     holes: controller.sandbox?.groundHoles || [],
     lava: game.stageManager?.lavaHazards || [],
+    drops: bossActs.strikes,
+    dropRadius: STRIKE_RADIUS + 12,
     inLava: (hazard, x, h) => isInHazardFootprint({ x, y: groundY - h, z: player.z || 0 }, hazard),
     openEdgeHalfX: isOpenEdgeTheme(theme) ? ARENA_HALF_X : null,
     hasTell: (z) => run.tells.has(z),
@@ -360,6 +363,14 @@ function makeBot(kind, run) {
       const dx = target.x - player.x;
       const dist = Math.abs(dx);
       const reach = ENGAGE_GAP + (target.width || 60) * 0.35;
+      if (player.isAwakened && swing && dist > 40 && dist < 700) { // the beam reaches: stand and tap it
+        if ((dx > 0 ? 1 : -1) !== player.facing) input.actions[dx > 0 ? 'right' : 'left'] = true;
+        if (this.attackTimer <= 0) {
+          input.actions.attack = input.actions.attackPressed = true;
+          this.attackTimer = ATTACK_INTERVAL;
+        }
+        return;
+      }
       if (dist > reach || (dx > 0 ? 1 : -1) !== player.facing) {
         input.actions[dx > 0 ? 'right' : 'left'] = true;
       }
@@ -380,6 +391,10 @@ function makeBot(kind, run) {
         }
       }
       if (!swing) return;
+      if (this.kind === 'armed') { // nothing but the weapon in hand
+        if (dist < 210 && player.weaponTimer <= 0) input.actions.weapon = input.actions.weaponPressed = true;
+        return;
+      }
       if (dist < reach + 40 && this.attackTimer <= 0) {
         input.actions.attack = true;
         input.actions.attackPressed = true;
@@ -544,6 +559,9 @@ function installHitRecorder(run) {
         const seq = r.tells.get(attacker);
         warning = seq ? hitTime - seq.start : 0;
         fromBoss = isBossEntity(attacker);
+      } else if (bossActs.hitting) {
+        source = `drop:${bossActs.hitting.drop}`;
+        warning = bossActs.hitting.age;
       } else if (phase === 'projectiles' || phase === 'enemies' || (phase === 'other' && nearestProjectile(this, 140))) {
         // Shots, including Bowsy's fireballs, which update outside the enemy pass.
         const p = nearestProjectile(this, Infinity, dir) || nearestProjectile(this);

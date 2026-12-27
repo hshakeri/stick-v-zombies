@@ -10,7 +10,12 @@ export const CHAPTERS = [
   { start: 28, end: 34, name: 'The last edit', color: '#ff6882', ink: 'Cherry' }
 ];
 
-const combo = target => ({ type: 'combo', target, label: 'Chain ' + target + ' hits' });
+// What a star asks for is a choice made in the fight: mashing alone earns few of them (tests/choices.test.mjs).
+const mix = target => ({ type: 'variety', target, label: 'Land ' + target + ' kinds of move' });
+const answer = target => ({ type: 'answers', target, label: target === 1 ? 'Give a right answer' : 'Give ' + target + ' right answers' });
+const arena = target => ({ type: 'arena', target, label: 'Let the arena knock out ' + target });
+const lure = target => ({ type: 'lured', target, label: target === 1 ? 'Make it hit itself' : 'Make it hit itself ' + target + ' times' });
+const ending = () => ({ type: 'endings', target: 1, label: 'Give the perfect last blow' });
 const dodge = target => ({ type: 'dodge', target, label: target === 1 ? 'Perfect dodge' : target + ' perfect dodges' });
 const time = target => ({ type: 'time', target, label: 'Clear in ' + target + 's' });
 const guard = target => ({ type: 'damage', target, label: target ? 'Lose at most ' + target + ' HP' : 'Take no damage' });
@@ -19,46 +24,46 @@ const toy = label => ({ type: 'toy', target: 1, label });
 // A short scene on entry, a practical second-try hint, and two optional stars.
 // The first star is always a clear. Each star can be earned on a different run.
 const scenes = [
-  ['Main Desktop', 'Someone stole the last frame. Now the dead keep getting up.', 'Move in close. Chain punches, then roll clear.', combo(4), guard(0)],
-  ['Animate Timeline', 'One bad frame runs backwards. Follow it to the download folder.', 'Let the runners come to you. Roll through a crawler’s dash.', combo(5), time(24)],
-  ['Downloads', 'The file is called RESTORE.KEY. Someone cut it into three pieces.', 'Close in on spitters first. Step off the acid before it burns.', combo(6), guard(15)],
-  ['Firewall', 'The first piece is behind the grid. The alarm already knows your name.', 'Wait for a laser to fade. Roll past the shields.', dodge(1), time(40)],
-  ['Blue Screen', 'A giant hand grips the first piece. Open it.', 'Roll as the fist lands. Strike when it lifts.', combo(8), guard(25)],
+  ['Main Desktop', 'Someone stole the last frame. Now the dead keep getting up.', 'Move in close. Punch, kick, swing: use everything, then roll clear.', mix(3), guard(0)],
+  ['Animate Timeline', 'One bad frame runs backwards. Follow it to the download folder.', 'Let the runners come to you. Roll through a crawler’s dash.', answer(1), guard(15)],
+  ['Downloads', 'The file is called RESTORE.KEY. Someone cut it into three pieces.', 'Close in on spitters first. Step off the acid before it burns.', answer(2), guard(15)],
+  ['Firewall', 'The first piece is behind the grid. The alarm already knows your name.', 'Wait for a laser to fade. Roll past the shields.', dodge(1), arena(2)],
+  ['Blue Screen', 'A giant hand grips the first piece. Open it.', 'Roll as the fist lands. Strike when it lifts.', ending(), guard(25)],
 
-  ['Recycle Bin', 'One piece safe. In the trash, a deleted sketch is still waving.', 'Back off when a bug swells. Let it burst away from you.', combo(7), guard(15)],
-  ['Nether Core', 'The sketch points down. Under the lava, a second cursor moves.', 'Grab the staff near the entrance. Take the ledges over the lava.', dodge(1), time(45)],
-  ['Terminal', 'Two cursors. One keyboard. The other user signs in as H4C3R.', 'Draw the pack away from the laser before you turn to fight.', combo(9), guard(20)],
-  ['ViraBot Nexus', 'Every little spider carries the same picture of a lake.', 'Watch for “!” and roll as the runner lunges.', dodge(2), time(50)],
-  ['Showdown Lake', 'The lake reflects a second key piece. Something reaches up first.', 'Save a roll for the beam. Close the gap after it passes.', combo(9), guard(30)],
+  ['Recycle Bin', 'One piece safe. In the trash, a deleted sketch is still waving.', 'Back off when a bug swells. Let it burst away from you.', mix(6), guard(15)],
+  ['Nether Core', 'The sketch points down. Under the lava, a second cursor moves.', 'Grab the staff near the entrance. Take the ledges over the lava.', dodge(1), arena(2)],
+  ['Terminal', 'Two cursors. One keyboard. The other user signs in as H4C3R.', 'Draw the pack away from the laser before you turn to fight.', mix(7), guard(20)],
+  ['ViraBot Nexus', 'Every little spider carries the same picture of a lake.', 'Watch for “!” and roll as the runner lunges.', dodge(2), answer(3)],
+  ['Showdown Lake', 'The lake reflects a second key piece. Something reaches up first.', 'Save a roll for the beam. Close the gap after it passes.', ending(), guard(30)],
 
-  ['Command Realm', 'The last piece hangs from a crown. The king inside is asking for help.', 'Slip past the staff swing. Counter while the king recovers.', dodge(1), guard(30)],
-  ['Glitch Browser', 'The king is free. The whole key opens a thousand identical tabs.', 'A stalker can blink behind you. Turn when it vanishes.', combo(8), time(45)],
-  ['Cloud Cache', 'Only one tab casts a shadow. It leads to a copy of your desktop.', 'Pull the brutes apart. Keep an open landing spot.', combo(10), guard(20)],
-  ['Root Gateway', 'In the copy, H4C3R is rehearsing a new ending.', 'Move past the front line and deal with the spitters first.', dodge(2), time(55)],
+  ['Command Realm', 'The last piece hangs from a crown. The king inside is asking for help.', 'Slip past the staff swing. Counter while the king recovers.', dodge(1), ending()],
+  ['Glitch Browser', 'The king is free. The whole key opens a thousand identical tabs.', 'A stalker can blink behind you. Turn when it vanishes.', answer(3), guard(20)],
+  ['Cloud Cache', 'Only one tab casts a shadow. It leads to a copy of your desktop.', 'Pull the brutes apart. Keep an open landing spot.', mix(6), guard(20)],
+  ['Root Gateway', 'In the copy, H4C3R is rehearsing a new ending.', 'Move past the front line and deal with the spitters first.', dodge(2), arena(3)],
 
-  ['Clan Replay', 'The new ending has a crown, a fuse and a very short temper.', 'Leave the landing ring early. Strike when the crown comes down.', combo(9), guard(25)],
-  ['Cat Archive', 'A giant paw pins the timeline. The real cat is asleep at home.', 'Roll through the paw sweep. Move off the pounce marker.', dodge(1), guard(25)],
-  ['Lucky Dimension', 'A golden ball falls out of the film. It bounces three times.', 'Count the three bounces. Stand between the landing rings.', combo(8), guard(30)],
-  ['Stronghold', 'The last bounce cracks a vault. Your key fits the door inside.', 'Cross on the bridge. Leave room to retreat from the lava.', combo(10), time(50)],
+  ['Clan Replay', 'The new ending has a crown, a fuse and a very short temper.', 'Leave the landing ring early. Strike when the crown comes down.', lure(2), guard(25)],
+  ['Cat Archive', 'A giant paw pins the timeline. The real cat is asleep at home.', 'Roll through the paw sweep. Move off the pounce marker.', ending(), guard(25)],
+  ['Lucky Dimension', 'A golden ball falls out of the film. It bounces three times.', 'Count the three bounces. Stand between the landing rings.', lure(2), guard(30)],
+  ['Stronghold', 'The last bounce cracks a vault. Your key fits the door inside.', 'Cross on the bridge. Leave room to retreat from the lava.', mix(6), answer(5)],
 
-  ['The End', 'On the other side, a dragon circles a tiny scrap of paper.', 'Move out of the breath trail. Strike on the low pass.', combo(8), guard(35)],
-  ['The Aether', 'The scrap is blank. Up here you can hear a tune coming from it.', 'Fight near the middle of an island. Save a jump for the return.', combo(8), time(55)],
-  ['Ancient City', 'A single note wakes the whole city. A second one wakes its guard.', 'Move across the warning line. Punish the pause after the blast.', dodge(1), guard(30)],
-  ['Pale Garden', 'The trees take a step every time the tune stops.', 'Face the moving tree. Strike before you turn away.', combo(8), guard(25)],
-  ['Ice Caves', 'The last note is frozen in the wall. Inside it, one grain of sand.', 'Let them close in. Roll through the warning twice.', dodge(2), time(60)],
+  ['The End', 'On the other side, a dragon circles a tiny scrap of paper.', 'Move out of the breath trail. Strike on the low pass.', ending(), guard(35)],
+  ['The Aether', 'The scrap is blank. Up here you can hear a tune coming from it.', 'Fight near the middle of an island. Save a jump for the return.', answer(6), dodge(2)],
+  ['Ancient City', 'A single note wakes the whole city. A second one wakes its guard.', 'Move across the warning line. Punish the pause after the blast.', dodge(1), lure(2)],
+  ['Pale Garden', 'The trees take a step every time the tune stops.', 'Face the moving tree. Strike before you turn away.', ending(), guard(25)],
+  ['Ice Caves', 'The last note is frozen in the wall. Inside it, one grain of sand.', 'Let them close in. Roll through the warning twice.', dodge(2), answer(5)],
 
-  ['Desert Pyramid', 'That grain belongs to a drawing of a desert. The ink is still wet.', 'Stay clear of the blue tile. Hit TNT from a safe distance.', combo(9), guard(20)],
-  ['Overworld', 'A village is drawing itself back in, one roof at a time.', 'Face the minecart and strike it into the crowd.', toy('Kick the minecart'), time(62)],
-  ['The Far Lands', 'The pencil line runs off the edge. Something pulls from the other end.', 'Watch where the rift opens. Roll as the attacker returns.', dodge(1), guard(35)],
-  ['The Sift', 'The chime plays your tune. For the first time, someone plays it back.', 'Face the Tide Chime and strike it when enemies gather.', toy('Ring the Tide Chime'), combo(10)],
+  ['Desert Pyramid', 'That grain belongs to a drawing of a desert. The ink is still wet.', 'Stay clear of the blue tile. Hit TNT from a safe distance.', arena(6), guard(20)],
+  ['Overworld', 'A village is drawing itself back in, one roof at a time.', 'Face the minecart and strike it into the crowd.', toy('Kick the minecart'), mix(7)],
+  ['The Far Lands', 'The pencil line runs off the edge. Something pulls from the other end.', 'Watch where the rift opens. Roll as the attacker returns.', ending(), guard(35)],
+  ['The Sift', 'The chime plays your tune. For the first time, someone plays it back.', 'Face the Tide Chime and strike it when enemies gather.', toy('Ring the Tide Chime'), arena(9)],
 
-  ['Video Studio', 'Your missing frame just went live. The viewer count is one.', 'Hit Pause to freeze the crowd. Reposition before it thaws.', toy('Hit Pause'), time(65)],
-  ['Browser Cache', 'The viewer left a tab open. Music leaks through it.', 'Use the tabs to get above a crowd, then drop behind it.', combo(11), guard(25)],
-  ['Music Player', 'Under the bass, a voice is counting down to the final edit.', 'Strike Skip with the pack close by. Its pulse stuns nearby enemies.', toy('Hit Skip'), combo(12)],
-  ['Slide Deck', 'The last slide shows a tower. Your drawing is on the top floor.', 'Strike Present to sweep the room. Follow the moving edge.', toy('Hit Present'), time(65)],
-  ['Rocket Corp Gates', 'The countdown stops. Behind the gates, someone is erasing the stairs.', 'Cross after the laser fires. Separate the heavies before attacking.', dodge(2), guard(35)],
-  ['The Box', 'Four guards. One locked box. The scratching inside is getting louder.', 'Keep moving along the edge. Single out one guard at a time.', combo(12), guard(40)],
-  ['Zero-Day Mainframe', 'H4C3R drew a full stop. Take back the pencil and draw a door.', 'Pass through the gaps in the walls. Save a roll for the final beam.', combo(14), guard(40)]
+  ['Video Studio', 'Your missing frame just went live. The viewer count is one.', 'Hit Pause to freeze the crowd. Reposition before it thaws.', dodge(2), answer(4)],
+  ['Browser Cache', 'The viewer left a tab open. Music leaks through it.', 'Use the tabs to get above a crowd, then drop behind it.', mix(7), guard(25)],
+  ['Music Player', 'Under the bass, a voice is counting down to the final edit.', 'Strike Skip with the pack close by. Its pulse stuns nearby enemies.', toy('Hit Skip'), answer(4)],
+  ['Slide Deck', 'The last slide shows a tower. Your drawing is on the top floor.', 'Strike Present to sweep the room. Follow the moving edge.', dodge(2), time(24)],
+  ['Rocket Corp Gates', 'The countdown stops. Behind the gates, someone is erasing the stairs.', 'Cross after the laser fires. Separate the heavies before attacking.', dodge(2), arena(7)],
+  ['The Box', 'Four guards. One locked box. The scratching inside is getting louder.', 'Keep moving along the edge. Single out one guard at a time.', mix(6), guard(40)],
+  ['Zero-Day Mainframe', 'H4C3R drew a full stop. Take back the pencil and draw a door.', 'Pass through the gaps in the walls. Save a roll for the final beam.', ending(), guard(40)]
 ];
 
 export const ROUTE = scenes.map(([name, story, tip, first, second], index) => {
