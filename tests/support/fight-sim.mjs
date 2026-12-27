@@ -21,27 +21,27 @@
 //
 // The 2D and 3D editions share these boss classes, so the numbers hold for both.
 // ============================================================================
-import { Game } from '../../js/main.js?v=10.7';
-import { Camera } from '../../js/engine/camera.js?v=10.7';
-import { input } from '../../js/engine/input.js?v=10.7';
-import { particles } from '../../js/engine/particles.js?v=10.7';
-import { speech as speech2d } from '../../js/engine/speech.js?v=10.7';
-import { Player } from '../../js/entities/player.js?v=10.7';
-import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.0';
-import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
-import { allies } from '../../js/entities/allies.js?v=10.7';
-import { StageManager } from '../../js/systems/stages.js?v=10.7';
-import { waves } from '../../js/systems/waves.js?v=10.7';
-import { combat } from '../../js/systems/combat.js?v=10.7';
-import { shop } from '../../js/systems/shop.js?v=10.7';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=14.2';
-import { speech3d } from '../../3d/js/speech3d.js?v=11.8';
-import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.4';
+import { Game } from '../../js/main.js?v=10.8';
+import { Camera } from '../../js/engine/camera.js?v=10.8';
+import { input } from '../../js/engine/input.js?v=10.8';
+import { particles } from '../../js/engine/particles.js?v=10.8';
+import { speech as speech2d } from '../../js/engine/speech.js?v=10.8';
+import { Player } from '../../js/entities/player.js?v=10.8';
+import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.1';
+import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
+import { allies } from '../../js/entities/allies.js?v=10.8';
+import { StageManager } from '../../js/systems/stages.js?v=10.8';
+import { waves } from '../../js/systems/waves.js?v=10.8';
+import { combat } from '../../js/systems/combat.js?v=10.8';
+import { shop } from '../../js/systems/shop.js?v=10.8';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=14.3';
+import { speech3d } from '../../3d/js/speech3d.js?v=11.9';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.5';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.2';
-import { getComboCam } from '../../3d/js/combo_cam.js?v=2.0';
-import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.2';
-import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=2.3';
+import { getComboCam } from '../../3d/js/combo_cam.js?v=2.1';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.3';
+import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=2.4';
 import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=10.8';
 import { CAREFUL_REACTION, choosePlan, platformsFrom, playerState, readThreats } from './careful-bot.mjs';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';

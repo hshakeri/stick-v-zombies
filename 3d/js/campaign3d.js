@@ -1,14 +1,14 @@
-import { particles } from '../../js/engine/particles.js?v=10.7';
-import { audio } from '../../js/engine/audio.js?v=10.7';
-import { speech3d as speech } from './speech3d.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=10.8';
+import { audio } from '../../js/engine/audio.js?v=10.8';
+import { speech3d as speech } from './speech3d.js?v=11.9';
 import { STORY_BEATS } from './story.js?v=1.1';
 import { speakerKey } from './story_cast.js?v=1.1';
-import { combat } from '../../js/systems/combat.js?v=10.7';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.7';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.7';
+import { combat } from '../../js/systems/combat.js?v=10.8';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.8';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.8';
 import { paceEncounter } from './encounters.js?v=1.2';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=1.9';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.0';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.2';
 import {
   dampVx,
@@ -22,7 +22,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=2.3';
+} from './boss_motion.js?v=2.4';
 
 const LEFT = -960;
 const RIGHT = 960;

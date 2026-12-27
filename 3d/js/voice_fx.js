@@ -13,7 +13,7 @@
 // Creature noises (*ROAR*, *PURR*, *SNIFF*) have their own recipes.
 // ============================================================================
 import { speakerKey } from './story_cast.js?v=1.1';
-import { getMusicDirector } from './music_director.js?v=1.3';
+import { getMusicDirector } from './music_director.js?v=1.4';
 
 /** Characters typed per second by a speaker without a pace of their own. */
 export const DEFAULT_CPS = 35;
@@ -40,41 +40,41 @@ const NOISY = { s: [6500, 0.9], z: [5200, 0.7], x: [5800, 0.9], f: [4200, 0.6], 
 const voice = (hz, wave, size, cps, more = {}) => Object.freeze({ hz, wave, size, cps, range: 3, breath: 0.35, sub: 0, vib: null, glide: 0.03, level: 1, fx: null, ...more });
 export const VOICES = Object.freeze({
   // Friends
-  orange: voice(215, 'sawtooth', 1.08, DEFAULT_CPS, { range: 4 }),
-  red: voice(255, 'sawtooth', 1.16, 42, { range: 5.5, level: 1.08 }),
-  blue: voice(178, 'triangle', 1, 32, { range: 2.5, vib: [4.5, 14], level: 0.97 }),
-  yellow: voice(292, 'square', 1.22, 40, { range: 4.5, level: 0.68 }),
-  green: voice(233, 'triangle', 1.1, 34, { range: 5, vib: [5.5, 26], glide: 0.045, sings: true, level: 0.94 }),
-  purple: voice(330, 'sawtooth', 1.3, 42, { range: 6, vib: [6, 18], level: 1.08 }),
-  chosen: voice(108, 'sawtooth', 0.88, 26, { range: 1.2, sub: 0.3, level: 1.26 }),
-  king: voice(126, 'sawtooth', 0.9, 30, { range: 3, vib: [4, 22], sub: 0.15, level: 1.2 }),
-  cursor: voice(520, 'square', 1.5, 46, { range: 7, breath: 0.1, glide: 0.002, steps: 3, level: 0.4 }),
-  player2: voice(270, 'sawtooth', 1.18, 38, { range: 4, level: 1.08 }),
-  cured_mario: voice(300, 'sawtooth', 1.12, 34, { range: 8, vib: [6, 20], level: 0.91 }),
+  orange: voice(215, 'sawtooth', 1.08, DEFAULT_CPS, { range: 4, level: 0.55 }),
+  red: voice(255, 'sawtooth', 1.16, 42, { range: 5.5, level: 0.63 }),
+  blue: voice(178, 'triangle', 1, 32, { range: 2.5, vib: [4.5, 14], level: 0.75 }),
+  yellow: voice(292, 'square', 1.22, 40, { range: 4.5, level: 0.51 }),
+  green: voice(233, 'triangle', 1.1, 34, { range: 5, vib: [5.5, 26], glide: 0.045, sings: true, level: 0.77 }),
+  purple: voice(330, 'sawtooth', 1.3, 42, { range: 6, vib: [6, 18], level: 0.58 }),
+  chosen: voice(108, 'sawtooth', 0.88, 26, { range: 1.2, sub: 0.3, level: 0.53 }),
+  king: voice(126, 'sawtooth', 0.9, 30, { range: 3, vib: [4, 22], sub: 0.15, level: 0.55 }),
+  cursor: voice(520, 'square', 1.5, 46, { range: 7, breath: 0.1, glide: 0.002, steps: 3, level: 0.25 }),
+  player2: voice(270, 'sawtooth', 1.18, 38, { range: 4, level: 0.59 }),
+  cured_mario: voice(300, 'sawtooth', 1.12, 34, { range: 8, vib: [6, 20], level: 0.37 }),
   // Bosses
-  titan: voice(58, 'sawtooth', 0.62, 22, { range: 1.5, sub: 0.6, breath: 0.6, fx: { drive: 3, echo: 0.2 }, level: 1.45 }),
-  dark_lord: voice(84, 'sawtooth', 0.78, 27, { range: 2, sub: 0.4, breath: 0.7, fx: { drive: 2.5, echo: 0.25 }, level: 1.4 }),
-  king_orange: voice(126, 'sawtooth', 0.9, 30, { range: 3, vib: [4, 22], sub: 0.15, loops: true, fx: { echo: 0.15 }, level: 1.28 }),
-  creeper_lord: voice(150, 'square', 0.92, 33, { range: 5, breath: 1, level: 0.9 }),
-  giant_cat: voice(205, 'sawtooth', 0.86, 30, { range: 7, vib: [5, 40], glide: 0.09, level: 1.25 }),
-  lucky_orb: voice(390, 'square', 1.35, 34, { range: 9, steps: 4, breath: 0.1, fx: { echo: 0.3 }, level: 0.5 }),
-  ender_dragon: voice(66, 'sawtooth', 0.6, 22, { range: 2, sub: 0.6, breath: 0.8, fx: { drive: 2.5, echo: 0.4 }, level: 1.5 }),
-  warden: voice(52, 'sawtooth', 0.55, 20, { range: 1, sub: 0.7, breath: 1, fx: { drive: 3, echo: 0.35 }, level: 1.4 }),
-  creaking: voice(96, 'square', 0.7, 21, { range: 2, breath: 1, vib: [13, 70], fx: { echo: 0.2 }, level: 1.25 }),
-  mutated_enderman: voice(140, 'sawtooth', 0.8, 30, { range: 8, glide: 0.002, breath: 0.6, fx: { ring: 87, chop: 17, echo: 0.2 }, level: 2.6 }),
-  h4c3r: voice(172, 'sawtooth', 1, 44, { range: 4, glide: 0.004, breath: 0.4, fx: { ring: 46, crush: 9 }, level: 1.9 }),
-  h4c3r_small: voice(285, 'triangle', 1.32, 24, { range: 2.5, vib: [5, 12], level: 0.9 }),
-  virabot: voice(210, 'square', 1.1, 48, { range: 1, glide: 0.001, breath: 0.2, fx: { ring: 130, crush: 6 }, level: 0.9 }),
-  bowsy_mario: voice(92, 'sawtooth', 0.78, 30, { range: 7, sub: 0.4, breath: 0.6, fx: { drive: 2 }, level: 1.45 }),
-  herobrine: voice(74, 'triangle', 0.7, 20, { range: 0.6, breath: 0.9, fx: { echo: 0.5 }, level: 2 }),
+  titan: voice(58, 'sawtooth', 0.62, 22, { range: 1.5, sub: 0.6, breath: 0.6, fx: { drive: 3, echo: 0.2 }, level: 0.61 }),
+  dark_lord: voice(84, 'sawtooth', 0.78, 27, { range: 2, sub: 0.4, breath: 0.7, fx: { drive: 2.5, echo: 0.25 }, level: 0.6 }),
+  king_orange: voice(126, 'sawtooth', 0.9, 30, { range: 3, vib: [4, 22], sub: 0.15, loops: true, fx: { echo: 0.15 }, level: 0.71 }),
+  creeper_lord: voice(150, 'square', 0.92, 33, { range: 5, breath: 1, level: 0.66 }),
+  giant_cat: voice(205, 'sawtooth', 0.86, 30, { range: 7, vib: [5, 40], glide: 0.09, level: 0.58 }),
+  lucky_orb: voice(390, 'square', 1.35, 34, { range: 9, steps: 4, breath: 0.1, fx: { echo: 0.3 }, level: 0.23 }),
+  ender_dragon: voice(66, 'sawtooth', 0.6, 22, { range: 2, sub: 0.6, breath: 0.8, fx: { drive: 2.5, echo: 0.4 }, level: 0.61 }),
+  warden: voice(52, 'sawtooth', 0.55, 20, { range: 1, sub: 0.7, breath: 1, fx: { drive: 3, echo: 0.35 }, level: 0.63 }),
+  creaking: voice(96, 'square', 0.7, 21, { range: 2, breath: 1, vib: [13, 70], fx: { echo: 0.2 }, level: 0.53 }),
+  mutated_enderman: voice(140, 'sawtooth', 0.8, 30, { range: 8, glide: 0.002, breath: 0.6, fx: { ring: 87, chop: 17, echo: 0.2 }, level: 1.8 }),
+  h4c3r: voice(172, 'sawtooth', 1, 44, { range: 4, glide: 0.004, breath: 0.4, fx: { ring: 46, crush: 9 }, level: 1.5 }),
+  h4c3r_small: voice(285, 'triangle', 1.32, 24, { range: 2.5, vib: [5, 12], level: 0.55 }),
+  virabot: voice(210, 'square', 1.1, 48, { range: 1, glide: 0.001, breath: 0.2, fx: { ring: 130, crush: 6 }, level: 0.95 }),
+  bowsy_mario: voice(92, 'sawtooth', 0.78, 30, { range: 7, sub: 0.4, breath: 0.6, fx: { drive: 2 }, level: 0.75 }),
+  herobrine: voice(74, 'triangle', 0.7, 20, { range: 0.6, breath: 0.9, fx: { echo: 0.5 }, level: 0.85 }),
   // Rocket Corp and the crowd
-  victim: voice(128, 'triangle', 0.9, 25, { range: 1.5, breath: 0.3, fx: { echo: 0.22 }, level: 1.9 }),
-  agent: voice(118, 'square', 0.95, 38, { range: 0.8, glide: 0.004, breath: 0.2, fx: { radio: true }, level: 0.82 }),
-  ballista: voice(240, 'square', 1.15, 38, { range: 7, steps: 2, glide: 0.002, breath: 0.1, level: 0.85 }),
-  primal: voice(88, 'sawtooth', 0.76, 28, { range: 4, sub: 0.3, breath: 0.7, fx: { drive: 2 }, level: 1.45 }),
-  hazard: voice(196, 'square', 1, 36, { range: 0, glide: 0.001, breath: 0.1, fx: { radio: true }, level: 0.82 }),
-  zombie: voice(92, 'sawtooth', 0.8, 22, { range: 3, vib: [3, 60], glide: 0.12, breath: 0.6, level: 0.95 }),
-  default: voice(160, 'sawtooth', 1, DEFAULT_CPS)
+  victim: voice(128, 'triangle', 0.9, 25, { range: 1.5, breath: 0.3, fx: { echo: 0.22 }, level: 0.67 }),
+  agent: voice(118, 'square', 0.95, 38, { range: 0.8, glide: 0.004, breath: 0.2, fx: { radio: true }, level: 0.57 }),
+  ballista: voice(240, 'square', 1.15, 38, { range: 7, steps: 2, glide: 0.002, breath: 0.1, level: 0.58 }),
+  primal: voice(88, 'sawtooth', 0.76, 28, { range: 4, sub: 0.3, breath: 0.7, fx: { drive: 2 }, level: 0.72 }),
+  hazard: voice(196, 'square', 1, 36, { range: 0, glide: 0.001, breath: 0.1, fx: { radio: true }, level: 0.5 }),
+  zombie: voice(92, 'sawtooth', 0.8, 22, { range: 3, vib: [3, 60], glide: 0.12, breath: 0.6, level: 0.48 }),
+  default: voice(160, 'sawtooth', 1, DEFAULT_CPS, { level: 0.49 })
 });
 
 /** H4C3R drops the act when it hurts, and in the epilogue: the small voice underneath. */
@@ -272,6 +272,16 @@ function crushCurve(levels) {
   return c;
 }
 
+// Vocal cords close gently: their overtones fade faster than a synthesizer's sawtooth, which is
+// what makes a voice sound like a throat instead of a buzzer.
+const throats = new WeakMap();
+function throat(ctx, wave) {
+  if (wave === 'triangle' || !ctx.createPeriodicWave) return null;
+  if (!throats.has(ctx)) throats.set(ctx, {});
+  return throats.get(ctx)[wave] ||= ctx.createPeriodicWave(new Float32Array(33), Float32Array.from({ length: 33 }, (_, n) => (
+    n ? (wave === 'square' && n % 2 === 0 ? 0.3 : 1) / n ** 1.25 : 0)));
+}
+
 /**
  * Schedules one planned line on `ctx` and returns { stop(at) }. `dest` receives
  * the voice; `noise` is a buffer of white noise.
@@ -336,6 +346,8 @@ export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentT
     const from = at + Math.max(0, syllables[0].t - 0.02);
     const until = at + plan.end + 0.08;
     const pitch = [add('Oscillator', { type: p.wave })];
+    const cords = throat(ctx, p.wave);
+    if (cords) pitch[0].setPeriodicWave(cords);
     const tone = add('Gain', { gain: 0 });
     pitch[0].connect(tone);
     if (p.sub) {
@@ -343,6 +355,12 @@ export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentT
       chain(sub, add('Gain', { gain: p.sub }), tone);
       pitch.push(sub);
     }
+    // Nobody holds a pitch perfectly still.
+    const waver = add('Oscillator', { type: 'sine', frequency: 7.3 });
+    const drift = add('Gain', { gain: p.steps ? 0 : 9 });
+    waver.connect(drift);
+    drift.connect(pitch[0].detune);
+    start(waver, from, until);
     if (p.vib) {
       const lfo = add('Oscillator', { type: 'sine', frequency: p.vib[0] });
       const depth = add('Gain', { gain: p.vib[1] });
@@ -352,7 +370,9 @@ export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentT
     }
     const f1 = add('BiquadFilter', { type: 'bandpass', frequency: 500, Q: 4 });
     const f2 = add('BiquadFilter', { type: 'bandpass', frequency: 1500, Q: 6 });
+    const f3 = add('BiquadFilter', { type: 'bandpass', frequency: Math.min(3600, 2650 * p.size), Q: 7 });
     const body = add('BiquadFilter', { type: 'lowpass', frequency: 420 * p.size, Q: 0.6 });
+    chain(tone, f3, add('Gain', { gain: 1.1 }), mix);
     chain(tone, f1, add('Gain', { gain: 1.5 }), mix);
     chain(tone, f2, add('Gain', { gain: 1.15 }), mix);
     chain(tone, body, add('Gain', { gain: 0.55 }), mix);
@@ -364,14 +384,14 @@ export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentT
         o.frequency.setTargetAtTime(hz / (i + 1) * 0.94, t + s.d * 0.5, s.d * 0.4);
       });
       const [a, b] = VOWELS[s.vowel];
-      f1.frequency.setTargetAtTime(a * p.size, t, 0.012);
-      f2.frequency.setTargetAtTime(Math.min(5000, b * p.size), t, 0.018);
+      f1.frequency.setTargetAtTime(a * p.size, t, 0.02);
+      f2.frequency.setTargetAtTime(Math.min(5000, b * p.size), t, 0.028);
       const level = 0.62 * (s.loud || 1);
       const beats = s.repeat || 1;
       for (let r = 0; r < beats; r++) {
         const rt = t + (s.d * r) / beats;
-        tone.gain.setTargetAtTime(level, rt, 0.007);
-        tone.gain.setTargetAtTime(0, rt + (s.d / beats) * 0.62, Math.max(0.008, (s.d / beats) * 0.16));
+        tone.gain.setTargetAtTime(level, rt, 0.012);
+        tone.gain.setTargetAtTime(0, rt + (s.d / beats) * 0.62, Math.max(0.012, (s.d / beats) * 0.2));
       }
     }
     for (const o of pitch) {
@@ -387,8 +407,8 @@ export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentT
         const c = NOISY[s.cons];
         if (!c) continue;
         const t = at + Math.max(0, s.t - 0.03);
-        band.frequency.setValueAtTime(Math.min(9000, c[0] * Math.sqrt(p.size)), t);
-        air.gain.setTargetAtTime(c[1] * p.breath * 0.55, t, 0.004);
+        band.frequency.setValueAtTime(Math.min(7200, c[0] * 0.85 * Math.sqrt(p.size)), t);
+        air.gain.setTargetAtTime(c[1] * p.breath * 0.42, t, 0.006);
         air.gain.setTargetAtTime(0, t + 0.028, 0.012);
       }
       start(src, from, until);
@@ -479,6 +499,13 @@ export class Voices {
     if (this._bus?.context !== a.ctx) {
       this._bus = a.ctx.createGain();
       this._bus.connect(a.masterGain);
+      if (a.room) {
+        // The speaker stands in the same room as the fight.
+        const send = a.ctx.createGain();
+        send.gain.value = 0.2;
+        this._bus.connect(send);
+        send.connect(a.room);
+      }
       this.setVolume(this.volume);
     }
     return this._bus;

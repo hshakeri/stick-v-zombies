@@ -1,11 +1,11 @@
-import { Zombie } from '../entities/zombies.js?v=10.7';
-import { DarkLord } from '../entities/dark_lord.js?v=10.7';
-import { KingOrange } from '../entities/king_orange.js?v=10.7';
-import { H4C3R } from '../entities/h4c3r.js?v=10.7';
-import { LuckyOrb } from '../entities/lucky_orb.js?v=10.7';
-import { audio } from '../engine/audio.js?v=10.7';
-import { particles } from '../engine/particles.js?v=10.7';
-import { speech } from '../engine/speech.js?v=10.7';
+import { Zombie } from '../entities/zombies.js?v=10.8';
+import { DarkLord } from '../entities/dark_lord.js?v=10.8';
+import { KingOrange } from '../entities/king_orange.js?v=10.8';
+import { H4C3R } from '../entities/h4c3r.js?v=10.8';
+import { LuckyOrb } from '../entities/lucky_orb.js?v=10.8';
+import { audio } from '../engine/audio.js?v=10.8';
+import { particles } from '../engine/particles.js?v=10.8';
+import { speech } from '../engine/speech.js?v=10.8';
 const BOSS_WAVES = new Set([5, 10, 11, 15, 16, 17, 18]);
 const BOSS_SPAWNS = Object.freeze({
 titan_boss: [null, '#ff2244', '💀 TITAN UNDEAD 💀', 'titan', 105],
@@ -159,7 +159,9 @@ if (this.spawnTimer <= 0 && this.spawnQueue.length > 0) {
 }
 for (let i = this.zombies.length - 1; i >= 0; i--) {
   const z = this.zombies[i];
+  audio.place = z.x;
   z.update(dt, groundY, player, sketchBlocks, camera, platforms, this.zombies, friendlyTargets);
+  audio.place = null;
   if (z.isDead) {
 	if (z.isBoss) camera?.focusOn?.(z.x, z.y - Math.max(48, (z.height || 80) * 0.5), 0.8, 1.06);
 	this.zombies.splice(i, 1);

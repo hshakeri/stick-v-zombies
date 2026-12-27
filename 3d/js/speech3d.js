@@ -17,12 +17,12 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=10.7';
-import { audio } from '../../js/engine/audio.js?v=10.7';
+} from '../../js/engine/speech.js?v=10.8';
+import { audio } from '../../js/engine/audio.js?v=10.8';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
 import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.1';
 import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.1';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.1';
+import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.2';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth

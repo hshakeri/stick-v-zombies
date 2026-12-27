@@ -18,16 +18,25 @@ const RISE = [0, 2, 3, 4];
 
 // Onsets are sixteenth notes in a bar. Gate is the sounding fraction of
 // the distance to the next onset. Long glassy notes contrast with short blips.
-function band(lead, level, gate, melody, kicks, bass, low = 'triangle') {
-  return { lead, level, gate, melody, kicks, bass, low };
+// Each chapter has its own lead instrument, chord instrument and strumming, and a
+// room for the whole fight to ring in (seconds). `mix` evens out their loudness.
+function band(lead, level, gate, melody, kicks, bass, low, voice, comp, strum, room, mix) {
+  return { lead, level, gate, melody, kicks, bass, low, voice, comp, strum, room, mix };
 }
-const pencil = band('triangle', .17, .78, [0,3,6,10,12], [0,6,10],   [0,6,8,14]);
-const wire   = band('square',   .07, .42, [0,2,7,8,14],  [0,3,8,11], [0,3,6,10,12], 'sawtooth');
-const replay = band('triangle', .16, .58, [0,3,4,8,14],  [0,7,8,14], [0,4,7,10,14]);
-const vault  = band('sawtooth', .09, .67, [0,4,6,9,12],  [0,6,8,12], [0,4,6,8,12,14]);
-const mist   = band('sine',     .18, 1.3, [0,4,7,11,14], [0,10],     [0,6,10], 'sine');
-const chime  = band('sine',     .17, .94, [0,3,6,9,13],  [0,3,9],    [0,3,6,9,13]);
-const club   = band('square',   .075, .56, [0,2,6,11,14], [0,4,8,12], [0,2,6,10,14], 'sawtooth');
+const pencil = band('triangle', .17, .78, [0,3,6,10,12], [0,6,10],   [0,6,8,14], 'triangle',
+  'whistle', 'keys',  [0,6,10],      0.35, 0.8);
+const wire   = band('square',   .07, .42, [0,2,7,8,14],  [0,3,8,11], [0,3,6,10,12], 'sawtooth',
+  'chip',    'stab',  [3,6,11,14],  0.55, 1.4);
+const replay = band('triangle', .16, .58, [0,3,4,8,14],  [0,7,8,14], [0,4,7,10,14], 'triangle',
+  'marimba', 'keys',  [2,7,10,15],  0.7, 0.9);
+const vault  = band('sawtooth', .09, .67, [0,4,6,9,12],  [0,6,8,12], [0,4,6,8,12,14], 'triangle',
+  'brass',   'stab',  [0,3,8,11],   1.1, 1.3);
+const mist   = band('sine',     .18, 1.3, [0,4,7,11,14], [0,10],     [0,6,10], 'sine',
+  'glass',   'pad',   [0],          1.6, 0.8);
+const chime  = band('sine',     .17, .94, [0,3,6,9,13],  [0,3,9],    [0,3,6,9,13], 'triangle',
+  'bell',    'keys',  [2,6,10,14],  0.5, 0.75);
+const club   = band('square',   .075, .56, [0,2,6,11,14], [0,4,8,12], [0,2,6,10,14], 'sawtooth',
+  'pluck',   'stab',  [2,6,10,14],  0.65, 1.7);
 
 function tune(voice, bpm, key, scale, chords, hook) {
   const root = 65.406 * 2 ** (key / 12); // C2 plus the key shift in semitones
@@ -36,7 +45,8 @@ function tune(voice, bpm, key, scale, chords, hook) {
   for (let i = -3; i <= 11; i++) {
     tones.push(root * 2 ** (Math.floor(i / 7) + scale[(i + 7) % 7] / 12));
   }
-  return { voice, bpm, root, chords, hook, tones };
+  // The five-note scale for effects follows the tune's third.
+  return { voice, bpm, root, chords, hook, tones, major: scale[2] === 4 };
 }
 
 const TRACKS = [
@@ -97,20 +107,22 @@ export const scoreForStage = stage => Number.isInteger(stage) ? TRACKS[stage] ||
 const REPLY = [4, 2, 0, 2, 4];
 const TURN = [0, 2, 4, 2, 0];
 
-// One eight-bar phrase. The engine clocks 32 steps at a time and the director
-// carries our phrase across wraps, including the rests after a victory cue.
-export const PHRASE_STEPS = 8 * 16;
+// Two eight-bar halves: the second starts from the middle of the chords and turns the
+// tune around. The engine clocks 32 steps at a time and the director carries our
+// phrase across wraps, including the rests after a victory cue.
+export const PHRASE_STEPS = 16 * 16;
 export function playScoreStep(audio, score, step, t, tier, lowHp) {
   const { voice, chords, hook, tones } = score;
   const at = step % 16;
-  const bar = Math.floor(step / 16);
+  const second = step >= PHRASE_STEPS / 2;
+  const bar = Math.floor(step / 16) % 8;
   const part = bar % 4;
-  const root = chords[part] + 3; // index into tones, including the three lower degrees
+  const root = chords[(part + (second ? 2 : 0)) % 4] + 3; // index into tones, including the three lower degrees
   const tick = 15 / audio.bgmTempo;
   const epilogue = score === TRACKS[35];
-  const breakdown = bar === 5 && tier < 3;
+  const breakdown = bar === 5 && tier < 3 && !second;
   const soft = tier === 0 || breakdown;
-  const drop = score === TRACKS[30] && bar === 5;
+  const drop = score === TRACKS[30] && bar === 5 && !second;
 
   if (!epilogue && !drop) {
     if (soft ? at === 0 || at === 10 : voice.kicks.includes(at)) {
@@ -119,32 +131,46 @@ export function playScoreStep(audio, score, step, t, tier, lowHp) {
       audio.synthesizeDrum('kick', t, .22);
     }
     if (soft ? at === 8 : at === 4 || at === 12) audio.synthesizeDrum('snare', t, soft ? .14 : .28);
-    if (at % 4 === 2 || (!soft && at % 4 === 0)) audio.synthesizeDrum('hihat', t, soft ? .07 : .14);
+    else if (tier >= 2 && at === 7 + 2 * (bar % 2)) audio.synthesizeDrum('snare', t, .06); // a ghost between the beats
+    if (!soft && at === 14 && part % 2) audio.synthesizeDrum('openhat', t, .13);
+    else if (at % 4 === 2 || (!soft && at % 4 === 0)) audio.synthesizeDrum('hihat', t, soft ? .07 : at % 4 ? .16 : .1);
+    if (tier && bar === 7 && at >= 10 && at % 2 === 0) audio.synthesizeDrum('tom', t, .24); // round the corner
     if (!soft && tier >= 2 && at % 2) audio.createNoiseBurst(.02, .035, 8000, audio.bgmGain, t);
     if (tier === 3 && part === 3 && at > 12) audio.synthesizeDrum('snare', t, .1 + (at - 12) * .05);
   }
 
   if (!drop && (soft || epilogue ? at === 0 || at === 8 : voice.bass.includes(at))) {
-    const fifth = at >= 8 && at < 13;
-    audio.synthesizeSynthNote(tones[root + (fifth ? 4 : 0)], t, tick * (soft ? 4 : 1.65),
+    const up = at >= 8 && at < 13;
+    audio.synthesizeSynthNote(tones[root + (up ? 4 : 0)], t, tick * (soft ? 4 : 1.65),
       soft || epilogue ? 'triangle' : voice.low, soft ? .14 : .18);
   }
+
+  // Chords hold the tune up: long and quiet at rest, strummed in the chapter's rhythm in a fight.
+  // A third step whose fifth is flat or sharp doubles its root instead of clashing.
+  const fifth = Math.abs(tones[root + 4] / tones[root] - 1.4983) < .01;
+  const triad = [tones[root] * 2, tones[root + 2] * 2, fifth ? tones[root + 4] * 2 : tones[root] * 4];
+  if (soft || epilogue || voice.comp === 'pad') {
+    if (at === 0) audio.chord?.(triad, t, tick * 15, 'pad', soft ? .05 : .06);
+  } else if (!drop && voice.strum.includes(at)) {
+    audio.chord?.(triad, t, tick * 1.4, voice.comp, voice.comp === 'keys' ? .085 : .05);
+  }
+  if (tier === 3 && !soft && !drop && at === 0) audio.chord?.(triad.map((hz) => hz * 2), t, tick * 15, 'pad', .03);
 
   // Call, reply, transposed call, turnaround. On the second pass the reply
   // leaves a gap, then a soft high voice joins the return. One clock, no echo timers.
   const slot = voice.melody.indexOf(at);
   if (slot >= 0 && !(part === 1 && (slot === 1 || slot === 4)) && !(breakdown && slot < 2)) {
-    const notes = part === 1 ? REPLY : part === 3 ? TURN : hook;
+    const notes = [hook, REPLY, hook, TURN][second ? 3 - part : part];
     const pitch = tones[root + notes[slot]] * 4;
     const length = (voice.melody[slot + 1] ?? 16) - at;
     const duration = tick * length * voice.gate;
-    audio.synthesizeSynthNote(pitch, t, duration, voice.lead, voice.level * (soft ? .8 : 1));
+    audio.synthesizeSynthNote(pitch, t, duration, voice.lead, voice.level * (soft ? .8 : 1), voice.voice);
     if (bar === 6 || (tier === 3 && part === 0)) {
       audio.synthesizeSynthNote(pitch * 2, t, duration * .65, 'sine', .045);
     }
   } else if (!drop && !epilogue && !soft && tier >= 2 && at % 4 === 3) {
     // A quiet, interlocking reply in the spaces between the lead notes.
     const degree = at === 3 ? 0 : at === 11 ? 4 : 2;
-    audio.synthesizeSynthNote(tones[root + degree] * 2, t, tick * .8, 'triangle', .09);
+    audio.synthesizeSynthNote(tones[root + degree] * 2, t, tick * .8, 'triangle', .09, 'pluck', at === 11 ? .4 : -.4);
   }
 }

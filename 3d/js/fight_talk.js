@@ -3,7 +3,7 @@
 // line, combo and slam calls, running low on health, the stage-clear line and
 // the odd word from the horde. The lines are in story.js.
 // ============================================================================
-import { speech3d } from './speech3d.js?v=11.8';
+import { speech3d } from './speech3d.js?v=11.9';
 import { FRIEND_JOINS, QUIPS, STORY_BEATS } from './story.js?v=1.1';
 
 const LOW_HP = 0.25;

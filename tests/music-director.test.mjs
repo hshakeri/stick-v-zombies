@@ -22,9 +22,9 @@ import {
   installMusicDirector,
   senseCombatMusic,
   tierForHeat
-} from '../3d/js/music_director.js?v=1.3';
-import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.0';
-import { audio } from '../js/engine/audio.js?v=10.7';
+} from '../3d/js/music_director.js?v=1.4';
+import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.1';
+import { audio } from '../js/engine/audio.js?v=10.8';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

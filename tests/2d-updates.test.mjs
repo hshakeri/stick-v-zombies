@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.0';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.1';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=10.7';
-import { Camera } from '../js/engine/camera.js?v=10.7';
-import { input } from '../js/engine/input.js?v=10.7';
-import { particles } from '../js/engine/particles.js?v=10.7';
-import { audio } from '../js/engine/audio.js?v=10.7';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.7';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.7';
-import { projectiles } from '../js/entities/projectiles.js?v=10.7';
-import { allies } from '../js/entities/allies.js?v=10.7';
-import { weapons } from '../js/entities/weapons.js?v=10.7';
-import { StageManager } from '../js/systems/stages.js?v=10.7';
-import { waves } from '../js/systems/waves.js?v=10.7';
-import { combat } from '../js/systems/combat.js?v=10.7';
-import { shop } from '../js/systems/shop.js?v=10.7';
-import { save } from '../js/systems/save.js?v=10.7';
+import { Game } from '../js/main.js?v=10.8';
+import { Camera } from '../js/engine/camera.js?v=10.8';
+import { input } from '../js/engine/input.js?v=10.8';
+import { particles } from '../js/engine/particles.js?v=10.8';
+import { audio } from '../js/engine/audio.js?v=10.8';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.8';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.8';
+import { projectiles } from '../js/entities/projectiles.js?v=10.8';
+import { allies } from '../js/entities/allies.js?v=10.8';
+import { weapons } from '../js/entities/weapons.js?v=10.8';
+import { StageManager } from '../js/systems/stages.js?v=10.8';
+import { waves } from '../js/systems/waves.js?v=10.8';
+import { combat } from '../js/systems/combat.js?v=10.8';
+import { shop } from '../js/systems/shop.js?v=10.8';
+import { save } from '../js/systems/save.js?v=10.8';
 
 import {
   EnderDragonBoss,
@@ -34,7 +34,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.1';
+} from '../3d/js/campaign3d.js?v=13.2';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -44,8 +44,8 @@ import {
   speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=2.3';
-import { speech3d } from '../3d/js/speech3d.js?v=11.8';
+} from '../3d/js/bowsy_mario.js?v=2.4';
+import { speech3d } from '../3d/js/speech3d.js?v=11.9';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -55,11 +55,11 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=12.8';
+} from '../2d/arenas2d.js?v=12.9';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=12.6';
+} from '../2d/bosses2d.js?v=12.7';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -68,17 +68,17 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.2';
+} from '../2d/expansion2d.js?v=14.3';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=12.1';
+} from '../3d/js/purple_ally.js?v=12.2';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.7';
+} from '../3d/js/secret_bosses.js?v=12.8';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -88,10 +88,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.4';
+} from '../3d/js/gameplay_features.js?v=13.5';
 
-import { Zombie } from '../js/entities/zombies.js?v=10.7';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.7';
+import { Zombie } from '../js/entities/zombies.js?v=10.8';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.8';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -105,7 +105,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=2.9';
+} from '../3d/js/game_feel.js?v=3.0';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -130,7 +130,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.0';
+} from '../3d/js/combo_cam.js?v=2.1';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -256,7 +256,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.2"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.3"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {

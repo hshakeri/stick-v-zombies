@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SaveSystem } from '../js/systems/save.js?v=10.7';
-import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=13.1';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.4';
+import { SaveSystem } from '../js/systems/save.js?v=10.8';
+import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=13.2';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.5';
 import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.1';
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.7';
-import { PlayerSettings } from '../3d/js/player_settings.js?v=1.4';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=1.8';
+import { PlayerSettings } from '../3d/js/player_settings.js?v=1.5';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';
-import { scoreForStage } from '../3d/js/score.js?v=1.0';
+import { scoreForStage } from '../3d/js/score.js?v=1.1';
 
 const perfect = { damage: 0, time: 10, combo: 20, dodge: 3, toy: 1 };
 

@@ -4,7 +4,7 @@ import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.0';
 import { Encore, ENCORES } from './encore.js?v=1.0';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.1';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.1';
-import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.4';
+import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.5';
 
 const pad = n => String(n).padStart(2, '0');
 const seconds = ms => (ms / 1000).toFixed(2) + 's';

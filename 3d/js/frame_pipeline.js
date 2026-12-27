@@ -18,15 +18,16 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=10.7';
-import { combat } from '../../js/systems/combat.js?v=10.7';
-import { allies } from '../../js/entities/allies.js?v=10.7';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.7';
-import { waves } from '../../js/systems/waves.js?v=10.7';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=2.9';
-import { stepWorldPlay } from './world_play.js?v=1.0';
-import { senseCombatMusic } from './music_director.js?v=1.3';
-import { senseCombatJuice } from './combat_juice.js?v=1.9';
+import { audio } from '../../js/engine/audio.js?v=10.8';
+import { particles } from '../../js/engine/particles.js?v=10.8';
+import { combat } from '../../js/systems/combat.js?v=10.8';
+import { allies } from '../../js/entities/allies.js?v=10.8';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
+import { waves } from '../../js/systems/waves.js?v=10.8';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.0';
+import { stepWorldPlay } from './world_play.js?v=1.1';
+import { senseCombatMusic } from './music_director.js?v=1.4';
+import { senseCombatJuice } from './combat_juice.js?v=2.0';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -59,6 +60,7 @@ export function beginFrame(frame, dt) {
     comboCam.blocked = mega?.mode === 'versus' || (mega?.p2?.active === true && mega.p2.mode === 'versus');
     comboCam.update(dt, frame.stageManager);
   }
+  if (player) audio.view = { x: player.x, half: 640 }; // effects come from their side of the screen
   senseCombatMusic(frame.musicDirector, dt, player, waves, combat, comboCam?.isActive === true);
   senseCombatJuice(frame.juice, dt, player);
   const simDt = (camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (comboCam?.timeScale ?? 1);

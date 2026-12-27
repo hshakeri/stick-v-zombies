@@ -16,12 +16,12 @@ import {
   CreakingBossRig3D,
   MutatedEndermanRig3D,
   BowsyMarioRig3D
-} from './models3d.js?v=12.2';
+} from './models3d.js?v=12.3';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.8';
-import { laserWarmup } from './hazard_ai.js?v=2.2';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=1.9';
+import { laserWarmup } from './hazard_ai.js?v=2.3';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 import {
   EMPTY_MONITOR_BEAT,
@@ -42,10 +42,10 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=1.8';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=1.8';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=1.9';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=1.9';
+} from './arena3d_shared.js?v=1.9';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=1.9';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.0';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.0';
 import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.0';
 import { drawWallBand } from './stage_logos.js?v=1.0';
 
@@ -61,7 +61,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=1.8';
+} from './arena3d_shared.js?v=1.9';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {

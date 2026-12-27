@@ -20,8 +20,9 @@
 //   (about two a second at most), and off with reduced effects or
 //   prefers-reduced-motion.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=10.7';
-import { particles } from '../../js/engine/particles.js?v=10.7';
+import { SOUNDS } from '../../js/engine/audio.js?v=10.8';
+import { combat } from '../../js/systems/combat.js?v=10.8';
+import { particles } from '../../js/engine/particles.js?v=10.8';
 
 export const JUICE_VIBRATION_SETTING = 'vibration';
 export const HAPTIC_PHONE_GAP_MS = 70;
@@ -356,139 +357,87 @@ export function installCameraKick(camera, juice) {
 }
 
 // ---------------------------------------------------------------------------
-// Sounds (procedural, on the core AudioContext and SFX bus)
+// Sounds (recipes for the core sound engine)
 // ---------------------------------------------------------------------------
-function tone(audio, { type = 'sine', from, to, start = 0, dur, vol }) {
-  const ctx = audio.ctx;
-  const t = ctx.currentTime + start;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(from, t);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
-  gain.gain.setValueAtTime(vol, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  osc.connect(gain);
-  gain.connect(audio.sfxGain);
-  osc.start(t);
-  osc.stop(t + dur + 0.02);
-}
+const WOOD = [1, 2.76, 5.4];
+const METAL = [1, 1.58, 2.24, 2.92, 4.16, 5.43];
 
-const ANSWER_VOICES = Object.freeze({
-  crawler: { wave: 'sine', body: 210, bodyTo: 48, grit: 520, note: 523.25, step: 1.5 },
-  runner: { wave: 'triangle', body: 300, bodyTo: 900, grit: 2600, note: 659.25, step: 4 / 3 },
-  spitter: { wave: 'sine', body: 420, bodyTo: 1250, grit: 3400, note: 587.33, step: 1.5 },
-  shieldbearer: { wave: 'square', body: 760, bodyTo: 190, grit: 5200, note: 493.88, step: 4 / 3 },
-  brute: { wave: 'triangle', body: 120, bodyTo: 36, grit: 340, note: 392, step: 1.5 },
-  boom_bug: { wave: 'sawtooth', body: 160, bodyTo: 620, grit: 1500, note: 698.46, step: 1.5 },
-  stalker: { wave: 'triangle', body: 980, bodyTo: 330, grit: 4200, note: 622.25, step: 1.5 },
-  warden: { wave: 'square', body: 520, bodyTo: 90, grit: 4600, note: 440, step: 2 }
+// What each right answer sounds like: a squash, a rip upward, a ping, a clang...
+const ANSWER_BODIES = Object.freeze({
+  crawler: (s) => { s.noise('lowpass', [1000, 200], 0.12, 0.8); s.tone('sine', [190, 58], 0.12, 0.8); },
+  runner: (s) => { s.noise('bandpass', [500, 2600], 0.08, 0.8, { a: 0.05 }); s.tone('sine', [160, 420], 0.1, 0.5, { a: 0.01 }); },
+  spitter: (s) => { s.struck(830, [1, 2.4, 3.9], 0.22, 0.6); s.noise('bandpass', [1200, 3000], 0.08, 0.5); },
+  shieldbearer: (s) => { s.struck(392, METAL, 0.35, 0.45); s.noise('lowpass', [4200, 400], 0.12, 0.7); },
+  brute: (s) => { s.tone('sine', [110, 34], 0.3, 0.9); s.struck(150, WOOD, 0.12, 0.5); s.noise('lowpass', [1500, 160], 0.2, 0.6); },
+  boom_bug: (s) => { s.tone('sine', [150, 640], 0.09, 0.8, { a: 0.01 }); s.noise('bandpass', 1500, 0.05, 0.5); },
+  stalker: (s) => { s.noise('bandpass', [3600, 700], 0.1, 0.7, { a: 0.03 }); s.tone('sine', [900, 220], 0.12, 0.4); },
+  warden: (s) => { s.struck(247, METAL, 0.5, 0.45); s.tone('sine', [120, 38], 0.22, 0.8); s.noise('lowpass', [5000, 300], 0.16, 0.7); }
+});
+const ANSWER_STEPS = Object.freeze({ crawler: 0, runner: 1, spitter: 2, shieldbearer: 0, brute: -1, boom_bug: 3, stalker: 2, warden: 1 });
+
+// Same format as the engine's own recipes: [rank, level, shortest gap, recipe, drive].
+Object.assign(SOUNDS, {
+  Footstep: [0, 0.24, 0.115, (s, { floor, speed }) => {
+    const v = 0.35 + 0.65 * speed;
+    s.tone('sine', [floor.note, floor.note * 0.45], 0.05, v);
+    s.noise('bandpass', [floor.grit, floor.grit * 0.6], 0.04, v * 0.8);
+  }],
+  // The room answers now and then: a pencil tick, a glass ring, a rustle of slides.
+  Surface: [0, 0.42, 0.185, (s, kind) => {
+    if (kind === 'pencil') s.struck(1500, WOOD, 0.035, 0.5, { at: 0.022 });
+    else if (kind === 'glass') s.struck(1650, [1, 1.99, 3.2], 0.16, 0.3, { at: 0.016 });
+    else for (const at of [0.024, 0.068]) s.noise('bandpass', 2600, 0.05, 0.6, { at });
+  }],
+  CritCrack: [1, 0.63, 0.05, (s) => {
+    s.struck(640, WOOD, 0.08, 0.6);
+    s.noise('highpass', 2400, 0.025, 0.6);
+    s.tone('sine', [140, 42], 0.16, 0.8);
+  }],
+  // Knockouts climb the song's own scale, so a streak plays a little tune.
+  KillPop: [1, 0.5, 0.04, (s, streak) => {
+    const hz = s.note(Math.min(9, streak - 1));
+    s.tone('sine', [hz * 0.5, hz], 0.03, 0.6, { a: 0.004 });
+    s.struck(hz, [1, 3.9], 0.16, 0.6, { at: 0.02 });
+    s.noise('bandpass', 2600, 0.014, 0.4);
+  }],
+  MultiKill: [2, 0.65, 0.4, (s, count) => {
+    const top = count >= 5 ? 5 : 3;
+    [0, 2, top].forEach((n, i) => {
+      s.brass(s.note(n - 5), i === 2 ? 0.34 : 0.08, 0.34, i * 0.065);
+      s.bell(n, 0.4, 0.26, i * 0.065);
+    });
+  }],
+  Answer: [2, 0.25, 0.09, (s, type) => {
+    ANSWER_BODIES[type](s);
+    s.bell(ANSWER_STEPS[type] + 2, 0.22, 0.34, 0.06);
+    s.bell(ANSWER_STEPS[type] + 5, 0.45, 0.42, 0.14);
+  }, true]
 });
 
+const SURFACES = Object.freeze({ 1: 'pencil', 34: 'pencil', 12: 'glass', 29: 'glass', 31: 'slides' });
+
 /**
- * Replaces the core's two fixed punch sounds with a varied one and adds the
- * crit crack, kill pop and multi-kill stinger. Install before the hit budget
+ * Replaces the core's two fixed punch sounds with a varied one and adds the footsteps, the
+ * crit crack, kill pop, answers and multi-kill stinger. Install before the hit budget
  * (installGameFeel) so the budget still thins stacked punches.
  */
 export function installJuiceSounds(audio, getCombo = () => combat.combo) {
   if (!audio || audio._juiceSoundsInstalled) return false;
   audio._juiceSoundsInstalled = true;
-  const lastAt = new Map();
-  const gap = (name, ms) => {
-    const now = audio.ctx?.currentTime ?? 0;
-    const last = lastAt.get(name);
-    if (last !== undefined && (now - last) * 1000 < ms) return false;
-    lastAt.set(name, now);
-    return true;
-  };
-  const ready = () => audio.enabled !== false && audio.ctx && audio.sfxGain;
-
   audio.playFootstep = function playFootstep(floor, right, speed) {
-    if (!ready() || !gap('step', 115)) return;
-    try {
-      const pitch = right ? 1.06 : 0.94;
-      const volume = 0.035 + 0.055 * speed;
-      tone(this, { type: 'triangle', from: floor.note * pitch, to: floor.note * 0.4, dur: 0.055, vol: volume });
-      this.createNoiseBurst?.(0.045, volume * 0.8, floor.grit * pitch);
-    } catch { /* audio unavailable */ }
+    this.sound('Footstep', { floor, speed }, { pitch: right ? 1.05 : 0.95, pan: right ? 0.08 : -0.08 });
   };
-
-  // Keep the low punch intact. Only an occasional, short top layer changes
-  // with the room, on the SFX bus so it can never unmute a silent game.
-  let accent = 0;
   audio.playPunch = function playPunchVaried(type = 'light', stage) {
-    if (!ready()) return;
-    try {
-      this.resume?.();
-      const combo = Number(getCombo()) || 0;
-      const semis = Math.min(COMBO_PITCH_MAX, Math.floor(combo / COMBO_PITCH_STEP));
-      const pitch = 2 ** (semis / 12) * (1 + (Math.random() * 2 - 1) * PUNCH_PITCH_JITTER);
-      if (type === 'heavy') {
-        tone(this, { type: 'triangle', from: 240 * pitch, to: 38, dur: 0.17, vol: 0.8 });
-        tone(this, { type: 'sine', from: 95, to: 42, dur: 0.22, vol: 0.55 }); // sub thump
-        this.createNoiseBurst?.(0.09, 0.48, 900 * pitch);
-      } else {
-        tone(this, { type: 'sine', from: 340 * pitch, to: 72 * pitch, dur: 0.085, vol: 0.58 });
-        this.createNoiseBurst?.(0.04, 0.24, 1400 * pitch);
-      }
-      if (!stage || !gap('surface', 185)) return;
-      const bend = [1, 1.07, .94][accent++ % 3];
-      if (stage === 1 || stage === 34) {
-        tone(this, { type: 'triangle', from: 2350 * bend, to: 660, start: .022, dur: .038, vol: .1 });
-      } else if (stage === 12 || stage === 29) {
-        tone(this, { from: 1650 * bend, to: 1610 * bend, start: .016, dur: .14, vol: .068 });
-        tone(this, { from: 3290 * bend, to: 3230 * bend, start: .016, dur: .07, vol: .032 });
-      } else if (stage === 31) {
-        this.createNoiseBurst?.(.043, .14, 3200 * bend, this.sfxGain, this.ctx.currentTime + .024);
-        this.createNoiseBurst?.(.063, .11, 1870 * bend, this.sfxGain, this.ctx.currentTime + .068);
-      }
-    } catch { /* audio unavailable */ }
+    if (!this.ctx) return;
+    const semis = Math.min(COMBO_PITCH_MAX, Math.floor((Number(getCombo()) || 0) / COMBO_PITCH_STEP));
+    const played = this.sound('Punch', type, { pitch: 2 ** (semis / 12) * (1 + (Math.random() * 2 - 1) * PUNCH_PITCH_JITTER) });
+    if (played && SURFACES[stage]) this.sound('Surface', SURFACES[stage]);
   };
-
-  audio.playCritCrack = function playCritCrack() {
-    if (!ready() || !gap('crit', 50)) return;
-    try {
-      this.resume?.();
-      tone(this, { type: 'square', from: 1900, to: 820, dur: 0.07, vol: 0.12 });
-      this.createNoiseBurst?.(0.03, 0.32, 4200);
-    } catch { /* audio unavailable */ }
-  };
-
-  audio.playKillPop = function playKillPop(streak = 1) {
-    if (!ready() || !gap('kill', 40)) return;
-    try {
-      this.resume?.();
-      const lift = 2 ** (Math.min(6, Math.max(0, streak - 1)) * 2 / 12);
-      tone(this, { type: 'triangle', from: 620 * lift, to: 330 * lift, dur: 0.09, vol: 0.28 });
-      this.createNoiseBurst?.(0.03, 0.16, 2600);
-    } catch { /* audio unavailable */ }
-  };
-
-  // The right answer to an enemy's attack: two quick notes of its own per kind, up for a
-  // clean read, over a body that says what happened (a squash, a clang, a pop).
-  audio.playAnswer = function playAnswer(type) {
-    const v = ANSWER_VOICES[type];
-    if (!v || !ready() || !gap('answer', 90)) return;
-    try {
-      this.resume?.();
-      tone(this, { type: v.wave, from: v.body, to: v.bodyTo, dur: 0.16, vol: 0.4 });
-      this.createNoiseBurst?.(0.06, 0.26, v.grit);
-      tone(this, { type: 'square', from: v.note, to: v.note, start: 0.05, dur: 0.07, vol: 0.12 });
-      tone(this, { type: 'square', from: v.note * v.step, to: v.note * v.step, start: 0.12, dur: 0.13, vol: 0.14 });
-    } catch { /* audio unavailable */ }
-  };
-
-  audio.playMultiKill = function playMultiKill(count = 3) {
-    if (!ready() || !gap('multi', 400)) return;
-    try {
-      this.resume?.();
-      const root = count >= 5 ? 1046.5 : 523.25; // C6 or C5
-      [1, 1.26, 1.5].forEach((ratio, i) => {
-        tone(this, { type: 'square', from: root * ratio, to: root * ratio, start: i * 0.055, dur: 0.07, vol: 0.13 });
-      });
-      this.createNoiseBurst?.(0.22, 0.14, 5200);
-    } catch { /* audio unavailable */ }
-  };
+  audio.playCritCrack = function playCritCrack() { this.sound('CritCrack'); };
+  audio.playKillPop = function playKillPop(streak = 1) { this.sound('KillPop', streak); };
+  audio.playMultiKill = function playMultiKill(count = 3) { this.sound('MultiKill', count); };
+  /** The right answer to an enemy's attack: what happened, then two bells going up. */
+  audio.playAnswer = function playAnswer(type) { if (ANSWER_BODIES[type]) this.sound('Answer', type); };
   return true;
 }
 

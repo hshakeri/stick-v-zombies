@@ -28,7 +28,7 @@ export const VOICE_VOLUME_SETTING = 'voiceVolume';
 export const KEY_BINDINGS_SETTING = 'keyBindings';
 
 // The bus levels js/engine/audio.js init() sets; a volume of 1 keeps them.
-export const BASE_MUSIC_GAIN = 0.35;
+export const BASE_MUSIC_GAIN = 0.7;
 export const BASE_SFX_GAIN = 0.85;
 
 /**
@@ -150,7 +150,8 @@ export class PlayerSettings {
     const a = this.audio;
     a?.voices?.setVolume(this.voiceVolume);
     if (!a?.ctx) return false;
-    setGain(a, a.bgmGain, BASE_MUSIC_GAIN * this.musicVolume);
+    a.musicLevel = BASE_MUSIC_GAIN * this.musicVolume; // where the music returns after a pause
+    setGain(a, a.bgmGain, a.musicLevel);
     setGain(a, a.sfxGain, BASE_SFX_GAIN * this.sfxVolume);
     return true;
   }

@@ -20,7 +20,7 @@
 // Core stays standalone: the editions install this onto the shared audio
 // singleton, and it adds its own gain + filter stage after bgmGain.
 // ============================================================================
-import { PHRASE_STEPS, playScoreStep, scoreForStage } from './score.js?v=1.0';
+import { PHRASE_STEPS, playScoreStep, scoreForStage } from './score.js?v=1.1';
 
 export const HEAT_RISE_TIME = 0.8;        // s: time constant toward a hotter fight
 export const HEAT_FALL_TIME = 3.5;        // s: cooling off once the fight thins out
@@ -100,6 +100,7 @@ export class MusicDirector {
     const score = scoreForStage(stage);
     if (score === this.score) return;
     this.score = score;
+    if (score) this.audio.setKey?.(score.root, score.major, score.voice.mix);
     this.scoreStep = -1;
     // A jump away from a defeated boss must not replay its cadence in the new key.
     this.trackedBoss = null;
@@ -313,7 +314,11 @@ export class MusicDirector {
     a.bgmTempo += Math.max(-TEMPO_GLIDE_PER_STEP, Math.min(TEMPO_GLIDE_PER_STEP, gap));
 
     // The arrangement only changes on a bar line.
-    if (inBar === 0) this.tier = tierForHeat(this.heat, this.tier);
+    if (inBar === 0) {
+      this.tier = tierForHeat(this.heat, this.tier);
+      a.keepTime?.();
+      a.setRoom?.(this.score?.voice.room ?? 0.4);
+    }
 
     try {
       if (this.pendingAnswer && step % 4 === 0) {
@@ -351,8 +356,7 @@ export class MusicDirector {
     } else {
       // A resolving cadence, then the drums rest so the victory sound has room.
       a.createNoiseBurst(0.8, 0.11, 5200, a.bgmGain, t);
-      // The boss victory fanfare in audio.js is always in C major.
-      a.synthesizeSynthNote(kind === 'bossDown' ? BASS_SCALE[0] : root, t, 0.9, 'triangle', 0.18);
+      a.synthesizeSynthNote(root, t, 0.9, 'triangle', 0.18); // the boss fanfare in audio.js shares this key
       this.breathSteps = BREATH_STEPS[kind] || 0;
     }
   }

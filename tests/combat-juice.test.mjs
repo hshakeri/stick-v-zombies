@@ -25,11 +25,13 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=1.9';
-import { MusicDirector } from '../3d/js/music_director.js?v=1.3';
-import { Camera } from '../js/engine/camera.js?v=10.7';
-import { particles } from '../js/engine/particles.js?v=10.7';
+} from '../3d/js/combat_juice.js?v=2.0';
+import { MusicDirector } from '../3d/js/music_director.js?v=1.4';
+import { audio } from '../js/engine/audio.js?v=10.8';
+import { Camera } from '../js/engine/camera.js?v=10.8';
+import { particles } from '../js/engine/particles.js?v=10.8';
 import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
+import { fakeContext } from './support/fake-audio.mjs';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -264,73 +266,58 @@ test('Juice sounds: punches vary in pitch and climb with the combo; new sounds a
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
   t.after(() => { Math.random = origRandom; });
-  const tones = [];
-  const param = () => ({ setValueAtTime(v) { this.v = v; tones.at(-1).start ??= v; }, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
-  const ctx = {
-    currentTime: 0,
-    createOscillator: () => { tones.push({}); return { type: '', frequency: param(), connect() {}, start() {}, stop() {} }; },
-    createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} })
-  };
+  const { ctx, voices } = fakeContext();
   let combo = 0;
-  const fake = { enabled: true, ctx, sfxGain: {}, resume() {}, createNoiseBurst() {} };
-  installJuiceSounds(fake, () => combo);
-  const lightPitch = () => {
-    tones.length = 0;
-    fake.playPunch('light');
-    return tones[0].start;
+  const engine = new audio.constructor();
+  Object.assign(engine, { ctx, sfxGain: ctx.createGain() });
+  installJuiceSounds(engine, () => combo);
+  /** The sounds a call starts: each is the list of its oscillators' starting pitches. */
+  const heard = (play, wait = 0.3) => {
+    ctx.currentTime += wait;
+    voices.length = 0;
+    play();
+    return voices.map((v) => v.hz);
   };
-  const base = Array.from({ length: 20 }, lightPitch);
-  assert.ok(new Set(base.map((f) => Math.round(f))).size > 5, 'twenty punches do not all sound the same');
-  assert.ok(base.every((f) => f > 340 * 0.93 && f < 340 * 1.07), 'variation stays small');
+  const lightPitch = () => heard(() => engine.playPunch('light'))[0];
+  const mean = (list) => list.reduce((x, y) => x + y) / list.length;
+  const base = Array.from({ length: 40 }, lightPitch);
+  assert.ok(new Set(base.map((f) => Math.round(f))).size > 5, 'punches do not all sound the same');
+  assert.ok(base.every((f) => Math.abs(f / mean(base) - 1) < 0.13), 'variation stays small');
   combo = 100;
-  const high = Array.from({ length: 20 }, lightPitch);
-  const ratio = (high.reduce((a, b) => a + b) / 20) / (base.reduce((a, b) => a + b) / 20);
+  const ratio = mean(Array.from({ length: 40 }, lightPitch)) / mean(base);
   assert.ok(Math.abs(ratio - 2 ** (COMBO_PITCH_MAX / 12)) < 0.04, `a long combo lifts punches by a fifth (x${ratio.toFixed(3)})`);
-  tones.length = 0;
-  fake.playPunch('heavy');
-  assert.equal(tones.length, 2, 'heavy punches add a sub-bass thump');
+  assert.ok(heard(() => engine.playPunch('heavy')).length > heard(() => engine.playPunch('light')).length, 'heavy punches have more body');
 
-  tones.length = 0;
-  fake.playKillPop(1);
-  fake.playKillPop(2); // same instant: rate-limited
-  assert.equal(tones.length, 1);
-  ctx.currentTime = 1;
-  fake.playMultiKill(3);
-  assert.equal(tones.length, 4, 'the stinger is a three-note rise');
+  // Knockouts and rewards are notes of the song that is playing.
+  engine.setKey(65.406, false);
+  const once = heard(() => { engine.playKillPop(1); engine.playKillPop(2); });
+  assert.equal(once.length, heard(() => engine.playKillPop(1)).length, 'a second pop in the same instant is dropped');
+  const climb = [1, 2, 3, 4].map((n) => Math.max(...heard(() => engine.playKillPop(n))));
+  assert.ok(climb.every((hz, i) => !i || hz > climb[i - 1]), 'each knockout of a streak rings higher');
+  assert.ok(heard(() => { engine.playMultiKill(3); }, 1).length > 0);
+  assert.equal(heard(() => engine.playMultiKill(3), 0.1).length, 0, 'the stinger waits its turn');
 
-  tones.length = 0;
-  for (const theme of ['desktop', 'ice_caves', 'desert_pyramid', 'stronghold']) {
-    ctx.currentTime += 0.2;
-    fake.playFootstep(floorSound(theme), true, 1);
-    fake.playFootstep(floorSound(theme), false, 1);
-  }
-  assert.equal(tones.length, 4, 'adjacent contacts are rate limited');
-  assert.equal(new Set(tones.map(tone => tone.start)).size, 4);
-  fake.enabled = false;
-  ctx.currentTime += 0.2;
-  fake.playFootstep(floorSound('desktop'), false, 1);
-  assert.equal(tones.length, 4, 'footsteps obey mute');
+  const steps = ['desktop', 'ice_caves', 'desert_pyramid', 'stronghold'].map((theme) => heard(() => {
+    engine.playFootstep(floorSound(theme), true, 1);
+    engine.playFootstep(floorSound(theme), false, 1);
+  }));
+  assert.ok(steps.every((s) => s.length === 1), 'adjacent contacts are rate limited');
+  assert.equal(new Set(steps.map((s) => Math.round(s[0]))).size, 4, 'floors sound different');
 
-  const bursts = [];
-  fake.createNoiseBurst = (...args) => bursts.push(args);
-  fake.playPunch('light', 1);
-  assert.equal(tones.length, 4, 'surface accents obey mute');
-  fake.enabled = true;
-  tones.length = 0;
-  fake.playPunch('light', 1);
-  fake.playPunch('light', 1);
-  assert.equal(tones.length, 3, 'the same crowd hit gets only one pencil tick');
-  ctx.currentTime += .2;
-  fake.playPunch('light', 34);
-  assert.notEqual(tones[1].start, tones[4].start, 'the returning pencil varies in pitch');
-  ctx.currentTime += .2;
-  fake.playPunch('light', 29);
-  assert.equal(tones.length, 8, 'two glass overtones over the punch');
-  ctx.currentTime += .2;
-  fake.playPunch('light', 31);
-  assert.equal(bursts.filter(b => b[3] === fake.sfxGain && b[4] > ctx.currentTime).length, 2);
+  // Pencil stages tick, glass stages ring, the slides rustle.
+  const plain = heard(() => engine.playPunch('light')).length;
+  assert.ok(heard(() => engine.playPunch('light', 1)).length > plain, 'the returning pencil ticks');
+  assert.equal(heard(() => engine.playPunch('light', 34), 0.05).length, plain, 'only now and then');
+  assert.ok(heard(() => engine.playPunch('light', 29)).length > plain, 'glass overtones over the punch');
 
-  const muted = { enabled: true, ctx: null };
+  engine.enabled = false;
+  assert.equal(heard(() => {
+    engine.playPunch('light', 1);
+    engine.playFootstep(floorSound('desktop'), false, 1);
+    engine.playAnswer('crawler');
+  }).length, 0, 'mute silences all of it');
+
+  const muted = Object.assign(new audio.constructor(), { ctx: null });
   installJuiceSounds(muted);
   assert.doesNotThrow(() => { muted.playPunch('heavy'); muted.playKillPop(3); muted.playMultiKill(5); muted.playCritCrack(); });
 });
