@@ -2,8 +2,8 @@
 // The per-frame steps both editions share, in one place.
 //
 // A frame in either edition runs:
-//   1. beginFrame: camera, combo cam, music and juice sensing, the world time
-//      scale (hitstop and combo-cam slow motion), the HUD timer and the
+//   1. beginFrame: camera, combo cam, music and juice sensing, the pencil, the
+//      world time scale (hitstop, combo-cam and drawing slow motion), the HUD timer and the
 //      mission strip. Returns simDt, the world's time step this frame.
 //   2. The edition's own player and enemy physics (2D lanes, or 3D depth
 //      lanes and voids): these really differ and stay in each edition.
@@ -27,6 +27,7 @@ import { waves } from '../../js/systems/waves.js?v=10.8';
 import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.0';
 import { stepWorldPlay } from './world_play.js?v=1.1';
 import { senseCombatMusic } from './music_director.js?v=1.4';
+import { pencil, syncPencilHud } from './pencil.js?v=1.0';
 import { senseCombatJuice } from './combat_juice.js?v=2.0';
 
 /**
@@ -63,7 +64,9 @@ export function beginFrame(frame, dt) {
   if (player) audio.view = { x: player.x, half: 640 }; // effects come from their side of the screen
   senseCombatMusic(frame.musicDirector, dt, player, waves, combat, comboCam?.isActive === true);
   senseCombatJuice(frame.juice, dt, player);
-  const simDt = (camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (comboCam?.timeScale ?? 1);
+  pencil.sense(dt, frame); // the block button; the world slows while a line is drawn
+  syncPencilHud();
+  const simDt = (camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (comboCam?.timeScale ?? 1) * pencil.timeScale;
   game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
   game.updateMissionStrip(simDt);
   return simDt;
@@ -92,6 +95,7 @@ export function updateWorld(frame, simDt, opts) {
     }
   }, seen);
 
+  guardStep('Pencil', () => pencil.step(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   if (!(mega?.videoPauseTimer > 0)) guardStep('World play', () => stepWorldPlay(simDt, { player, zombies: waves.zombies, stageManager }), seen);
 
   if (opts.beforeProjectiles) guardStep('Projectile strikes', opts.beforeProjectiles, seen);

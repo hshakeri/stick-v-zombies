@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
+import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
 import { ComboCam, installComboCamHooks, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.1';
 
 function fixture(stage) {
@@ -77,29 +77,20 @@ test('Each recovered key inks one more door edge after the perk choice, includin
   }
 });
 
-test('Only a confirmed stage 34 H4C3R death followed by a clear closes the outline and points to the real exit', () => {
+test('The pages after the keys show the three edges found, and the last page leaves the fourth to the player', () => {
   for (const stage of [14,18,23,27,34]) {
     const f = fixture(stage);
-    f.kill(stage === 34 ? 'dark_lord' : 'h4c3r');
+    f.kill();
+    assert.deepEqual(f.draw(), []);
     f.clear();
-    const calls = f.draw(.5);
-    assert.equal(calls.length > 0, stage !== 34);
-    assert.ok(!calls.some(([op, x]) => op === 'project' && x === 950));
+    const page = f.draw(.5);
+    assert.equal(page.length > 0, stage !== 34, 'on stage 34 the door itself stands in the arena (pencil.test.mjs)');
+    if (stage !== 34) assert.equal(page.filter(([op, width]) => op === 'lineWidth' && width === 7).length, 3);
   }
-  const f = fixture(34);
-  f.kill();
-  assert.deepEqual(f.draw(), []);
-  f.clear();
-  f.draw(1);
-  const home = f.draw(1.75);
-  assert.ok(home.some(([op, x, y, z]) => op === 'project' && x === 950 && z === -70));
-  assert.ok(home.some(([op, x]) => op === 'lineTo' && x === 1200 - 54), 'points at the existing exit guide');
-  f.game.stageManager.isTrophyRoom = true;
-  assert.deepEqual(f.draw(2), []);
 });
 
 test('Reduced effects show a still drawing and campaign-only events never leak into other modes', () => {
-  const f = fixture(34);
+  const f = fixture(14);
   f.game.comboCam.reducedMotion = true;
   f.kill();
   f.clear();

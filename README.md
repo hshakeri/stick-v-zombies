@@ -55,6 +55,7 @@ In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pe
 | **Grab & Throw** | `F`, `G`, or `Q` + `W` | Execute finisher (5s cooldown): rips a weakened, stunned, frozen, or launched zombie into a projectile; healthy targets take a heavy hit instead |
 | **Vector Hook** | `H`, touch 🪝, or gamepad LT | Pulls nearby walkers and spitters into melee range; a brute or boss in the hook lane pulls Orange instead |
 | **Sketch Block / Anvil Drop** | `E`; `↓` + `E` or airborne `E` | Places a ground block, or drops an upgraded anvil from above |
+| **Draw** (stages 3, 7, 18 and 34) | Hold `E` + a direction, slide a thumb off touch ✏️, or gamepad RB + stick | A line to walk on, a wall, a page around enemies, or a spring; see [Drawing](#drawing) |
 | **Roll Follow-up** | `Shift` / `L`, then `Q` or `W` | Converts a dodge into a low slide sweep |
 | **⚡ AWAKENING GOD MODE** | `R` (when meter is 100%) | Enter Awakening, then hold `W` or `Q` for the beam |
 | **Summon Stick Allies** | `1`, `2`, `3`, `4` | Red (Meteor), Blue (Heal/Freeze), Yellow (Turret), Green (Stun). Friends join as the story reaches them; see below |
@@ -143,6 +144,24 @@ The arena takes sides too. Walking enemies wait for a laser to pass, but one tha
 
 The rules are in [fight_questions.js](3d/js/fight_questions.js), [world_play.js](3d/js/world_play.js) and [difficulty.js](3d/js/difficulty.js).
 
+### Drawing
+
+On Downloads (3), Nether Core (7), the Stronghold (18) and in the last fight (34) the block button draws. The world slows down while the pencil moves.
+
+| Hold the button and | You get |
+| --- | --- |
+| nothing (a tap) | The wall or anvil it always was |
+| ← or → | A floor under your feet: cross lava, or climb with ↑ held too |
+| ↑ | A wall that stops acid, lunges and walkers until it wears through |
+| up, across and down again | A page: whoever is inside is stuck on it for two seconds |
+| ↓ | A spring, on the ground or in mid-air |
+
+Lines cost lead, shown by the bar on the button. Hits refill it, and so does waiting. You can always walk through your own lines, and ↓ drops you off one. Each stage teaches one shape and shows it as a dotted stroke until you have drawn it. Torn pages over the lava and high in the Stronghold refill the pencil and heal.
+
+The last stage keeps a door behind the fight. Every phase you win gives one side back, and the fourth is yours to draw.
+
+The moves are in [pencil.js](3d/js/pencil.js), their look in [pencil_art.js](3d/js/pencil_art.js) and [pencil3d.js](3d/js/pencil3d.js). `PAGES` lists the stages that have it.
+
 ### Stage creatures
 
 Look for a portrait on the campaign map. These creatures take existing enemy slots, so a stage keeps its wave size and the same targets count toward its challenges. The stage list and behavior are defined in [stage_creatures.js](3d/js/stage_creatures.js) and [gameplay_features.js](3d/js/gameplay_features.js).
@@ -187,7 +206,7 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 - **A Voice for Everyone**: Speech is synthesized syllable by syllable from the words themselves, with a pitch, tone and pace for each character. Questions rise, shouts sit high, and the Warden really sniffs. Voices have their own volume slider.
 - **A Dressed Cast**: Red's headband, Blue's hat and flask, Yellow's goggles, Green's headphones, Purple's scarf, the Chosen One's embers and the king's crown and cape look the same in 2D, in 3D and on the portraits. Mouths move with the words, and everyone has a habit when they stand idle.
 - **Embedded Fonts**: A Bungee subset for the display type ships inside the stylesheet, and subsets of Comic Neue, Bangers, Silkscreen and JetBrains Mono for the bubbles ship [as a module](3d/js/speech_fonts.js). All five are under the SIL Open Font License 1.1, and none needs a download.
-- **100% Procedural Web Audio Synthesizer**: Crunchy punch impacts, whooshes, monster snarls, laser beams, and dynamic battle music — now on a jitter-free lookahead scheduler with a master compressor, per-act key and tempo changes, and music that ducks on menus.
+- **100% Procedural Web Audio Synthesizer**: Every sound is a short recipe in one [table](js/engine/audio.js), built from struck, breathed and bowed layers with its own level, place in the stereo field and small changes on each repeat. Hits, bells and pickups are tuned to the key of the music. Music, effects and voices are levelled against each other, important sounds make room for themselves, and a limiter keeps the busiest fight clean.
 - **Responsive Canvas Framing**: Resolution-independent camera coordinates, capped pixel density, safe arena bounds, and compact portrait/landscape HUD layouts.
 - **Readable Stick Animation**: Procedural skeleton poses, silhouettes, anticipation, afterimages, and motion lines.
 - **Combat Juice**: Hitstop impact frames, dynamic camera tracking and screen shake, comic star sparks, and stylized floating damage popups.

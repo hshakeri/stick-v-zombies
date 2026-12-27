@@ -52,6 +52,9 @@ import {
   getHazardEdgeProximity
 } from './hazard_ai.js?v=2.3';
 import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.1';
+import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.0';
+import { drawPencilFront } from './pencil_art.js?v=1.0';
+import { Pencil3D } from './pencil3d.js?v=1.0';
 import { noteBurn, withArena } from './world_play.js?v=1.1';
 import {
   getCooldownLabel,
@@ -141,7 +144,7 @@ import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
 import { installMusicDirector } from './music_director.js?v=1.4';
 import { installVoices } from './voice_fx.js?v=1.2';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=1.1';
+import { createCast } from './story_cast.js?v=1.2';
 import { createHudSpace } from './hud_space.js?v=1.0';
 import { dressRig } from './characters3d.js?v=1.2';
 import { FightTalk, nextLine } from './fight_talk.js?v=1.4';
@@ -151,11 +154,11 @@ import {
   listenToMusic,
   mountVibrationToggle
 } from './combat_juice.js?v=2.0';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.5';
+import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.5';
 import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.0';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.1';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
-import { DoorMotif } from './door_motif.js?v=1.0';
+import { DoorMotif } from './door_motif.js?v=1.1';
 import { DoorSign } from './stage_logos.js?v=1.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
@@ -949,6 +952,10 @@ export class Game3D {
       this.offerStory = mountStoryOffer(this.playerSettings, document);
     }
     loadAnswers(save);
+    installPencil(Player);
+    installPencilTouch();
+    pencil.load(save);
+    pencil.blockKey = () => keyLabel(this.playerSettings.keyFor('block')) || 'E';
     applyTelegraphPalette3D(telegraphPalette());
     onTelegraphPaletteChange(applyTelegraphPalette3D);
     // Touch players have no Tab key and the HUD camera button is hidden on coarse pointers,
@@ -1126,6 +1133,7 @@ export class Game3D {
 
     this.dynamicGroup = new THREE.Group();
     this.scene.add(this.dynamicGroup);
+    this.pencil3D = new Pencil3D(this.scene);
   }
 
   buildPlayer3D() {
@@ -4703,6 +4711,7 @@ export class Game3D {
 
     // 9. Sync Sketch Blocks, Anvils, Projectiles, Hazards, and Ink Drops
     this.syncProjectilesAndProps3D();
+    this.pencil3D.sync(this.stageManager.stageTime || 0, particles.reducedEffects === true);
 
     // 9b. Sync 3D Player 2 Rig, Stage Toys & Rare Power-Up Loot Drops
     this.syncMega3DEntities(dt);
@@ -5728,6 +5737,8 @@ export class Game3D {
       if (top < p.y - 1 || top >= surface) continue;
       if (isEntityInsidePlatformXZ(p.x, p.z || 0, 0, 0, b)) surface = top;
     }
+    const line = pencil.under(p);
+    if (line !== null && line < surface) surface = line;
     if (!Number.isFinite(surface)) return;
     const lift = Math.min(1, Math.max(0, surface - p.y) / 260);
     blob.visible = true;
@@ -5922,12 +5933,24 @@ export class Game3D {
       this.mega?.encore?.drawNotes(ctx, cameraAdapter, width, height, waves.zombies, this.comboCam?.reducedMotion);
       const portalZ = this.arena3D?.exitPortalCore?.parent?.position.z / WORLD_TO_3D;
       this.doorSign?.draw(ctx, cameraAdapter, portalZ || 0, height);
-      this.doorMotif?.draw(ctx, cameraAdapter, width, height, portalZ);
+      this.doorMotif?.draw(ctx, cameraAdapter, width, height);
       this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
     }
     if (!(this.comboCam?.blend > 0.05)) speech.draw(ctx, this.cameraAdapter, width, height, this.camera3D);
     // The answer to an enemy the player has not beaten its own way yet.
-    const pupil = this.mega?.mode === 'campaign' && !(this.comboCam?.blend > 0.05) ? lessonTarget(waves.zombies, this.player) : null;
+    const calm = this.mega?.mode === 'campaign' && !(this.comboCam?.blend > 0.05);
+    const pupil = calm ? lessonTarget(waves.zombies, this.player) : null;
+    // What to draw here, when no enemy has a lesson of its own on show.
+    const guide = calm && !pupil ? pencil.guide(this.player, waves.zombies) : null;
+    drawPencilFront(ctx, this.stageManager.stageTime || 0, guide, this.player, {
+      solid: true, reduced: particles.reducedEffects === true,
+      at: (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {})
+    });
+    if (guide) {
+      const screen = guide.door ? this.projectWorldToOverlay(pencil.door.x, pencil.groundY, -110)
+        : this.projectWorldToOverlay(this.player.x, this.player.y - 104, this.player.z || 0);
+      if (screen.visible !== false) drawLesson(ctx, screen.x, screen.y + (guide.door ? 40 : 0), guide.text, guide.door ? 1.45 : 1.1, width, speech.hud?.(width, height));
+    }
     if (pupil) {
       const screen = this.projectWorldToOverlay(pupil.x, pupil.y - (pupil.height || 60) - 26, pupil.z || 0);
       const scale = Math.max(0.85, Math.min(1.3, screen.scale || 1));
@@ -6006,10 +6029,11 @@ export class Game3D {
       const isDoorOpen = this.stageManager.exitDoor.isOpen;
       const isTrophy = this.stageManager.isTrophyRoom;
       const aliveZombies = waves.getAliveCount();
-      const zombieKey = `${isDoorOpen}:${isTrophy}:${aliveZombies}`;
+      const note = this.stageManager.exitNote || '';
+      const zombieKey = `${isDoorOpen}:${isTrophy}:${aliveZombies}:${note}`;
       if (this.lastHudValues.zombieKey !== zombieKey) {
         if (isDoorOpen) {
-          zombieCount.innerHTML = `<span style="color: #34d399;">${isTrophy ? '★ EXPLORE ➔ RESULTS' : '★ PORTAL OPEN ➔ ENTER EXIT'}</span>`;
+          zombieCount.innerHTML = `<span style="color: #34d399;">${isTrophy ? '★ EXPLORE ➔ RESULTS' : note || '★ PORTAL OPEN ➔ ENTER EXIT'}</span>`;
         } else {
           zombieCount.textContent = `Zombies: ${aliveZombies}`;
         }

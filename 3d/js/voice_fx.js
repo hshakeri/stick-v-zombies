@@ -12,7 +12,7 @@
 //
 // Creature noises (*ROAR*, *PURR*, *SNIFF*) have their own recipes.
 // ============================================================================
-import { speakerKey } from './story_cast.js?v=1.1';
+import { speakerKey } from './story_cast.js?v=1.2';
 import { getMusicDirector } from './music_director.js?v=1.4';
 
 /** Characters typed per second by a speaker without a pace of their own. */

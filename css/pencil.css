@@ -1,0 +1,15 @@
+/* The pencil on the block button, on the pages it turns up on (3d/js/pencil.js). */
+.skill-slot.pencil-on { border-color: #ff9d2e; }
+.virtual-btn.pencil-on { border-color: #ff9d2e; position: relative; }
+.skill-slot.pencil-on::before, .virtual-btn.pencil-on::before {
+  content: '';
+  position: absolute;
+  left: 12%; right: 12%; bottom: -9px;
+  height: 7px;
+  border: 1.5px solid #181937;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ff9d2e, #ffd27a) 0 0 / var(--lead, 0%) 100% no-repeat #fff8d8;
+}
+.pencil-dry { animation: pencil-dry .15s 4 alternate; }
+@keyframes pencil-dry { to { border-color: #ff3344; transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .pencil-dry { animation: none; } }

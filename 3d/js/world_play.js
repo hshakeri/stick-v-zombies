@@ -10,6 +10,7 @@
 //  - A drawn wall stops acid and darts, and a lunge that runs into it ends in a
 //    BONK! and a long stagger.
 //  - A thrown enemy breaks the shields it hits and sets off bugs.
+//  - Lines the player draws (pencil.js) stop shots, lunges and walkers too.
 //
 // Damage is a share of the target's health, so it stays worth doing in stage 32.
 // frame_pipeline.js calls stepWorldPlay before the projectiles move; both
@@ -20,6 +21,7 @@ import { particles } from '../../js/engine/particles.js?v=10.8';
 import { combat } from '../../js/systems/combat.js?v=10.8';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
 import { laserWarmup } from './hazard_ai.js?v=2.3';
+import { pencil } from './pencil.js?v=1.0';
 import { isAttacking, isStriking, payAnswer, stopLunge } from './fight_questions.js?v=1.1';
 
 /** Share of an enemy's full health each thing takes. */
@@ -85,7 +87,7 @@ function hurt(z, kind, share, dir, power, player) {
 }
 
 function name(z, word, color) {
-  particles.addComicPopup(z.x, z.y - (z.height || 56) - 18, word, color, '#101014');
+  particles.addComicPopup(z.x, z.y - (z.height || 56) - 18, word, color, '#ffffff');
 }
 
 // ---------------------------------------------------------------------------
@@ -163,26 +165,34 @@ function stepAcid(pools, zombies, dt, player) {
   }
 }
 
-/** Shots that end at a drawn wall this step. */
+function stopShot(p, x, y, top) {
+  p.pendingRemoval = true;
+  arenaCounts.blocked++;
+  pencil.learn('wall');
+  particles.createHitSparks(x, y, 8, p.type === 'acid' ? '#44ee55' : '#ff3355');
+  particles.addComicPopup(x, top - 16, 'BLOCKED!', '#c4b5fd', '#ffffff');
+  audio.createNoiseBurst?.(0.1, 0.2, 700);
+}
+
+/** Shots that end at a drawn wall or line this step. */
 function stepWalls(blocks, dt) {
-  if (!blocks?.length) return;
+  if (!blocks?.length && !pencil.lines.length) return;
   for (const p of projectiles.projectiles) {
     if (!p || !p.isHostile || p.pendingRemoval || !WALL_STOPS.has(p.type)) continue;
     const r = p.radius || 9;
     const nx = p.x + p.vx * dt;
     const ny = p.y + p.vy * dt;
-    for (const b of blocks) {
+    if (pencil.stops(p.x, p.y, nx, ny)) {
+      stopShot(p, p.x, p.y, p.y);
+      continue;
+    }
+    for (const b of blocks || []) {
       if (b.hp <= 0) continue;
       const half = b.width / 2 + r;
       if (Math.max(p.x, nx) < b.x - half || Math.min(p.x, nx) > b.x + half) continue;
       if (Math.max(p.y, ny) < b.y - b.height - r || Math.min(p.y, ny) > b.y) continue;
-      const side = p.vx > 0 ? -1 : 1;
-      p.pendingRemoval = true;
       b.hp -= WALL_WEAR;
-      arenaCounts.blocked++;
-      particles.createHitSparks(b.x + side * b.width / 2, Math.min(b.y - 6, p.y), 8, p.type === 'acid' ? '#44ee55' : '#ff3355');
-      particles.addComicPopup(b.x, b.y - b.height - 16, 'BLOCKED!', '#c4b5fd', '#101014');
-      audio.createNoiseBurst?.(0.1, 0.2, 700);
+      stopShot(p, b.x + (p.vx > 0 ? -1 : 1) * b.width / 2, Math.min(b.y - 6, p.y), b.y - b.height);
       break;
     }
   }
@@ -250,7 +260,7 @@ function burstAmong(bug, player) {
     caught++;
   }
   arenaCounts.chains += chained;
-  if (chained) particles.addComicPopup(bug.x, bug.y - 92, 'CHAIN REACTION!', '#ff9f1c', '#101014');
+  if (chained) particles.addComicPopup(bug.x, bug.y - 92, 'CHAIN REACTION!', '#ff9f1c', '#ffffff');
   if (bomb && caught + chained > 0) payAnswer(null, 'boom_bug', { x: bug.x, y: bug.y - 20 });
 }
 
@@ -291,8 +301,18 @@ export function installWorldPlay(ZombieClass) {
     const res = origUpdate.call(this, dt, groundY, player, sketchBlocks, camera, platforms, zombies, friendlyTargets);
     if (this.isDead) return res;
     meetWall(this, sketchBlocks, prevX, player);
+    meetWall(this, pencil.walls, prevX, player);
+    pencil.meet(this, prevX, dt);
     const lasers = stage?.laserHazards;
     if (lasers?.length && !this.isDead) mindTheBeam(this, lasers, prevX);
+    return res;
+  };
+
+  const origPhysics = proto.applyPhysics;
+  proto.applyPhysics = function applyPhysicsOnLines(...args) {
+    const prevY = this.y;
+    const res = origPhysics.apply(this, args);
+    if (!this.isBoss) pencil.carry(this, prevY);
     return res;
   };
 

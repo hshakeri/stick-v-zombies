@@ -138,6 +138,8 @@ import {
   getHazardEdgeProximity
 } from '../3d/js/hazard_ai.js?v=2.3';
 import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.1';
+import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.0';
+import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=1.0';
 import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.1';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.4';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
@@ -145,7 +147,7 @@ import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.4';
 import { installVoices } from '../3d/js/voice_fx.js?v=1.2';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
-import { createCast } from '../3d/js/story_cast.js?v=1.1';
+import { createCast } from '../3d/js/story_cast.js?v=1.2';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.0';
 import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.2';
 import { FightTalk } from '../3d/js/fight_talk.js?v=1.4';
@@ -159,9 +161,9 @@ import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/prog
 import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.0';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
-import { DoorMotif } from '../3d/js/door_motif.js?v=1.0';
+import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
 import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.0';
-import { PlayerSettings, installKeyRemap, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.5';
+import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.5';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
@@ -523,6 +525,10 @@ export function install2DExpansion(game) {
   mountSettingsPanel(playerSettings, globalThis.document, { debugOverlay });
   const offerStory = mountStoryOffer(playerSettings);
   loadAnswers(save);
+  installPencil(Player);
+  installPencilTouch();
+  pencil.load(save);
+  pencil.blockKey = () => keyLabel(playerSettings.keyFor('block')) || 'E';
   // The core draws stage lasers red; the colour-blind palette draws them yellow with an outline.
   const origDrawLaserHazards = game.stageManager.drawLaserHazards?.bind(game.stageManager);
   if (origDrawLaserHazards) {
@@ -2390,6 +2396,7 @@ export function install2DExpansion(game) {
     }
     ctx.fillRect(0, 0, width, height);
 
+    let guide = null;
     game.camera.apply(ctx);
     // Arena painters thin decoration by the governor's tier (steady, unlike the crowded flag).
     stageManager.qualityTier2D = qualityTier;
@@ -2428,6 +2435,7 @@ export function install2DExpansion(game) {
         }
         drawBowsyMarioProjectiles2D(layerCtx, crowded);
       });
+      game.renderLayer('pencil', (layerCtx) => drawPencilBack(layerCtx, stageManager.stageTime, particles.reducedEffects === true));
       game.renderLayer('ink', (layerCtx) => combat.draw(layerCtx));
       game.renderLayer('depth-shadows', (layerCtx) => depth2d.drawEntityContactShadows(
         layerCtx,
@@ -2470,6 +2478,10 @@ export function install2DExpansion(game) {
         drawStrikeArt(layerCtx, comboCam.impact);
         particles.draw(layerCtx, comboCam.blend);
       });
+      guide = mega.mode === 'campaign' && !(comboCam.blend > 0.05) && !lessonTarget(waves.zombies, game.player)
+        ? pencil.guide(game.player, waves.zombies) : null;
+      game.renderLayer('pencil-tip', (layerCtx) => drawPencilFront(layerCtx, stageManager.stageTime, guide, game.player,
+        { reduced: particles.reducedEffects === true }));
       game.renderLayer('foreground-depth', (layerCtx) => depth2d.drawForegroundBokeh(
         layerCtx,
         stageManager,
@@ -2500,6 +2512,13 @@ export function install2DExpansion(game) {
       if (pupil) game.renderLayer('lesson', (layerCtx) => {
         const at = game.camera.worldToScreen(pupil.x, pupil.y - (pupil.height || 60) - 24);
         drawLesson(layerCtx, at.x, at.y - 24, lessonText(pupil), 1, width, speech3d.hud?.(width, height));
+      });
+      // What to draw here, when no enemy has a lesson of its own on show.
+      if (guide) game.renderLayer('pencil-lesson', (layerCtx) => {
+        const at = guide.door
+          ? game.camera.worldToScreen(pencil.door.x, game.groundY + 24)
+          : game.camera.worldToScreen(game.player.x, game.player.y - 104);
+        drawLesson(layerCtx, at.x, at.y, guide.text, guide.door ? 1.45 : 1.1, width, speech3d.hud?.(width, height));
       });
     }
   };

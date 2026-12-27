@@ -416,7 +416,7 @@ export class CampaignRoute {
     const summary = icons(result.mask) + '   Rank ' + rank + '   ·   ' + seconds(result.ms) +
       (result.added ? '   ·   +' + stars(result.added) + ' ★' : '');
     const line = completed ? '◆ Encore complete  ·  ' + ENCORES[stage][0] :
-      next ? 'Next  /  ' + next.name : 'Your drawing is safe. Take the door home.';
+      next ? 'Next  /  ' + next.name : 'Your drawing is safe. One side of the door is missing: draw it.';
     strip(game, chapter, 'Stage ' + pad(stage) + ' clear', title, summary, line, 4.5, stage + 1);
     const perk = el('route-perk');
     if (perk) {

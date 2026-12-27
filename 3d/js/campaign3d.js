@@ -1,8 +1,8 @@
 import { particles } from '../../js/engine/particles.js?v=10.8';
 import { audio } from '../../js/engine/audio.js?v=10.8';
 import { speech3d as speech } from './speech3d.js?v=11.9';
-import { STORY_BEATS } from './story.js?v=1.1';
-import { speakerKey } from './story_cast.js?v=1.1';
+import { STORY_BEATS } from './story.js?v=1.2';
+import { speakerKey } from './story_cast.js?v=1.2';
 import { combat } from '../../js/systems/combat.js?v=10.8';
 import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
 import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.8';

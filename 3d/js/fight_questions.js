@@ -302,7 +302,7 @@ export function payAnswer(z, type, { word = null, x = z?.x, y = z?.y, teaches = 
   answerCounts[type] = (answerCounts[type] || 0) + 1;
   if (teaches) learn(type);
   audio.playAnswer?.(type);
-  particles.addComicPopup(x, y - (z?.height || 50) - 26, word || a.word, a.color, '#101014');
+  particles.addComicPopup(x, y - (z?.height || 50) - 26, word || a.word, a.color, '#ffffff');
   particles.addShockwave(x, y - 18, 78, a.color, 5);
   if (z && !z.isDead) {
     if (a.stun > 0) z.applyStun?.(a.stun);

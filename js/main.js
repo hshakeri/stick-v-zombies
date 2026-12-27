@@ -727,7 +727,7 @@ particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ TROPHY ROOM
 	}
 	if (zombieCount) {
 	  if (this.stageManager.exitDoor.isOpen) {
-	zombieCount.innerHTML = `<span style="color: #34d399;">${this.stageManager.isTrophyRoom ? '★ EXPLORE ➔ RESULTS' : '★ DOOR OPEN ➔ ENTER EXIT'}</span>`;
+	zombieCount.innerHTML = `<span style="color: #34d399;">${this.stageManager.isTrophyRoom ? '★ EXPLORE ➔ RESULTS' : this.stageManager.exitNote || '★ DOOR OPEN ➔ ENTER EXIT'}</span>`;
 	  } else {
 		zombieCount.innerText = `Zombies: ${waves.getAliveCount()}`;
 	  }
