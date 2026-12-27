@@ -5,11 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CROWDED, SOUNDS, audio } from '../js/engine/audio.js?v=10.8';
-import { installJuiceSounds } from '../3d/js/combat_juice.js?v=2.0';
+import { CROWDED, SOUNDS, audio } from '../js/engine/audio.js?v=10.9';
+import { installJuiceSounds } from '../3d/js/combat_juice.js?v=2.1';
 import { PlayerSettings } from '../3d/js/player_settings.js?v=1.5';
 import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.1';
-import { VOICES, Voices, planSpeech } from '../3d/js/voice_fx.js?v=1.2';
 import { fakeContext } from './support/fake-audio.mjs';
 
 installJuiceSounds(new audio.constructor(), () => 0); // adds the combat recipes
@@ -161,13 +160,4 @@ test('Every stage has chords under its tune, in key, and a second half that diff
     const notes = (from) => JSON.stringify(played.filter(([t]) => t >= from && t < from + half).map(([t, hz]) => [t - from, Math.round(hz)]));
     assert.notEqual(notes(0), notes(half), `stage ${stage} turns its tune around`);
   }
-});
-
-test('Voices speak through the desk and ring in the same room as the fight', () => {
-  const { a, voices } = engine();
-  const v = new Voices(a);
-  assert.equal(v.say({ id: 1, voice: 'orange', priority: 3, plan: planSpeech([{ text: 'HELLO THERE!' }], VOICES.orange) }), true);
-  assert.ok(voices.length > 0);
-  assert.ok(v.bus().to.includes(a.masterGain));
-  assert.ok(v.bus().to.some((n) => n.to?.includes(a.room)));
 });

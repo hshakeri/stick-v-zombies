@@ -1,14 +1,14 @@
-import { particles } from '../../js/engine/particles.js?v=10.8';
-import { audio } from '../../js/engine/audio.js?v=10.8';
-import { speech3d as speech } from './speech3d.js?v=11.9';
-import { STORY_BEATS } from './story.js?v=1.2';
-import { speakerKey } from './story_cast.js?v=1.2';
-import { combat } from '../../js/systems/combat.js?v=10.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.8';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.8';
+import { particles } from '../../js/engine/particles.js?v=10.9';
+import { audio } from '../../js/engine/audio.js?v=10.9';
+import { speech3d as speech } from './speech3d.js?v=12.0';
+import { STORY_BEATS } from './story.js?v=1.3';
+import { speakerKey } from './story_cast.js?v=1.3';
+import { combat } from '../../js/systems/combat.js?v=10.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=10.9';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=10.9';
 import { paceEncounter } from './encounters.js?v=1.2';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.0';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.1';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.2';
 import {
   dampVx,
@@ -22,7 +22,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=2.4';
+} from './boss_motion.js?v=2.5';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -1788,7 +1788,7 @@ export class CreakingBoss {
   startBlinkAmbush(player, camera) {
     this.state = 'blink_windup';
     this.actionKind = 'creaking_blink';
-    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.46 : 0.58;
+    this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.58;
     this.rollStartX = this.x;
     this.rollDirection = player.x >= this.x ? 1 : -1;
     this.facing = this.rollDirection;

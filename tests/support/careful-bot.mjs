@@ -659,7 +659,7 @@ export function readThreats(ctx) {
     if (!p || p.dead || p.isDead) continue;
     flight(out, p, p.kind || 'bowsy_shot', ctx, {
       x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, gravity: p.gravity || 0, radius: p.radius || 20,
-      life: Math.max(0, p.life ?? PLAN_HORIZON), centerY: 34, damage: p.damage || 17,
+      delay: p.delay || 0, life: Math.max(0, p.life ?? PLAN_HORIZON), centerY: 34, damage: p.damage || 17,
       bounce: p.bouncesLeft > 0 ? { floorY: ctx.groundY - (p.radius || 20) * 0.65, vy: p.bounceVy || -440, count: p.bouncesLeft } : null
     });
   }

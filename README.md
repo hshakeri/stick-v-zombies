@@ -100,7 +100,7 @@ Clearing a stage also reveals its **◇ Encore** on the map. Try the trick on a 
 
 Someone took the last frame of Orange's drawing, and without an ending nothing can end: deleted things keep getting up. The trail runs through three pieces of a key, a king who cannot stop, a tune played back by the sand, and a thief who signs in as H4C3R. Friends join as the story reaches them, talk to each other on the way, and all meet again in the last frame.
 
-Every line lives in one [script](3d/js/story.js) shared by both editions. A friend speaks from the stage they join. The tests check that each line fits its bubble and that every speaker has a name tag, a portrait and a voice of their own.
+Most lines live in one [script](3d/js/story.js) shared by both editions. A friend speaks from the stage they join. The tests check that each line fits its bubble and that every speaker has a name tag, a portrait and a voice of their own.
 
 The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/encounters.js) and [stage music](3d/js/score.js) drive both editions. Each chapter has its own sound. Listen for the desktop melody again in the trophy room.
 
@@ -203,7 +203,7 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 ## 🎨 Visual & Audio Features
 - **Hand-Drawn Line Boil**: Every stick figure's line work shimmers on a slow deterministic clock, like ink re-drawn frame to frame; sketch blocks draw themselves into existence and Orange is re-inked limb by limb at every stage door.
 - **Comic-Book Speech Bubbles**: Each bubble carries its speaker's portrait, name tag and lettering. Friends talk in pale round bubbles, villains in dark jagged ones, H4C3R in a terminal. Someone off screen calls in from the edge. Bubbles settle beside the HUD and the touch controls, and the letters appear in time with the voice.
-- **A Voice for Everyone**: Speech is synthesized syllable by syllable from the words themselves, with a pitch, tone and pace for each character. Questions rise, shouts sit high, and the Warden really sniffs. Voices have their own volume slider.
+- **A Voice for Everyone**: All 530 lines are spoken in plain words, each character in a voice of their own. One person talks at a time, the music and the fight step back while they do, and text and mouths follow the recording. Creature noises are still synthesized: the Warden really sniffs. Voices have their own volume slider.
 - **A Dressed Cast**: Red's headband, Blue's hat and flask, Yellow's goggles, Green's headphones, Purple's scarf, the Chosen One's embers and the king's crown and cape look the same in 2D, in 3D and on the portraits. Mouths move with the words, and everyone has a habit when they stand idle.
 - **Embedded Fonts**: A Bungee subset for the display type ships inside the stylesheet, and subsets of Comic Neue, Bangers, Silkscreen and JetBrains Mono for the bubbles ship [as a module](3d/js/speech_fonts.js). All five are under the SIL Open Font License 1.1, and none needs a download.
 - **100% Procedural Web Audio Synthesizer**: Every sound is a short recipe in one [table](js/engine/audio.js), built from struck, breathed and bowed layers with its own level, place in the stereo field and small changes on each repeat. Hits, bells and pickups are tuned to the key of the music. Music, effects and voices are levelled against each other, important sounds make room for themselves, and a limiter keeps the busiest fight clean.
@@ -231,5 +231,9 @@ npm run bench
 ```
 
 Three scripted players fight all 34 stages headlessly in about ten seconds: one that mashes, one that reads the warnings, and one that uses the arena. The table shows how long each stage took and how much health it cost. `--difficulty all` compares the three settings, `--stages 4,8,28-32` narrows it down, and `--check` fails when a stage leaves its range. `npm test` runs the same check. The ranges are in [balance-probe.mjs](tests/support/balance-probe.mjs); after a change that is meant to move the balance, update them from the table.
+
+### The voices
+
+After changing or adding a line, record it with [make-voices.py](scripts/make-voices.py); the head of the file says what it needs. It reads the list from [voice-lines.mjs](scripts/voice-lines.mjs), which also holds the cast, has each line spoken by an open speech model ([Kokoro](https://github.com/hexgrad/kokoro), Apache 2.0), checks with a speech recogniser that the words can be understood, and packs the results by chapter into `3d/voice/`. `npm test` fails when a line has no recording.
 
 Run `npm run bump` after editing a script or stylesheet. It gives the changed files, and everything that imports them, a new `?v=` compared with what is published, so returning players never mix old and new files.

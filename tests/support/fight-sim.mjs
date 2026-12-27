@@ -21,27 +21,27 @@
 //
 // The 2D and 3D editions share these boss classes, so the numbers hold for both.
 // ============================================================================
-import { Game } from '../../js/main.js?v=10.8';
-import { Camera } from '../../js/engine/camera.js?v=10.8';
-import { input } from '../../js/engine/input.js?v=10.8';
-import { particles } from '../../js/engine/particles.js?v=10.8';
-import { speech as speech2d } from '../../js/engine/speech.js?v=10.8';
-import { Player } from '../../js/entities/player.js?v=10.8';
-import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.1';
-import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
-import { allies } from '../../js/entities/allies.js?v=10.8';
-import { StageManager } from '../../js/systems/stages.js?v=10.8';
-import { waves } from '../../js/systems/waves.js?v=10.8';
-import { combat } from '../../js/systems/combat.js?v=10.8';
-import { shop } from '../../js/systems/shop.js?v=10.8';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=14.3';
-import { speech3d } from '../../3d/js/speech3d.js?v=11.9';
-import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.5';
+import { Game } from '../../js/main.js?v=10.9';
+import { Camera } from '../../js/engine/camera.js?v=10.9';
+import { input } from '../../js/engine/input.js?v=10.9';
+import { particles } from '../../js/engine/particles.js?v=10.9';
+import { speech as speech2d } from '../../js/engine/speech.js?v=10.9';
+import { Player } from '../../js/entities/player.js?v=10.9';
+import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.2';
+import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
+import { allies } from '../../js/entities/allies.js?v=10.9';
+import { StageManager } from '../../js/systems/stages.js?v=10.9';
+import { waves } from '../../js/systems/waves.js?v=10.9';
+import { combat } from '../../js/systems/combat.js?v=10.9';
+import { shop } from '../../js/systems/shop.js?v=10.9';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=14.4';
+import { speech3d } from '../../3d/js/speech3d.js?v=12.0';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.6';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.2';
-import { getComboCam } from '../../3d/js/combo_cam.js?v=2.1';
-import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.3';
-import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=2.4';
+import { getComboCam } from '../../3d/js/combo_cam.js?v=2.2';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.4';
+import { bowsyMarioState } from '../../3d/js/bowsy_mario.js?v=2.5';
 import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=10.8';
 import { CAREFUL_REACTION, choosePlan, platformsFrom, playerState, readThreats } from './careful-bot.mjs';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';
@@ -55,11 +55,17 @@ const ATTACK_INTERVAL = 0.14;    // a fast but human button-mash
 const WEAPON_INTERVAL = 1.6;
 
 // ---------------------------------------------------------------------------
-// Seeded randomness and a muted console, both restored after each run.
+// Seeded randomness, a clock that follows the fight and a muted console, all
+// restored after each run. Speech cooldowns and hitstops read the clock: on the
+// real one, a run depended on how busy the machine was.
 // ---------------------------------------------------------------------------
+let simClock = 1e6; // ms; only ever moves forward, so nothing lies in the future of the next run
 export function withSeededRandom(seed, fn) {
   let state = seed >>> 0;
   const origRandom = Math.random;
+  const origNow = performance.now;
+  simClock += 60000;
+  performance.now = () => simClock;
   Math.random = () => {
     state = (state + 0x6d2b79f5) | 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
@@ -70,6 +76,7 @@ export function withSeededRandom(seed, fn) {
     return fn();
   } finally {
     Math.random = origRandom;
+    performance.now = origNow;
   }
 }
 
@@ -362,7 +369,8 @@ function makeBot(kind, run) {
         input.actions.jumpPressed = true;
       }
       // Right above it on a platform: walk off the end and drop, instead of standing there.
-      if (!this.stepOff && above < -110 && dist < 60 && player.isGrounded) this.stepOff = { y: player.y, dir: player.x > 0 ? 1 : -1 };
+      const onPlatform = player.isGrounded && player.y < (run.game.groundY || 0) - 20; // not on the rim of a hole it fell into
+      if (!this.stepOff && above < -110 && dist < 60 && onPlatform) this.stepOff = { y: player.y, dir: player.x > 0 ? 1 : -1 };
       if (this.stepOff) {
         if (player.y > this.stepOff.y + 20) this.stepOff = null;
         else {
@@ -708,6 +716,7 @@ function beginRun(sim, dt) {
 function stepFrame(run, brain, dt) {
   brain.step(dt, run.game.player);
   run.game.update(dt);
+  simClock += dt * 1000;
   endFrameInput();
   absorbDirectDamage(run);
   run.clock.t += dt;

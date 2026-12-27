@@ -1,80 +1,70 @@
 // ============================================================================
-// Voices for the speech bubbles, made in Web Audio: nobody speaks a real
-// language, but every line has the rhythm, tune and vowels of its words.
+// Voices for the speech bubbles. Every line is spoken by a recorded voice, one
+// for each character (scripts/make-voices.py records them, voice_lines.js finds
+// them). What is made here is everything around the words:
 //
-//   planSpeech()    turns a line into syllables on a clock. The typewriter,
-//                   the voice and the speaker's mouth all follow this clock.
-//   renderVoice()   plays a plan through one character's voice: a tone shaped
-//                   by two vowel filters, breath for the consonants, and an
-//                   effect (ring modulation, bit reduction, echo, telephone).
-//   Voices          keeps at most two voices, puts them where the speaker
-//                   stands and dips the music under important lines.
-//
-// Creature noises (*ROAR*, *PURR*, *SNIFF*) have their own recipes.
+//   planSpeech()    puts a line on a clock. The typewriter and the speaker's
+//                   mouth follow the loudness of the recording, so letters and
+//                   lips keep time with the voice, with the sound on or off.
+//   renderVoice()   plays a plan: the recording through a light effect that
+//                   suits the speaker, and the creature noises (*ROAR*, *PURR*,
+//                   *SNIFF*), which are made in Web Audio.
+//   Voices          loads the recordings a chapter at a time, lets one person
+//                   talk at a time, puts them where they stand, and moves the
+//                   music and the fight back while they do.
 // ============================================================================
-import { speakerKey } from './story_cast.js?v=1.2';
-import { getMusicDirector } from './music_director.js?v=1.4';
+import { speakerKey } from './story_cast.js?v=1.3';
+import { chapterOf } from './story.js?v=1.3';
+import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.0';
 
-/** Characters typed per second by a speaker without a pace of their own. */
+/** Characters typed per second in a line without a recording. */
 export const DEFAULT_CPS = 35;
-// Measured in play: clearly above the music, under the impact of a hit.
+// Set by measurement: every word above a full fight, and nothing over the limiter.
 export const BASE_VOICE_GAIN = 1.5;
-export const MAX_VOICES = 2;
+/** How far the music and the effects step back while somebody talks. */
+export const DUCK = Object.freeze({ music: 0.38, fight: 0.55 });
+/** A recording that is still loading may start this much late (s). After that the line stays silent. */
+export const LATE = 0.7;
 const SENTENCE_PAUSE = 0.16;
 const COMMA_PAUSE = 0.07;
-
-// Two lowest resonances of the mouth for each written vowel (Hz).
-const VOWELS = {
-  a: [800, 1250], e: [530, 1850], i: [350, 2300], o: [520, 900], u: [370, 800], y: [330, 2200], m: [280, 950]
-};
-const NOISY = { s: [6500, 0.9], z: [5200, 0.7], x: [5800, 0.9], f: [4200, 0.6], h: [1900, 0.5], c: [4200, 0.7], t: [4600, 0.7], k: [2300, 0.7], q: [2100, 0.6], p: [1100, 0.6], g: [1500, 0.4], j: [3400, 0.6], b: [600, 0.4], d: [2800, 0.4] };
+const KEEP_DECODED = 40;
 
 /**
- * hz      speaking pitch          size   mouth size: above 1 is a smaller, brighter speaker
- * wave    tone                    range  how far the tune moves (semitones)
- * cps     typing pace             breath consonant noise
- * sub     octave below            vib    [rate, cents]
- * glide   seconds between notes   fx     { ring, crush, echo, chop, drive }
- * level   set by measurement, so that friends sound equally loud and bosses a little louder
+ * hz      the pitch of the speaker's growls and roars
+ * cps     typing pace of a line without a recording
+ * level   friends sound equally loud, bosses a little louder
+ * fx      { drive, echo, ring, radio }: kept light, so that no word is lost in them
  */
-const voice = (hz, wave, size, cps, more = {}) => Object.freeze({ hz, wave, size, cps, range: 3, breath: 0.35, sub: 0, vib: null, glide: 0.03, level: 1, fx: null, ...more });
+const voice = (hz, cps = DEFAULT_CPS, more = {}) => Object.freeze({ hz, cps, level: 1, fx: null, ...more });
 export const VOICES = Object.freeze({
   // Friends
-  orange: voice(215, 'sawtooth', 1.08, DEFAULT_CPS, { range: 4, level: 0.55 }),
-  red: voice(255, 'sawtooth', 1.16, 42, { range: 5.5, level: 0.63 }),
-  blue: voice(178, 'triangle', 1, 32, { range: 2.5, vib: [4.5, 14], level: 0.75 }),
-  yellow: voice(292, 'square', 1.22, 40, { range: 4.5, level: 0.51 }),
-  green: voice(233, 'triangle', 1.1, 34, { range: 5, vib: [5.5, 26], glide: 0.045, sings: true, level: 0.77 }),
-  purple: voice(330, 'sawtooth', 1.3, 42, { range: 6, vib: [6, 18], level: 0.58 }),
-  chosen: voice(108, 'sawtooth', 0.88, 26, { range: 1.2, sub: 0.3, level: 0.53 }),
-  king: voice(126, 'sawtooth', 0.9, 30, { range: 3, vib: [4, 22], sub: 0.15, level: 0.55 }),
-  cursor: voice(520, 'square', 1.5, 46, { range: 7, breath: 0.1, glide: 0.002, steps: 3, level: 0.25 }),
-  player2: voice(270, 'sawtooth', 1.18, 38, { range: 4, level: 0.59 }),
-  cured_mario: voice(300, 'sawtooth', 1.12, 34, { range: 8, vib: [6, 20], level: 0.37 }),
+  orange: voice(215), red: voice(255, 42), blue: voice(178, 32), yellow: voice(292, 40), green: voice(233, 34),
+  purple: voice(330, 42), chosen: voice(108, 26), king: voice(126, 30), cursor: voice(520, 46, { fx: { ring: 0.16 } }),
+  player2: voice(270, 38), cured_mario: voice(300, 34),
   // Bosses
-  titan: voice(58, 'sawtooth', 0.62, 22, { range: 1.5, sub: 0.6, breath: 0.6, fx: { drive: 3, echo: 0.2 }, level: 0.61 }),
-  dark_lord: voice(84, 'sawtooth', 0.78, 27, { range: 2, sub: 0.4, breath: 0.7, fx: { drive: 2.5, echo: 0.25 }, level: 0.6 }),
-  king_orange: voice(126, 'sawtooth', 0.9, 30, { range: 3, vib: [4, 22], sub: 0.15, loops: true, fx: { echo: 0.15 }, level: 0.71 }),
-  creeper_lord: voice(150, 'square', 0.92, 33, { range: 5, breath: 1, level: 0.66 }),
-  giant_cat: voice(205, 'sawtooth', 0.86, 30, { range: 7, vib: [5, 40], glide: 0.09, level: 0.58 }),
-  lucky_orb: voice(390, 'square', 1.35, 34, { range: 9, steps: 4, breath: 0.1, fx: { echo: 0.3 }, level: 0.23 }),
-  ender_dragon: voice(66, 'sawtooth', 0.6, 22, { range: 2, sub: 0.6, breath: 0.8, fx: { drive: 2.5, echo: 0.4 }, level: 0.61 }),
-  warden: voice(52, 'sawtooth', 0.55, 20, { range: 1, sub: 0.7, breath: 1, fx: { drive: 3, echo: 0.35 }, level: 0.63 }),
-  creaking: voice(96, 'square', 0.7, 21, { range: 2, breath: 1, vib: [13, 70], fx: { echo: 0.2 }, level: 0.53 }),
-  mutated_enderman: voice(140, 'sawtooth', 0.8, 30, { range: 8, glide: 0.002, breath: 0.6, fx: { ring: 87, chop: 17, echo: 0.2 }, level: 1.8 }),
-  h4c3r: voice(172, 'sawtooth', 1, 44, { range: 4, glide: 0.004, breath: 0.4, fx: { ring: 46, crush: 9 }, level: 1.5 }),
-  h4c3r_small: voice(285, 'triangle', 1.32, 24, { range: 2.5, vib: [5, 12], level: 0.55 }),
-  virabot: voice(210, 'square', 1.1, 48, { range: 1, glide: 0.001, breath: 0.2, fx: { ring: 130, crush: 6 }, level: 0.95 }),
-  bowsy_mario: voice(92, 'sawtooth', 0.78, 30, { range: 7, sub: 0.4, breath: 0.6, fx: { drive: 2 }, level: 0.75 }),
-  herobrine: voice(74, 'triangle', 0.7, 20, { range: 0.6, breath: 0.9, fx: { echo: 0.5 }, level: 0.85 }),
+  titan: voice(58, 22, { level: 1.15, fx: { drive: 1.6, echo: 0.12 } }),
+  dark_lord: voice(84, 27, { level: 1.15, fx: { echo: 0.2 } }),
+  king_orange: voice(126, 30, { level: 1.1, fx: { echo: 0.18 } }),
+  creeper_lord: voice(150, 33, { level: 1.1, fx: { drive: 1.4 } }),
+  giant_cat: voice(205, 30, { level: 1.1 }),
+  lucky_orb: voice(390, 34, { level: 1.1, fx: { echo: 0.16 } }),
+  ender_dragon: voice(66, 22, { level: 1.15, fx: { drive: 1.5, echo: 0.22 } }),
+  warden: voice(52, 20, { level: 1.15, fx: { drive: 1.5, echo: 0.2 } }),
+  creaking: voice(96, 21, { level: 1.1, fx: { echo: 0.16 } }),
+  mutated_enderman: voice(140, 30, { level: 1.15, fx: { ring: 0.3, echo: 0.12 } }),
+  h4c3r: voice(172, 44, { level: 1.1, fx: { ring: 0.26 } }),
+  h4c3r_small: voice(285, 24),
+  virabot: voice(210, 48, { level: 1.1, fx: { ring: 0.35 } }),
+  bowsy_mario: voice(92, 30, { level: 1.1, fx: { drive: 1.3 } }),
+  herobrine: voice(74, 20, { level: 1.1, fx: { echo: 0.28 } }),
   // Rocket Corp and the crowd
-  victim: voice(128, 'triangle', 0.9, 25, { range: 1.5, breath: 0.3, fx: { echo: 0.22 }, level: 0.67 }),
-  agent: voice(118, 'square', 0.95, 38, { range: 0.8, glide: 0.004, breath: 0.2, fx: { radio: true }, level: 0.57 }),
-  ballista: voice(240, 'square', 1.15, 38, { range: 7, steps: 2, glide: 0.002, breath: 0.1, level: 0.58 }),
-  primal: voice(88, 'sawtooth', 0.76, 28, { range: 4, sub: 0.3, breath: 0.7, fx: { drive: 2 }, level: 0.72 }),
-  hazard: voice(196, 'square', 1, 36, { range: 0, glide: 0.001, breath: 0.1, fx: { radio: true }, level: 0.5 }),
-  zombie: voice(92, 'sawtooth', 0.8, 22, { range: 3, vib: [3, 60], glide: 0.12, breath: 0.6, level: 0.48 }),
-  default: voice(160, 'sawtooth', 1, DEFAULT_CPS, { level: 0.49 })
+  victim: voice(128, 25, { level: 1.1, fx: { echo: 0.14 } }),
+  agent: voice(118, 38, { fx: { radio: true } }),
+  ballista: voice(240, 38),
+  primal: voice(88, 28, { fx: { drive: 1.4 } }),
+  hazard: voice(196, 36, { fx: { radio: true } }),
+  zombie: voice(92, 22, { level: 0.85 }),
+  default: voice(160)
 });
 
 /** H4C3R drops the act when it hurts, and in the epilogue: the small voice underneath. */
@@ -84,14 +74,19 @@ export function voiceIdFor(speakerId, mood = null) {
   return VOICES[key] ? key : 'default';
 }
 
-// The tune the stolen frame hums (score.js plays it as the home theme), in scale steps.
-const HOME_TUNE = [0, 2, 4, 1, 0];
-const SCALE = [0, 2, 4, 7, 9, 12, 14];
+/** The name of a line's recording: who says it and the words, without the *noises*. Empty when there are no words. */
+export function clipKey(voice, text) {
+  const words = String(text).replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+  return /[A-Z0-9]/.test(words) ? `${voice}|${words}` : '';
+}
 
-function hash(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
+/** The recording of a line: { key, pack, from, bytes, seconds, env }, or null when it has none. */
+export function clipFor(voiceId, text) {
+  const key = clipKey(voiceId, text);
+  const row = key && CLIPS[voiceId]?.[key.slice(voiceId.length + 1)];
+  if (!row) return null;
+  const [pack, from, bytes, ms, env] = row;
+  return { key, pack, from, bytes, seconds: ms / 1000, env };
 }
 
 function noiseRecipe(word) {
@@ -111,37 +106,22 @@ const NOISE_TIME = { shriek: 0.8, purr: 0.9, meow: 0.55, hiss: 0.6, sniff: 0.22,
 
 const VOWEL = /[aeiouy]/;
 /**
- * A line on a clock. `lines` are display lines { text, sound }.
+ * A line on a clock. `lines` are display lines { text, sound }; `clip` is the
+ * recording of their words (clipFor), if there is one.
  * at:        when each displayed character appears (seconds)
- * syllables: { t, d, vowel, cons, semi, open }
+ * syllables: { t, d, open }, the mouth of a line without a recording
  * noises:    { t, d, kind }
+ * clip:      { ...clip, t }, t being when the words begin
  * end:       when the last sound stops
  */
-export function planSpeech(lines, profile = VOICES.default) {
+export function planSpeech(lines, profile = VOICES.default, clip = null) {
   const step = 1 / profile.cps;
   const at = [];
   const syllables = [];
   const noises = [];
+  const letters = []; // indices into `at` of the characters the voice says
+  let wordsAt = null;
   let t = 0;
-  let sentence = [];
-  let words = 0;
-  const seed = hash(lines.map((l) => l.text).join(' '));
-  const closeSentence = (mark) => {
-    const n = sentence.length;
-    for (let i = 0; i < n; i++) {
-      const p = n > 1 ? i / (n - 1) : 0.5;
-      const s = sentence[i];
-      // The tune falls through a statement, lifts at the end of a question and sits high in a shout.
-      let semi = profile.range * (0.5 - p) + (s.first ? profile.range * 0.35 : 0) + (((seed >> (i % 13)) & 3) - 1.5) * profile.range * 0.12;
-      if (mark === '?') semi += p > 0.55 ? (p - 0.55) * 14 : 0;
-      else if (mark === '!') { semi += 1.6 + (s.first ? 1 : 0); s.loud = 1.25; }
-      else if (mark === '…') { semi -= 1 + p * 2; s.loud = 0.75; }
-      if (profile.sings) semi = SCALE[HOME_TUNE[(syllables.indexOf(s)) % HOME_TUNE.length]] + (mark === '!' ? 2 : 0) - 3;
-      if (profile.steps) semi = Math.round(semi / profile.steps) * profile.steps;
-      s.semi = semi;
-    }
-    sentence = [];
-  };
 
   for (let l = 0; l < lines.length; l++) {
     const { text, sound } = lines[l];
@@ -157,69 +137,52 @@ export function planSpeech(lines, profile = VOICES.default) {
       t += 0.08;
       continue;
     }
+    wordsAt ??= t;
     const lower = text.toLowerCase();
-    const last = l === lines.length - 1;
-    let i = 0;
-    while (i < text.length) {
+    for (let i = 0; i < text.length;) {
       const word = /^[a-z0-9']+/.exec(lower.slice(i))?.[0] || '';
       if (!word) {
+        letters.push(at.length);
         at.push(t);
         t += step;
-        const mark = lower[i];
-        const run = /^[.!?…]+/.exec(lower.slice(i))?.[0];
-        if (run && !/[.!?…]/.test(lower[i - 1] || '')) {
-          for (let k = 1; k < run.length; k++) { at.push(t); t += step; }
-          i += run.length;
-          closeSentence(run.includes('?') ? '?' : (run.includes('!') ? '!' : (run.length > 1 || run === '…' ? '…' : '.')));
-          if (i < text.length || !last) t += SENTENCE_PAUSE * (run.length > 1 && run[0] === '.' ? 1.5 : 1);
-          continue;
-        }
-        if (mark === ',' || mark === ':') t += COMMA_PAUSE;
+        if (/[.!?…]/.test(lower[i]) && !/[.!?…]/.test(lower[i + 1] || '')) t += SENTENCE_PAUSE;
+        else if (/[,:]/.test(lower[i])) t += COMMA_PAUSE;
         i++;
         continue;
       }
-      // One syllable per vowel group; a silent final E gives none, a word without vowels hums.
-      const start = t;
-      const groups = [];
       for (let k = 0; k < word.length; k++) {
-        if ((VOWEL.test(word[k]) || /\d/.test(word[k])) && !(k && VOWEL.test(word[k - 1]))) {
-          if (word[k] === 'e' && k === word.length - 1 && groups.length) continue;
-          let c = k;
-          while (c > 0 && !VOWEL.test(word[c - 1]) && k - c < 2) c--;
-          groups.push([k, word[k], c < k ? word[c] : '']);
-        }
+        if ((VOWEL.test(word[k]) || !k) && !(k && VOWEL.test(word[k - 1]))) syllables.push({ t: t + k * step, d: Math.max(0.09, 2.4 * step), open: 'aeo'.includes(word[k]) ? 1 : 0.6 });
       }
-      if (!groups.length) groups.push([Math.floor(word.length / 2), 'm', word[0]]);
-      const len = word.length * step;
-      groups.forEach(([k, v, cons], g) => {
-        const from = start + k * step;
-        const until = g + 1 < groups.length ? start + groups[g + 1][0] * step : start + len;
-        const s = {
-          t: from, d: Math.min(0.34, Math.max(0.055, until - from) * 0.92), vowel: VOWELS[v] ? v : 'e', cons,
-          semi: 0, loud: 1, first: g === 0 && word.length > 3, open: 'aeo'.includes(v) ? 1 : (v === 'm' ? 0.25 : 0.6)
-        };
-        syllables.push(s);
-        sentence.push(s);
-      });
-      for (let k = 0; k < word.length; k++) at.push(start + k * step);
-      t = start + len;
+      for (let k = 0; k < word.length; k++) {
+        letters.push(at.length);
+        at.push(t + k * step);
+      }
+      t += word.length * step;
       i += word.length;
-      words++;
     }
-    if (last) closeSentence('.');
-    else t += step;
+    if (l < lines.length - 1) t += step;
   }
-  closeSentence('.');
-  if (profile.loops) {
-    // The loop has the king: now and then a syllable repeats before he gets past it.
-    for (let i = syllables.length - 1; i >= 0; i--) {
-      if ((seed >> (i % 17)) % 4 === 0) syllables[i].repeat = 3;
-    }
+
+  const lastN = noises.at(-1);
+  if (clip && wordsAt !== null) {
+    followVoice(at, letters, clip, wordsAt);
+    return { at, syllables: [], noises, clip: { ...clip, t: wordsAt }, end: Math.max(wordsAt + clip.seconds, lastN ? lastN.t + lastN.d : 0) };
   }
   const lastS = syllables.at(-1);
-  const lastN = noises.at(-1);
-  const end = Math.max(t, lastS ? lastS.t + lastS.d : 0, lastN ? lastN.t + lastN.d : 0);
-  return { at, syllables, noises, end, words };
+  return { at, syllables, noises, clip: null, end: Math.max(t, lastS ? lastS.t + lastS.d : 0, lastN ? lastN.t + lastN.d : 0) };
+}
+
+/** Lets the letters appear while the voice sounds, and wait where it pauses. */
+function followVoice(at, letters, clip, start) {
+  const sounding = [...clip.env].map((c) => (c > '0' ? 1 : 0));
+  const total = sounding.reduce((a, b) => a + b, 0) || 1;
+  let slot = 0;
+  let before = 0;
+  letters.forEach((index, n) => {
+    const want = (n / letters.length) * total;
+    while (slot < sounding.length - 1 && before + sounding[slot] <= want) before += sounding[slot++];
+    at[index] = start + Math.min(clip.seconds, (slot + (sounding[slot] ? want - before : 0)) / ENV_HZ);
+  });
 }
 
 /** Characters of the plan shown after `elapsed` seconds. */
@@ -240,6 +203,13 @@ export function typedAt(plan, elapsed) {
 export function mouthAt(plan, elapsed) {
   if (!plan || elapsed > plan.end) return 0;
   for (const n of plan.noises) if (elapsed >= n.t && elapsed < n.t + n.d) return n.kind === 'sniff' || n.kind === 'purr' ? 0.15 : 1;
+  if (plan.clip) {
+    const x = (elapsed - plan.clip.t) * ENV_HZ - 0.5;
+    if (x < -0.5) return 0;
+    const i = Math.floor(x);
+    const level = (k) => +(plan.clip.env[k] || 0) / 9;
+    return Math.min(1, 1.25 * (level(i) + (level(i + 1) - level(i)) * (x - i)));
+  }
   let lo = 0;
   let hi = plan.syllables.length - 1;
   while (lo <= hi) {
@@ -262,29 +232,11 @@ function driveCurve(amount) {
   }
   return c;
 }
-function crushCurve(levels) {
-  const key = `crush${levels}`;
-  let c = curves.get(key);
-  if (!c) {
-    c = Float32Array.from({ length: 1025 }, (_, i) => Math.round((i / 512 - 1) * levels) / levels);
-    curves.set(key, c);
-  }
-  return c;
-}
-
-// Vocal cords close gently: their overtones fade faster than a synthesizer's sawtooth, which is
-// what makes a voice sound like a throat instead of a buzzer.
-const throats = new WeakMap();
-function throat(ctx, wave) {
-  if (wave === 'triangle' || !ctx.createPeriodicWave) return null;
-  if (!throats.has(ctx)) throats.set(ctx, {});
-  return throats.get(ctx)[wave] ||= ctx.createPeriodicWave(new Float32Array(33), Float32Array.from({ length: 33 }, (_, n) => (
-    n ? (wave === 'square' && n % 2 === 0 ? 0.3 : 1) / n ** 1.25 : 0)));
-}
 
 /**
- * Schedules one planned line on `ctx` and returns { stop(at) }. `dest` receives
- * the voice; `noise` is a buffer of white noise.
+ * Schedules one planned line on `ctx` and returns { speak(buffer, when), stop(at) }.
+ * The noises start at once; speak() plays the recording when it is there.
+ * `dest` receives the voice; `noise` is a buffer of white noise.
  */
 export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentTime, pan = 0, callIn = false, gain = 1 } = {}) {
   const p = profile;
@@ -300,123 +252,46 @@ export function renderVoice(ctx, dest, noise, plan, profile, { at = ctx.currentT
   };
   const chain = (...nodes) => { for (let i = 1; i < nodes.length; i++) nodes[i - 1].connect(nodes[i]); return nodes[nodes.length - 1]; };
   const start = (node, from, until) => { node.start(from); node.stop(until); sources.push(node); };
+  const until = at + plan.end + LATE + 0.4;
 
   const out = add('Gain', { gain: 0.5 * p.level * gain });
   // Anything that shapes the whole voice sits between `mix` and `out`.
   const mix = add('Gain', { gain: 1 });
   let tail = mix;
   const then = (node) => { tail.connect(node); tail = node; };
-  if (fx.drive) { then(add('WaveShaper', { curve: driveCurve(fx.drive), oversample: '2x' })); then(add('Gain', { gain: 0.6 })); }
-  if (fx.ring) {
-    const ring = add('Gain', { gain: 0.35 });
-    const osc = add('Oscillator', { type: 'sine', frequency: fx.ring });
-    const depth = add('Gain', { gain: 0.65 });
-    chain(osc, depth, ring.gain);
-    start(osc, at, at + plan.end + 0.3);
-    then(ring);
-  }
-  if (fx.crush) then(add('WaveShaper', { curve: crushCurve(fx.crush) }));
-  if (fx.chop) {
-    const chop = add('Gain', { gain: 0.6 });
-    const osc = add('Oscillator', { type: 'square', frequency: fx.chop });
-    const depth = add('Gain', { gain: 0.4 });
-    chain(osc, depth, chop.gain);
-    start(osc, at, at + plan.end + 0.3);
-    then(chop);
-  }
+  if (fx.drive) { then(add('WaveShaper', { curve: driveCurve(fx.drive), oversample: '2x' })); then(add('Gain', { gain: 0.85 })); }
   if (callIn || fx.radio) {
-    // A friend who calls in is heard through a small speaker.
-    then(add('BiquadFilter', { type: 'highpass', frequency: callIn ? 480 : 300 }));
-    then(add('BiquadFilter', { type: 'lowpass', frequency: callIn ? 2700 : 3600 }));
-    then(add('Gain', { gain: callIn ? 1.7 : 1.3 }));
+    // Heard through a small speaker: thinner, with every consonant left in.
+    then(add('BiquadFilter', { type: 'highpass', frequency: 330 }));
+    then(add('BiquadFilter', { type: 'peaking', frequency: 1900, Q: 0.8, gain: 5 }));
+    then(add('Gain', { gain: 1.1 }));
   }
   tail.connect(out);
+  if (fx.ring) {
+    // A metal shadow under the voice; the voice itself stays whole.
+    const ring = add('Gain', { gain: 0 });
+    const osc = add('Oscillator', { type: 'sine', frequency: 62 });
+    osc.connect(ring.gain);
+    start(osc, at, until);
+    chain(tail, ring, add('Gain', { gain: fx.ring * 2 }), out);
+  }
   if (fx.echo) {
-    const delay = add('Delay', { delayTime: 0.13 });
-    const back = add('Gain', { gain: fx.echo * 0.9 });
-    const wet = add('Gain', { gain: fx.echo });
-    chain(tail, delay, wet, out);
+    const delay = add('Delay', { delayTime: 0.17 });
+    const back = add('Gain', { gain: fx.echo * 0.8 });
+    chain(tail, delay, add('BiquadFilter', { type: 'lowpass', frequency: 1800 }), add('Gain', { gain: fx.echo }), out);
     chain(delay, back, delay);
   }
   if (pan && ctx.createStereoPanner) chain(out, add('StereoPanner', { pan }), dest);
   else out.connect(dest);
 
-  const { syllables, noises } = plan;
-  if (syllables.length) {
-    const from = at + Math.max(0, syllables[0].t - 0.02);
-    const until = at + plan.end + 0.08;
-    const pitch = [add('Oscillator', { type: p.wave })];
-    const cords = throat(ctx, p.wave);
-    if (cords) pitch[0].setPeriodicWave(cords);
-    const tone = add('Gain', { gain: 0 });
-    pitch[0].connect(tone);
-    if (p.sub) {
-      const sub = add('Oscillator', { type: 'triangle' });
-      chain(sub, add('Gain', { gain: p.sub }), tone);
-      pitch.push(sub);
-    }
-    // Nobody holds a pitch perfectly still.
-    const waver = add('Oscillator', { type: 'sine', frequency: 7.3 });
-    const drift = add('Gain', { gain: p.steps ? 0 : 9 });
-    waver.connect(drift);
-    drift.connect(pitch[0].detune);
-    start(waver, from, until);
-    if (p.vib) {
-      const lfo = add('Oscillator', { type: 'sine', frequency: p.vib[0] });
-      const depth = add('Gain', { gain: p.vib[1] });
-      lfo.connect(depth);
-      for (const o of pitch) depth.connect(o.detune);
-      start(lfo, from, until);
-    }
-    const f1 = add('BiquadFilter', { type: 'bandpass', frequency: 500, Q: 4 });
-    const f2 = add('BiquadFilter', { type: 'bandpass', frequency: 1500, Q: 6 });
-    const f3 = add('BiquadFilter', { type: 'bandpass', frequency: Math.min(3600, 2650 * p.size), Q: 7 });
-    const body = add('BiquadFilter', { type: 'lowpass', frequency: 420 * p.size, Q: 0.6 });
-    chain(tone, f3, add('Gain', { gain: 1.1 }), mix);
-    chain(tone, f1, add('Gain', { gain: 1.5 }), mix);
-    chain(tone, f2, add('Gain', { gain: 1.15 }), mix);
-    chain(tone, body, add('Gain', { gain: 0.55 }), mix);
-    for (const s of syllables) {
-      const t = at + s.t;
-      const hz = p.hz * 2 ** (s.semi / 12);
-      pitch.forEach((o, i) => {
-        o.frequency.setTargetAtTime(hz / (i + 1) * 1.03, t, p.glide + 0.001);
-        o.frequency.setTargetAtTime(hz / (i + 1) * 0.94, t + s.d * 0.5, s.d * 0.4);
-      });
-      const [a, b] = VOWELS[s.vowel];
-      f1.frequency.setTargetAtTime(a * p.size, t, 0.02);
-      f2.frequency.setTargetAtTime(Math.min(5000, b * p.size), t, 0.028);
-      const level = 0.62 * (s.loud || 1);
-      const beats = s.repeat || 1;
-      for (let r = 0; r < beats; r++) {
-        const rt = t + (s.d * r) / beats;
-        tone.gain.setTargetAtTime(level, rt, 0.012);
-        tone.gain.setTargetAtTime(0, rt + (s.d / beats) * 0.62, Math.max(0.012, (s.d / beats) * 0.2));
-      }
-    }
-    for (const o of pitch) {
-      o.frequency.setValueAtTime(p.hz, at);
-      start(o, from, until);
-    }
-    if (p.breath && noise) {
-      const src = add('BufferSource', { buffer: noise, loop: true });
-      const band = add('BiquadFilter', { type: 'bandpass', frequency: 4000, Q: 1.8 });
-      const air = add('Gain', { gain: 0 });
-      chain(src, band, air, mix);
-      for (const s of syllables) {
-        const c = NOISY[s.cons];
-        if (!c) continue;
-        const t = at + Math.max(0, s.t - 0.03);
-        band.frequency.setValueAtTime(Math.min(7200, c[0] * 0.85 * Math.sqrt(p.size)), t);
-        air.gain.setTargetAtTime(c[1] * p.breath * 0.42, t, 0.006);
-        air.gain.setTargetAtTime(0, t + 0.028, 0.012);
-      }
-      start(src, from, until);
-    }
-  }
-  for (const n of noises) creature(ctx, { add, chain, start, mix, noise }, n.kind, at + n.t, n.d, p);
+  for (const n of plan.noises) creature(ctx, { add, chain, start, mix, noise }, n.kind, at + n.t, n.d, p);
 
   return {
+    speak(buffer, when) {
+      const src = add('BufferSource', { buffer });
+      src.connect(mix);
+      start(src, when, when + buffer.duration + 0.05);
+    },
     stop(when = ctx.currentTime) {
       try {
         out.gain.cancelScheduledValues(when);
@@ -486,10 +361,13 @@ function creature(ctx, { add, chain, start, mix, noise }, kind, t, d, p) {
 
 // --- Mixer --------------------------------------------------------------------
 export class Voices {
-  constructor(audio) {
+  constructor(audio, { fetch = globalThis.fetch?.bind(globalThis) } = {}) {
     this.audio = audio;
     this.volume = 1;
-    this.playing = [];
+    this.talking = null;   // { id, priority, until, handle }
+    this.fetch = fetch;
+    this.packs = new Map();   // group -> { bytes } or { loading }
+    this.decoded = new Map(); // key -> AudioBuffer or a promise of one, oldest first
   }
 
   /** The voices have their own level next to music and effects. Null until the sound starts. */
@@ -497,15 +375,17 @@ export class Voices {
     const a = this.audio;
     if (!a.ctx || !a.masterGain) return null;
     if (this._bus?.context !== a.ctx) {
+      this.decoded.clear();
       this._bus = a.ctx.createGain();
       this._bus.connect(a.masterGain);
       if (a.room) {
-        // The speaker stands in the same room as the fight.
+        // The speaker stands in the same room as the fight, close to the listener.
         const send = a.ctx.createGain();
-        send.gain.value = 0.2;
+        send.gain.value = 0.07;
         this._bus.connect(send);
         send.connect(a.room);
       }
+      this.beds = [[a.musicBed, DUCK.music], [a.sfxBed, DUCK.fight]].filter(([bed]) => bed);
       this.setVolume(this.volume);
     }
     return this._bus;
@@ -516,26 +396,100 @@ export class Voices {
     if (this._bus) this._bus.gain.setValueAtTime(BASE_VOICE_GAIN * value, this.audio.ctx.currentTime);
   }
 
-  /** line: { id, voice, plan, priority, pan, callIn } */
+  /** Steps the music and the fight back from `from` until `until`. */
+  duck(from, until) {
+    for (const [{ gain }, depth] of this.beds || []) {
+      gain.cancelScheduledValues(from);
+      gain.setTargetAtTime(1 - (1 - depth) * Math.min(1, this.volume), from, 0.04);
+      gain.setTargetAtTime(1, until, 0.16);
+    }
+  }
+
+  // --- Recordings ---------------------------------------------------------------
+
+  /** Loads what will be said on a stage and on the next one. False while the sound is off. */
+  enter(stage) {
+    if (!this.audio.enabled || !this.audio.ctx || this.volume <= 0) return false;
+    for (const group of ['crew', chapterOf(stage), chapterOf(Math.min(34, stage + 1))]) this.load(group);
+    return true;
+  }
+
+  /** The bytes of one group of recordings. Asked for once, and again after a failure. */
+  load(group) {
+    if (!PACKS[group] || !this.fetch) return Promise.resolve(null);
+    let pack = this.packs.get(group);
+    if (!pack) {
+      const url = new URL(`../voice/${PACKS[group]}`, import.meta.url);
+      pack = { bytes: null, loading: null };
+      pack.loading = this.fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`)))).then(
+        (bytes) => { pack.bytes = bytes; return bytes; },
+        () => { this.packs.delete(group); return null; }
+      );
+      this.packs.set(group, pack);
+    }
+    return pack.bytes ? Promise.resolve(pack.bytes) : pack.loading;
+  }
+
+  /** The decoded recording if it is ready, else a promise of it (or of null). */
+  recording(clip) {
+    const have = this.decoded.get(clip.key);
+    if (have) {
+      this.decoded.delete(clip.key);
+      this.decoded.set(clip.key, have);
+      return have;
+    }
+    const { ctx } = this.audio;
+    const wait = this.load(clip.pack)
+      .then((bytes) => (bytes ? ctx.decodeAudioData(bytes.slice(clip.from, clip.from + clip.bytes)) : null))
+      .catch(() => null)
+      .then((buffer) => {
+        if (buffer && this.audio.ctx === ctx) this.decoded.set(clip.key, buffer);
+        else this.decoded.delete(clip.key);
+        return buffer;
+      });
+    this.decoded.set(clip.key, wait);
+    while (this.decoded.size > KEEP_DECODED) this.decoded.delete(this.decoded.keys().next().value);
+    return wait;
+  }
+
+  /** Gets a line that is about to be said ready. */
+  warm(plan) {
+    if (plan?.clip && this.bus() && this.audio.enabled && this.volume > 0) this.recording(plan.clip);
+  }
+
+  // --- Talking ------------------------------------------------------------------
+
+  /** line: { id, voice, plan, priority, pan, callIn }. False when it stays a written line. */
   say(line) {
     const a = this.audio;
-    if (!a.enabled || !a.ctx || !line?.plan || this.volume <= 0) return false;
+    const { plan } = line || {};
+    if (!a.enabled || !a.ctx || !plan || this.volume <= 0 || (!plan.clip && !plan.noises.length)) return false;
     try {
       a.resume?.();
+      const bus = this.bus();
       const now = a.ctx.currentTime;
-      this.playing = this.playing.filter((v) => v.until > now);
-      if (this.playing.length >= MAX_VOICES) {
-        const weakest = this.playing.reduce((w, v) => (v.priority < w.priority ? v : w));
-        if (weakest.priority > line.priority) return false;
-        this.hush(weakest.id);
+      if (this.talking && this.talking.until > now) {
+        // One at a time: two people talking at once are two people nobody understands.
+        if (this.talking.priority >= line.priority) return false;
+        this.hush(this.talking.id);
       }
-      const profile = VOICES[line.voice] || VOICES.default;
-      // A second voice speaks under the first.
-      const handle = renderVoice(a.ctx, this.bus(), a.noiseBuffer, line.plan, profile, {
-        at: now + 0.02, pan: line.pan || 0, callIn: line.callIn, gain: this.playing.length ? 0.75 : 1
-      });
-      this.playing.push({ id: line.id, priority: line.priority, until: now + line.plan.end + 0.2, handle });
-      if (line.priority >= 4) getMusicDirector()?.pump(0.66, Math.min(1.8, line.plan.end));
+      const at = now + 0.02;
+      const handle = renderVoice(a.ctx, bus, a.noiseBuffer, plan, VOICES[line.voice] || VOICES.default, { at, pan: line.pan || 0, callIn: line.callIn });
+      const mine = this.talking = { id: line.id, priority: line.priority, until: at + plan.end, handle };
+      const begin = (buffer) => {
+        const t = a.ctx.currentTime;
+        const planned = at + plan.clip.t;
+        if (!buffer || this.talking !== mine || t > planned + LATE) return;
+        const when = Math.max(t, planned);
+        handle.speak(buffer, when);
+        mine.until = when + buffer.duration;
+      };
+      if (plan.clip) {
+        const recording = this.recording(plan.clip);
+        if (recording.then) recording.then(begin);
+        else begin(recording);
+      }
+      this.duck(now, at + plan.end);
       return true;
     } catch (e) {
       return false;
@@ -544,20 +498,20 @@ export class Voices {
 
   /** A few words from Orange, to set the volume by. */
   sample() {
-    this.hush('sample');
-    return this.say({ id: 'sample', voice: 'orange', priority: 5, plan: planSpeech([{ text: 'HOW DO I SOUND?' }], VOICES.orange) });
+    this.hushAll();
+    const text = 'HOW DO I SOUND?';
+    return this.say({ id: 'sample', voice: 'orange', priority: 5, plan: planSpeech([{ text }], VOICES.orange, clipFor('orange', text)) });
   }
 
   hush(id) {
-    const i = this.playing.findIndex((v) => v.id === id);
-    if (i < 0) return;
-    this.playing[i].handle.stop();
-    this.playing.splice(i, 1);
+    if (this.talking?.id !== id) return;
+    this.talking.handle.stop();
+    this.talking = null;
+    if (this.audio.ctx) this.duck(this.audio.ctx.currentTime, this.audio.ctx.currentTime);
   }
 
   hushAll() {
-    for (const v of this.playing) v.handle.stop();
-    this.playing.length = 0;
+    if (this.talking) this.hush(this.talking.id);
   }
 }
 

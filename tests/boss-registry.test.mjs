@@ -5,8 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
-import { SCENES } from '../3d/js/story.js?v=1.2';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.2';
+import { SCENES } from '../3d/js/story.js?v=1.3';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.3';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,10 +33,10 @@ import {
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=13.5';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.4';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=11.9';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.2';
+} from '../3d/js/gameplay_features.js?v=13.6';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.5';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.0';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.3';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

@@ -5,25 +5,28 @@
 // which has to stay inside its 500 KB source budget. Each installer is
 // idempotent, so calling it twice (or from both editions in a test run) is safe.
 // ============================================================================
-import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.8';
-import { audio } from '../../js/engine/audio.js?v=10.8';
-import { installWorldPlay } from './world_play.js?v=1.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
-import { Zombie } from '../../js/entities/zombies.js?v=10.8';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=10.8';
-import { KingOrange } from '../../js/entities/king_orange.js?v=10.8';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=10.8';
-import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=2.0';
+import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.9';
+import { audio } from '../../js/engine/audio.js?v=10.9';
+import { installWorldPlay } from './world_play.js?v=1.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
+import { Zombie } from '../../js/entities/zombies.js?v=10.9';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=10.9';
+import { KingOrange } from '../../js/entities/king_orange.js?v=10.9';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=10.9';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=2.1';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=2.4';
+import { installBossMotion } from './boss_motion.js?v=2.5';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { difficulty, DIFFICULTIES, MIN_TELL, tellTime } from './difficulty.js?v=1.0';
 import { isLesson } from './encounters.js?v=1.2';
 import {
   countAttackers, hasLearned, installFightQuestions, isCommitted, isHeavyHit, isHeavyMove, LESSON_HOLD, returnAcid, withStrike
-} from './fight_questions.js?v=1.1';
+} from './fight_questions.js?v=1.2';
 
 // Fairness tuning
+export const VIRABOTS_PER_BOSS = 2;           // Virabots a boss has out at once
+export const VIRABOT_BATTERY = 8;             // s a Virabot summoned by a boss keeps going
+export const VIRABOT_TURN = 1.3;              // s between the darts of two Virabots (less on Hard, more on Story)
 export const VIRABOT_AIM_TIME = 0.4;          // a Virabot holds still and shows "!" this long before each dart (s)
 export const MIN_ENEMY_WINDUP = 0.3;          // no ordinary enemy's bite or kick winds up faster than this (s)
 export const ENEMY_LUNGE_TELL = 0.38;         // crawlers, runners, stalkers and spitters crouch this long before a dash, leap or spit (s)
@@ -203,13 +206,28 @@ export function installVirabotAim(pm) {
   const origSpawnDart = pm.spawnViraDart;
   let deciding = null; // the Virabot whose own update is running
 
+  const origSpawnBot = pm.spawnViraBot;
+  pm.spawnViraBot = function spawnViraBotInMeasure(x, y, facing, owner = null) {
+    if (owner?.isBoss && this.projectiles.filter((p) => p.type === 'virabot' && !p.isDead && p.owner === owner).length >= VIRABOTS_PER_BOSS) return false;
+    return origSpawnBot.call(this, x, y, facing, owner);
+  };
+
   pm.spawnViraDart = function spawnViraDartAfterAim(x, y, vx, vy, damage, owner) {
     const bot = deciding;
     if (!bot) return origSpawnDart.call(this, x, y, vx, vy, damage, owner);
+    if (bot.owner?.isBoss && !bot.owner.isDead && !/^(idle|walk|summon_virabots)$/.test(bot.owner.state || 'idle')) {
+      bot.shootTimer = 0.3 + Math.random() * 0.4; // not on top of the boss's own attack
+      return false;
+    }
     // The Virabot chose to shoot: aim first. No shot sound until it fires.
     bot.windupTimer = VIRABOT_AIM_TIME;
     bot._windupTotal = VIRABOT_AIM_TIME;
     bot._aimShot = { dx: x - bot.x, dy: y - bot.y, vx, vy, damage, owner };
+    // They take turns. A swarm that fired at will left no gap to stand in, however well it was read.
+    const gap = (VIRABOT_TURN * 2) / difficulty().attackers;
+    for (const other of this.projectiles) {
+      if (other !== bot && other.type === 'virabot' && !(other.windupTimer > 0)) other.shootTimer = Math.max(other.shootTimer, gap + Math.random() * 0.4);
+    }
     return false;
   };
 
@@ -221,6 +239,12 @@ export function installVirabotAim(pm) {
       origUpdate.call(this, bot, dt, groundY, player, friendlyTargets);
     } finally {
       deciding = null;
+    }
+    // The Dark Lord's own run on a battery: left alone, a swarm used to pile up for the rest of the fight.
+    if (bot && !bot.isDead && bot.owner?.isBoss && (bot._age = (bot._age || 0) + (Number(dt) || 0)) > VIRABOT_BATTERY && !(bot.windupTimer > 0)) {
+      bot.pendingRemoval = bot.isDead = true;
+      particles.createHitSparks(bot.x, bot.y - 12, 8, '#ff1744');
+      return;
     }
     if (!bot || bot.isDead || !(bot.windupTimer > 0)) return;
     if (aiming && (bot.stunTimer > 0 || bot.hurtTimer > 0 || bot.hookPullTimer > 0)) {

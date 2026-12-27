@@ -7,8 +7,8 @@
 // gear(ctx, bones, state, front) twice, behind the body and in front of it,
 // in the figure's own space, so everything follows the pose.
 // ============================================================================
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=10.8';
-import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from '../3d/js/character_acts.js?v=1.2';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=10.9';
+import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from '../3d/js/character_acts.js?v=1.3';
 
 const INK = '#10131c';
 const TAU = Math.PI * 2;

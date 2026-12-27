@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.1';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.2';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=10.8';
-import { Camera } from '../js/engine/camera.js?v=10.8';
-import { input } from '../js/engine/input.js?v=10.8';
-import { particles } from '../js/engine/particles.js?v=10.8';
-import { audio } from '../js/engine/audio.js?v=10.8';
-import { speech as speech2d } from '../js/engine/speech.js?v=10.8';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.8';
-import { projectiles } from '../js/entities/projectiles.js?v=10.8';
-import { allies } from '../js/entities/allies.js?v=10.8';
-import { weapons } from '../js/entities/weapons.js?v=10.8';
-import { StageManager } from '../js/systems/stages.js?v=10.8';
-import { waves } from '../js/systems/waves.js?v=10.8';
-import { combat } from '../js/systems/combat.js?v=10.8';
-import { shop } from '../js/systems/shop.js?v=10.8';
-import { save } from '../js/systems/save.js?v=10.8';
+import { Game } from '../js/main.js?v=10.9';
+import { Camera } from '../js/engine/camera.js?v=10.9';
+import { input } from '../js/engine/input.js?v=10.9';
+import { particles } from '../js/engine/particles.js?v=10.9';
+import { audio } from '../js/engine/audio.js?v=10.9';
+import { speech as speech2d } from '../js/engine/speech.js?v=10.9';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.9';
+import { projectiles } from '../js/entities/projectiles.js?v=10.9';
+import { allies } from '../js/entities/allies.js?v=10.9';
+import { weapons } from '../js/entities/weapons.js?v=10.9';
+import { StageManager } from '../js/systems/stages.js?v=10.9';
+import { waves } from '../js/systems/waves.js?v=10.9';
+import { combat } from '../js/systems/combat.js?v=10.9';
+import { shop } from '../js/systems/shop.js?v=10.9';
+import { save } from '../js/systems/save.js?v=10.9';
 
 import {
   EnderDragonBoss,
@@ -34,18 +34,18 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.2';
+} from '../3d/js/campaign3d.js?v=13.3';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld,
-  pickItalianMarioVoice,
-  speakMarioItalianLine,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=2.4';
-import { speech3d } from '../3d/js/speech3d.js?v=11.9';
+} from '../3d/js/bowsy_mario.js?v=2.5';
+import { clipFor } from '../3d/js/voice_fx.js?v=1.3';
+import { CAST } from '../scripts/voice-lines.mjs';
+import { speech3d } from '../3d/js/speech3d.js?v=12.0';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -55,11 +55,11 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=12.9';
+} from '../2d/arenas2d.js?v=13.0';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=12.7';
+} from '../2d/bosses2d.js?v=12.8';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
@@ -68,17 +68,17 @@ import {
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.3';
+} from '../2d/expansion2d.js?v=14.4';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=12.2';
+} from '../3d/js/purple_ally.js?v=12.3';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=12.8';
+} from '../3d/js/secret_bosses.js?v=12.9';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -88,10 +88,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.5';
+} from '../3d/js/gameplay_features.js?v=13.6';
 
-import { Zombie } from '../js/entities/zombies.js?v=10.8';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.8';
+import { Zombie } from '../js/entities/zombies.js?v=10.9';
+import { DarkLord } from '../js/entities/dark_lord.js?v=10.9';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -105,7 +105,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=3.0';
+} from '../3d/js/game_feel.js?v=3.1';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -130,7 +130,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.1';
+} from '../3d/js/combo_cam.js?v=2.2';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -256,7 +256,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.3"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.4"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -3688,8 +3688,6 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
   resetGlobalSystems();
   resetBowsyMarioWorld();
   const { game, controller, ctx, calls } = create2DGameHarness();
-  const origSynth = globalThis.speechSynthesis;
-  const origUtter = globalThis.SpeechSynthesisUtterance;
   try {
     // 1. launchSecretBoss spawns Bowsy Mario on Stage 18 (Stronghold lava dungeon)
     controller.launchSecretBoss('bowsy_mario');
@@ -3789,26 +3787,6 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
     boss.resolveJumpStomp({ x: 900, y: 0, isDead: true }, game.camera);
     assert.equal(bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_fireball').length, 2, 'Phase 2 stomp must burst 2 outward bouncing fireballs');
 
-    // 6. Italian accent voice selector & SpeechSynthesis utterance
-    const mockVoices = [
-      { name: 'Samantha', lang: 'en-US' },
-      { name: 'Alice', lang: 'it-IT' },
-      { name: 'Luca', lang: 'it-IT' }
-    ];
-    assert.equal(pickItalianMarioVoice(mockVoices)?.name, 'Luca', 'must prefer male Italian voice when available');
-    assert.equal(pickItalianMarioVoice([{ name: 'Alice', lang: 'it-IT' }])?.name, 'Alice');
-    assert.equal(pickItalianMarioVoice([{ name: 'Samantha', lang: 'en-US' }]), null);
-
-    const spoken = [];
-    globalThis.SpeechSynthesisUtterance = class MockUtterance {
-      constructor(text) { this.text = text; this.lang = ''; this.pitch = 1; this.rate = 1; this.volume = 1; this.voice = null; }
-    };
-    globalThis.speechSynthesis = {
-      getVoices: () => mockVoices,
-      cancel: () => {},
-      speak: (u) => spoken.push(u)
-    };
-
     // 7. Defeating Bowsy Mario turns him into normal cheerful Mario & says "I am a Mario again!" in Italian accent
     game.comboCam.cancel();
     speech3d.reset();
@@ -3819,11 +3797,9 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
     assert.equal(bowsyMarioState.projectiles.length, 0, 'defeating Bowsy Mario must clear hazardous projectiles');
     assert.equal(bowsyMarioState.curedMarios.length, 1, 'defeating Bowsy Mario must spawn normal cured Mario');
     assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Bowsy Mario must trigger Combo Cam boss shot');
-    assert.equal(spoken.length, 1, 'must invoke speechSynthesis with Italian accent voice');
-    assert.equal(spoken[0].text, MARIO_CURED_LINE);
-    assert.equal(spoken[0].lang, 'it-IT');
-    assert.equal(spoken[0].voice?.name, 'Luca');
-    assert.ok(spoken[0].pitch > 1.2, 'Mario voice pitch should be bright and playful');
+    assert.ok(clipFor('cured_mario', MARIO_CURED_LINE), 'his line is recorded');
+    assert.equal(CAST.cured_mario[0], CAST.bowsy_mario[0], 'by the same Italian voice that played the monster');
+    assert.ok(CAST.cured_mario[1] > CAST.bowsy_mario[1] + 5, 'bright and playful again');
     speech3d.update(1 / 60); // a scene starts with the next frame
     assert.ok(
       speech3d.activeBubbles.some((b) => String(b.text || '').includes('I am a Mario again!')),
@@ -3850,14 +3826,11 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
     assert.equal(speech3d.resolveBadge('bowsy_mario'), '🍄🔥 BOWSY MARIO');
     assert.equal(speech3d.resolveBadge('cured_mario'), '🍄 MARIO');
     assert.equal(speech3d.resolveStyle('bowsy_mario'), 'shout');
-    assert.equal(speakMarioItalianLine('I am a Mario again!'), true);
 
     controller.mega.loadBossRushRound(12, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
     assert.equal(game.stageManager.currentStage, 18);
     assert.ok(waves.zombies.some((z) => z instanceof BowsyMarioBoss), 'Boss Rush Round 13 must spawn Bowsy Mario');
   } finally {
-    globalThis.speechSynthesis = origSynth;
-    globalThis.SpeechSynthesisUtterance = origUtter;
     resetBowsyMarioWorld();
     resetGlobalSystems();
   }

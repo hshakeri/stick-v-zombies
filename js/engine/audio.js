@@ -368,8 +368,9 @@ class SoundEngine {
       for (const [k, v] of Object.entries({ threshold: -16, knee: 14, ratio: 3, attack: 0.006, release: 0.16 })) comp[k].setValueAtTime(v, ctx.currentTime);
       comp.connect(gain(0.5, limit)); // the curve above spans twice full scale
       this.masterGain = gain(this.enabled ? 0.7 : 0, comp);
-      this.sfxGain = gain(0.85, this.masterGain);
-      this.bgmGain = gain(this.musicLevel, this.masterGain);
+      // Both step back while somebody talks (3d/js/voice_fx.js).
+      this.sfxGain = gain(0.85, this.sfxBed = gain(1, this.masterGain));
+      this.bgmGain = gain(this.musicLevel, this.musicBed = gain(1, this.masterGain));
 
       const samples = ctx.sampleRate * 2;
       this.noiseBuffer = ctx.createBuffer(1, samples, ctx.sampleRate);

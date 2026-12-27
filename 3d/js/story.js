@@ -26,6 +26,9 @@ export const FRIEND_JOINS = Object.freeze({
   red: 2, blue: 4, yellow: 6, green: 8, cursor: 10, chosen: 11, king: 12, purple: 13
 });
 
+/** The group of recordings a stage's lines are in (voice_lines.js). */
+export const chapterOf = (stage) => `ch${1 + CHAPTER_ACTS.findIndex(([end]) => stage <= end)}`;
+
 const CHAPTER_ACTS = [
   [5, 'CHAPTER 1: THE MISSING FRAME'],
   [10, 'CHAPTER 2: UNDELETE'],
@@ -142,49 +145,59 @@ export const SCENES = {
   // --- Bosses ---------------------------------------------------------------
   boss_titan_intro: [['titan', '!', 'NO LAST FRAME. NO END. ONLY SMASH.'], ['orange', '!', "THAT'S MY KEY YOU'RE HOLDING!"]],
   boss_titan_phase: [['titan', '⚡', 'FALL DOWN. GET UP. SMASH AGAIN.'], ['red', '⚡', 'MY FISTS HIT HARDER!']],
+  boss_titan_last: [['titan', '⚡', 'LAST FRAME. LAST SMASH.']],
   boss_titan_defeat: [['titan', '💀', 'DOWN... AND STAYING DOWN?'], ['orange', '★', 'ONE PIECE. TWO TO GO.']],
 
   boss_dark_lord_intro: [['dark_lord', '💀', 'I AM ONLY A COPY. THE HATE IS REAL.'], ['orange', '⚡', "THEN YOU'LL DELETE JUST FINE!"]],
   boss_dark_lord_summon: [['dark_lord', '⚡', ['VIRABOTS, FETCH!', 'SWARM. GO.']], ['green', '🎵', "I'LL GIVE THEM A BEAT!"]],
   boss_dark_lord_phase: [['dark_lord', '⚡', 'COPY ME AGAIN. I ONLY GET WORSE.'], ['orange', '★', "THEN I'LL DRAW BIGGER!"]],
   boss_dark_lord_hurt: [['dark_lord', '⚡', ['COPIED. NOT WEAK.', 'THAT FRAME WAS MINE.']]],
+  boss_dark_lord_last: [['dark_lord', '⚡', 'EVERYTHING AT ONCE. TRY IT.']],
   boss_dark_lord_defeat: [['dark_lord', '💀', "WITH NO LAST FRAME... I'LL BE BACK."], ['orange', '★', 'NOT ONCE WE FIX THE ENDING.']],
 
   boss_king_orange_intro: [['king_orange', '!', "THE LOOP WON'T LET ME STOP. PLEASE..."], ['orange', '★', "HOLD ON! WE'LL GET YOU OUT!"]],
   boss_king_orange_command: [['king_orange', '⚡', ['BLOCKS... MOVE!', "IT'S MOVING MY HANDS!"]], ['orange', '!', 'WATCH THE BLOCKS!']],
   boss_king_orange_phase: [['king_orange', '⚡', ["FASTER! IT'S MAKING ME FASTER!", "I CAN'T LET GO OF THE STAFF!"]], ['orange', '⚡', 'LOOK AT ME, KING! KEEP LOOKING!']],
+  boss_king_orange_last: [['king_orange', '⚡', "ONE MORE LOOP! DON'T LET GO!"]],
   boss_king_orange_defeat: [['king_orange', '★', "IT'S QUIET. THE LOOP IS QUIET."], ['orange', '★', "IT'S OVER. YOU'RE FREE."]],
 
   boss_creeper_lord_intro: [['creeper_lord', '!', 'TAKE ONE! THE CROWN WINS!'], ['orange', '?', 'WHO GAVE YOU A SCRIPT?!']],
   boss_creeper_lord_blast: [['creeper_lord', '💀', ['*HISSSS*\nHOLD THAT POSE!', '*HISSSS*\nSPECIAL EFFECTS!']], ['blue', '💧', 'BACK UP! BIG FUSE!']],
   boss_creeper_lord_phase: [['creeper_lord', '⚡', 'TAKE TWO! MORE FUSE!'], ['blue', '!', "IT'S READING H4C3R'S NOTES!"]],
+  boss_creeper_lord_last: [['creeper_lord', '⚡', 'FINAL TAKE! NO STUNT DOUBLES!']],
   boss_creeper_lord_defeat: [['creeper_lord', '💀', '*FIZZ...*\nCUT. CUT!'], ['orange', '★', "THAT ENDING'S DELETED."]],
 
   boss_giant_cat_intro: [['giant_cat', '!', '*MRROOOW!*\nWHO CANCELLED MY NAP?'], ['orange', '!', "H4C3R DID! WE'RE ON YOUR SIDE!"]],
   boss_giant_cat_pounce: [['giant_cat', '⚡', ['*MROW!*\nZOOMIES!', '*MROW!*\nPAWS INCOMING!']], ['red', '★', 'BEST FIGHT EVER!']],
   boss_giant_cat_phase: [['giant_cat', '⚡', '*HISSS!*\nNO NAP. NO MERCY.'], ['red', '★', "I'M PETTING IT. DON'T STOP ME."]],
+  boss_giant_cat_last: [['giant_cat', '⚡', 'NOW I AM AWAKE.']],
   boss_giant_cat_defeat: [['giant_cat', '★', '*PURRRR...*\nBACK TO BED.'], ['orange', '★', 'SLEEP WELL, BIG CAT.']],
 
   boss_lucky_orb_intro: [['lucky_orb', '?', 'HEADS YOU LOSE. TAILS YOU LOSE.'], ['orange', '!', "THEN I'LL DRAW A NEW COIN!"]],
   boss_lucky_orb_roll: [['lucky_orb', '⚡', ['BAD ROLL! BOUNCE THIS!', 'ROLL AGAIN!']], ['yellow', '⚡', 'I COUNTED. THREE BOUNCES!']],
   boss_lucky_orb_drop: [['lucky_orb', '⚡', ['PICK A SAFE SPOT!', 'JACKPOT INCOMING!']]],
   boss_lucky_orb_phase: [['lucky_orb', '⚡', 'REROLL! REROLL! REROLL!'], ['yellow', '!', 'THOSE DICE ARE LOADED!']],
+  boss_lucky_orb_last: [['lucky_orb', '⚡', 'DOUBLE OR NOTHING!']],
   boss_lucky_orb_defeat: [['lucky_orb', '💀', 'THE HOUSE... LOSES?'], ['orange', '★', 'KEEP BOUNCING. LEAD THE WAY!']],
 
   boss_ender_dragon_intro: [['ender_dragon', '💀', 'NOTHING ENDS HERE BUT YOU.'], ['orange', '!', 'GIVE BACK THAT SCRAP!']],
   boss_ender_dragon_phase: [['ender_dragon', '⚡', '*ROOOAAAR!*\nTHE SCRAP IS MINE!'], ['red', '💧', 'DUCK THE PURPLE FIRE!']],
+  boss_ender_dragon_last: [['ender_dragon', '⚡', 'THEN BURN WITH THE PAGE.']],
   boss_ender_dragon_defeat: [['ender_dragon', '💀', 'THE END... AT LAST...'], ['orange', '★', "GOT IT! IT'S... BLANK?"]],
 
   boss_warden_intro: [['warden_boss', '💀', '*SNIFF... SNIFF...*\nWHO BROUGHT MUSIC?'], ['green', '💧', "THAT'D BE ME. SORRY."]],
   boss_warden_phase: [['warden_boss', '⚡', '*ROOOAAAR!*\nTOO! LOUD!'], ['orange', '⚡', 'BIG EARS. BIGGER SWING!']],
+  boss_warden_last: [['warden_boss', '⚡', 'I HEAR YOUR HEART. IT IS FAST.']],
   boss_warden_defeat: [['warden_boss', '💀', '*THUMP... THUMP...*\nQUIET... AT LAST.'], ['orange', '★', 'SHHH. LET IT SLEEP.']],
 
   boss_creaking_intro: [['creaking_boss', '💀', "*CREEEAAAK...*\nDON'T BLINK."], ['orange', '!', 'IT MOVES WHEN THE TUNE STOPS!']],
   boss_creaking_phase: [['creaking_boss', '⚡', '*CRACK!*\nYOU MISSED A NOTE.'], ['green', '🎵', 'I DID NOT! ...OKAY, ONE.']],
+  boss_creaking_last: [['creaking_boss', '⚡', 'BOTH EYES CLOSED. GOOD.']],
   boss_creaking_defeat: [['creaking_boss', '💀', '*SNAP...*\nEVEN ROOTS LISTENED...'], ['orange', '★', 'THEN HUM IT TO THE TREES.']],
 
   boss_mutated_enderman_intro: [['mutated_enderman', '💀', '*KRRZZT...*\nX: 12,550,821'], ['purple', '!', "THE FAR LANDS! DON'T LOOK AWAY!"]],
   boss_mutated_enderman_phase: [['mutated_enderman', '⚡', '*SHRRIIIEEEK!*\nCHUNK OVERFLOW!'], ['king', '⚡', 'THAT THING HAD ME ONCE. NEVER AGAIN.']],
+  boss_mutated_enderman_last: [['mutated_enderman', '⚡', 'EVERY CHUNK. AT ONCE.']],
   boss_mutated_enderman_defeat: [['mutated_enderman', '💀', '*V-V-VOID...*\nSIGNAL LOST...'], ['green', '💧', 'NEVER TOUCHING THAT AGAIN!']],
 
   boss_h4c3r_intro: [['h4c3r', '!', 'YOU GOT AN ENDING. I GOT A RECYCLE BIN.'], ['orange', '?', 'THE SKETCH THAT WAVED... WAS YOU?']],
@@ -200,13 +213,16 @@ export const SCENES = {
 
   boss_bowsy_mario_intro: [['bowsy_mario', '💀', "GWAHAHA! IT'S-A ME... BOWSY MARIO!"], ['orange', '!', 'MARIO?! LET US BREAK THE CURSE!']],
   boss_bowsy_mario_phase: [['bowsy_mario', '⚡', 'MAMA MIA! FEEL THE FIRE!'], ['blue', '⚡', 'WATCH THE BOUNCING FIREBALLS!']],
+  boss_bowsy_mario_last: [['bowsy_mario', '⚡', 'ONE LAST STOMP! BIG ONE!']],
   boss_bowsy_mario_defeat: [['cured_mario', '★', 'I am a Mario again! Wahoo!'], ['orange', '★', 'WELCOME BACK, MARIO!']],
 
   boss_herobrine_intro: [['herobrine', '💀', 'I WAS NEVER IN THE PATCH NOTES.'], ['orange', '!', "THEN YOU WON'T BE MISSED!"]],
   boss_herobrine_phase: [['herobrine', '⚡', 'YOU CANNOT DELETE A LEGEND.'], ['blue', '💧', "IT BLINKS! WATCH YOUR BACK!"]],
+  boss_herobrine_last: [['herobrine', '⚡', 'NOW LOG OUT.']],
   boss_herobrine_defeat: [['herobrine', '💀', '*FZZZT...*\nTHE EYES... FADE...'], ['orange', '★', 'NOBODY WILL BELIEVE THIS.']],
   boss_victim_intro: [['victim', '!', 'H4C3R DRAWS. I SIGN EVERY FRAME.'], ['orange', '!', 'NOT THE LAST ONE!']],
   boss_victim_phase: [['victim', '⚡', 'IN THE BOX, I OWN EVERY FRAME.'], ['chosen', '⚡', 'NOT MINE.']],
+  boss_victim_last: [['victim', '⚡', 'SIGN HERE. THE END.']],
   boss_victim_defeat: [['victim', '💧', 'MY BOX... IS OPEN...'], ['orange', '★', 'THEN WALK OUT WITH US.']],
 
   boss_virabot_swarm: [['virabot', '💀', 'INFECT. REPLICATE.'], ['cursor', '⚡', 'SELECT ALL. TRASH.']],
@@ -291,6 +307,9 @@ export const QUIPS = Object.freeze({
   slam: ['SLAM DUNK!', 'SEISMIC SLAM!', 'SPLAT. NEXT PAGE!'],
   lowHealth: ["I'M FADING... NOT DONE YET!", 'CLUTCH TIME!\nNOT GIVING UP!', 'JUST A SMUDGE. KEEP GOING!'],
   lowHealthBlue: ['BLUE! I NEED A REFILL!', 'POTION, BLUE! ANYTIME!'],
+  // A boss is dizzy after its big attack, or the arena has just hit it.
+  bossOpen: ["IT'S OPEN! HIT IT NOW!", "NOW! WHILE IT'S DIZZY!", 'THERE! GO, GO, GO!'],
+  bossLure: ['IT DROPPED THAT ON ITSELF!', 'THANKS FOR THE HELP, BIG GUY!'],
   // Landing back on the ground after a fall.
   fall: ['WHOA! MIND THE GAP!', 'STILL COUNTS AS A LANDING.', 'WHO DREW A HOLE THERE?!']
 });

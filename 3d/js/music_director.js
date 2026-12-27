@@ -238,7 +238,7 @@ export class MusicDirector {
   }
 
   // --------------------------------------------------------------------------
-  // Audio graph: bgmGain -> pump gain -> low-pass -> master
+  // Audio graph: bgmGain -> pump gain -> low-pass -> music bed -> master
   // --------------------------------------------------------------------------
   ensureBus() {
     const a = this.audio;
@@ -252,7 +252,7 @@ export class MusicDirector {
       a.bgmGain.disconnect();
       a.bgmGain.connect(pump);
       pump.connect(filter);
-      filter.connect(a.masterGain);
+      filter.connect(a.musicBed || a.masterGain);
       this.bus = { pump, filter };
     } catch (e) {
       this.bus = null;

@@ -3,8 +3,9 @@
 // line, combo and slam calls, running low on health, the stage-clear line and
 // the odd word from the horde. The lines are in story.js.
 // ============================================================================
-import { speech3d } from './speech3d.js?v=11.9';
-import { FRIEND_JOINS, QUIPS, STORY_BEATS } from './story.js?v=1.2';
+import { audio } from '../../js/engine/audio.js?v=10.9';
+import { speech3d } from './speech3d.js?v=12.0';
+import { FRIEND_JOINS, QUIPS, STORY_BEATS } from './story.js?v=1.3';
 
 const LOW_HP = 0.25;
 const RECOVERED_HP = 0.28;
@@ -39,11 +40,14 @@ export class FightTalk {
     this.hordeTimer = 0;
     this.cleared = false;
     this.farewell = 0;
+    this.voicesFor = null;
   }
 
   /** @param {object} scene { player, enemies, stages, combo, allies } */
   update(dt, { player, enemies = [], stages, combo = 0, allies }) {
     if (!player) return;
+    // The recordings for this stage and the next. Asked for again until the sound is on.
+    if (stages && this.voicesFor !== stages.currentStage && audio.voices?.enter(stages.currentStage)) this.voicesFor = stages.currentStage;
     const say = (event, detail) => speech3d.onCombatEvent(event, { anchor: player, ...detail });
     if (!this.opened) {
       this.opened = true;

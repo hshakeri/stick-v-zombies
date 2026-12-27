@@ -18,17 +18,17 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=10.8';
-import { particles } from '../../js/engine/particles.js?v=10.8';
-import { combat } from '../../js/systems/combat.js?v=10.8';
-import { allies } from '../../js/entities/allies.js?v=10.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.8';
-import { waves } from '../../js/systems/waves.js?v=10.8';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.0';
-import { stepWorldPlay } from './world_play.js?v=1.1';
-import { senseCombatMusic } from './music_director.js?v=1.4';
-import { pencil, syncPencilHud } from './pencil.js?v=1.0';
-import { senseCombatJuice } from './combat_juice.js?v=2.0';
+import { audio } from '../../js/engine/audio.js?v=10.9';
+import { particles } from '../../js/engine/particles.js?v=10.9';
+import { combat } from '../../js/systems/combat.js?v=10.9';
+import { allies } from '../../js/entities/allies.js?v=10.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
+import { waves } from '../../js/systems/waves.js?v=10.9';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.1';
+import { stepWorldPlay } from './world_play.js?v=1.2';
+import { senseCombatMusic } from './music_director.js?v=1.5';
+import { pencil, syncPencilHud } from './pencil.js?v=1.1';
+import { senseCombatJuice } from './combat_juice.js?v=2.1';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per

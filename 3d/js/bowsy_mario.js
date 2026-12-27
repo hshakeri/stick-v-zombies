@@ -19,18 +19,18 @@
 //   via Web Speech Synthesis (preferring an it-IT voice when available).
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=10.8';
-import { audio } from '../../js/engine/audio.js?v=10.8';
-import { speech3d as speech } from './speech3d.js?v=11.9';
-import { combat } from '../../js/systems/combat.js?v=10.8';
-import { FACING_DEADZONE } from './crowd_motion.js?v=2.0';
+import { particles } from '../../js/engine/particles.js?v=10.9';
+import { audio } from '../../js/engine/audio.js?v=10.9';
+import { speech3d as speech } from './speech3d.js?v=12.0';
+import { combat } from '../../js/systems/combat.js?v=10.9';
+import { FACING_DEADZONE } from './crowd_motion.js?v=2.1';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=2.4';
+} from './boss_motion.js?v=2.5';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -147,57 +147,6 @@ export function playMarioCuredFanfare() {
   }
 }
 
-/**
- * Selects the best available Italian-accent voice for Mario's victory line.
- * Pure helper exported for deterministic headless testing.
- */
-export function pickItalianMarioVoice(voices) {
-  if (!Array.isArray(voices) || voices.length === 0) return null;
-  // Prefer male-sounding Italian voices first (e.g. Luca, Giorgio, Google italiano)
-  const preferredMale = voices.find((v) =>
-    v && /^it\b/i.test(v.lang || '') && /luca|giorgio|cosimo|diego|matteo|male|google/i.test(v.name || '')
-  );
-  if (preferredMale) return preferredMale;
-  const anyItalian = voices.find((v) =>
-    v && (/^it\b/i.test(v.lang || '') || /ital/i.test(v.name || ''))
-  );
-  if (anyItalian) return anyItalian;
-  return null;
-}
-
-/**
- * Speaks Mario's cured quote ("I am a Mario again! Wahoo!") in an Italian accent
- * when Web Speech Synthesis is available and audio is enabled. Safe no-op in Node.
- */
-export function speakMarioItalianLine(text = MARIO_CURED_LINE) {
-  if (audio.enabled === false) return false;
-  const synth = globalThis.speechSynthesis;
-  const Utterance = globalThis.SpeechSynthesisUtterance;
-  if (!synth || typeof synth.speak !== 'function' || typeof Utterance !== 'function') {
-    return false;
-  }
-  try {
-    const utter = new Utterance(text);
-    const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-    const italianVoice = pickItalianMarioVoice(voices);
-    if (italianVoice) {
-      utter.voice = italianVoice;
-      utter.lang = italianVoice.lang || 'it-IT';
-    } else {
-      utter.lang = 'it-IT';
-    }
-    // Bright, cheerful Mario vocal register
-    utter.pitch = 1.38;
-    utter.rate = 1.04;
-    utter.volume = 0.95;
-    if (typeof synth.cancel === 'function') synth.cancel();
-    synth.speak(utter);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // ----------------------------------------------------------------------------
 // Shared Projectiles (Spinning Battle-Axes & Bouncing Fireballs) + Cured Mario
 // ----------------------------------------------------------------------------
@@ -231,7 +180,10 @@ export function spawnBowsyAxe({ x, y, z = 0, vx, vy, damage = 20, owner = null }
   return proj;
 }
 
-export function spawnBowsyFireball({ x, y, z = 0, vx, vy = -120, bounceVy = -440, bounces = 4, damage = 17, owner = null }) {
+/** s the fire of a landing flickers on the spot before it rolls out: time to finish the roll that dodged the landing. */
+export const STOMP_FIRE_DELAY = 0.6;
+
+export function spawnBowsyFireball({ x, y, z = 0, vx, vy = -120, bounceVy = -440, bounces = 4, damage = 17, delay = 0, owner = null }) {
   if (bowsyMarioState.projectiles.length >= BOWSY_MAX_PROJECTILES) {
     bowsyMarioState.projectiles.shift();
   }
@@ -249,7 +201,8 @@ export function spawnBowsyFireball({ x, y, z = 0, vx, vy = -120, bounceVy = -440
     radius: 19,
     angle: 0,
     spinSpeed: (vx >= 0 ? 1 : -1) * 11.0,
-    life: 3.8,
+    delay,
+    life: 3.8 + delay,
     maxLife: 3.8,
     damage,
     squashTimer: 0,
@@ -323,6 +276,12 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
     if (p.life <= 0) {
       p.isDead = true;
       list.splice(i, 1);
+      continue;
+    }
+    if (p.delay > 0) {
+      p.delay -= safeDt;
+      p.angle += p.spinSpeed * safeDt;
+      if (Math.random() < 0.3) particles.createHitSparks?.(p.x, p.y, 1, '#f97316');
       continue;
     }
     p.vy += p.gravity * safeDt;
@@ -865,6 +824,7 @@ export class BowsyMarioBoss {
           y: this.groundY - 26,
           z: this.z || 0,
           vx: dir * 340,
+          delay: STOMP_FIRE_DELAY,
           vy: -310,
           bounceVy: -370,
           bounces: 3,
@@ -1030,7 +990,6 @@ export class BowsyMarioBoss {
     audio.playFinisherImpact?.();
     if (!silent) {
       playMarioCuredFanfare();
-      speakMarioItalianLine(MARIO_CURED_LINE);
     }
 
     particles.addShockwave(this.x, this.groundY - 64, 240, '#facc15', 11);

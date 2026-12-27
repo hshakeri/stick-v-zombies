@@ -3,18 +3,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.2';
-import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.2';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.2';
+import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.3';
+import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.3';
+import { CAST } from '../scripts/voice-lines.mjs';
+import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.3';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.1';
-import { nextLine } from '../3d/js/fight_talk.js?v=1.4';
-import { HABITS, habitAt } from '../3d/js/character_acts.js?v=1.2';
+import { nextLine } from '../3d/js/fight_talk.js?v=1.5';
+import { HABITS, habitAt } from '../3d/js/character_acts.js?v=1.3';
 import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.0';
-import { WARDROBE, dress } from '../2d/characters2d.js?v=1.2';
-import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=1.2';
-const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=10.8');
-const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=11.9');
-const { StickRig3D } = await import('../3d/js/models3d.js?v=12.3');
+import { WARDROBE, dress } from '../2d/characters2d.js?v=1.3';
+import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=1.3';
+const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=10.9');
+const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=12.0');
+const { StickRig3D } = await import('../3d/js/models3d.js?v=12.4');
 
 const BEATS = Object.entries(STORY_BEATS).map(([stage, beat]) => ({ stage: Number(stage), ...beat }));
 const linesOf = (line) => (Array.isArray(line) ? line : [line]);
@@ -61,7 +62,7 @@ test('everyone who speaks has a name tag, a face and a voice of their own', () =
     assert.ok(portraitFor(who), `${who} has no portrait`);
     assert.notEqual(voiceIdFor(who), 'default', `${who} has no voice`);
   }
-  const heard = [...cast].map((who) => { const v = VOICES[voiceIdFor(who)]; return `${v.hz}|${v.wave}|${v.size}`; });
+  const heard = [...cast].map((who) => CAST[voiceIdFor(who)].slice(0, 2).join('|'));
   assert.equal(new Set(heard).size, heard.length, 'two characters share a voice');
 });
 
@@ -88,9 +89,6 @@ test('a plan types, sounds and moves the mouth on the same clock', () => {
     assert.ok(mouthAt(plan, middle.t + middle.d / 2) > 0, `${name} speaks with a shut mouth`);
     assert.equal(mouthAt(plan, plan.end + 0.01), 0);
   }
-  const up = planSpeech([{ text: 'READY TO GO NOW?' }], VOICES.orange).syllables;
-  const down = planSpeech([{ text: 'READY TO GO NOW.' }], VOICES.orange).syllables;
-  assert.ok(up.at(-1).semi > down.at(-1).semi, 'a question must end higher than a statement');
 });
 
 test('H4C3R sounds big when hiding and small when honest', () => {

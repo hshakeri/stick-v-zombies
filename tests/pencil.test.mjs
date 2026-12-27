@@ -4,16 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { input } from '../js/engine/input.js?v=10.8';
-import { Player } from '../js/entities/player.js?v=10.8';
-import { Zombie } from '../js/entities/zombies.js?v=10.8';
-import { projectiles } from '../js/entities/projectiles.js?v=10.8';
-import { combat } from '../js/systems/combat.js?v=10.8';
-import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=1.1';
+import { input } from '../js/engine/input.js?v=10.9';
+import { Player } from '../js/entities/player.js?v=10.9';
+import { Zombie } from '../js/entities/zombies.js?v=10.9';
+import { projectiles } from '../js/entities/projectiles.js?v=10.9';
+import { combat } from '../js/systems/combat.js?v=10.9';
+import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=1.2';
 import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=10.8';
-import { ribbon } from '../3d/js/pencil3d.js?v=1.0';
-import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=1.0';
-import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.0';
+import { ribbon } from '../3d/js/pencil3d.js?v=1.1';
+import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=1.1';
+import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.1';
 
 createFightSim({ dom: true }); // installs the feel layer once
 installPencil(Player);

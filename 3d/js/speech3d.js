@@ -17,12 +17,12 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=10.8';
-import { audio } from '../../js/engine/audio.js?v=10.8';
+} from '../../js/engine/speech.js?v=10.9';
+import { audio } from '../../js/engine/audio.js?v=10.9';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.2';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.2';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.2';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.3';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.3';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.3';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
@@ -342,7 +342,8 @@ export const readingTime = (plan, chars) => plan.end + READ_BASE_SECONDS + chars
 
 function planLine(text, style, speaker, mood) {
   const lines = layoutLines(text, style, (t, max) => wrapSpeechText3D(t, MAX_SPEECH_CHARS_3D, max), MAX_SPEECH_LINES_3D);
-  return { lines, plan: planSpeech(lines, VOICES[voiceIdFor(speaker, mood)]) };
+  const voice = voiceIdFor(speaker, mood);
+  return { lines, plan: planSpeech(lines, VOICES[voice], clipFor(voice, text)) };
 }
 
 // Which bubble a speaker talks in, the same in both editions.
@@ -1097,6 +1098,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       };
 
       const delay = Number.isFinite(item.delay) ? item.delay : 0;
+      const { plan } = planLine(item.text, beatStyle, item.speaker, beatMood);
+      if (resolvedOptions.sound !== false) audio.voices?.warm(plan);
       this.banterQueue.push({
         id: this.nextId++,
         speaker: item.speaker,
@@ -1104,7 +1107,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         delay: delay,
         timer: delay,
         scene: options.scene || '',
-        said: planLine(item.text, beatStyle, item.speaker, beatMood).plan.end,
+        said: plan.end,
         options: resolvedOptions
       });
       added++;
