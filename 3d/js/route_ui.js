@@ -1,8 +1,10 @@
-import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.2';
-import { stageLog } from './choices.js?v=1.1';
+import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.3';
+import { bestCounter, stageLog } from './choices.js?v=1.1';
 import { StageRules } from './stage_rules.js?v=1.0';
+import { outline } from './outline.js?v=1.0';
+import { showStageCard } from './daily_ui.js?v=1.0';
 import { chapterArt } from './route_art.js?v=1.0';
-import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.1';
+import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.2';
 import { Encore, ENCORES } from './encore.js?v=1.0';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.1';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.1';
@@ -36,7 +38,8 @@ function mountMap(save, start) {
           <div class="map-title"><span id="map-logo"></span><h3 id="map-stage"></h3></div><p id="map-story"></p>
           <p id="map-rule" hidden></p><ul id="map-goals"></ul><p id="map-encore" hidden></p><p id="map-best"></p>
         </div>
-        <button id="map-play"></button>
+        <label id="map-race" hidden><input type="checkbox"> Race the outline of my best run</label>
+        <div class="map-go"><button id="map-play"></button><button id="map-card" hidden>Results card</button></div>
       </section></div>
     </dialog>`);
   const dialog = el('route-map');
@@ -100,6 +103,9 @@ function mountMap(save, start) {
     const rank = data.best.stageRanks?.[stage];
     el('map-best').textContent = best.ms ? 'Best  ·  ' + seconds(number(best.ms)) + '   /   ' +
       number(best.combo) + ' hit combo' + (rank ? '   /   Rank ' + rank : '') : 'Keep your stars across attempts.';
+    el('map-card').hidden = !(earned & 1 && best.ms);
+    el('map-race').hidden = !outline.best(stage);
+    el('map-race').querySelector('input').checked = data.settings.raceOutline !== false;
     const resume = data.checkpoint?.stage === stage;
     el('map-play').textContent = (resume ? 'Continue' : earned ? 'Replay' : 'Play') + ' stage ' + pad(stage) + '   ▶';
     el('map-play').title = data.checkpoint?.stage > stage ? 'Keeps your later checkpoint' : '';
@@ -121,8 +127,10 @@ function mountMap(save, start) {
     } else if (target.id === 'map-play') {
       dialog.close();
       start(selected, data.checkpoint?.stage === selected);
-    } else if (target.id === 'map-close') dialog.close();
+    } else if (target.id === 'map-card') showStageCard(save, selected);
+    else if (target.id === 'map-close') dialog.close();
   });
+  el('map-race').addEventListener('change', (event) => save.setSetting('raceOutline', event.target.checked));
   button.addEventListener('click', () => {
     refresh();
     const checkpoint = data.checkpoint?.stage;
@@ -209,6 +217,11 @@ function strip(game, chapter, heading, title, line, hint, duration, stage) {
   game.missionStripGrace = Math.min(2.4, duration);
 }
 
+/** The strip for a page of the day (daily_ui.js). */
+export function showStrip(game, { stage, heading, title, line, hint }) {
+  strip(game, CHAPTERS[ROUTE[stage - 1].chapter - 1], heading, title, line, hint, 4.5, stage);
+}
+
 export function showBriefing(game, stage, prefix, is3D = false) {
   const manager = game.stageManager;
   if (game.route) game.route.opening = null;
@@ -277,6 +290,7 @@ export class CampaignRoute {
 
   stop() {
     this.active = false;
+    outline.reset();
     this.endEncore();
     this.chapterName = '';
     this.toastEffect?.cancel();
@@ -311,6 +325,7 @@ export class CampaignRoute {
     this.encore = this.mega.encore = new Encore(stage, this.mega, replay);
     if (this.game.player) this.game.player.encore = this.encore;
     this.music?.setStage?.(this.scene.stage);
+    outline.begin(stage, replay && this.save.data.settings.raceOutline !== false);
     const ink = this.save.data.settings.trailInk;
     if (this.game.player) this.game.player.trailInk = chapterCleared(this.save.data, ink) ? CHAPTERS[ink - 1].color : null;
     if (this.deathHint) this.deathHint.textContent = this.scene.tip;
@@ -375,7 +390,7 @@ export class CampaignRoute {
     return {
       combo, time: this.mega.stageElapsed, damage: this.game.player?.stageDamageTaken || 0,
       dodge: this.mega.perfectDodgeCount - this.startDodges, toy: this.mega.stageToyUsed ? 1 : 0,
-      ...stageLog.stats
+      ...stageLog.stats, counter: bestCounter(stageLog.kinds)
     };
   }
 
@@ -408,6 +423,7 @@ export class CampaignRoute {
     if (completed) this.finalStats.encore = true;
     this.endEncore();
     const result = recordClear(this.save, scene, this.finalStats, rank);
+    outline.finish(stage, result.ms);
     this.map.refresh?.();
     const chapter = CHAPTERS[scene.chapter - 1];
     const next = ROUTE[stage];

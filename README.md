@@ -139,10 +139,51 @@ Enemies warn you (a crouch under a `!`), then commit. Punches hurt a lunging ene
 | Boom-Bug | Lights its fuse and runs at you | ↑ + hit launches it into its friends |
 | Glitch Stalker | Blinks behind you | Turn and hit |
 | Warden | A shield charge | Break the shield with a weapon, then grab |
+| Smudge (from stage 20) | Rubs out your lines and the platform you stand on | Draw a line: it stops to wipe it, with its back open |
+| Copycat (from stage 27) | Does your last move, and is ready for it | Any other move |
 
 The arena takes sides too. Walking enemies wait for a laser to pass, but one that is knocked, pulled or lunging gets burned. Lure a lunge across lava or into a block you drew. Drawn blocks also stop acid, a bursting bug sets off the next one, and a thrown zombie smashes shields.
 
 The rules are in [fight_questions.js](3d/js/fight_questions.js), [world_play.js](3d/js/world_play.js) and [difficulty.js](3d/js/difficulty.js).
+
+### One rule per stage
+
+Every stage without a boss has a rule taken from its mark. It stands in one line under the stage name and a friend says it out loud. It starts gently and grows as the crowd comes down: met, stretched, turned over, shown at full size. The six in bold change the goal: they end when it is reached, and everyone still standing goes with it.
+
+| Stage | Name | Its rule | In one line |
+| --- | --- | --- | --- |
+| 1 | Main Desktop | The cursor | It points at one of them. That one takes double damage. |
+| 2 | Animate Timeline | The playhead | Whoever the playhead passes stands still. Hit them then. |
+| 3 | Downloads | **Guard the download** | Keep them off the file until it is complete. |
+| 4 | Firewall | The alarm | The beam comes to you. Step off and let them walk in. |
+| 6 | Recycle Bin | **Out of the trash** | Walk the sketch to the door. Knock paper balls into the bin. |
+| 7 | Nether Core | The lava breathes | When the floor glows, get off it. They will not. |
+| 8 | Terminal | The prompt | Do what the prompt says and the command hits everyone near. |
+| 9 | ViraBot Nexus | One wire | They are wired together. Hit one and its neighbour feels it. |
+| 12 | Glitch Browser | Close the tabs | They climb out of open tabs. Hit the tab until it shuts. |
+| 13 | Cloud Cache | The one with a shadow | Only one is real. Knock it out and its copies go too. |
+| 14 | Root Gateway | Root access | Whoever stands on the # hits twice as hard. They do too. |
+| 18 | Stronghold | Stop, thief! | One of them carries a key and runs. Catch it to stun the rest. |
+| 20 | The Aether | Tailwind | Hit them while the wind blows and they fly off the island. |
+| 23 | Ice Caves | Thin ice | Whoever you knock back slides into the others. |
+| 24 | Desert Pyramid | Under the sand | They dig. Hit the mound when it stops, not before. |
+| 25 | Overworld | **Shelter the village** | They pull the houses apart. Each knock-out draws a piece back. |
+| 27 | The Sift | Someone plays it back | Every blow is played back a moment later, in the same place. |
+| 28 | Video Studio | **Ride the scrubber** | Stay with the red dot. New moves bring viewers, and speed. |
+| 29 | Browser Cache | Two tabs | Only the tab in front moves. Hit the switch to swap them. |
+| 30 | Music Player | **On the beat** | They strike on the beat. Keep the record spinning. |
+| 31 | Slide Deck | Next slide, please | Every slide changes the room. Read its title first. |
+| 32 | Rocket Corp Gates | **Race the eraser** | Reach the flag three times, ahead of the eraser. |
+
+The rules are in [rule_book.js](3d/js/rule_book.js), one entry each, on top of [stage_rules.js](3d/js/stage_rules.js). [stage_rules_art.js](3d/js/stage_rules_art.js) draws them for both editions. The Smudge and the Copycat are in [new_foes.js](3d/js/new_foes.js).
+
+### Today's page
+
+The title screen has a page for every date: five stages ending on a boss and three perks, the same for everybody that day. Everyone starts it with the same upgrades. It needs no network and no account, because the date is the seed. Only your own best is kept, on your device, and there is no streak to keep up.
+
+On a stage you have cleared, your fastest run goes along as a white outline (switch it off on the campaign map). A run recorded in one edition can be raced in the other. The map also makes a results card of a cleared stage, and today's page ends with one: a picture you can share or save. It is drawn on your device.
+
+This is in [daily.js](3d/js/daily.js), [outline.js](3d/js/outline.js) and [results_card.js](3d/js/results_card.js).
 
 ### Bosses in three acts
 
@@ -231,7 +272,7 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 ## 🎨 Visual & Audio Features
 - **Hand-Drawn Line Boil**: Every stick figure's line work shimmers on a slow deterministic clock, like ink re-drawn frame to frame; sketch blocks draw themselves into existence and Orange is re-inked limb by limb at every stage door.
 - **Comic-Book Speech Bubbles**: Each bubble carries its speaker's portrait, name tag and lettering. Friends talk in pale round bubbles, villains in dark jagged ones, H4C3R in a terminal. Someone off screen calls in from the edge. Bubbles settle beside the HUD and the touch controls, and the letters appear in time with the voice.
-- **A Voice for Everyone**: All 530 lines are spoken in plain words, each character in a voice of their own. One person talks at a time, the music and the fight step back while they do, and text and mouths follow the recording. Creature noises are still synthesized: the Warden really sniffs. Voices have their own volume slider.
+- **A Voice for Everyone**: All 554 lines are spoken in plain words, each character in a voice of their own. One person talks at a time, the music and the fight step back while they do, and text and mouths follow the recording. Creature noises are still synthesized: the Warden really sniffs. Voices have their own volume slider.
 - **A Dressed Cast**: Red's headband, Blue's hat and flask, Yellow's goggles, Green's headphones, Purple's scarf, the Chosen One's embers and the king's crown and cape look the same in 2D, in 3D and on the portraits. Mouths move with the words, and everyone has a habit when they stand idle.
 - **Embedded Fonts**: A Bungee subset for the display type ships inside the stylesheet, and subsets of Comic Neue, Bangers, Silkscreen and JetBrains Mono for the bubbles ship [as a module](3d/js/speech_fonts.js). All five are under the SIL Open Font License 1.1, and none needs a download.
 - **100% Procedural Web Audio Synthesizer**: Every sound is a short recipe in one [table](js/engine/audio.js), built from struck, breathed and bowed layers with its own level, place in the stereo field and small changes on each repeat. Hits, bells and pickups are tuned to the key of the music. Music, effects and voices are levelled against each other, important sounds make room for themselves, and a limiter keeps the busiest fight clean.

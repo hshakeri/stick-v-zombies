@@ -91,6 +91,12 @@ export function earnedMask(scene, stats) {
   return mask;
 }
 
+/** The most right answers of one kind in a single run, for the results card. */
+function bestOf(old, now) {
+  const counter = !old || now?.n > old.n ? now : old;
+  return counter ? { counter } : {};
+}
+
 // Call only on the objective-complete edge, before the walk to the exit.
 // No currency or combat power comes from replaying an easy stage.
 export function recordClear(save, scene, stats, rank) {
@@ -106,7 +112,8 @@ export function recordClear(save, scene, stats, rank) {
     mask: (old.mask || 0) | mask,
     ms: !old.ms || faster ? ms : old.ms,
     combo: Math.max(old.combo || 0, stats.combo),
-    ...(old.encore || ((old.mask & 1) && stats.encore) ? { encore: true } : {})
+    ...(old.encore || ((old.mask & 1) && stats.encore) ? { encore: true } : {}),
+    ...bestOf(old.counter, stats.counter)
   };
   const unlocked = !before && chapterCleared(data, chapter);
   if (unlocked && data.settings.trailInk == null) data.settings.trailInk = chapter;

@@ -428,7 +428,7 @@ export function installSecretBossesOnWaves(waves, onCreature) {
 export class MegaFeaturesController {
   constructor(options = {}) {
     this.is3D = Boolean(options.is3D);
-    this.mode = 'campaign'; // 'campaign' | 'boss_rush' | 'endless' | 'versus'
+    this.mode = 'campaign'; // 'campaign' | 'boss_rush' | 'endless' | 'versus' | 'daily'
     this.selectedCharacter = save.data?.selectedCharacter || 'orange';
     this.p2Character = save.data?.p2Character || 'purple';
 
@@ -2591,6 +2591,8 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
         text = `🔥 BOSS RUSH ${controller.bossRushIndex + 1}/${BOSS_RUSH_ROSTER.length} • ⏱️ ${controller.bossRushTimer.toFixed(1)}s`;
       } else if (controller.mode === 'endless') {
         text = `♾️ ENDLESS WAVE ${controller.endlessWave} • ${controller.endlessMutator.icon} ${controller.endlessMutator.name}`;
+      } else if (controller.mode === 'daily' && controller.daily?.run) {
+        text = `📄 TODAY’S PAGE ${Math.min(5, controller.daily.run.at + 1)}/5 • ⏱️ ${((controller.daily.run.ms + (controller.daily.cleared ? 0 : controller.daily.clock * 1000)) / 1000).toFixed(1)}s`;
       } else if (controller.mode === 'versus') {
         text = `⚔️ 1V1 VERSUS • P1 ${controller.versusP1Wins} - ${controller.versusP2Wins} P2 (ROUND ${controller.versusRound})`;
       } else if (controller.p2.active) {

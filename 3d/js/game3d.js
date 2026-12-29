@@ -55,6 +55,8 @@ import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_quest
 import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.1';
 import { bossActs } from './boss_acts.js?v=1.1';
 import { installStageRules, stageRules } from './stage_rules.js?v=1.0';
+import { installDaily } from './daily_ui.js?v=1.0';
+import { outline } from './outline.js?v=1.0';
 import { drawCopied, installNewFoes } from './new_foes.js?v=1.0';
 import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.0';
 import { StageRules3D } from './stage_rules3d.js?v=1.0';
@@ -167,7 +169,7 @@ import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.2';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.2';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
-import { DoorSign } from './stage_logos.js?v=1.1';
+import { DoorSign } from './stage_logos.js?v=1.2';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { OcclusionFader } from './occlusion_fade.js?v=1.0';
@@ -2151,6 +2153,11 @@ export class Game3D {
         this.mega.applyPerk(perkId, this.player, allies);
       }
     });
+    installDaily({
+      game: this, mega: this.mega, save, allies,
+      start: (stage) => { audio.init(); this.startGame({ stage, creative: false, suppressModeReset: true }); this.route?.enterSideMode(); },
+      go: (stage) => this.jumpToStage(stage, { suppressModeReset: true })
+    });
     this.route = new CampaignRoute(this, this.mega, save, this.musicDirector, (stage, resume) => {
       audio.init();
       this.startGame(resume ? { fromCheckpoint: true } : { stage, fromMap: true });
@@ -3159,7 +3166,7 @@ export class Game3D {
     this.player.isGrounded = true;
     this.player.weaponType = 'pencil';
     this.player.temporaryWeaponTimer = 0;
-    this.resetMegaStageState(this.mega?.mode === 'boss_rush' || this.mega?.mode === 'endless');
+    this.resetMegaStageState(this.mega?.mode === 'boss_rush' || this.mega?.mode === 'endless' || this.mega?.mode === 'daily');
     this.player.beginDrawIn?.();
 
     this.camera2D.snapTo(this.player);
@@ -5964,6 +5971,7 @@ export class Game3D {
     const now = this.stageManager.stageTime || 0;
     drawFloor(ctx, now, { at, reduced: still });
     drawWiped(ctx, this.stageManager, now, { at });
+    outline.draw(ctx, now, { at, reduced: still });
     drawSigns(ctx, now, { at, reduced: still });
     drawCopied(ctx, waves.zombies, at);
     const wish = !(this.comboCam?.blend > 0.05) && stageRules.wish();

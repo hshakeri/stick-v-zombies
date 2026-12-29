@@ -99,7 +99,7 @@ export function organizeMenus(doc) {
   current.setAttribute('aria-current', 'page');
   if (is3D) edition.append(link, current);
   else edition.append(current, link);
-  actions.prepend(start, continueBtn, route, fighter, modes, tools, edition);
+  actions.prepend(...[start, continueBtn, route, by('daily-button'), fighter, modes, tools, edition].filter(Boolean));
 
   const roster = by('character-select-banner');
   const fighters = page('fighters-page', 'Choose a fighter', fighter);

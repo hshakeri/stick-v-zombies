@@ -13,7 +13,7 @@ import { particles } from '../../js/engine/particles.js?v=11.0';
 import { combat } from '../../js/systems/combat.js?v=11.0';
 import { resetArsenal } from './arsenal.js?v=1.1';
 import { bossActs } from './boss_acts.js?v=1.1';
-import { answerCounts } from './fight_questions.js?v=1.3';
+import { ANSWERS, answerCounts } from './fight_questions.js?v=1.3';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 import { arenaCounts } from './world_play.js?v=1.3';
 
@@ -152,6 +152,7 @@ export class StageLog {
     this.moves = new Set();
     this.answers = 0;
     this.base = { ...arenaCounts };
+    this.baseAnswers = { ...answerCounts };
     this.seenAnswers = sum(answerCounts);
     this.seenDodges = null;
     this.friends = 0;
@@ -161,6 +162,8 @@ export class StageLog {
   }
 
   get variety() { return this.moves.size; }
+  /** Right answers on this stage, by the kind of enemy. */
+  get kinds() { return Object.fromEntries(Object.entries(answerCounts).map(([k, n]) => [k, n - (this.baseAnswers[k] || 0)]).filter(([, n]) => n > 0)); }
   since(key) { return Math.max(0, (arenaCounts[key] || 0) - (this.base[key] || 0)); }
   /** What the stars of a stage look at (route.js). */
   get stats() {
@@ -217,6 +220,12 @@ export class StageLog {
     player.heal?.(amount);
     particles.addDamageText(player.x, player.y - 58, `+${Math.round(amount)} HP`, false, '#4ade80');
   }
+}
+
+/** The kind of answer given most often, with its word: { word, n }, or null. */
+export function bestCounter(counts) {
+  const [type, n] = Object.entries(counts || {}).sort((a, b) => b[1] - a[1])[0] || [];
+  return n > 0 && ANSWERS[type] ? { word: ANSWERS[type].word.replace(/!$/, ''), n } : null;
 }
 
 export const stageLog = new StageLog();

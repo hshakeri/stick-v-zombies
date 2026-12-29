@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOSS_STAGES, DoorSign, EPILOGUE_LOGO, drawLogo, drawMural, drawWallBand, logoSVG, logoShapes } from '../3d/js/stage_logos.js?v=1.1';
-import { CHAPTERS, ROUTE } from '../3d/js/route.js?v=1.2';
+import { BOSS_STAGES, DoorSign, EPILOGUE_LOGO, drawLogo, drawMural, drawWallBand, logoSVG, logoShapes } from '../3d/js/stage_logos.js?v=1.2';
+import { CHAPTERS, ROUTE } from '../3d/js/route.js?v=1.3';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.2';
 
 const stages = [...ROUTE.map((r) => r.stage), EPILOGUE_LOGO];

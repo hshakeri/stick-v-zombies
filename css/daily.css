@@ -1,0 +1,38 @@
+/* The page of the day on the title screen, and the results card (3d/js/daily_ui.js, results_card.js). */
+#title-screen .title-actions > #daily-button {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 7px 18px;
+  border: 1px solid #ffb02e; border-radius: 14px; background: rgba(62, 42, 14, .82); color: #fff3d8;
+  font: 700 17px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; cursor: pointer; text-align: left;
+}
+#title-screen .title-actions > #daily-button:hover { background: rgba(92, 60, 14, .92); border-color: #ffd23e; }
+#daily-button .daily-marks { display: flex; gap: 3px; margin-left: auto; }
+#daily-button .daily-marks svg { width: 25px; height: 26px; display: block; }
+#daily-button .daily-best { min-width: 3.2em; text-align: right; color: #ffd23e; font-variant-numeric: tabular-nums; }
+#results-card {
+  margin: auto; width: min(94vw, 900px); max-height: 96vh; padding: 14px; border: 2px solid #ffb02e; border-radius: 16px; background: #14172a; color: #fff; overflow: auto;
+}
+#results-card::backdrop { background: rgba(6, 8, 18, .78); }
+#results-card canvas { display: block; width: 100%; height: auto; max-height: calc(96vh - 92px); object-fit: contain; border-radius: 8px; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.card-actions button, #map-card {
+  min-height: 42px; padding: 8px 18px; border: 1px solid #5a6390; border-radius: 10px; background: #252b49; color: #fff;
+  font: 700 15px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; cursor: pointer;
+}
+.card-actions button.main { background: #ffb02e; border-color: #ffb02e; color: #14172a; }
+#route-map .map-go { display: flex; gap: 8px; align-items: stretch; }
+#route-map .map-go #map-play { flex: 1 1 auto; }
+#route-map #map-race { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 14px; color: #dfe6ff; cursor: pointer; }
+#route-map #map-race[hidden], #route-map #map-card[hidden] { display: none; }
+#route-map #map-race input { width: 18px; height: 18px; accent-color: var(--ink, #ffd23e); }
+@media (max-width: 900px), (max-height: 520px) {
+  #title-screen .title-actions > #daily-button { min-height: 38px; padding: 4px 12px; font-size: 14px; gap: 8px; border-radius: 11px; }
+  #daily-button .daily-marks svg { width: 20px; height: 21px; }
+}
+#route-map #map-card { white-space: nowrap; padding-inline: 14px; }
+@media (max-height: 780px) and (min-width: 700px) {
+  #route-map #map-story { min-height: 0; }
+  #route-map #map-rule { margin: 3px 0 5px; }
+  #route-map #map-goals { margin-block: 4px; }
+  #route-map #map-encore, #route-map #map-best { margin: 3px 0; }
+  #route-map #map-race { margin: 2px 0 6px; }
+}

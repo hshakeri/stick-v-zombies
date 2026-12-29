@@ -141,6 +141,8 @@ import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/figh
 import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.1';
 import { bossActs } from '../3d/js/boss_acts.js?v=1.1';
 import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=1.0';
+import { installDaily } from '../3d/js/daily_ui.js?v=1.0';
+import { outline } from '../3d/js/outline.js?v=1.0';
 import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=1.0';
 import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.0';
 import { forkTime, installForks } from '../3d/js/choices.js?v=1.1';
@@ -169,7 +171,7 @@ import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.2';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.2';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
-import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.1';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.2';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.5';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
@@ -1642,7 +1644,7 @@ export function install2DExpansion(game) {
       game.player.isGodMode = sandbox.godMode;
       game.player.isCreativeFlight = sandbox.flight;
     }
-    resetMegaStageState(mega.mode === 'boss_rush' || mega.mode === 'endless');
+    resetMegaStageState(mega.mode === 'boss_rush' || mega.mode === 'endless' || mega.mode === 'daily');
     syncStageSelectors();
   };
 
@@ -2474,6 +2476,7 @@ export function install2DExpansion(game) {
       });
       if (!playerDrawn) game.renderLayer('player-fallback', (layerCtx) => game.drawFallbackPlayer(layerCtx));
       game.renderLayer('player2', (layerCtx) => mega.drawP22D(layerCtx));
+      game.renderLayer('outline', (layerCtx) => outline.draw(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true }));
       game.renderLayer('effects', (layerCtx) => {
         drawStrikeArt(layerCtx, comboCam.impact);
         particles.draw(layerCtx, comboCam.blend);
@@ -2600,6 +2603,11 @@ export function install2DExpansion(game) {
       onPickPerk: (perkId) => {
         mega.applyPerk(perkId, game.player, allies);
       }
+    });
+    installDaily({
+      game, mega, save, allies,
+      start: (stage) => { audio.init?.(); jumpToStage(stage, { freshStart: true, creative: false, suppressModeReset: true }); },
+      go: (stage) => jumpToStage(stage, { creative: false, suppressModeReset: true })
     });
     game.route = new CampaignRoute(game, mega, save, musicDirector, (stage, resume) => {
       audio.init();

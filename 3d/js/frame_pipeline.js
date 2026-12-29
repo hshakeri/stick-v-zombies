@@ -31,6 +31,7 @@ import { stepArsenal } from './arsenal.js?v=1.1';
 import { stageLog } from './choices.js?v=1.1';
 import { bossActs } from './boss_acts.js?v=1.1';
 import { stageRules } from './stage_rules.js?v=1.0';
+import { outline } from './outline.js?v=1.0';
 import { stepFoes } from './new_foes.js?v=1.0';
 import { syncRuleChip } from './stage_rules_art.js?v=1.0';
 import { syncBossBar } from './boss_acts_art.js?v=1.1';
@@ -99,7 +100,9 @@ export function updateWorld(frame, simDt, opts) {
     setPhase('stage_hazards');
     try {
       // With a goal unmet the stage does not get to see that the room is empty.
-      stageManager.update(simDt, player, stageRules.open ? waves : null, opts.onStageExit, camera);
+      // On a page of the day the exit leads to the next stage of the page (daily.js).
+      const exit = mega?.daily?.active ? () => mega.daily.next() : opts.onStageExit;
+      stageManager.update(simDt, player, stageRules.open ? waves : null, exit, camera);
     } finally {
       setPhase(null);
     }
@@ -109,6 +112,8 @@ export function updateWorld(frame, simDt, opts) {
   guardStep('Stage log', () => stageLog.step(simDt, { player, zombies: waves.zombies, stageManager, mega, allies }), seen);
   guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   guardStep('New foes', () => stepFoes(simDt, { player, zombies: waves.zombies, stageManager }), seen);
+  guardStep('Daily page', () => mega?.daily?.step(simDt, { player, stageManager }), seen);
+  guardStep('Outline', () => outline.step(simDt, player), seen);
   guardStep('Arsenal', () => stepArsenal(simDt, waves.zombies), seen);
   guardStep('Boss acts', () => bossActs.step(simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   if (!(mega?.videoPauseTimer > 0)) guardStep('World play', () => stepWorldPlay(simDt, { player, zombies: waves.zombies, stageManager }), seen);

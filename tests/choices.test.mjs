@@ -15,7 +15,7 @@ import { FORKS, NEW_PERKS, PERK_PAIRS, StageLog, forkTime, installForks, offerPe
 import { ROGUELIKE_PERKS } from '../3d/js/gameplay_features.js?v=13.7';
 import { answerCounts } from '../3d/js/fight_questions.js?v=1.3';
 import { hasPair, ownedPerks } from '../3d/js/perk_state.js?v=1.0';
-import { ROUTE, earnedMask } from '../3d/js/route.js?v=1.2';
+import { ROUTE, earnedMask } from '../3d/js/route.js?v=1.3';
 import { arenaCounts } from '../3d/js/world_play.js?v=1.3';
 
 const sim = createFightSim({ dom: true });
