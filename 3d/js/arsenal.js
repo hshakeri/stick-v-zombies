@@ -12,12 +12,12 @@
 //   Hazard Sign    the shock jumps on to the next one
 //   Vira-Blades    quick cuts that charge the Awakening
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=10.9';
-import { particles } from '../../js/engine/particles.js?v=10.9';
-import { weapons } from '../../js/entities/weapons.js?v=10.9';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
-import { combat } from '../../js/systems/combat.js?v=10.9';
-import { bowsyMarioState } from './bowsy_mario.js?v=2.5';
+import { audio } from '../../js/engine/audio.js?v=11.0';
+import { particles } from '../../js/engine/particles.js?v=11.0';
+import { weapons } from '../../js/entities/weapons.js?v=11.0';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
+import { combat } from '../../js/systems/combat.js?v=11.0';
+import { bowsyMarioState } from './bowsy_mario.js?v=2.6';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 
 const arm = (name, job, note, damage, range, knockback, cooldown, more = {}) => Object.freeze({ name, job, note, damage, range, knockback, cooldown, slashArc: Math.PI, stun: 0, ...more });

@@ -17,7 +17,7 @@
 //  - bosses ease apart from each other after every wave update.
 // The optional stage residents adjust their motions just before integration.
 // ============================================================================
-import { Zombie } from '../../js/entities/zombies.js?v=10.9';
+import { Zombie } from '../../js/entities/zombies.js?v=11.0';
 import { stepCreature } from './stage_creatures.js?v=1.1';
 
 export const CROWD_GAP = 14;              // same spacing as the core shove (px beyond both radii)

@@ -164,7 +164,7 @@ export function organizeMenus(doc) {
   const hints = {
     keyboard: [],
     touch: [
-      ['Move', 'Arrow pad'], ['Double jump', 'Tap Jump twice'], ['Combo', 'Tap Hit repeatedly'],
+      ['Move', 'Arrow pad'], ['Double jump', 'Tap Jump twice'], ...(is3D ? [] : [['Drop through', 'Hold ↓ and tap Jump']]), ['Combo', 'Tap Hit repeatedly'],
       ['Uppercut', 'Hold ↑ and tap Hit'], ['Dive kick', 'In air, ↓ + Hit'],
       ['Slide kick', 'Tap Hit mid-roll'], ['Use weapon', 'Slash'], ['Summon an ally', 'Tap their circle']
     ],

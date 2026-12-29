@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=10.9';
-import { particles } from '../engine/particles.js?v=10.9';
-import { audio } from '../engine/audio.js?v=10.9';
-import { projectiles } from './projectiles.js?v=10.9';
-import { weapons } from './weapons.js?v=10.9';
-import { allies } from './allies.js?v=10.9';
-import { combat } from '../systems/combat.js?v=10.9';
-import { speech } from '../engine/speech.js?v=10.9';
+import { StickFigureRenderer } from './stickman.js?v=11.0';
+import { particles } from '../engine/particles.js?v=11.0';
+import { audio } from '../engine/audio.js?v=11.0';
+import { projectiles } from './projectiles.js?v=11.0';
+import { weapons } from './weapons.js?v=11.0';
+import { allies } from './allies.js?v=11.0';
+import { combat } from '../systems/combat.js?v=11.0';
+import { speech } from '../engine/speech.js?v=11.0';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -234,6 +234,7 @@ if (this.rollTimer > 0) {
   }
 }
 if (input.actions.jumpPressed) this.jumpBuffer = 0.15;
+if (this.dropTimer > 0) this.dropTimer -= dt;
 if (this.isRolling) {
   this.rollForward();
   if (input.actions.attackPressed || input.actions.weaponPressed) {
@@ -283,6 +284,14 @@ if (this.rollQueued && this.rollCooldown <= 0) {
   audio.playDodge();
   particles.createDust(this.x, this.y, 6, this.facing);
   return;
+}
+// Down is part of half the moves, so it takes down + jump to leave a platform through the floor.
+if (this.jumpBuffer > 0 && input.actions.down && !this.solidFloors && this.isGrounded && this.y < groundY - 4) {
+  this.dropTimer = 0.2;
+  this.jumpBuffer = this.coyoteTimer = 0;
+  this.vy = 120;
+  this.isGrounded = false;
+  this.standingPlatform = null;
 }
 if (this.jumpBuffer > 0) {
   if (this.isGrounded || this.coyoteTimer > 0) {
@@ -1007,7 +1016,7 @@ if (this.x <= -arenaBound) {
 } else {
   this.isWallSliding = false;
 }
-if (this.vy >= 0 && !this.isCrouching) {
+if (this.vy >= 0 && !(this.dropTimer > 0)) {
   const platformGroups = [sketchBlocks || [], this.platforms || []];
   for (const group of platformGroups) {
 	for (const b of group) {

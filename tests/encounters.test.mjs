@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { WaveDirector } from '../js/systems/waves.js?v=10.9';
+import { WaveDirector } from '../js/systems/waves.js?v=11.0';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.2';
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.3';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.4';
 import { paceEncounter } from '../3d/js/encounters.js?v=1.2';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=13.6';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=13.7';
 import { createFightSim, runStageSmoke, unreadableHits } from './support/fight-sim.mjs';
 
 function campaignDirector() {

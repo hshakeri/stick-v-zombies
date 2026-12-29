@@ -1,4 +1,4 @@
-import { resolveSweptVerticalCollision } from './physics3d.js?v=10.8';
+import { resolveSweptVerticalCollision } from './physics3d.js?v=10.9';
 
 // Player footfalls in world units. The same contact drives both rigs, a soft
 // sound and a single short-lived set of ink strokes, even on a busy screen.

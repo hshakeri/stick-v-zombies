@@ -25,12 +25,12 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=2.1';
+} from '../3d/js/combat_juice.js?v=2.2';
 import { MusicDirector } from '../3d/js/music_director.js?v=1.5';
-import { audio } from '../js/engine/audio.js?v=10.9';
-import { Camera } from '../js/engine/camera.js?v=10.9';
-import { particles } from '../js/engine/particles.js?v=10.9';
-import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.1';
+import { audio } from '../js/engine/audio.js?v=11.0';
+import { Camera } from '../js/engine/camera.js?v=11.0';
+import { particles } from '../js/engine/particles.js?v=11.0';
+import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.2';
 import { fakeContext } from './support/fake-audio.mjs';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');

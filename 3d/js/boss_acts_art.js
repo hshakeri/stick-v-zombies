@@ -6,8 +6,8 @@
 // and the 2D arena needs none.
 // ============================================================================
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
-import { ACTS, STRIKE_RADIUS, bossActs } from './boss_acts.js?v=1.0';
-import { drawLesson } from './fight_questions.js?v=1.2';
+import { ACTS, STRIKE_RADIUS, bossActs } from './boss_acts.js?v=1.1';
+import { drawLesson } from './fight_questions.js?v=1.3';
 
 const stay = (x, y) => ({ x, y, scale: 1 });
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

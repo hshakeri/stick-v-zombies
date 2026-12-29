@@ -4,16 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { input } from '../js/engine/input.js?v=10.9';
-import { Player } from '../js/entities/player.js?v=10.9';
-import { Zombie } from '../js/entities/zombies.js?v=10.9';
-import { projectiles } from '../js/entities/projectiles.js?v=10.9';
-import { combat } from '../js/systems/combat.js?v=10.9';
-import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=1.2';
-import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=10.8';
-import { ribbon } from '../3d/js/pencil3d.js?v=1.1';
-import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=1.1';
-import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.1';
+import { input } from '../js/engine/input.js?v=11.0';
+import { Player } from '../js/entities/player.js?v=11.0';
+import { Zombie } from '../js/entities/zombies.js?v=11.0';
+import { projectiles } from '../js/entities/projectiles.js?v=11.0';
+import { combat } from '../js/systems/combat.js?v=11.0';
+import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=1.3';
+import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=10.9';
+import { ribbon } from '../3d/js/pencil3d.js?v=1.2';
+import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=1.2';
+import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.2';
 
 createFightSim({ dom: true }); // installs the feel layer once
 installPencil(Player);
@@ -171,8 +171,11 @@ test('Lines never shut the player in: they can be walked through, jumped through
   assert.ok(w.player.y < roof, 'up through the roof');
   w.hold([], 1.2);
   assert.ok(Math.abs(w.player.y - roof) < 8 && w.player.isGrounded, 'which then holds');
-  w.hold(['down'], 0.8);
-  assert.equal(w.player.y, 0, 'and down lets go of it');
+  w.hold(['down'], 0.5);
+  assert.ok(Math.abs(w.player.y - roof) < 8, 'also while down is held');
+  w.player.dropTimer = 0.2; // down + jump (core.test.mjs)
+  w.hold([], 0.8);
+  assert.equal(w.player.y, 0, 'and down + jump lets go of it');
 });
 
 test('A line around enemies holds them on the page for two seconds; a boss shrugs it off', () => {
@@ -472,5 +475,32 @@ test('Everything the pencil makes can be drawn, in 2D and in 3D', () => {
     const { position, color } = ribbon(pts).attributes;
     assert.ok(position.count > 20 && position.count === color.count);
     assert.ok(position.array.every(Number.isFinite));
+  }
+});
+
+test('Nobody falls off a platform by using the pencil or a move with down in it (2D game loop)', async () => {
+  const { createFightSim } = await import('./support/fight-sim.mjs');
+  const { waves } = await import('../js/systems/waves.js?v=11.0');
+  const { game, controller } = createFightSim({ dom: true });
+  const { log, warn } = console;
+  console.log = console.warn = () => {};
+  try {
+    controller.jumpToStage(4, { freshStart: true, creative: false });
+    const { player, stageManager } = game;
+    const slab = stageManager.platforms[0];
+    const top = slab.y - slab.height;
+    for (const keys of [['down'], ['down', 'block'], ['block'], ['down', 'attack'], ['down', 'weapon']]) {
+      Object.assign(player, { x: slab.x, y: top - 4, vx: 0, vy: 0, isGrounded: false, hp: player.maxHp });
+      for (let i = 0; i < 110; i++) {
+        waves.zombies.length = 0;
+        waves.spawnQueue.length = 0;
+        for (const k in input.actions) input.actions[k] = false;
+        if (i > 20 && i < 70) for (const k of keys) { input.actions[k] = true; if (i === 21) input.actions[`${k}Pressed`] = true; }
+        game.update(1 / 60);
+        if (i > 20) assert.ok(player.y <= top + 1, `${keys.join(' + ')}: frame ${i}, ${(player.y - top).toFixed(0)} px below the platform`);
+      }
+    }
+  } finally {
+    Object.assign(console, { log, warn });
   }
 });

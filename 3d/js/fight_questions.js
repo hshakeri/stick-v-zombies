@@ -16,11 +16,11 @@
 // and it allocates nothing per frame: an enemy's state is scalars on the enemy.
 // ============================================================================
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { audio } from '../../js/engine/audio.js?v=10.9';
-import { particles } from '../../js/engine/particles.js?v=10.9';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
-import { combat } from '../../js/systems/combat.js?v=10.9';
-import { getStepCrowd } from './crowd_motion.js?v=2.1';
+import { audio } from '../../js/engine/audio.js?v=11.0';
+import { particles } from '../../js/engine/particles.js?v=11.0';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
+import { combat } from '../../js/systems/combat.js?v=11.0';
+import { getStepCrowd } from './crowd_motion.js?v=2.2';
 import { difficulty, tellTime } from './difficulty.js?v=1.0';
 
 /** The new lunges: how far out they start (px), the warning, the dash, and how much harder than a bite they hit. */

@@ -17,8 +17,8 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=10.9';
-import { audio } from '../../js/engine/audio.js?v=10.9';
+} from '../../js/engine/speech.js?v=11.0';
+import { audio } from '../../js/engine/audio.js?v=11.0';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
 import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.3';
 import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.3';

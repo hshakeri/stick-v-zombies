@@ -21,11 +21,11 @@
 // world; world_play.js calls meet() for every enemy; carry() runs inside everyone's
 // own physics (installPencil and installWorldPlay). pencil_art.js draws it.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=10.9';
-import { input } from '../../js/engine/input.js?v=10.9';
-import { particles } from '../../js/engine/particles.js?v=10.9';
-import { combat } from '../../js/systems/combat.js?v=10.9';
-import { stopLunge } from './fight_questions.js?v=1.2';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.0';
+import { input } from '../../js/engine/input.js?v=11.0';
+import { particles } from '../../js/engine/particles.js?v=11.0';
+import { combat } from '../../js/systems/combat.js?v=11.0';
+import { stopLunge } from './fight_questions.js?v=1.3';
 
 /** The stages the pencil turns up on, and what each one teaches. */
 export const PAGES = Object.freeze({ 3: ['wall', 'loop'], 7: ['bridge'], 18: ['spring'], 34: [] });
@@ -250,6 +250,7 @@ export class Pencil {
     h.t += dt;
     if (h.drawn && !this.stroke) { // done: the rest of this press is only a finger still down
       a.down = false;
+      if (held && game?.zInput > 0) game.zInput = 0; // 3D: down is a step towards the camera, off the slab
       if (!held) this.hold = null;
       return;
     }
@@ -436,8 +437,8 @@ export class Pencil {
 
   /** Stands someone on the line under their feet. `prevY` is where the feet were before they moved. */
   carry(e, prevY) {
-    if (!this.lines.length || e.isDead || e.vy < 0 || e.isCrouching || e.dropThroughPlatforms) {
-      if (e._line || e.vy < 0) e._fell = e.vy < 0 ? null : e._line; // down lets go of a line until the next landing
+    if (!this.lines.length || e.isDead || e.vy < 0 || e.dropTimer > 0 || e.dropThroughPlatforms) {
+      if (e._line || e.vy < 0) e._fell = e.vy < 0 ? null : e._line; // down + jump lets go of a line until the next landing
       e._line = null;
       return false;
     }

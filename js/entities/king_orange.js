@@ -1,10 +1,10 @@
-import { StickFigureRenderer } from './stickman.js?v=10.9';
-import { particles } from '../engine/particles.js?v=10.9';
-import { audio } from '../engine/audio.js?v=10.9';
-import { projectiles } from './projectiles.js?v=10.9';
-import { combat } from '../systems/combat.js?v=10.9';
-import { speech } from '../engine/speech.js?v=10.9';
-import { allies } from './allies.js?v=10.9';
+import { StickFigureRenderer } from './stickman.js?v=11.0';
+import { particles } from '../engine/particles.js?v=11.0';
+import { audio } from '../engine/audio.js?v=11.0';
+import { projectiles } from './projectiles.js?v=11.0';
+import { combat } from '../systems/combat.js?v=11.0';
+import { speech } from '../engine/speech.js?v=11.0';
+import { allies } from './allies.js?v=11.0';
 const ARENA_LEFT = -980;
 const ARENA_RIGHT = 980;
 function clamp(value, min, max) {

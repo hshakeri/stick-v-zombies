@@ -1,5 +1,5 @@
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.2';
-import { stageLog } from './choices.js?v=1.0';
+import { stageLog } from './choices.js?v=1.1';
 import { chapterArt } from './route_art.js?v=1.0';
 import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.1';
 import { Encore, ENCORES } from './encore.js?v=1.0';

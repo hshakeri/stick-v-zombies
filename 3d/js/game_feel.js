@@ -5,24 +5,24 @@
 // which has to stay inside its 500 KB source budget. Each installer is
 // idempotent, so calling it twice (or from both editions in a test run) is safe.
 // ============================================================================
-import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=10.9';
-import { audio } from '../../js/engine/audio.js?v=10.9';
-import { installWorldPlay } from './world_play.js?v=1.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=10.9';
-import { Zombie } from '../../js/entities/zombies.js?v=10.9';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=10.9';
-import { KingOrange } from '../../js/entities/king_orange.js?v=10.9';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=10.9';
-import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=2.1';
+import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=11.0';
+import { audio } from '../../js/engine/audio.js?v=11.0';
+import { installWorldPlay } from './world_play.js?v=1.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
+import { Zombie } from '../../js/entities/zombies.js?v=11.0';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=11.0';
+import { KingOrange } from '../../js/entities/king_orange.js?v=11.0';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=11.0';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=2.2';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=2.5';
+import { installBossMotion } from './boss_motion.js?v=2.6';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
-import { onWeaponLanded } from './arsenal.js?v=1.0';
+import { onWeaponLanded } from './arsenal.js?v=1.1';
 import { difficulty, DIFFICULTIES, MIN_TELL, tellTime } from './difficulty.js?v=1.0';
 import { isLesson } from './encounters.js?v=1.2';
 import {
   countAttackers, hasLearned, installFightQuestions, isCommitted, isHeavyHit, isHeavyMove, LESSON_HOLD, returnAcid, withStrike
-} from './fight_questions.js?v=1.2';
+} from './fight_questions.js?v=1.3';
 
 // Fairness tuning
 export const VIRABOTS_PER_BOSS = 2;           // Virabots a boss has out at once

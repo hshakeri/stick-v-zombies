@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=10.9';
-import { audio } from '../engine/audio.js?v=10.9';
-import { projectiles } from '../entities/projectiles.js?v=10.9';
-import { speech } from '../engine/speech.js?v=10.9';
-import { combat } from './combat.js?v=10.9';
-import { save } from './save.js?v=10.9';
+import { particles } from '../engine/particles.js?v=11.0';
+import { audio } from '../engine/audio.js?v=11.0';
+import { projectiles } from '../entities/projectiles.js?v=11.0';
+import { speech } from '../engine/speech.js?v=11.0';
+import { combat } from './combat.js?v=11.0';
+import { save } from './save.js?v=11.0';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]

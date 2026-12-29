@@ -42,7 +42,7 @@ In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pe
 | :--- | :--- | :--- |
 | **Move Left / Right** | `←` / `→` or `A` / `D` | Instant direction turning & sprint momentum |
 | **Jump / Double Jump / Wall Jump** | `↑` or `Space` | Double jump in air, wall kick off arena sides |
-| **Crouch / Drop Down** | `↓` or `S` | Drop through sketch platforms or duck |
+| **Drop Down** | `↓` + `Space` | Drop through the platform you stand on (2D). `↓` alone ducks and keeps you there |
 | **Dodge Roll** | `Shift` or `L` | Full invulnerability frames (i-frames) with ghost trails; short cooldown, so time it |
 
 ### Combat & Skills (Left Side of Keyboard)

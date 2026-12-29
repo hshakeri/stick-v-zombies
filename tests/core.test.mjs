@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=10.9';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=10.9';
+import { Camera } from '../js/engine/camera.js?v=11.0';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.0';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=10.9';
-import { AllyManager, allies } from '../js/entities/allies.js?v=10.9';
-import { DarkLord } from '../js/entities/dark_lord.js?v=10.9';
-import { H4C3R } from '../js/entities/h4c3r.js?v=10.9';
-import { KingOrange } from '../js/entities/king_orange.js?v=10.9';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=10.9';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=10.9';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=10.9';
-import { Zombie } from '../js/entities/zombies.js?v=10.9';
-import { weapons } from '../js/entities/weapons.js?v=10.9';
-import { combat } from '../js/systems/combat.js?v=10.9';
-import { SaveSystem, save } from '../js/systems/save.js?v=10.9';
-import { shop } from '../js/systems/shop.js?v=10.9';
-import { Game } from '../js/main.js?v=10.9';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=10.9';
+} from '../js/engine/speech.js?v=11.0';
+import { AllyManager, allies } from '../js/entities/allies.js?v=11.0';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.0';
+import { H4C3R } from '../js/entities/h4c3r.js?v=11.0';
+import { KingOrange } from '../js/entities/king_orange.js?v=11.0';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.0';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.0';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.0';
+import { Zombie } from '../js/entities/zombies.js?v=11.0';
+import { weapons } from '../js/entities/weapons.js?v=11.0';
+import { combat } from '../js/systems/combat.js?v=11.0';
+import { SaveSystem, save } from '../js/systems/save.js?v=11.0';
+import { shop } from '../js/systems/shop.js?v=11.0';
+import { Game } from '../js/main.js?v=11.0';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.0';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=10.9';
+} from '../js/systems/waves.js?v=11.0';
 
-const RELEASE_MODULE_VERSION = '10.9';
+const RELEASE_MODULE_VERSION = '11.0';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -2795,13 +2795,24 @@ const stepPlayer = (player, actions, frames, platforms, dt = 1 / 60) => {
   for (let i = 0; i < frames; i++) player.update(dt, { actions }, 0, [], [], feelCamera(), platforms);
 };
 
-test('holding down on a platform drops all the way through to the floor', () => {
+test('down alone keeps you on a platform, whatever move it belongs to; down + jump drops through', () => {
   const platform = { x: 0, y: -140, width: 220, height: 60 }; // top surface at y = -200
   const player = new Player(0, -200);
   stepPlayer(player, {}, 10, [platform]);
   assert.equal(player.y, -200, 'player stands on the platform first');
+  for (const move of [{}, { attack: true, attackPressed: true }, { weapon: true, weaponPressed: true }, { block: true }]) {
+    stepPlayer(player, { down: true, ...move }, 45, [platform]);
+    stepPlayer(player, {}, 45, [platform]);
+    assert.equal(player.y, -200, `down with ${Object.keys(move)[0] || 'nothing else'}`);
+    player.x = 0;
+    player.vx = 0;
+  }
+  stepPlayer(player, { down: true, jump: true, jumpPressed: true }, 1, [platform]);
+  assert.ok(player.vy > 0, 'it lets go instead of jumping');
   for (let i = 0; i < 120 && player.y < 0; i++) stepPlayer(player, { down: true }, 1, [platform]);
-  assert.equal(player.y, 0, 'holding down must not flicker back onto the platform');
+  assert.equal(player.y, 0, 'all the way to the floor');
+  stepPlayer(player, { down: true, jump: true, jumpPressed: true }, 1, [platform]);
+  assert.ok(player.vy < 0, 'on the floor down + jump is a jump');
 });
 
 test('coyote time also works when running off a platform edge', () => {
