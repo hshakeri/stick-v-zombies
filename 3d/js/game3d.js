@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=2.2';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=2.3';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=11.2';
-import { input } from '../../js/engine/input.js?v=11.2';
-import { Camera } from '../../js/engine/camera.js?v=11.2';
-import { particles } from '../../js/engine/particles.js?v=11.2';
-import { Player } from '../../js/entities/player.js?v=11.2';
-import { waves } from '../../js/systems/waves.js?v=11.2';
-import { combat } from '../../js/systems/combat.js?v=11.2';
-import { shop } from '../../js/systems/shop.js?v=11.2';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=11.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
-import { allies } from '../../js/entities/allies.js?v=11.2';
-import { speech3d as speech } from './speech3d.js?v=12.3';
-import { save } from '../../js/systems/save.js?v=11.2';
+import { audio } from '../../js/engine/audio.js?v=11.3';
+import { input } from '../../js/engine/input.js?v=11.3';
+import { Camera } from '../../js/engine/camera.js?v=11.3';
+import { particles } from '../../js/engine/particles.js?v=11.3';
+import { Player } from '../../js/entities/player.js?v=11.3';
+import { waves } from '../../js/systems/waves.js?v=11.3';
+import { combat } from '../../js/systems/combat.js?v=11.3';
+import { shop } from '../../js/systems/shop.js?v=11.3';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=11.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
+import { allies } from '../../js/entities/allies.js?v=11.3';
+import { speech3d as speech } from './speech3d.js?v=12.4';
+import { save } from '../../js/systems/save.js?v=11.3';
 
 import {
   Arena3DBuilder,
@@ -21,9 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=13.7';
-import { getStoryMonitor } from './story_monitors.js?v=1.1';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.8';
+} from './arena3d.js?v=13.8';
+import { getStoryMonitor } from './story_monitors.js?v=1.2';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.9';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -44,28 +44,28 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint,
   isInHazardFootprint
-} from './physics3d.js?v=11.0';
+} from './physics3d.js?v=11.1';
 import {
   applyHazardAvoidance,
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=2.7';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.5';
-import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.3';
-import { bossActs } from './boss_acts.js?v=1.3';
-import { installStageRules, stageRules } from './stage_rules.js?v=1.2';
-import { installDaily } from './daily_ui.js?v=1.2';
-import { outline } from './outline.js?v=1.2';
-import { drawCopied, installNewFoes } from './new_foes.js?v=1.2';
-import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.2';
-import { StageRules3D } from './stage_rules3d.js?v=1.2';
-import { forkTime, installForks } from './choices.js?v=1.3';
-import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.3';
-import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.4';
-import { drawPencilFront } from './pencil_art.js?v=1.4';
-import { Pencil3D } from './pencil3d.js?v=1.4';
-import { noteBurn, withArena } from './world_play.js?v=1.5';
+} from './hazard_ai.js?v=2.8';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.6';
+import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.4';
+import { bossActs } from './boss_acts.js?v=1.4';
+import { installStageRules, stageRules } from './stage_rules.js?v=1.3';
+import { installDaily } from './daily_ui.js?v=1.3';
+import { outline } from './outline.js?v=1.3';
+import { drawCopied, installNewFoes } from './new_foes.js?v=1.3';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.3';
+import { StageRules3D } from './stage_rules3d.js?v=1.3';
+import { forkTime, installForks } from './choices.js?v=1.4';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.4';
+import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.5';
+import { drawPencilFront } from './pencil_art.js?v=1.5';
+import { Pencil3D } from './pencil3d.js?v=1.5';
+import { noteBurn, withArena } from './world_play.js?v=1.6';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -73,24 +73,20 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=2.3';
-import { installMenuInput } from './menu_input.js?v=1.5';
+} from './stage_toy_fx.js?v=2.4';
+import { installMenuInput } from './menu_input.js?v=1.6';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
-  CreeperLordRig3D,
   GiantCatRig3D,
   LuckyOrbRig3D,
-  EnderDragonRig3D,
-  WardenBossRig3D,
-  CreakingBossRig3D,
-  MutatedEndermanRig3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=12.7';
-import { getVoxelTexture } from './textures3d.js?v=11.4';
-import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.3';
+} from './models3d.js?v=12.8';
+import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
+import { getVoxelTexture } from './textures3d.js?v=11.5';
+import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.4';
 import {
   extendCampaignFor3D,
   OVERWORLD_OUTPOST_BLOCKS,
@@ -100,19 +96,19 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=13.6';
+} from './campaign3d.js?v=13.7';
 import {
   chefState,
   updateChefWorld,
   resetChefWorld
-} from './chef_scorch.js?v=2.7';
-import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.0';
+} from './chef_scorch.js?v=2.8';
+import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.1';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=12.6';
+} from './purple_ally.js?v=12.7';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -127,7 +123,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=13.9';
+} from './gameplay_features.js?v=14.0';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -145,31 +141,31 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=3.4';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.4';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.8';
-import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.3';
+} from './game_feel.js?v=3.5';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.5';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.9';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.4';
 import { installMusicDirector } from './music_director.js?v=1.6';
-import { installVoices } from './voice_fx.js?v=1.6';
+import { installVoices } from './voice_fx.js?v=1.7';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=1.6';
+import { createCast } from './story_cast.js?v=1.7';
 import { createHudSpace } from './hud_space.js?v=1.0';
-import { dressRig } from './characters3d.js?v=1.6';
-import { FightTalk, nextLine } from './fight_talk.js?v=1.8';
+import { dressRig } from './characters3d.js?v=1.7';
+import { FightTalk, nextLine } from './fight_talk.js?v=1.9';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=2.4';
-import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.5';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.4';
-import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.3';
+} from './combat_juice.js?v=2.5';
+import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.6';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.5';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.4';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
-import { DoorSign } from './stage_logos.js?v=1.4';
+import { DoorSign } from './stage_logos.js?v=1.5';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
-import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
+import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.1';
 import { OcclusionFader } from './occlusion_fade.js?v=1.1';
 import {
   DEATH_VOXELS,
@@ -199,7 +195,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=2.5';
+} from './combo_cam.js?v=2.6';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -832,7 +828,7 @@ function wrapEnemyUpdate3D(e, game) {
 
     let effectiveGroundY = groundY;
     const isOpenStage = isOpenEdgeTheme(game.stageManager?.theme);
-    const isFlyingBoss = this.type === 'ender_dragon' || Boolean(this.isFlying);
+    const isFlyingBoss = this.type === 'foldwing' || Boolean(this.isFlying);
 
     if (!isFlyingBoss) {
       const isOnPlatform = isEntityOnAnyPlatform(this, zFiltered);
@@ -878,14 +874,14 @@ function wrapEnemyUpdate3D(e, game) {
     return res;
   };
 
-  if (typeof e.creeperBlast === 'function') {
-    const origCreeperBlast = e.creeperBlast.bind(e);
-    e.creeperBlast = function(targets, cam, radius = 175) {
+  if (typeof e.kaboomBlast === 'function') {
+    const origKaboomBlast = e.kaboomBlast.bind(e);
+    e.kaboomBlast = function(targets, cam, radius = 175) {
       if (game.player) {
         game.player._pendingDamageCause = formatAttackerDeathMessage(this, 'charged explosion');
       }
       game.blastBlocksInRadius3D?.(this.x, this.y - 30, this.z || 0, radius + 35);
-      return origCreeperBlast(targets, cam, radius);
+      return origKaboomBlast(targets, cam, radius);
     };
   }
 
@@ -1156,7 +1152,7 @@ export class Game3D {
       scale: def.id === 'king' ? 1.15 : 1.05,
       isHollowHead: def.isHollowHead,
       hasCrown: def.hasCrown,
-      hasElytra: def.hasElytra,
+      hasPaperWings: def.hasPaperWings,
       weaponType: this.player?.weaponType || def.starterWeapon || 'pencil'
     });
     dressRig(this.playerRig, def.id, () => this.player);
@@ -1187,7 +1183,7 @@ export class Game3D {
       scale: def.id === 'king' ? 1.15 : 1.05,
       isHollowHead: def.isHollowHead,
       hasCrown: def.hasCrown,
-      hasElytra: def.hasElytra,
+      hasPaperWings: def.hasPaperWings,
       weaponType: (this.creativeMode && this.creativeWeaponOverride)
         ? this.creativeWeaponOverride
         : (this.player?.weaponType || def.starterWeapon || 'pencil')
@@ -1604,18 +1600,18 @@ export class Game3D {
       '12: Glitch Browser',
       '13: Cloud Cache',
       '14: Root Gateway',
-      '15: Creeper Lord Replay',
+      '15: Director Kaboom Replay',
       '16: Giant Cat Replay',
       '17: Lucky Dimension (Lucky Orb)',
       '18: 🏰 The Stronghold (End Portal)',
-      '19: The End (Ender Dragon)',
+      '19: The End (Foldwing)',
       '20: The Aether (Skylands)',
-      '21: Ancient City (The Warden)',
-      '22: Pale Garden (The Creaking)',
+      '21: Ancient City (The Light Sleeper)',
+      '22: Pale Garden (Old Tock)',
       '23: 🧊 Ice Caves (Glacial Cavern)',
       '24: 🏜️ Desert Pyramid Interior',
       '25: 🏡 Overworld',
-      '26: 🌀 The Far Lands (Mutated Enderman)',
+      '26: 🌀 The Far Lands (The Long Error)',
       '27: ✨ The Sift (Fourth Dimension)',
       '28: 👁️ Video Studio',
       '29: 🚪 Browser Cache',
@@ -2292,7 +2288,7 @@ export class Game3D {
       deepslate_tiles: '#475569',
       pale_moss: '#94a3b8',
       pale_oak_log: '#a1a1aa',
-      creaking_heart: '#f97316',
+      clock_heart: '#f97316',
       sketch_block: '#fb923c',
       lava: '#ff6600'
     }[texKey] || '#38bdf8';
@@ -2302,7 +2298,7 @@ export class Game3D {
     if (!cb?.mesh) return;
     cb.mesh.visible = false;
     cb.mesh.scale.set(1, 1, 1);
-    if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'creaking_heart' && cb.texKey !== 'siftite_ore') {
+    if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'clock_heart' && cb.texKey !== 'siftite_ore') {
       cb.mesh.material?.emissive?.setHex?.(0x000000);
       if (cb.mesh.material) cb.mesh.material.emissiveIntensity = 0;
     }
@@ -2341,7 +2337,7 @@ export class Game3D {
     const texKey = explicitTexKey || blockSelect?.value || 'command_block';
     const isLava = texKey === 'lava';
     const isSculk = texKey === 'sculk';
-    const isCreakingHeart = texKey === 'creaking_heart';
+    const isClockHeart = texKey === 'clock_heart';
     const isSiftite = texKey === 'siftite_ore';
     const blockW = 68;
     const blockH = 68;
@@ -2365,16 +2361,16 @@ export class Game3D {
     if (!mat) {
       mat = new THREE.MeshStandardMaterial({
         map: getVoxelTexture(texKey),
-        roughness: isLava ? 0.25 : (isSculk ? 0.65 : (isCreakingHeart ? 0.72 : 0.4)),
+        roughness: isLava ? 0.25 : (isSculk ? 0.65 : (isClockHeart ? 0.72 : 0.4)),
         metalness: texKey === 'gold_block' ? 0.55 : 0.15,
         emissive: isLava
           ? new THREE.Color(0xff4400)
           : (isSculk
             ? new THREE.Color(0x06b6d4)
-            : (isCreakingHeart
+            : (isClockHeart
               ? new THREE.Color(0xf97316)
               : (isSiftite ? new THREE.Color(0x14b8a6) : new THREE.Color(0x000000)))),
-        emissiveIntensity: isLava ? 0.8 : (isSculk ? 0.35 : (isCreakingHeart ? 0.55 : (isSiftite ? 0.32 : 0)))
+        emissiveIntensity: isLava ? 0.8 : (isSculk ? 0.35 : (isClockHeart ? 0.55 : (isSiftite ? 0.32 : 0)))
       });
       mat.isShared = true;
       this.creativeMaterialCache.set(texKey, mat);
@@ -2385,7 +2381,7 @@ export class Game3D {
     } else if (isSculk) {
       mat.emissive?.setHex?.(0x06b6d4);
       mat.emissiveIntensity = 0.35;
-    } else if (isCreakingHeart) {
+    } else if (isClockHeart) {
       mat.emissive?.setHex?.(0xf97316);
       mat.emissiveIntensity = 0.55;
     } else if (isSiftite) {
@@ -2507,7 +2503,7 @@ export class Game3D {
     }
     for (let i = 0; i < waves.zombies.length; i++) {
       const e = waves.zombies[i];
-      if (e && !e.isDead && !e.standingPlatform && !e.isFlying && e.type !== 'ender_dragon') {
+      if (e && !e.isDead && !e.standingPlatform && !e.isFlying && e.type !== 'foldwing') {
         if (this.isPointInGroundHole3D(e.x, e.z || 0)) {
           e.isGrounded = false;
         }
@@ -2664,7 +2660,7 @@ export class Game3D {
         } else if (b.texKey === 'lucky_block') {
           this.crackLuckyBlock3D(b);
           this.creativeBlocks.splice(i, 1);
-        } else if (b.texKey === 'creaking_heart') {
+        } else if (b.texKey === 'clock_heart') {
           particles.addShockwave?.(b.x, centerY, 155, '#f97316', 9);
           this.spawnVoxelBurst(b.x, centerY, b.z || 0, '#f97316', 10);
           for (const z of waves.zombies || []) {
@@ -2682,7 +2678,7 @@ export class Game3D {
     if (lavaMat) {
       lavaMat.emissiveIntensity = 0.75 + 0.25 * Math.sin((this.stageManager?.stageTime || 0) * 3.5);
     }
-    const heartMat = this.creativeMaterialCache.get('creaking_heart');
+    const heartMat = this.creativeMaterialCache.get('clock_heart');
     if (heartMat) {
       heartMat.emissiveIntensity = 0.5 + 0.25 * Math.sin((this.stageManager?.stageTime || 0) * 4.2);
     }
@@ -2771,7 +2767,7 @@ export class Game3D {
 
   spawnCreativeEntity(explicitType) {
     if (this.state !== 'PLAYING') return null;
-    const rawType = explicitType || this.getHudElement('creative-spawn-select')?.value || 'creaking_boss';
+    const rawType = explicitType || this.getHudElement('creative-spawn-select')?.value || 'old_tock';
     const type = rawType === 'basic'
       ? 'walker'
       : (rawType === 'necromancer' ? 'stalker' : resolveBossType(rawType));
@@ -3010,7 +3006,7 @@ export class Game3D {
       if (cb.mesh) {
         cb.mesh.visible = false;
         cb.mesh.scale.set(1, 1, 1);
-        if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'creaking_heart') {
+        if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'clock_heart') {
           cb.mesh.material?.emissive?.setHex?.(0x000000);
           if (cb.mesh.material) cb.mesh.material.emissiveIntensity = 0;
         }
@@ -4130,8 +4126,8 @@ export class Game3D {
       const dz = targetZ - e.z;
       const zRate = e.isBoss ? 110 : 95;
       let vz = Math.max(-zRate, Math.min(zRate, dz * 1.8));
-      const isCreakingStatue = e.type === 'creaking_boss' && (e.isObserved || e.actionKind === 'creaking_statue');
-      if (isCreakingStatue) {
+      const isTockStatue = e.type === 'old_tock' && (e.isObserved || e.actionKind === 'tock_statue');
+      if (isTockStatue) {
         vz = 0;
         e.vz = 0;
       } else if (e.lungeTimer > 0) {
@@ -4183,7 +4179,7 @@ export class Game3D {
 
       // Feature 9: Non-Flying Enemy Void & TNT Crater Elimination
       if (isOpenStage || hasGroundHoles) {
-        const isFlyingBoss = e.type === 'ender_dragon' || Boolean(e.isFlying);
+        const isFlyingBoss = e.type === 'foldwing' || Boolean(e.isFlying);
         if (!isFlyingBoss) {
           const offIsland = isOpenStage && !isEntityOverIsland(e);
           const inGroundHole = Boolean(e._fallingHole3D) || this.isPointInGroundHole3D(e.x, e.z || 0, 12);
@@ -4504,7 +4500,7 @@ export class Game3D {
           }
           this.dynamicGroup.remove(rig.root);
           disposeHierarchy(rig.root, true);
-        } else if (enemy.isDead && !enemy.isFlying && enemy.type !== 'ender_dragon') {
+        } else if (enemy.isDead && !enemy.isFlying && enemy.type !== 'foldwing') {
           // A kill used to delete the model on the spot with no effect: burst and collapse instead.
           if (!enemy._deathBurst3D) {
             enemy._deathBurst3D = true;
@@ -4544,11 +4540,11 @@ export class Game3D {
       const ey = to3DY(enemy.y + hoverY);
       const ez = to3DZ(enemy.z || 0);
       rig.root.position.set(ex, ey, ez);
-      // Turn through a short pivot instead of mirroring in one frame; freeze Creaking statue yaw.
-      const isCreakingStatue = enemy.type === 'creaking_boss' && (enemy.isObserved || enemy.actionKind === 'creaking_statue');
+      // Turn through a short pivot instead of mirroring in one frame; Old Tock keeps his while watched.
+      const isTockStatue = enemy.type === 'old_tock' && (enemy.isObserved || enemy.actionKind === 'tock_statue');
       if (!Number.isFinite(rig._yaw)) {
         rig._yaw = facingYaw(enemy.facing);
-      } else if (!isCreakingStatue) {
+      } else if (!isTockStatue) {
         const turnRate = enemy.isBoss ? (BOSS_WEIGHT_TURN_RATES[enemy.type] || BOSS_WEIGHT_TURN_RATES.default) : undefined;
         rig._yaw = easeYaw(rig._yaw, facingYaw(enemy.facing), dt, turnRate);
       }
@@ -4629,13 +4625,13 @@ export class Game3D {
 
     const isPureZRun = !this.player.isDead && this.player.isGrounded !== false &&
       Math.abs(this.player.vz || 0) > 20 && Math.abs(this.player.vx || 0) <= 20;
-    const playerPose = this.player.isElytraGliding
-      ? 'elytra_glide'
+    const playerPose = this.player.isPaperGliding
+      ? 'paper_glide'
       : ((isPureZRun && (this.player.pose === 'idle' || this.player.pose === 'crouch'))
         ? 'run'
         : this.player.pose);
 
-    const targetPlayerPitch = this.player.isElytraGliding
+    const targetPlayerPitch = this.player.isPaperGliding
       ? Math.max(-0.7, Math.min(0.7, (this.player.pitchAngle || 0) * 0.72))
       : 0;
     this.playerRig.root.rotation.x += (targetPlayerPitch - this.playerRig.root.rotation.x) * Math.min(1, dt * 16);
@@ -4655,7 +4651,7 @@ export class Game3D {
       weaponType: (this.creativeMode && this.creativeWeaponOverride) ? this.creativeWeaponOverride : (this.player.weaponType || 'pencil'),
       actionPhase: strike?.phase ?? (this.player.moveProgress || (this.player.diveKick ? Math.max(0, Math.min(1, 1 - (this.player.diveKickTimer || 0.5) / 0.5)) : 0)),
       contactPhase: strike?.contactPhase ?? this.player.contactPhase,
-      wingSpread: this.player.hasElytra ? this.player.wingSpread : null,
+      wingSpread: this.player.hasPaperWings ? this.player.wingSpread : null,
       dt
     });
 
@@ -4811,7 +4807,7 @@ export class Game3D {
           scale: ch.id === 'king' ? 1.15 : 1.05,
           isHollowHead: ch.isHollowHead,
           hasCrown: ch.hasCrown,
-          hasElytra: ch.hasElytra,
+          hasPaperWings: ch.hasPaperWings,
           weaponType: p2.weaponType || ch.starterWeapon || 'pencil'
         });
         dressRig(this.p2Rig3D, ch.id, () => this.mega.p2);
@@ -4829,7 +4825,7 @@ export class Game3D {
         isHurt: p2.isHurt,
         isAwakened: false,
         weaponType: p2.weaponTimer > 0 ? p2.weaponType : null,
-        wingSpread: getCharacterDef(p2.characterId).hasElytra ? p2.wingSpread : null,
+        wingSpread: getCharacterDef(p2.characterId).hasPaperWings ? p2.wingSpread : null,
         dt
       });
     } else if (this.p2Rig3D) {
@@ -4963,11 +4959,11 @@ export class Game3D {
     const resident = createCreatureRig(enemy);
     if (resident) return resident;
     if (enemy.type === 'chef_scorch') return new ChefScorchRig3D();
-    if (enemy.type === 'mutated_enderman') return new MutatedEndermanRig3D();
-    if (enemy.type === 'creaking_boss') return new CreakingBossRig3D();
-    if (enemy.type === 'warden_boss') return new WardenBossRig3D();
-    if (enemy.type === 'ender_dragon') return new EnderDragonRig3D();
-    if (enemy.type === 'creeper_lord') return new CreeperLordRig3D();
+    if (enemy.type === 'long_error') return new LongErrorRig3D();
+    if (enemy.type === 'old_tock') return new OldTockRig3D();
+    if (enemy.type === 'light_sleeper') return new LightSleeperRig3D();
+    if (enemy.type === 'foldwing') return new FoldwingRig3D();
+    if (enemy.type === 'director_kaboom') return new DirectorKaboomRig3D();
     if (enemy.type === 'giant_cat') return new GiantCatRig3D();
     if (enemy.type === 'lucky_orb') return new LuckyOrbRig3D();
     if (enemy.isMercenary) {
@@ -5005,15 +5001,7 @@ export class Game3D {
         zombieType: 'h4c3r'
       }), 'h4c3r_boss', () => enemy);
     }
-    if (enemy.type === 'herobrine_boss') {
-      return new StickRig3D({
-        color: '#dc2626',
-        scale: 1.28,
-        isHollowHead: false,
-        isZombie: false,
-        zombieType: 'herobrine_boss'
-      });
-    }
+    if (enemy.type === 'nobody_boss') return new NobodyRig3D();
     if (enemy.type === 'victim_boss') {
       return new StickRig3D({
         color: '#94a3b8',
@@ -5210,8 +5198,8 @@ export class Game3D {
         }
       }
 
-      // Thin low-alpha vertical arrival beacon during MutatedEndermanBoss / HerobrineBoss blink_windup ONLY
-      if ((z.type === 'mutated_enderman' || z.type === 'herobrine_boss') && z.state === 'blink_windup') {
+      // Thin low-alpha vertical arrival beacon during LongErrorBoss / NobodyBoss blink_windup ONLY
+      if ((z.type === 'long_error' || z.type === 'nobody_boss') && z.state === 'blink_windup') {
         const arrivalX = Number.isFinite(z.rollTargetX) ? z.rollTargetX : z.blinkTargetX;
         if (Number.isFinite(arrivalX)) {
           beaconActiveSet.add(z);
@@ -5334,7 +5322,7 @@ export class Game3D {
           scale: ally.type === 'king' ? 1.18 : (ally.type === 'chosen' ? 1.08 : 1.02),
           isHollowHead: ally.type === 'chosen' || ally.type === 'h4c3r',
           hasCrown: ally.type === 'king',
-          hasElytra: ally.type === 'purple',
+          hasPaperWings: ally.type === 'purple',
           weaponType: ally.type === 'king' ? 'staff' : null
         });
         dressRig(rig, ally.type);
@@ -5345,7 +5333,7 @@ export class Game3D {
       const allyZ = (this.player.z || 0) - (ally.type === 'purple' ? 28 : 45);
       rig.root.position.set(to3DX(ally.x), to3DY(ally.y), to3DZ(allyZ));
       rig.root.rotation.y = ally.facing >= 0 ? Math.PI / 2 : -Math.PI / 2;
-      const targetPitch = ally.type === 'purple' && ally.pose === 'elytra_glide'
+      const targetPitch = ally.type === 'purple' && ally.pose === 'paper_glide'
         ? Math.max(-0.8, Math.min(0.8, (ally.pitchAngle || 0) * 0.72))
         : 0;
       rig.root.rotation.x += (targetPitch - rig.root.rotation.x) * Math.min(1, dt * 16);
@@ -5357,7 +5345,7 @@ export class Game3D {
         wingSpread: ally.type === 'purple' ? ally.wingSpread : null,
         dt
       });
-      if (ally.type === 'purple' && ally.pose === 'elytra_glide' && Math.random() < 0.35) {
+      if (ally.type === 'purple' && ally.pose === 'paper_glide' && Math.random() < 0.35) {
         this.spawnVoxelBurst(ally.x - ally.facing * 20, ally.y - 28, allyZ, '#d8b4fe', 1);
       }
     }

@@ -17,16 +17,16 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=11.2';
-import { audio } from '../../js/engine/audio.js?v=11.2';
-import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.3';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.6';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.6';
-import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.6';
+} from '../../js/engine/speech.js?v=11.3';
+import { audio } from '../../js/engine/audio.js?v=11.3';
+import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.4';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.7';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.7';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.7';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
-} from './bubble_art.js?v=1.2';
+} from './bubble_art.js?v=1.3';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
@@ -701,9 +701,9 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     if (onHeroSide(key) && key !== 'cursor') return 'comic';
     if (key === 'virabot' || key === 'terminal' || key === 'cursor') return 'cyber';
     if (s.includes('victim')) return 'pixel';
-    if (s.includes('dragon') || s.includes('warden') || s.includes('creaking') || s.includes('creeking') ||
+    if (s.includes('foldwing') || s.includes('sleeper') || s.includes('tock') || s.includes('warden') ||
         s.includes('titan') || s.includes('dark_lord') || s.includes('darklord') ||
-        s.includes('cat') || s.includes('creeper') || s.includes('orb') || s.includes('boss') ||
+        s.includes('cat') || s.includes('kaboom') || s.includes('orb') || s.includes('boss') ||
         s.includes('roar') || s.includes('shout') || s.includes('boom') || s.includes('nuke') ||
         s.includes('slam') || s.includes('clutch')) {
       return 'shout';
@@ -1204,7 +1204,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       .replace(/^_+|_+$/g, '')
       .replace(/^the_/, '')
       .replace(/_boss$/, '');
-    const normalizedBoss = rawBoss === 'creeking' ? 'creaking' : rawBoss;
+    const normalizedBoss = rawBoss;
     const normalizedEvent = String(eventName || 'intro')
       .toLowerCase()
       .replace(/[-\s]+/g, '_')
@@ -1281,7 +1281,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       .replace(/^_+|_+$/g, '')
       .replace(/^the_/, '')
       .replace(/_boss$/, '');
-    const normalizedBoss = rawBoss === 'creeking' ? 'creaking' : rawBoss;
+    const normalizedBoss = rawBoss;
     const normalizedEvent = String(eventName || 'default')
       .toLowerCase()
       .replace(/[-\s]+/g, '_')
@@ -1591,7 +1591,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     if (count >= boxes.length) {
       boxes.push(createBodyBox());
     }
-    // Tall bosses (Creeper Lord ~235, Enderman ~162) protect their whole body, not a fixed box.
+    // Tall bosses (Director Kaboom ~235, The Long Error ~162) protect their whole body, not a fixed box.
     const bodyH = Number.isFinite(entity.height) ? clamp(entity.height, 90, 260) : BOSS_BODY_HEIGHT;
     const halfW = Number.isFinite(entity.radius) ? clamp(entity.radius, 28, 90) : BOSS_BODY_HALF_WIDTH;
     if (this._projectEntityBodyBox(entity, bodyH, halfW, cameraAdapter, vpWidth, vpHeight, camera3D, boxes[count], false)) {
@@ -2377,7 +2377,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
       }
       case 'spawn_entity': {
         const ent = String(payload.entity || 'enemy').toLowerCase();
-        const isBoss = ent === 'boss' || BOSS_ENTITY_IDS.has(ent) || ent.includes('boss') || ent.includes('lord') || ent.includes('dragon') || ent.includes('titan') || ent.includes('mercenary') || ent.includes('h4c3r') || ent.includes('king');
+        const isBoss = ent === 'boss' || BOSS_ENTITY_IDS.has(ent) || ent.includes('boss') || ent.includes('lord') || ent.includes('foldwing') || ent.includes('titan') || ent.includes('mercenary') || ent.includes('h4c3r') || ent.includes('king');
 
         const ALLY_SET = new Set(['red', 'blue', 'yellow', 'green', 'purple', 'cursor', 'chosen', 'chosen_one', 'king', 'ally']);
         const isAlly = ALLY_SET.has(ent) || ent.startsWith('ally');

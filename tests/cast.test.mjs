@@ -1,0 +1,90 @@
+// Six bosses of our own (2d/cast2d.js): every state they can be in draws, leaves the
+// canvas as it was, shows a hit, and never writes backwards.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCanvasMock } from './support/stub-dom.mjs';
+import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from '../2d/cast2d.js?v=1.0';
+import { portraitFor } from '../3d/js/bubble_art.js?v=1.3';
+
+globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
+
+const POSES = {
+  kaboom: [drawKaboom, [{}, { walk: 2 }, { fuse: 0.5, shout: 0.8, swell: 1 }, { fuse: 1 }, { take: 2, facing: -1 }, { cold: true }]],
+  foldwing: [drawFoldwing, [{}, { flap: -1 }, { flap: 1 }, { breath: 1 }, { rage: true }]],
+  sleeper: [drawSleeper, [{}, { walk: 2 }, { swing: 1 }, { swing: -1 }, { sonic: 1 }, { ears: 1 }, { awake: true }]],
+  tock: [drawTock, [{}, { walk: 2 }, { still: true }, { slash: 1 }, { plunge: 1 }, { heat: 1, late: true }]],
+  error: [drawLongError, [{}, { walk: 2 }, { jaw: 1, glitch: 1 }, { reach: -1, lift: true, chunks: 3 }, { chunks: 0, facing: -1 }]],
+  nobody: [drawNobody, [{}, { cast: 1 }, { sweep: 1 }, { loud: true }]]
+};
+
+function sheet() {
+  const ctx = createCanvasMock();
+  const seen = { depth: 0, low: 0, fills: [], texts: [], mirrored: 1, stack: [] };
+  ctx.save = () => { seen.depth++; seen.stack.push(seen.mirrored); };
+  ctx.restore = () => { seen.depth--; seen.low = Math.min(seen.low, seen.depth); seen.mirrored = seen.stack.pop() ?? 1; };
+  ctx.scale = (x) => { seen.mirrored *= Math.sign(x) || 1; };
+  ctx.fill = () => seen.fills.push(ctx.fillStyle);
+  ctx.fillRect = () => seen.fills.push(ctx.fillStyle);
+  ctx.fillText = (t) => seen.texts.push([String(t), seen.mirrored]);
+  for (const k of ['moveTo', 'lineTo', 'arc', 'ellipse', 'translate', 'rotate', 'strokeRect']) {
+    ctx[k] = (...n) => { for (const v of n) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${k}(${n})`); };
+  }
+  return { ctx, seen };
+}
+
+test('The cast: every pose of every boss draws and leaves the canvas as it was', () => {
+  for (const [name, [draw, poses]] of Object.entries(POSES)) {
+    for (const pose of poses) {
+      for (const t of [0, 0.4, 3.7, 61]) {
+        const { ctx, seen } = sheet();
+        draw(ctx, { t, ...pose });
+        assert.equal(seen.depth, 0, `${name} ${JSON.stringify(pose)}`);
+        assert.equal(seen.low, 0);
+        assert.ok(seen.fills.length > 12, `${name} is there`);
+      }
+    }
+  }
+  const { ctx, seen } = sheet();
+  drawScreenChunk(ctx, 10, 20, 48, 0.1);
+  assert.equal(seen.depth, 0);
+});
+
+test('The cast: a hit turns a figure white, and only for that figure', () => {
+  for (const [name, [draw]] of Object.entries(POSES)) {
+    const hit = sheet();
+    draw(hit.ctx, { t: 1, hurt: true });
+    const calm = sheet();
+    draw(calm.ctx, { t: 1 });
+    const white = (s) => s.seen.fills.filter((c) => c === '#ffffff').length / s.seen.fills.length;
+    assert.ok(white(hit) > white(calm) + 0.25, `${name}: ${white(hit).toFixed(2)} against ${white(calm).toFixed(2)}`);
+  }
+});
+
+test('The cast: words are readable whichever way a boss faces', () => {
+  for (const draw of [drawKaboom, drawLongError]) {
+    for (const facing of [1, -1]) {
+      const { ctx, seen } = sheet();
+      ctx.scale(facing, 1); // what the fight does before it draws
+      draw(ctx, { t: 1, facing });
+      assert.ok(seen.texts.length > 0);
+      assert.ok(seen.texts.every(([, m]) => m === 1), JSON.stringify(seen.texts));
+    }
+  }
+});
+
+test('The cast: Old Tock does not move at all while somebody looks', () => {
+  const record = (t) => {
+    const { ctx } = sheet();
+    const log = [];
+    for (const k of ['moveTo', 'lineTo', 'translate', 'rotate', 'ellipse']) ctx[k] = (...n) => log.push(k, ...n);
+    drawTock(ctx, { t, walk: t * 9, still: true });
+    return log;
+  };
+  assert.deepEqual(record(0.2), record(7.9));
+});
+
+test('The cast: each has a portrait for its lines', () => {
+  for (const id of ['director_kaboom', 'foldwing', 'light_sleeper', 'old_tock', 'long_error', 'nobody']) {
+    assert.ok(portraitFor(id), id);
+  }
+});

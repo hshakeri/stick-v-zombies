@@ -5,24 +5,20 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.4';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.5';
 import {
   StickRig3D,
-  CreeperLordRig3D,
   GiantCatRig3D,
-  LuckyOrbRig3D,
-  EnderDragonRig3D,
-  WardenBossRig3D,
-  CreakingBossRig3D,
-  MutatedEndermanRig3D
-} from './models3d.js?v=12.7';
-import { ChefScorchRig3D } from './chef_rig3d.js?v=1.0';
+  LuckyOrbRig3D
+} from './models3d.js?v=12.8';
+import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
+import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.3';
-import { laserWarmup } from './hazard_ai.js?v=2.7';
-import { telegraphPalette } from './telegraph_palette.js?v=1.0';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.4';
+import { laserWarmup } from './hazard_ai.js?v=2.8';
+import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
   SIFT_TIDE_ARENA_FX,
@@ -42,13 +38,13 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.3';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.3';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.4';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.4';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.1';
-import { drawWallBand } from './stage_logos.js?v=1.4';
-import { lidAt } from './our_apps.js?v=1.1';
+} from './arena3d_shared.js?v=2.4';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.4';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.5';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.5';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.2';
+import { drawWallBand } from './stage_logos.js?v=1.5';
+import { lidAt } from './our_apps.js?v=1.2';
 
 export {
   WORLD_TO_3D,
@@ -62,7 +58,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=2.3';
+} from './arena3d_shared.js?v=2.4';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -407,8 +403,8 @@ export class Arena3DBuilder {
     if (stageManager) this.stageManager = stageManager;
     const sm = stageManager || this.stageManager;
     const theme = themeOverride || sm?.theme || 'desktop';
-    // Stage 16 shares the Creeper Clan theme but plays out on the cat's wooden desk.
-    const floorKey = theme === 'creeper_clan' && sm?.currentStage === 16 ? 'oak_planks' : getThemeFloorTextureKey(theme, false);
+    // Stage 16 shares the Film Set theme but plays out on the cat's wooden desk.
+    const floorKey = theme === 'film_set' && sm?.currentStage === 16 ? 'oak_planks' : getThemeFloorTextureKey(theme, false);
     const floorW = 62;
     const floorD = 26;
 
@@ -630,7 +626,7 @@ export class Arena3DBuilder {
   }
 
   getThemeAccentColor(theme) {
-    if (theme === 'creeper_clan' && this.stageManager?.currentStage === 16) return 0xffa04d;
+    if (theme === 'film_set' && this.stageManager?.currentStage === 16) return 0xffa04d;
     return {
       desktop: 0x38bdf8,
       animate: 0xff7700,
@@ -646,7 +642,7 @@ export class Arena3DBuilder {
       browser_glitch: 0x38bdf8,
       cloud_cache: 0x7dd3fc,
       root_gateway: 0x22c55e,
-      creeper_clan: 0xa3e635,
+      film_set: 0xff9a6b,
       lucky_orb: 0xfacc15,
       stronghold: 0x2dd4bf,
       the_end: 0xd946ef,
@@ -1081,8 +1077,8 @@ export class Arena3DBuilder {
   }
 
   createBossMiniature(label) {
-    if (label.includes('CREEPER')) {
-      const rig = new CreeperLordRig3D();
+    if (label.includes('KABOOM')) {
+      const rig = new DirectorKaboomRig3D();
       rig.root.scale.setScalar(0.5);
       return rig.root;
     }
@@ -1104,24 +1100,24 @@ export class Arena3DBuilder {
       const rig = new StickRig3D({ color: '#ff1744', scale: 0.68, isHollowHead: true, weaponType: 'vira_blades' });
       return rig.root;
     }
-    if (label.includes('DRAGON') || label.includes('END')) {
-      const rig = new EnderDragonRig3D();
+    if (label.includes('FOLDWING')) {
+      const rig = new FoldwingRig3D();
       rig.root.scale.setScalar(0.32);
       rig.flightGroup.position.y = 1.65;
       return rig.root;
     }
-    if (label.includes('WARDEN')) {
-      const rig = new WardenBossRig3D();
+    if (label.includes('SLEEPER')) {
+      const rig = new LightSleeperRig3D();
       rig.root.scale.setScalar(0.38);
       return rig.root;
     }
-    if (label.includes('CREAKING') || label.includes('CREEKING')) {
-      const rig = new CreakingBossRig3D();
+    if (label.includes('TOCK')) {
+      const rig = new OldTockRig3D();
       rig.root.scale.setScalar(0.42);
       return rig.root;
     }
-    if (label.includes('ENDERMAN') || label.includes('MUTATED')) {
-      const rig = new MutatedEndermanRig3D();
+    if (label.includes('LONG ERROR')) {
+      const rig = new LongErrorRig3D();
       rig.root.scale.setScalar(0.34);
       return rig.root;
     }
@@ -1502,7 +1498,7 @@ export class Arena3DBuilder {
       this.ancientCityCenterPortal.veilMat.opacity = 0.28 + Math.sin(stageT * 3.2) * 0.07;
     }
 
-    // Pulse Pale Garden Creaking Heart Shrine & Resin Halo
+    // Pulse Pale Garden Clock Heart Shrine & Resin Halo
     if (this.paleGardenHeartShrine) {
       if (this.paleGardenHeartShrine.heartMat) {
         this.paleGardenHeartShrine.heartMat.emissiveIntensity = 0.75 + Math.sin(stageT * 4.2) * 0.25;

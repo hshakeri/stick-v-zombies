@@ -5,8 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
-import { SCENES } from '../3d/js/story.js?v=1.6';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.6';
+import { SCENES } from '../3d/js/story.js?v=1.7';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.7';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,16 +27,16 @@ import {
   resolveBossType,
   secretBossPillLabel,
   secretBossStage
-} from '../3d/js/boss_registry.js?v=1.3';
+} from '../3d/js/boss_registry.js?v=1.4';
 import {
   BOSS_RUSH_ROSTER,
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=13.9';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.8';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.3';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.6';
+} from '../3d/js/gameplay_features.js?v=14.0';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.9';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.4';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.7';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -75,14 +75,14 @@ test('Registry: Boss Rush, trophies and turn rates keep their old shapes and val
   assert.equal(BOSS_RUSH_ROSTER, BOSS_RUSH_ROWS, 'gameplay_features re-exports the derived roster');
   assert.equal(BOSS_RUSH_ROSTER.length, 15);
   assert.deepEqual(BOSS_RUSH_ROSTER.map((r) => r.round), Array.from({ length: 15 }, (_, i) => i + 1));
-  assert.deepEqual(BOSS_RUSH_ROSTER.slice(-3).map((r) => r.label), ['SECRET: CHEF SCORCH', 'SECRET: HEROBRINE', 'SECRET FINALE: VICTIM']);
+  assert.deepEqual(BOSS_RUSH_ROSTER.slice(-3).map((r) => r.label), ['SECRET: CHEF SCORCH', 'SECRET: NOBODY', 'SECRET FINALE: VICTIM']);
   assert.deepEqual(BOSS_RUSH_ROSTER[0], { round: 1, stage: 5, bossType: 'titan_boss', label: 'TITAN UNDEAD' });
   assert.ok(BOSS_RUSH_ROSTER.every((r) => !getBossRow(r.bossType).group), 'squad members have no round of their own');
 
   assert.equal(TROPHY_MONUMENT_BOSSES, TROPHY_MONUMENT_ROWS);
   assert.equal(TROPHY_MONUMENT_BOSSES.length, 12);
   assert.deepEqual(TROPHY_MONUMENT_BOSSES.map((m) => m.x), [-924, -756, -588, -420, -252, -84, 84, 252, 420, 588, 756, 924]);
-  assert.deepEqual(TROPHY_MONUMENT_BOSSES[9], { x: 588, stage: 26, bossType: 'mutated_enderman', label: 'Mutated Enderman' });
+  assert.deepEqual(TROPHY_MONUMENT_BOSSES[9], { x: 588, stage: 26, bossType: 'long_error', label: 'The Long Error' });
   const icons = makeTrophyDesktopIcons(-105);
   assert.deepEqual(icons.map((ic) => ic.x), TROPHY_MONUMENT_BOSSES.map((m) => m.x), 'pedestals line up with their monuments');
   assert.deepEqual(icons[2], { x: -588, y: -105, label: 'KING FREED', icon: 'KO', color: '#ff8a22' });
@@ -90,7 +90,7 @@ test('Registry: Boss Rush, trophies and turn rates keep their old shapes and val
 
   for (const [type, rate] of Object.entries(BOSS_TURN_RATES)) assert.equal(BOSS_WEIGHT_TURN_RATES[type], rate);
   assert.equal(BOSS_WEIGHT_TURN_RATES.default, 12);
-  assert.equal(BOSS_WEIGHT_TURN_RATES.warden_boss, 7.5);
+  assert.equal(BOSS_WEIGHT_TURN_RATES.light_sleeper, 7.5);
   assert.equal(BOSS_WEIGHT_TURN_RATES.mercenary_primal, 16);
 });
 
@@ -119,11 +119,11 @@ test('Registry: speech badges, priorities and voices come from the rows', () => 
 });
 
 test('Registry: secret bosses launch on their stage with their own pill, class and intro', () => {
-  assert.deepEqual(SECRET_BOSSES.map((r) => r.type), ['chef_scorch', 'herobrine_boss', 'victim_boss']);
-  assert.equal(secretBossStage('herobrine_boss'), 25);
+  assert.deepEqual(SECRET_BOSSES.map((r) => r.type), ['chef_scorch', 'nobody_boss', 'victim_boss']);
+  assert.equal(secretBossStage('nobody_boss'), 25);
   assert.equal(secretBossStage('chef_scorch'), 18);
   assert.equal(secretBossStage('victim_boss'), 33);
-  assert.equal(secretBossPillLabel(getBossRow('herobrine_boss')), '👁️ SECRET: Herobrine');
+  assert.equal(secretBossPillLabel(getBossRow('nobody_boss')), '🎩 SECRET: Nobody');
 
   const spawned = [];
   const stub = {
@@ -142,8 +142,8 @@ test('Registry: secret bosses launch on their stage with their own pill, class a
 });
 
 test('Registry: boss death lines come from the rows; ordinary enemies keep theirs', () => {
-  assert.equal(formatAttackerDeathMessage({ type: 'warden_boss', actionKind: 'warden_sonic' }), "The Second Coming was obliterated by The Warden's Sonic Boom");
-  assert.equal(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'rift_scream' }), "The Second Coming was consumed by Mutated Enderman's Rift Scream");
+  assert.equal(formatAttackerDeathMessage({ type: 'light_sleeper', actionKind: 'sleeper_sonic' }), "The Second Coming was obliterated by The Light Sleeper's Sonic Boom");
+  assert.equal(formatAttackerDeathMessage({ type: 'long_error', state: 'rift_scream' }), "The Second Coming was consumed by The Long Error's Rift Scream");
   assert.equal(formatAttackerDeathMessage({ type: 'titan_boss' }), 'The Second Coming was smashed by Titan Undead');
   assert.equal(formatAttackerDeathMessage({ type: 'warden' }), 'The Second Coming was battered by Warden Zombie');
   for (const row of BOSS_REGISTRY) {
@@ -171,7 +171,7 @@ test('Registry: both editions offer every boss in the creative spawn list and re
   };
   for (const [file, src] of Object.entries(sources)) {
     assert.match(src, /from '(?:\.\/|\.\.\/3d\/js\/)boss_registry\.js\?v=/, `${file} imports the registry`);
-    assert.doesNotMatch(src, /'mutant_enderman'/, `${file} has no hand-copied boss aliases`);
-    assert.doesNotMatch(src, /bossType === 'herobrine_boss'\s*\?\s*25/, `${file} has no hand-written secret stage`);
+    assert.doesNotMatch(src, /'long_error_boss'|'chef_boss'/, `${file} has no hand-copied boss aliases`);
+    assert.doesNotMatch(src, /bossType === 'nobody_boss'\s*\?\s*25/, `${file} has no hand-written secret stage`);
   }
 });

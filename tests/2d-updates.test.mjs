@@ -1,31 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.5';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.6';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.2';
-import { Camera } from '../js/engine/camera.js?v=11.2';
-import { input } from '../js/engine/input.js?v=11.2';
-import { particles } from '../js/engine/particles.js?v=11.2';
-import { audio } from '../js/engine/audio.js?v=11.2';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.2';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.2';
-import { projectiles } from '../js/entities/projectiles.js?v=11.2';
-import { allies } from '../js/entities/allies.js?v=11.2';
-import { weapons } from '../js/entities/weapons.js?v=11.2';
-import { StageManager } from '../js/systems/stages.js?v=11.2';
-import { waves } from '../js/systems/waves.js?v=11.2';
-import { combat } from '../js/systems/combat.js?v=11.2';
-import { shop } from '../js/systems/shop.js?v=11.2';
-import { save } from '../js/systems/save.js?v=11.2';
+import { Game } from '../js/main.js?v=11.3';
+import { Camera } from '../js/engine/camera.js?v=11.3';
+import { input } from '../js/engine/input.js?v=11.3';
+import { particles } from '../js/engine/particles.js?v=11.3';
+import { audio } from '../js/engine/audio.js?v=11.3';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.3';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.3';
+import { projectiles } from '../js/entities/projectiles.js?v=11.3';
+import { allies } from '../js/entities/allies.js?v=11.3';
+import { weapons } from '../js/entities/weapons.js?v=11.3';
+import { StageManager } from '../js/systems/stages.js?v=11.3';
+import { waves } from '../js/systems/waves.js?v=11.3';
+import { combat } from '../js/systems/combat.js?v=11.3';
+import { shop } from '../js/systems/shop.js?v=11.3';
+import { save } from '../js/systems/save.js?v=11.3';
 
 import {
-  EnderDragonBoss,
-  WardenBoss,
-  CreakingBoss,
-  MutatedEndermanBoss,
+  FoldwingBoss,
+  LightSleeperBoss,
+  OldTockBoss,
+  LongErrorBoss,
   MercenaryBoss,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
@@ -34,7 +34,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.6';
+} from '../3d/js/campaign3d.js?v=13.7';
 import {
   ChefScorchBoss,
   chefState,
@@ -42,11 +42,11 @@ import {
   resetChefWorld,
   CHEF_CURED_LINE,
   CHEF_CURED_BUBBLE
-} from '../3d/js/chef_scorch.js?v=2.7';
-import { clipFor } from '../3d/js/voice_fx.js?v=1.6';
+} from '../3d/js/chef_scorch.js?v=2.8';
+import { clipFor } from '../3d/js/voice_fx.js?v=1.7';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=1.3';
-import { speech3d } from '../3d/js/speech3d.js?v=12.3';
+import { ACTS } from '../3d/js/boss_acts.js?v=1.4';
+import { speech3d } from '../3d/js/speech3d.js?v=12.4';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -56,27 +56,27 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=13.3';
-import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.0';
+} from '../2d/arenas2d.js?v=13.4';
+import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.1';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.7';
+} from '../2d/depth2d.js?v=11.8';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.7';
+} from '../2d/expansion2d.js?v=14.8';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=12.6';
+} from '../3d/js/purple_ally.js?v=12.7';
 import {
-  HerobrineBoss,
+  NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.2';
+} from '../3d/js/secret_bosses.js?v=13.3';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -86,10 +86,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.9';
+} from '../3d/js/gameplay_features.js?v=14.0';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.2';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.2';
+import { Zombie } from '../js/entities/zombies.js?v=11.3';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.3';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -103,7 +103,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=3.4';
+} from '../3d/js/game_feel.js?v=3.5';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -128,7 +128,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.5';
+} from '../3d/js/combo_cam.js?v=2.6';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -253,8 +253,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=11\.3"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.7"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=11\.4"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.8"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -280,12 +280,12 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.theme, 'stronghold');
   assert.equal(game.stageManager.stageName, 'The Stronghold');
 
-  // Verify Stage 19: The End + Ender Dragon
+  // Verify Stage 19: The End + Foldwing
   controller.jumpToStage(19);
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 19);
   assert.equal(game.stageManager.theme, 'the_end');
-  assert.ok(waves.zombies.some((z) => z instanceof EnderDragonBoss), 'Stage 19 must spawn EnderDragonBoss');
+  assert.ok(waves.zombies.some((z) => z instanceof FoldwingBoss), 'Stage 19 must spawn FoldwingBoss');
 
   // Verify Stage 20: The Aether + horizontal moving platform axis
   controller.jumpToStage(20);
@@ -293,21 +293,21 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.theme, 'aether');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Gold_Aercloud must move horizontally in 2D');
 
-  // Verify Stage 21: Ancient City + The Warden
+  // Verify Stage 21: Ancient City + The Light Sleeper
   controller.jumpToStage(21);
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 21);
   assert.equal(game.stageManager.theme, 'ancient_city');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Soul_Lantern_Bridge must move horizontally in 2D');
-  assert.ok(waves.zombies.some((z) => z instanceof WardenBoss), 'Stage 21 must spawn WardenBoss');
+  assert.ok(waves.zombies.some((z) => z instanceof LightSleeperBoss), 'Stage 21 must spawn LightSleeperBoss');
 
-  // Verify Stage 22: Pale Garden + The Creaking
+  // Verify Stage 22: Pale Garden + Old Tock
   controller.jumpToStage(22);
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 22);
   assert.equal(game.stageManager.theme, 'pale_garden');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Hanging_Moss_Bough must move horizontally in 2D');
-  assert.ok(waves.zombies.some((z) => z instanceof CreakingBoss), 'Stage 22 must spawn CreakingBoss');
+  assert.ok(waves.zombies.some((z) => z instanceof OldTockBoss), 'Stage 22 must spawn OldTockBoss');
 
   // Verify Stage 23: Ice Caves & Stage 24: Desert Pyramid Interior immediately precede Stage 25: Overworld (Village)
   controller.jumpToStage(23);
@@ -359,7 +359,7 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
   assert.equal(game.stageManager.desktopIcons.length, 12, 'Trophy Room must honor all 12 campaign bosses');
-  assert.ok(game.stageManager.desktopIcons.some((ic) => ic.label === 'MUTATED ENDERMAN'), 'Trophy Room must include MUTATED ENDERMAN');
+  assert.ok(game.stageManager.desktopIcons.some((ic) => ic.label === 'LONG ERROR'), 'Trophy Room must include THE LONG ERROR');
 
   resetGlobalSystems();
 });
@@ -387,7 +387,7 @@ test('2D Expansion [4] Pure 2D Canvas Rendering & Gaze-Freeze: all new arenas, v
   // Exercise special boss states in 2D Canvas (Warden Sonic Boom, Creaking Gaze-Freeze Statue & Resin Tether)
   controller.jumpToStage(21, { freshStart: true });
   advanceWaveSpawns(game, 2.0);
-  const warden = waves.zombies.find((z) => z instanceof WardenBoss);
+  const warden = waves.zombies.find((z) => z instanceof LightSleeperBoss);
   assert.ok(warden);
   warden.state = 'sonic_active';
   warden.sonicBeamTimer = 0.25;
@@ -399,17 +399,17 @@ test('2D Expansion [4] Pure 2D Canvas Rendering & Gaze-Freeze: all new arenas, v
 
   controller.jumpToStage(22, { freshStart: true });
   advanceWaveSpawns(game, 2.0);
-  const creaking = waves.zombies.find((z) => z instanceof CreakingBoss);
+  const creaking = waves.zombies.find((z) => z instanceof OldTockBoss);
   assert.ok(creaking);
-  // Look directly toward The Creaking -> triggers Gaze-Freeze ("Don't Blink")!
+  // Look directly toward Old Tock -> triggers Gaze-Freeze ("Don't Blink")!
   game.player.x = -260;
   creaking.x = 180;
   game.player.facing = 1;
   creaking.state = 'idle';
   creaking.actionCooldown = 2.0;
   game.update(0.05);
-  assert.equal(creaking.isObserved, true, 'facing The Creaking in 2D must trigger Gaze-Freeze');
-  assert.equal(creaking.actionKind, 'creaking_statue', 'watched Creaking must enter creaking_statue actionKind');
+  assert.equal(creaking.isObserved, true, 'facing Old Tock in 2D must trigger Gaze-Freeze');
+  assert.equal(creaking.actionKind, 'tock_statue', 'watched Creaking must enter tock_statue actionKind');
   assert.equal(creaking.vx, 0, 'watched Creaking must freeze horizontally like a Pale Oak statue');
 
   calls.save = 0;
@@ -417,12 +417,12 @@ test('2D Expansion [4] Pure 2D Canvas Rendering & Gaze-Freeze: all new arenas, v
   game.render();
   assert.equal(calls.save, calls.restore, 'Creaking Gaze-Freeze statue 2D renderer must balance save/restore');
 
-  // Look away & trigger hurt Resin Heart-Tether -> unfreezes The Creaking!
+  // Look away & trigger hurt Resin Heart-Tether -> unfreezes Old Tock!
   game.player.facing = -1;
   creaking.isHurt = true;
   creaking.hurtTimer = 0.25;
   game.update(0.05);
-  assert.equal(creaking.isObserved, false, 'looking away unfreezes The Creaking');
+  assert.equal(creaking.isObserved, false, 'looking away unfreezes Old Tock');
 
   calls.save = 0;
   calls.restore = 0;
@@ -525,8 +525,8 @@ test('2D Expansion [5] Creative Sandbox Mode: God Mode, 2D Flight, Freeze AI, 8 
   // 5. Freeze AI halts zombie movement
   controller.nukeAllEnemies();
   assert.equal(waves.zombies.length, 0);
-  const spawnedCreaking = controller.spawnCreativeEntity('creeking'); // alias test!
-  assert.ok(spawnedCreaking instanceof CreakingBoss, 'spawning creeking alias must spawn CreakingBoss');
+  const spawnedCreaking = controller.spawnCreativeEntity('old_tock');
+  assert.ok(spawnedCreaking instanceof OldTockBoss, 'old_tock must spawn OldTockBoss');
   spawnedCreaking.x = 340;
   controller.sandbox.freezeAI = true;
   game.update(0.1);
@@ -611,10 +611,10 @@ test('2D Expansion [7] Expressive 2D Comic Speech Bubbles: banter bridge, boss i
   game.startGame({ stage: 22, creative: false });
   advanceWaveSpawns(game, 1.5);
 
-  // Stage 22 CreakingBoss intro should already have spawned a speech3d bubble!
+  // Stage 22 OldTockBoss intro should already have spawned a speech3d bubble!
   assert.ok(
     speech3d.activeBubbles.length >= 1,
-    'CreakingBoss intro in 2D must populate the shared speech3d bubble manager'
+    'OldTockBoss intro in 2D must populate the shared speech3d bubble manager'
   );
 
   // Legacy speech2d.spawnBubble() calls from base allies/story bosses bridge into expressive speech3d bubbles
@@ -868,9 +868,9 @@ test('2D Expansion [9] Crisp 16x16 Voxel Block Pixel-Art Textures & Selector Syn
   // Calling placeCreativeBlock() with no explicit arg uses sandbox.selectedBlock and preserves texKey
   const { game, controller } = create2DGameHarness();
   game.startGame({ stage: 1, creative: true });
-  controller.sandbox.selectedBlock = 'creaking_heart';
+  controller.sandbox.selectedBlock = 'clock_heart';
   const placed = controller.placeCreativeBlock();
-  assert.equal(placed.texKey, 'creaking_heart', 'placeCreativeBlock() must place the currently selected block texture');
+  assert.equal(placed.texKey, 'clock_heart', 'placeCreativeBlock() must place the currently selected block texture');
 
   resetGlobalSystems();
 });
@@ -881,11 +881,11 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
   game.startGame({ stage: 1, creative: true });
   controller.nukeAllEnemies();
 
-  // 1. Default no-arg spawn at Stage 1 entrance (x = -870, facing right) must place CreakingBoss visibly in front of Orange!
+  // 1. Default no-arg spawn at Stage 1 entrance (x = -870, facing right) must place OldTockBoss visibly in front of Orange!
   assert.ok(game.player.x < -700, 'player starts near left entrance on Stage 1');
   game.player.facing = 1;
   const defaultBoss = controller.spawnCreativeEntity();
-  assert.ok(defaultBoss instanceof CreakingBoss, 'default Creative spawn must create CreakingBoss');
+  assert.ok(defaultBoss instanceof OldTockBoss, 'default Creative spawn must create OldTockBoss');
   const distDefault = Math.abs(defaultBoss.x - game.player.x);
   assert.ok(
     defaultBoss.x > game.player.x && distDefault >= 140 && distDefault <= 420,
@@ -899,11 +899,11 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
 
   // 2. Every single Creative spawn roster option + legacy aliases spawns visibly near Orange and updates/renders cleanly
   const allSpawnTypes = [
-    'creaking_boss', 'chef_scorch', 'mutated_enderman', 'warden_boss', 'ender_dragon', 'mercenary_squad',
+    'old_tock', 'chef_scorch', 'long_error', 'light_sleeper', 'foldwing', 'mercenary_squad',
     'mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard',
-    'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss',
+    'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'director_kaboom', 'giant_cat', 'titan_boss',
     'walker', 'runner', 'brute', 'shieldbearer', 'crawler', 'boom_bug', 'spitter', 'stalker', 'warden',
-    'basic', 'necromancer', 'creeking', 'mutant_enderman', 'glitched_enderman', 'chef_boss'
+    'basic', 'necromancer', 'long_error_boss', 'chef_boss'
   ];
 
   for (const spawnType of allSpawnTypes) {
@@ -1354,20 +1354,20 @@ test('2D Expansion [15] How You Died Attribution & Game Over Death Banner: Zombi
     'The Second Coming was slain by Basic Zombie'
   );
   assert.equal(
-    formatAttackerDeathMessage({ type: 'warden_boss', state: 'sonic_active' }),
-    "The Second Coming was obliterated by The Warden's Sonic Boom"
+    formatAttackerDeathMessage({ type: 'light_sleeper', state: 'sonic_active' }),
+    "The Second Coming was obliterated by The Light Sleeper's Sonic Boom"
   );
   assert.equal(
-    formatAttackerDeathMessage({ type: 'creaking_boss', state: 'blink_active' }),
-    'The Second Coming blinked and was ambushed by The Creaking'
+    formatAttackerDeathMessage({ type: 'old_tock', state: 'blink_active' }),
+    'The Second Coming blinked and was ambushed by Old Tock'
   );
   assert.equal(
-    formatAttackerDeathMessage({ type: 'ender_dragon', state: 'breath_active' }),
-    "The Second Coming was roasted in Ender Dragon's Breath"
+    formatAttackerDeathMessage({ type: 'foldwing', state: 'breath_active' }),
+    "The Second Coming was drowned in Foldwing's Ink"
   );
   assert.equal(
-    formatAttackerDeathMessage({ type: 'creeper_lord', creeperBlast: true }),
-    'The Second Coming was blown up by Creeper Lord'
+    formatAttackerDeathMessage({ type: 'director_kaboom', kaboomBlast: true }),
+    'The Second Coming was blown up by Director Kaboom'
   );
   assert.equal(
     formatProjectileDeathMessage({ type: 'doom_laser' }),
@@ -1810,17 +1810,17 @@ test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 32 Outs
   resetGlobalSystems();
 });
 
-test('2D Expansion [19] Purple Ally: Smooth Elytra Swoop, AoE Wind Strike, 2D Elytra Drawing, Wave & King Orange Hi Greeting', () => {
+test('2D Expansion [19] Purple Ally: Smooth Paper Wings Swoop, AoE Wind Strike, 2D Paper Wings Drawing, Wave & King Orange Hi Greeting', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
   controller.jumpToStage(1, { freshStart: true });
   controller.nukeAllEnemies();
 
-  // 1. Purple starts unlocked, has Elytra cooldown, and responds to Key 7 (Digit7)
+  // 1. Purple starts unlocked, has Paper Wings cooldown, and responds to Key 7 (Digit7)
   assert.equal(allies.unlocked.purple, true, 'Purple must be unlocked by default');
   assert.equal(allies.maxCooldowns.purple, PURPLE_ALLY_CONFIG.cooldown);
 
-  // Spawn a zombie in front of Orange to test Elytra swoop strike damage & launch
+  // Spawn a zombie in front of Orange to test Paper Wings swoop strike damage & launch
   const target = {
     x: game.player.x + 220,
     y: 0,
@@ -1849,9 +1849,9 @@ test('2D Expansion [19] Purple Ally: Smooth Elytra Swoop, AoE Wind Strike, 2D El
   const purple = allies.activeAllies.find((a) => a.type === 'purple');
   assert.ok(purple, 'Pressing 7 must summon Purple ally');
   assert.equal(purple.flightPhase, 'swoop_in');
-  assert.equal(purple.pose, 'elytra_glide');
-  assert.ok(purple.y < -300, 'Purple must start high in the sky for his Elytra swoop');
-  assert.ok(purple.wingSpread > 0.8, 'Elytra wings must start spread wide');
+  assert.equal(purple.pose, 'paper_glide');
+  assert.ok(purple.y < -300, 'Purple must start high in the sky for his Paper Wings swoop');
+  assert.ok(purple.wingSpread > 0.8, 'paper wings must start spread wide');
 
   // Step through smooth swoop_in -> swoop_strike -> landed (WITHOUT King Orange)
   const ys = [];
@@ -1867,7 +1867,7 @@ test('2D Expansion [19] Purple Ally: Smooth Elytra Swoop, AoE Wind Strike, 2D El
       calls.save = 0;
       calls.restore = 0;
       game.render();
-      assert.equal(calls.save, calls.restore, 'Purple Elytra 2D render must balance ctx.save/restore');
+      assert.equal(calls.save, calls.restore, 'Purple Paper Wings 2D render must balance ctx.save/restore');
     }
     if (purple.flightPhase === 'swoop_in') {
       ys.push(purple.y);
@@ -1882,13 +1882,13 @@ test('2D Expansion [19] Purple Ally: Smooth Elytra Swoop, AoE Wind Strike, 2D El
     }
   }
 
-  assert.ok(sawDivePitch, 'Purple must pitch smoothly nose-down during Elytra swoop');
+  assert.ok(sawDivePitch, 'Purple must pitch smoothly nose-down during Paper Wings swoop');
   assert.ok(ys.length > 10 && ys[ys.length - 1] > ys[0], 'Purple must smoothly descend along the Bezier swoop curve');
   assert.ok(sawStrike, 'Purple must transition into low-altitude swoop_strike');
-  assert.ok(target.hp < 300, 'Purple Elytra swoop must damage zombies along the swoop corridor');
+  assert.ok(target.hp < 300, 'Purple Paper Wings swoop must damage zombies along the swoop corridor');
   assert.ok(sawLanded, 'Purple must smoothly land on the ground');
   assert.equal(purple.saidHiToKing, false, 'Without King Orange, Purple must not greet King Orange');
-  assert.ok(sawTakeoff && sawTakeoffUpPitch, 'Purple must smoothly pitch nose-up and soar away with his Elytra');
+  assert.ok(sawTakeoff && sawTakeoffUpPitch, 'Purple must smoothly pitch nose-up and soar away with his Paper Wings');
   assert.equal(allies.activeAllies.some((a) => a === purple), false, 'Purple must despawn cleanly after takeoff');
 
   // 2. Now test WITH King Orange by your side (Purple joins the campaign squad on stage 13)
@@ -2032,7 +2032,7 @@ test('2D Expansion [20] Old Updates Main Menu Button & Playable Legacy Archive (
   }
 });
 
-test('2D Expansion [21] Unlockable Boss Weapons & T Hot-Swap + 8 Playable Stickman Characters (incl. Purple Elytra Glide & King Orange)', () => {
+test('2D Expansion [21] Unlockable Boss Weapons & T Hot-Swap + 8 Playable Stickman Characters (incl. Purple Paper Wings Glide & King Orange)', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
   const mega = controller.mega;
@@ -2067,18 +2067,18 @@ test('2D Expansion [21] Unlockable Boss Weapons & T Hot-Swap + 8 Playable Stickm
   assert.equal(game.player.hasCrown, true, 'King Orange must wear a golden crown');
   assert.equal(game.player.weaponType, 'staff', 'King Orange must start with Command Staff');
 
-  // Purple: Interactive mid-air Elytra Glide when holding Space while falling
+  // Purple: Interactive mid-air Paper Wings Glide when holding Space while falling
   mega.setCharacter('purple', game.player);
-  assert.equal(game.player.hasElytra, true, 'Purple playable character must have Elytra wings');
+  assert.equal(game.player.hasPaperWings, true, 'Purple playable character must have paper wings');
   game.player.y = -220;
   game.player.vy = 260;
   game.player.isGrounded = false;
   input.actions.jump = true;
   input.actions.right = true;
   mega.updateCharacterPassives(game.player, 1 / 60, input, [], game.camera, 0);
-  assert.equal(game.player.isElytraGliding, true, 'Holding Space mid-air as Purple must activate Elytra glide');
-  assert.ok(game.player.vy <= 115, 'Purple Elytra glide must cap downward fall velocity smoothly');
-  assert.equal(game.player.pose, 'elytra_glide', 'Purple must adopt elytra_glide pose while gliding');
+  assert.equal(game.player.isPaperGliding, true, 'Holding Space mid-air as Purple must activate Paper Wings glide');
+  assert.ok(game.player.vy <= 115, 'Purple Paper Wings glide must cap downward fall velocity smoothly');
+  assert.equal(game.player.pose, 'paper_glide', 'Purple must adopt paper_glide pose while gliding');
 
   // Render Purple + King overlays with balanced save/restore
   calls.save = 0;
@@ -2109,7 +2109,7 @@ test('2D Expansion [21] Unlockable Boss Weapons & T Hot-Swap + 8 Playable Stickm
   resetGlobalSystems();
 });
 
-test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless Horde Mutators & Stage Clear Rank Cards (S/A/B/C)', () => {
+test('2D Expansion [22] Boss Rush (13 Bosses incl. Nobody & Victim), Endless Horde Mutators & Stage Clear Rank Cards (S/A/B/C)', () => {
   resetGlobalSystems();
   const { game, controller } = create2DGameHarness();
   const mega = controller.mega;
@@ -2120,11 +2120,11 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(computeStageRank(55, 50, 2).rank, 'B');
   assert.equal(computeStageRank(95, 110, 0).rank, 'C');
 
-  // 2. Boss Rush Mode: 15 rounds including Mutated Enderman (10), Chef Scorch (13), Herobrine (14) & Victim (15)
+  // 2. Boss Rush Mode: 15 rounds including The Long Error (10), Chef Scorch (13), Nobody (14) & Victim (15)
   assert.equal(BOSS_RUSH_ROSTER.length, 15);
-  assert.equal(BOSS_RUSH_ROSTER[9].bossType, 'mutated_enderman');
+  assert.equal(BOSS_RUSH_ROSTER[9].bossType, 'long_error');
   assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'chef_scorch');
-  assert.equal(BOSS_RUSH_ROSTER[13].bossType, 'herobrine_boss');
+  assert.equal(BOSS_RUSH_ROSTER[13].bossType, 'nobody_boss');
   assert.equal(BOSS_RUSH_ROSTER[14].bossType, 'victim_boss');
 
   mega.beginBossRush(controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
@@ -2133,9 +2133,9 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(waves.zombies.length, 1);
   assert.equal(waves.zombies[0].type, 'titan_boss', 'Boss Rush Round 1 must spawn Titan Undead');
 
-  // Jump straight to Round 14 (Herobrine) and clear -> advances to Round 15 (Victim) -> completes Boss Rush!
+  // Jump straight to Round 14 (Nobody) and clear -> advances to Round 15 (Victim) -> completes Boss Rush!
   mega.loadBossRushRound(13, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
-  assert.equal(waves.zombies[0].type, 'herobrine_boss', 'Boss Rush Round 14 must spawn HerobrineBoss');
+  assert.equal(waves.zombies[0].type, 'nobody_boss', 'Boss Rush Round 14 must spawn NobodyBoss');
   game.comboCam.cancel();
   waves.zombies[0].die(true);
   waves.zombies.length = 0;
@@ -2304,7 +2304,7 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   resetGlobalSystems();
 });
 
-test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret Bosses (Herobrine & Victim) & 2P Co-op / 1v1 Versus', () => {
+test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret Bosses (Nobody & Victim) & 2P Co-op / 1v1 Versus', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
   const mega = controller.mega;
@@ -2365,20 +2365,20 @@ test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret 
   mega.applyPerk('slime_boots', game.player, allies);
   assert.ok(game.player.jumpForce >= prevJump + 110, 'Slime Bounce Boots perk must increase jumpForce');
 
-  // 4. Secret Bosses: HerobrineBoss & VictimBoss AI, Phase 2, Defeat & Balanced 2D Render
-  controller.launchSecretBoss('herobrine_boss');
-  const herobrine = waves.zombies.find((z) => z.type === 'herobrine_boss');
-  assert.ok(herobrine instanceof HerobrineBoss, 'launchSecretBoss must spawn HerobrineBoss');
-  for (let i = 0; i < 45; i++) herobrine.update(0.04, 0, game.player, [], game.camera);
-  herobrine.takeDamage(herobrine.maxHp * 0.55, 1, 100, true);
-  herobrine.update(0.04, 0, game.player, [], game.camera);
-  assert.equal(herobrine.phase, 2, 'HerobrineBoss must enter Phase 2 below 50% HP');
+  // 4. Secret Bosses: NobodyBoss & VictimBoss AI, Phase 2, Defeat & Balanced 2D Render
+  controller.launchSecretBoss('nobody_boss');
+  const nobody = waves.zombies.find((z) => z.type === 'nobody_boss');
+  assert.ok(nobody instanceof NobodyBoss, 'launchSecretBoss must spawn NobodyBoss');
+  for (let i = 0; i < 45; i++) nobody.update(0.04, 0, game.player, [], game.camera);
+  nobody.takeDamage(nobody.maxHp * 0.55, 1, 100, true);
+  nobody.update(0.04, 0, game.player, [], game.camera);
+  assert.equal(nobody.phase, 2, 'NobodyBoss must enter Phase 2 below 50% HP');
   calls.save = 0;
   calls.restore = 0;
-  herobrine.draw(game.ctx, false);
-  assert.equal(calls.save, calls.restore, 'HerobrineBoss.draw must balance ctx.save/ctx.restore');
-  herobrine.takeDamage(99999, 1, 100, true);
-  assert.equal(herobrine.isDead, true);
+  nobody.draw(game.ctx, false);
+  assert.equal(calls.save, calls.restore, 'NobodyBoss.draw must balance ctx.save/ctx.restore');
+  nobody.takeDamage(99999, 1, 100, true);
+  assert.equal(nobody.isDead, true);
 
   controller.launchSecretBoss('victim_boss');
   const victim = waves.zombies.find((z) => z.type === 'victim_boss');
@@ -2600,10 +2600,10 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
   assert.equal(game.stageManager.movingPlatforms[1]?.title, 'Drifting_Strata_Beta');
   assert.equal(game.stageManager.movingPlatforms[1]?.axis, 'y');
-  assert.equal(waves.zombies.length + waves.spawnQueue.length, 1, 'The Far Lands must queue the Mutated Enderman boss');
-  assert.equal(waves.spawnQueue[0]?.type, 'mutated_enderman', 'Stage 26 must queue mutated_enderman');
+  assert.equal(waves.zombies.length + waves.spawnQueue.length, 1, 'The Far Lands must queue the Long Error boss');
+  assert.equal(waves.spawnQueue[0]?.type, 'long_error', 'Stage 26 must queue long_error');
   advanceWaveSpawns(game, 2.0);
-  assert.ok(waves.zombies.some((z) => z instanceof MutatedEndermanBoss), 'Stage 26 must spawn MutatedEndermanBoss');
+  assert.ok(waves.zombies.some((z) => z instanceof LongErrorBoss), 'Stage 26 must spawn LongErrorBoss');
 
   assert.equal(
     controller.sandbox.blocks.length,
@@ -3561,18 +3561,18 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
   }
 });
 
-test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdrive, 2D renderer/telegraphs save-restore balance, death causes & speech', () => {
+test('The Long Error 2D: AI attacks, snatch pull, Phase 2 overdrive, 2D renderer/telegraphs save-restore balance, death causes & speech', () => {
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
   try {
     controller.jumpToStage(26, { freshStart: true, creative: false });
     advanceWaveSpawns(game, 2.0);
-    const boss = waves.zombies.find((z) => z instanceof MutatedEndermanBoss);
-    assert.ok(boss, 'Stage 26 must spawn MutatedEndermanBoss');
-    assert.equal(boss.type, 'mutated_enderman');
-    assert.equal(boss.name, 'MUTATED ENDERMAN');
+    const boss = waves.zombies.find((z) => z instanceof LongErrorBoss);
+    assert.ok(boss, 'Stage 26 must spawn LongErrorBoss');
+    assert.equal(boss.type, 'long_error');
+    assert.equal(boss.name, 'THE LONG ERROR');
     assert.equal(boss.isBoss, true);
-    assert.equal(boss.maxHp, 3000 * ACTS.mutated_enderman.hp, 'three acts long in the campaign');
+    assert.equal(boss.maxHp, 3000 * ACTS.long_error.hp, 'three acts long in the campaign');
     assert.equal(boss.phase, 1);
 
     // 1. Void Blink Ambush (teleports behind player & matches Perfect Dodge threat regex)
@@ -3664,20 +3664,18 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
     boss.takeDamage(boss.maxHp, 1, 400, true);
     assert.equal(boss.isDead, true);
     assert.equal(boss.state, 'defeated');
-    assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Mutated Enderman must trigger boss combo cam');
+    assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating The Long Error must trigger boss combo cam');
 
     // 6. Per-attack death-cause attribution & speech3d badges
-    assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
-    assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
-    assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-    assert.equal(speech3d.resolveBadge('mutated_enderman'), '👾 MUTATED ENDERMAN');
-    assert.equal(speech3d.resolveBadge('mutant_enderman'), '👾 MUTATED ENDERMAN');
-    assert.equal(speech3d.resolveBadge('glitched_enderman'), '👾 MUTATED ENDERMAN');
+    assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'blink_swipe' }), /Void Blink/);
+    assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'chunk_slam' }), /Chunk of Screen/);
+    assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'scream_attack' }), /Rift Scream/);
+    assert.equal(speech3d.resolveBadge('long_error'), '⚠️ THE LONG ERROR');
 
-    // 7. Boss Rush round 10 spawns Mutated Enderman on Stage 26
+    // 7. Boss Rush round 10 spawns The Long Error on Stage 26
     controller.mega.loadBossRushRound(9, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
     assert.equal(game.stageManager.currentStage, 26);
-    assert.ok(waves.zombies.some((z) => z instanceof MutatedEndermanBoss), 'Boss Rush Round 10 must spawn Mutated Enderman');
+    assert.ok(waves.zombies.some((z) => z instanceof LongErrorBoss), 'Boss Rush Round 10 must spawn The Long Error');
   } finally {
     resetGlobalSystems();
   }

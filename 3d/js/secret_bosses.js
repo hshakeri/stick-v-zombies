@@ -1,14 +1,14 @@
 // ============================================================================
-// Stick vs Zombies — Secret Bosses: Victim (AvA S3) & Herobrine (AvM S3)
+// Stick vs Zombies — Secret Bosses: Victim & Nobody
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.2';
-import { audio } from '../../js/engine/audio.js?v=11.2';
-import { combat } from '../../js/systems/combat.js?v=11.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
-import { speech3d as speech } from './speech3d.js?v=12.3';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.4';
+import { particles } from '../../js/engine/particles.js?v=11.3';
+import { audio } from '../../js/engine/audio.js?v=11.3';
+import { combat } from '../../js/systems/combat.js?v=11.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
+import { speech3d as speech } from './speech3d.js?v=12.4';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.5';
 import {
   dampVx,
   stridePulse,
@@ -16,16 +16,16 @@ import {
   triggerBossFlinch,
   stepBossFlinch,
   clampGlitchStepTarget,
-  ENDERMAN_GLITCH_CLEARANCE
-} from './boss_motion.js?v=2.8';
+  GLITCH_STEP_CLEARANCE
+} from './boss_motion.js?v=2.9';
 
 const LEFT = -950;
 const RIGHT = 950;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-// Herobrine's bolts leave his hand this long before the cast ends. Released
+// Nobody's bolts leave his hand this long before the cast ends. Released
 // 0.2 s in, a point-blank volley hit before a player could react (fight sim).
-export const HEROBRINE_BOLT_CAST = 0.55;
-export const HEROBRINE_BOLT_RELEASE = 0.22;
+export const NOBODY_BOLT_CAST = 0.55;
+export const NOBODY_BOLT_RELEASE = 0.22;
 const _HERO_KEYS = ['blink', 'pillars', 'bolts'];
 const _HERO_WEIGHTS = [1, 1, 1];
 const _VICTIM_KEYS = ['clones', 'lasso', 'box'];
@@ -42,9 +42,9 @@ function canHitTarget(target) {
 }
 
 // ============================================================================
-// 1. HEROBRINE BOSS (Possessed Red — Glowing White Eyes, Blink Strike & Lightning)
+// 1. NOBODY (a coat, a hat and two lights: blink strike & lightning)
 // ============================================================================
-export class HerobrineBoss {
+export class NobodyBoss {
   constructor(x, y) {
     Object.assign(this, {
       x,
@@ -53,8 +53,8 @@ export class HerobrineBoss {
       vx: 0,
       vy: 0,
       groundY: y,
-      type: 'herobrine_boss',
-      name: 'HEROBRINE (POSSESSED)',
+      type: 'nobody_boss',
+      name: 'NOBODY',
       hookClass: 'anchor',
       speechOffsetY: -125,
       bannerOffsetY: -155,
@@ -68,7 +68,7 @@ export class HerobrineBoss {
       hp: 2200,
       radius: 30,
       height: 86,
-      color: '#dc2626',
+      color: '#26346b',
       accentColor: '#ffffff',
       inkReward: 650,
       scoreReward: 12000,
@@ -136,8 +136,8 @@ export class HerobrineBoss {
       camera?.addShake?.(0.65);
       particles.addShockwave(this.x, this.y - 45, 260, '#ffffff', 12);
       particles.addShockwave(this.x, this.y - 45, 190, '#c084fc', 10);
-      particles.addTextBanner(this.x, this.y - 135, '👁️ HEROBRINE UNLEASHED! 👁️', '#ffffff');
-      speech.triggerNamedBanter('boss_herobrine_phase', { anchor: this });
+      particles.addTextBanner(this.x, this.y - 135, '🎩 NOBODY IS HERE! 🎩', '#ffffff');
+      speech.triggerNamedBanter('boss_nobody_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -203,7 +203,7 @@ export class HerobrineBoss {
             this.x,
             player.x,
             desiredX,
-            ENDERMAN_GLITCH_CLEARANCE,
+            GLITCH_STEP_CLEARANCE,
             LEFT + 64,
             RIGHT - 64
           );
@@ -261,7 +261,7 @@ export class HerobrineBoss {
       case 'blink_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'herobrine_blink';
+        this.actionKind = 'nobody_blink';
         this.blinkAlpha = Math.max(0.12, this.stateTimer / Math.max(0.01, this.stateDuration));
         this.pose = 'crouch';
         if (this.stateTimer <= 0) {
@@ -286,13 +286,13 @@ export class HerobrineBoss {
       }
       case 'blink_strike': {
         this.stateTimer -= dt;
-        this.actionKind = 'herobrine_blink';
+        this.actionKind = 'nobody_blink';
         this.pose = 'attack_cross';
         this.vx = this.facing * 260;
         if (!this.attackHit && this.stateTimer <= 0.22 && canHitTarget(player)) {
           if (Math.abs(player.x - this.x) < 115 && Math.abs(player.y - this.groundY) < 90) {
             this.attackHit = true;
-            player._pendingDamageCause = 'The Second Coming was erased by Herobrine\'s Blink Strike';
+            player._pendingDamageCause = 'The Second Coming was beaten by Nobody';
             player.takeDamage(this.phase === 2 ? 26 : 20, this.facing, 560);
             particles.createHitSparks(player.x, player.y - 35, 14, '#ffffff');
             camera?.addShake?.(0.35);
@@ -304,7 +304,7 @@ export class HerobrineBoss {
       case 'pillars_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'herobrine_pillars';
+        this.actionKind = 'nobody_pillars';
         this.pose = 'awakening_god';
         if (this.stateTimer <= 0) {
           this.state = 'pillars_active';
@@ -316,7 +316,7 @@ export class HerobrineBoss {
       case 'pillars_active': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'herobrine_pillars';
+        this.actionKind = 'nobody_pillars';
         this.pose = 'awakening_god';
         if (!this.pillarsResolved && this.stateTimer <= 0.22) {
           this.resolveLightningPillars(player, camera);
@@ -328,8 +328,8 @@ export class HerobrineBoss {
         this.stateTimer -= dt;
         this.vx = 0;
         this.pose = 'attack_uppercut';
-        this.actionKind = 'herobrine_bolts';
-        if (!this.attackHit && this.stateTimer <= HEROBRINE_BOLT_RELEASE) {
+        this.actionKind = 'nobody_bolts';
+        if (!this.attackHit && this.stateTimer <= NOBODY_BOLT_RELEASE) {
           this.attackHit = true;
           const count = this.phase === 2 ? 4 : 3;
           for (let i = 0; i < count; i++) {
@@ -399,7 +399,7 @@ export class HerobrineBoss {
     if (canHitTarget(player)) {
       for (const px of this.pillarXs) {
         if (Math.abs(player.x - px) < 68) {
-          player._pendingDamageCause = 'The Second Coming was smote by Herobrine\'s Lightning Pillar';
+          player._pendingDamageCause = 'The Second Coming was struck by lightning. Nobody saw it coming';
           player.takeDamage(this.phase === 2 ? 25 : 19, player.x >= px ? 1 : -1, 480);
           break;
         }
@@ -411,7 +411,7 @@ export class HerobrineBoss {
 
   startEnderBolts(player, camera) {
     this.state = 'bolts_cast';
-    this.stateDuration = this.stateTimer = HEROBRINE_BOLT_CAST;
+    this.stateDuration = this.stateTimer = NOBODY_BOLT_CAST;
     this.attackHit = false;
     camera?.addShake?.(0.15);
   }
@@ -457,14 +457,13 @@ export class HerobrineBoss {
     if (!silent) {
       audio.playFinisherImpact?.();
       particles.addShockwave(this.x, this.y - 45, 290, '#ffffff', 14);
-      particles.addTextBanner(this.x, this.y - 135, '👁️ HEROBRINE BANISHED! 👁️', '#e9d5ff');
-      speech.triggerNamedBanter('boss_herobrine_defeat', { anchor: this });
+      particles.addTextBanner(this.x, this.y - 135, '🎩 NOBODY LEFT! 🎩', '#e9d5ff');
+      speech.triggerNamedBanter('boss_nobody_defeat', { anchor: this });
     }
   }
 
-  draw(ctx, crowded = false) {
+  draw(ctx) {
     if (this.isDead) return;
-    const t = this.animTimer || 0;
     const dir = this.facing >= 0 ? 1 : -1;
 
     ctx.save();
@@ -472,7 +471,7 @@ export class HerobrineBoss {
     if (this.afterimageAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = clamp(this.afterimageAlpha * 0.45, 0, 0.45);
-      ctx.strokeStyle = '#dc2626';
+      ctx.strokeStyle = '#8fb4ff';
       ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -528,41 +527,7 @@ export class HerobrineBoss {
       ctx.rotate(-clamp(this.flinchTimer / 0.18, 0, 1) * 0.18);
     }
 
-    if (!crowded) {
-      ctx.shadowColor = this.phase === 2 ? '#e9d5ff' : '#ffffff';
-      ctx.shadowBlur = this.phase === 2 ? 26 : 16;
-    }
-
-    const bob = Math.sin(t * 7) * 3;
-    // Possessed Red stickman silhouette
-    ctx.strokeStyle = this.isHurt ? '#ffffff' : '#dc2626';
-    ctx.lineWidth = 6.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    // Legs
-    ctx.moveTo(0, -26 + bob); ctx.lineTo(-14, 0);
-    ctx.moveTo(0, -26 + bob); ctx.lineTo(14, 0);
-    // Spine
-    ctx.moveTo(0, -26 + bob); ctx.lineTo(0, -58 + bob);
-    // Arms
-    const armLift = this.pose === 'awakening_god' ? -22 : 0;
-    ctx.moveTo(0, -54 + bob); ctx.lineTo(-22, -38 + bob + armLift);
-    ctx.moveTo(0, -54 + bob); ctx.lineTo(26, -42 + bob + armLift);
-    ctx.stroke();
-
-    // Solid crimson head
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#dc2626';
-    ctx.beginPath();
-    ctx.arc(0, -74 + bob, 16, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Iconic blazing white Herobrine eyes!
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 14;
-    ctx.fillRect(2, -78 + bob, 6, 4);
-    ctx.fillRect(10, -78 + bob, 5, 4);
-
+    this.figure?.(ctx); // a coat, a hat and two lights: 2d/cast2d.js
     ctx.restore();
   }
 }

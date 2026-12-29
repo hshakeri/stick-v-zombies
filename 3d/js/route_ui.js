@@ -1,14 +1,14 @@
-import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.4';
-import { bestCounter, stageLog } from './choices.js?v=1.3';
-import { StageRules } from './stage_rules.js?v=1.2';
-import { outline } from './outline.js?v=1.2';
-import { showStageCard } from './daily_ui.js?v=1.2';
+import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.5';
+import { bestCounter, stageLog } from './choices.js?v=1.4';
+import { StageRules } from './stage_rules.js?v=1.3';
+import { outline } from './outline.js?v=1.3';
+import { showStageCard } from './daily_ui.js?v=1.3';
 import { chapterArt } from './route_art.js?v=1.0';
-import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.4';
+import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.5';
 import { Encore, ENCORES } from './encore.js?v=1.0';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.1';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.1';
-import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.5';
+import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.6';
 
 const pad = n => String(n).padStart(2, '0');
 const seconds = ms => (ms / 1000).toFixed(2) + 's';

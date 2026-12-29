@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=11.2';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.2';
+import { Camera } from '../js/engine/camera.js?v=11.3';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.3';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=11.2';
-import { AllyManager, allies } from '../js/entities/allies.js?v=11.2';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.2';
-import { H4C3R } from '../js/entities/h4c3r.js?v=11.2';
-import { KingOrange } from '../js/entities/king_orange.js?v=11.2';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.2';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.2';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.2';
-import { Zombie } from '../js/entities/zombies.js?v=11.2';
-import { weapons } from '../js/entities/weapons.js?v=11.2';
-import { combat } from '../js/systems/combat.js?v=11.2';
-import { SaveSystem, save } from '../js/systems/save.js?v=11.2';
-import { shop } from '../js/systems/shop.js?v=11.2';
-import { Game } from '../js/main.js?v=11.2';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.2';
+} from '../js/engine/speech.js?v=11.3';
+import { AllyManager, allies } from '../js/entities/allies.js?v=11.3';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.3';
+import { H4C3R } from '../js/entities/h4c3r.js?v=11.3';
+import { KingOrange } from '../js/entities/king_orange.js?v=11.3';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.3';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.3';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.3';
+import { Zombie } from '../js/entities/zombies.js?v=11.3';
+import { weapons } from '../js/entities/weapons.js?v=11.3';
+import { combat } from '../js/systems/combat.js?v=11.3';
+import { SaveSystem, save } from '../js/systems/save.js?v=11.3';
+import { shop } from '../js/systems/shop.js?v=11.3';
+import { Game } from '../js/main.js?v=11.3';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.3';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=11.2';
+} from '../js/systems/waves.js?v=11.3';
 
-const RELEASE_MODULE_VERSION = '11.2';
+const RELEASE_MODULE_VERSION = '11.3';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -861,7 +861,7 @@ test('stage 14 advances through both clan replays, Lucky Orb, and H4C3R', () => 
     stage => advancedStages.push(stage)
   );
   manager.currentStage = 15;
-  const creeperResult = manager.resolveStageExit(
+  const kaboomResult = manager.resolveStageExit(
     16,
     () => { completions += 1; },
     stage => advancedStages.push(stage)
@@ -878,7 +878,7 @@ test('stage 14 advances through both clan replays, Lucky Orb, and H4C3R', () => 
   const completionResult = manager.resolveStageExit(19, () => { completions += 1; }, stage => advancedStages.push(stage));
 
   assert.equal(advanceResult, 'advance');
-  assert.equal(creeperResult, 'advance');
+  assert.equal(kaboomResult, 'advance');
   assert.equal(catResult, 'advance');
   assert.equal(orbResult, 'advance');
   assert.equal(completionResult, 'complete');
@@ -892,7 +892,7 @@ test('late campaign waves are handcrafted, capped, and route both new bosses', (
     director.generateWaveQueue(stage);
     assert.ok(director.spawnQueue.length <= 30, `stage ${stage} queued too many enemies`);
     if (stage === 11) assert.ok(director.spawnQueue.some(entry => entry.type === 'king_orange'));
-    if (stage === 15) assert.ok(director.spawnQueue.some(entry => entry.type === 'creeper_lord'));
+    if (stage === 15) assert.ok(director.spawnQueue.some(entry => entry.type === 'director_kaboom'));
     if (stage === 16) assert.ok(director.spawnQueue.some(entry => entry.type === 'giant_cat'));
     if (stage === 17) assert.ok(director.spawnQueue.some(entry => entry.type === 'lucky_orb'));
     if (stage === 18) assert.ok(director.spawnQueue.some(entry => entry.type === 'h4c3r'));
@@ -1079,7 +1079,7 @@ test('the trophy room is deterministic, peaceful, and labels King Orange as free
   assert.deepEqual(first.errorPopups, []);
   assert.deepEqual(first.environmentDecorations, second.environmentDecorations);
   const labels = first.desktopIcons.map((icon) => icon.label);
-  assert.deepEqual(labels, ['TITAN', 'DARK LORD', 'KING FREED', 'CREEPER LORD', 'GIANT CAT', 'LUCKY ORB', 'H4C3R']);
+  assert.deepEqual(labels, ['TITAN', 'DARK LORD', 'KING FREED', 'DIRECTOR KABOOM', 'GIANT CAT', 'LUCKY ORB', 'H4C3R']);
   assert.ok(first.platforms.some((platform) => platform.title.includes('RESTORE.KEY // 3/3')));
 
   const { context, calls } = createCanvasContextMock();
@@ -1129,7 +1129,7 @@ test('boss-stage exit pans wait for the death explosion focus', () => withBeat(1
 test('new boss renderers are pure and expose the wave-director contract', () => {
   particles.reset();
   const bosses = [
-    new KingOrange(10, 0), new Zombie(0, 0, 'creeper_lord', 15),
+    new KingOrange(10, 0), new Zombie(0, 0, 'director_kaboom', 15),
     new Zombie(0, 0, 'giant_cat', 16), new LuckyOrb(0, 0), new H4C3R(-10, 0)
   ];
   const { context } = createCanvasContextMock();
@@ -1147,47 +1147,38 @@ test('new boss renderers are pure and expose the wave-director contract', () => 
 	assert.equal(particles.particles.length, 0);
 });
 
-test('Creeper Clan bosses retain their block-built video silhouettes', () => {
-  for (const type of ['creeper_lord', 'giant_cat']) {
+test('The film set\'s bosses keep their room to speak, and the cat its block-built shape', () => {
+  for (const type of ['director_kaboom', 'giant_cat']) {
     const { calls, context } = createCanvasContextMock();
     const rects = [];
-    const lines = [];
-    let cursor = [0, 0];
     context.fillRect = (x, y, width, height) => rects.push({ x, y, width, height, color: context.fillStyle });
-    context.moveTo = (x, y) => { cursor = [x, y]; };
-    context.lineTo = (x, y) => { lines.push([...cursor, x, y, context.strokeStyle]); cursor = [x, y]; };
 
-    const boss = new Zombie(0, 0, type, type === 'creeper_lord' ? 15 : 16);
+    const boss = new Zombie(0, 0, type, type === 'director_kaboom' ? 15 : 16);
     boss.draw(context);
     assert.equal(calls.save, calls.restore, `${type} must balance canvas state`);
     assert.ok(boss.speechOffsetY <= -205, `${type} speech must clear its silhouette`);
-    assert.ok(boss.bannerOffsetY <= (type === 'creeper_lord' ? -260 : -225), `${type} reveal must clear its silhouette`);
+    assert.ok(boss.bannerOffsetY <= (type === 'director_kaboom' ? -260 : -225), `${type} reveal must clear its silhouette`);
 
     if (type === 'giant_cat') {
       assert.ok(rects.some(({ width, height }) => width >= 130 && height >= 60), 'cat keeps its long cuboid body');
       assert.ok(rects.some(({ width, height }) => width >= 95 && height >= 80), 'cat keeps its oversized cuboid head');
       assert.ok(rects.filter(({ color }) => color === '#fff4df').length >= 2, 'cat keeps white block feet');
       assert.ok(rects.some(({ color }) => color === '#4fba42'), 'cat keeps its visible green eye');
-    } else {
-      assert.ok(rects.some(({ width, height, color }) => width >= 75 && height >= 65 && color === '#a8d867'), 'lord keeps an olive cube head');
-      assert.equal(rects.filter(({ y, width, height, color }) => y > -40 && width >= 40 && height >= 25 && color === '#a8d867').length, 2, 'lord keeps two huge block feet');
-      assert.ok(lines.filter((line) => line[4] === '#edc85a').length >= 7, 'lord keeps the crown fan');
-      assert.ok(lines.some(([, y1, , y2, color]) => color === '#9a7438' && Math.abs(y2 - y1) >= 150), 'lord keeps the full-height staff');
     }
   }
 });
 
-test('Creeper Lord and Giant Cat telegraphs are fair at 30, 60, and 120Hz', () => {
+test('Director Kaboom and Giant Cat telegraphs are fair at 30, 60, and 120Hz', () => {
   const camera = { addShake() {}, focusOn() {} };
   for (const rate of [30, 60, 120]) {
     const dt = 1 / rate;
     for (const [type, move, warning] of [
-      ['creeper_lord', 'creeper_blast', 0.78],
+      ['director_kaboom', 'kaboom_blast', 0.78],
       ['giant_cat', 'cat_swipe', 0.58]
     ]) {
       let hits = 0;
       const target = { x: 60, y: 0, isDead: false, takeDamage() { hits += 1; } };
-      const boss = new Zombie(0, 0, type, type === 'creeper_lord' ? 15 : 16);
+      const boss = new Zombie(0, 0, type, type === 'director_kaboom' ? 15 : 16);
       assert.equal(boss.hookClass, 'anchor');
       assert.equal(boss.beginHeavyAction(move, target.x), true);
       assert.ok(boss.actionDuration >= warning);
@@ -1221,8 +1212,8 @@ test('Giant Cat pounce uses swept contact and clan bosses route through the wave
 
   const director = new WaveDirector();
   director.currentWave = 15;
-  director.spawnZombie('creeper_lord', { x: 0 }, 0, { addShake() {}, focusOn() {}, addZoomPunch() {} });
-  assert.equal(director.bossZombie?.type, 'creeper_lord');
+  director.spawnZombie('director_kaboom', { x: 0 }, 0, { addShake() {}, focusOn() {}, addZoomPunch() {} });
+  assert.equal(director.bossZombie?.type, 'director_kaboom');
   assert.equal(director.bossZombie?.isBoss, true);
   particles.reset();
   speech.reset();
@@ -1612,7 +1603,7 @@ test('self-detonating Boom-Bugs award their kill and bosses report applied damag
   assert.ok(combat.score >= boomBug.scoreReward, 'the burst awards score');
 
   for (const boss of [
-    new DarkLord(0, 0), new KingOrange(0, 0), new Zombie(0, 0, 'creeper_lord', 15),
+    new DarkLord(0, 0), new KingOrange(0, 0), new Zombie(0, 0, 'director_kaboom', 15),
     new Zombie(0, 0, 'giant_cat', 16), new H4C3R(0, 0), new LuckyOrb(0, 0)
   ]) {
     const name = boss.constructor.name;
@@ -1642,7 +1633,7 @@ test('Titan and every story boss explode exactly once when defeated', () => {
       new Zombie(0, 0, 'titan_boss', 5),
       new DarkLord(0, 0),
       new KingOrange(0, 0),
-      new Zombie(0, 0, 'creeper_lord', 15),
+      new Zombie(0, 0, 'director_kaboom', 15),
       new Zombie(0, 0, 'giant_cat', 16),
       new LuckyOrb(0, 0),
       new H4C3R(0, 0)
@@ -1914,7 +1905,7 @@ test('authored wave recipes match every campaign total and pack budget', () => {
   assert.deepEqual(WAVE_RECIPES[5].packs[0].enemies, ['titan_boss', 'runner', 'spitter', 'runner']);
   assert.deepEqual(WAVE_RECIPES[10].packs[0].enemies, ['dark_lord', 'runner', 'spitter', 'runner', 'brute']);
   assert.deepEqual(WAVE_RECIPES[11].packs[0].enemies, ['king_orange']);
-  assert.deepEqual(WAVE_RECIPES[15].packs[0].enemies, ['creeper_lord']);
+  assert.deepEqual(WAVE_RECIPES[15].packs[0].enemies, ['director_kaboom']);
   assert.deepEqual(WAVE_RECIPES[16].packs[0].enemies, ['giant_cat']);
   assert.deepEqual(WAVE_RECIPES[17].packs[0].enemies, ['lucky_orb']);
   assert.deepEqual(WAVE_RECIPES[18].packs[0].enemies, ['h4c3r']);

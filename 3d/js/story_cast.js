@@ -4,14 +4,13 @@
 // the field, as a call-in when they are elsewhere, and not at all before they
 // have joined.
 // ============================================================================
-import { FRIEND_JOINS } from './story.js?v=1.6';
+import { FRIEND_JOINS } from './story.js?v=1.7';
 
 const SAME_PERSON = {
-  chosen_one: 'chosen', creeking: 'creaking', mutant_enderman: 'mutated_enderman',
-  glitched_enderman: 'mutated_enderman', far_lands_entity: 'mutated_enderman', p2: 'player2'
+  chosen_one: 'chosen', p2: 'player2'
 };
 const keys = new Map();
-/** One name per character: 'ally-red', 'redAlly:campaign' and 'RED' all give 'red'; 'warden_boss' gives 'warden'. */
+/** One name per character: 'ally-red', 'redAlly:campaign' and 'RED' all give 'red'; 'nobody_boss' gives 'nobody'. */
 export function speakerKey(id) {
   const raw = String(id || '');
   let key = keys.get(raw);

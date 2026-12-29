@@ -221,13 +221,13 @@ function beam(out, key, label, ctx, { originX, facing, beamY, halfWidth, t0, t1,
 // move; otherwise the generic melee reader below covers any tell it shows.
 // ---------------------------------------------------------------------------
 const READERS = {
-  ender_dragon(z, out) {
+  foldwing(z, out) {
     const p2 = z.phase === 2;
     return drop(out, z, 'breath', { windup: 'breath_windup', active: 'breath_active', activeDur: 0.42, resolveAt: 0.18, xs: z.dropXs, reach: 92, hMax: 75, damage: p2 ? 26 : 20 })
       || lane(out, z, 'swoop', { windup: 'swoop_windup', active: 'swoop_active', dur: p2 ? 0.48 : 0.58, ease: cosEase, reach: (z.radius || 40) + 38, hMax: 95, damage: p2 ? 28 : 22, startKey: '_swoopStartX', endKey: z.state === 'swoop_active' ? '_swoopEndX' : 'rollTargetX' });
   },
 
-  warden_boss(z, out, ctx) {
+  light_sleeper(z, out, ctx) {
     const p2 = z.phase === 2;
     if (drop(out, z, 'slam', { windup: 'slam_windup', active: 'slam_active', activeDur: 0.4, resolveAt: 0.22, xs: z.dropXs, reach: 96, hMax: 82, damage: p2 ? 30 : 24 })) return true;
     if (lane(out, z, 'charge', { windup: 'charge_windup', active: 'charge_active', dur: p2 ? 0.44 : 0.54, ease: smooth, reach: (z.radius || 40) + 38, hMax: 95, damage: p2 ? 32 : 26 })) return true;
@@ -241,7 +241,7 @@ const READERS = {
     return true;
   },
 
-  creaking_boss(z, out) {
+  old_tock(z, out) {
     const p2 = z.phase === 2;
     if (drop(out, z, 'roots', { windup: 'roots_windup', active: 'roots_active', activeDur: 0.4, resolveAt: 0.22, xs: z.dropXs, reach: 96, hMax: 82, damage: p2 ? 30 : 24 })) return true;
     if (lane(out, z, 'blink', { windup: 'blink_windup', active: 'blink_active', dur: p2 ? 0.34 : 0.42, ease: smooth, reach: (z.radius || 40) + 42, hMax: 95, damage: p2 ? 32 : 26 })) return true;
@@ -251,7 +251,7 @@ const READERS = {
     return true;
   },
 
-  mutated_enderman(z, out) {
+  long_error(z, out) {
     const p2 = z.phase === 2;
     if (drop(out, z, 'chunks', { windup: 'chunk_windup', active: 'chunk_slam', activeDur: 0.42, resolveAt: 0.24, xs: z.dropXs, reach: 96, hMax: 88, damage: p2 ? 30 : 24 })) return true;
     const reach = (z.radius || 40) + 76;
@@ -269,7 +269,7 @@ const READERS = {
     return true;
   },
 
-  herobrine_boss(z, out, ctx) {
+  nobody_boss(z, out, ctx) {
     const p2 = z.phase === 2;
     if (drop(out, z, 'pillars', { windup: 'pillars_windup', active: 'pillars_active', activeDur: 0.4, resolveAt: 0.22, xs: z.pillarXs, reach: 68, hMax: Infinity, damage: p2 ? 25 : 19, flag: 'pillarsResolved' })) return true;
     let arrive;
@@ -520,10 +520,10 @@ function cloneRun(out, key, label, x0, vx, delay, life, aimed = false) {
 }
 
 /**
- * The heavy actions of js/entities/zombies.js (Titan, Creeper Lord, Giant Cat,
+ * The heavy actions of js/entities/zombies.js (Titan, Director Kaboom, Giant Cat,
  * brutes, boom bugs): a wind-up, then one strike, a leap or a dash.
  */
-const HEAVY_RADIUS = { titan_smash: 220, creeper_blast: 225, brute_slam: 150, boom_burst: 125 };
+const HEAVY_RADIUS = { titan_smash: 220, kaboom_blast: 225, brute_slam: 150, boom_burst: 125 };
 const LEAP_GRAVITY = 950;
 function heavyAction(z, out, ctx) {
   const phase = z.actionPhase;
@@ -558,9 +558,9 @@ function heavyAction(z, out, ctx) {
         const dx = (x - z.x) * f;
         return dx > -25 - margin.x && dx < 185 + margin.x && h < 120 + margin.h;
       });
-    } else if (kind === 'titan_leap' || kind === 'creeper_leap') {
-      const vy0 = kind === 'creeper_leap' ? 560 : 620;
-      circle(t + (2 * vy0) / LEAP_GRAVITY, z.leapTargetX, kind === 'creeper_leap' ? 175 : 180, 0.15);
+    } else if (kind === 'titan_leap' || kind === 'kaboom_leap') {
+      const vy0 = kind === 'kaboom_leap' ? 560 : 620;
+      circle(t + (2 * vy0) / LEAP_GRAVITY, z.leapTargetX, kind === 'kaboom_leap' ? 175 : 180, 0.15);
     } else if (kind === 'cat_pounce') dash(t);
     else return false;
     return true;
@@ -569,7 +569,7 @@ function heavyAction(z, out, ctx) {
     const vy = z.vy || 0;
     const drop = Math.max(0, ctx.groundY - z.y);
     const t = (vy + Math.sqrt(vy * vy + 2 * LEAP_GRAVITY * drop)) / LEAP_GRAVITY;
-    circle(t, z.leapTargetX, kind === 'creeper_leap' ? 175 : 180, 0.15);
+    circle(t, z.leapTargetX, kind === 'kaboom_leap' ? 175 : 180, 0.15);
     return true;
   }
   dash(0);

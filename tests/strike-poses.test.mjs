@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MOVE_DEFINITIONS as moves } from '../js/entities/player.js?v=11.2';
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.2';
-import { LINE_RADIUS, StickRig3D } from '../3d/js/models3d.js?v=12.7';
+import { MOVE_DEFINITIONS as moves } from '../js/entities/player.js?v=11.3';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.3';
+import { LINE_RADIUS, StickRig3D } from '../3d/js/models3d.js?v=12.8';
 
 const [jab, cross, kick, axe, spin] = moves.combo;
 const all = [...moves.combo, moves.uppercut, moves.slide, moves.airFlurry, moves.airChase, moves.grab];

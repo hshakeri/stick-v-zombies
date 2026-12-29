@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-const { audio } = await import('../js/engine/audio.js?v=11.2');
-const { speech: speech2d } = await import('../js/engine/speech.js?v=11.2');
-const speechMod = await import('../3d/js/speech3d.js?v=12.3');
-const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.3');
+const { audio } = await import('../js/engine/audio.js?v=11.3');
+const { speech: speech2d } = await import('../js/engine/speech.js?v=11.3');
+const speechMod = await import('../3d/js/speech3d.js?v=12.4');
+const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.4');
 
 const {
   speech3d,
@@ -369,11 +369,11 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     assert.equal(poolBefore, 1);
     resetChirps();
 
-    const boss = { id: 'mutated_enderman', name: 'MUTATED ENDERMAN', isBoss: true, x: 300, y: 300 };
+    const boss = { id: 'long_error', name: 'THE LONG ERROR', isBoss: true, x: 300, y: 300 };
 
     // 1. Explicit speakerKey + cooldownMs via spawnSpeechBubble
     const first = mgr.spawnSpeechBubble(boss, 'VOID BLINK!', {
-      speakerKey: 'mutatedEnderman:blink',
+      speakerKey: 'longError:blink',
       cooldownMs: 2500,
       sound: true
     });
@@ -389,7 +389,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     // Repeat inside window at t=1000 and t=2499 -> must return null and change nothing
     now = 1000;
     const dup1 = mgr.spawnSpeechBubble(boss, 'VOID BLINK!', {
-      speakerKey: 'mutatedEnderman:blink',
+      speakerKey: 'longError:blink',
       cooldownMs: 2500,
       sound: true
     });
@@ -400,7 +400,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
 
     now = 2499;
     const dup2 = mgr.spawnSpeechBubble(boss, 'OTHER TEXT SAME KEY', {
-      speakerKey: 'mutatedEnderman:blink',
+      speakerKey: 'longError:blink',
       cooldownMs: 2500,
       sound: true
     });
@@ -410,7 +410,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
 
     // Different speakerKey on the same boss is allowed inside the other key's cooldown
     const otherKey = mgr.spawnSpeechBubble(boss, 'CHUNK SLAM!', {
-      speakerKey: 'mutatedEnderman:chunks',
+      speakerKey: 'longError:chunks',
       cooldownMs: 2500
     });
     assert.ok(otherKey, 'distinct speakerKey must be allowed');
@@ -419,7 +419,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     // At exact t=2500 (proves dup2 at 2499 did NOT extend the timer)
     now = 2500;
     const allowed = mgr.spawnSpeechBubble(boss, 'VOID BLINK!', {
-      speakerKey: 'mutatedEnderman:blink',
+      speakerKey: 'longError:blink',
       cooldownMs: 2500
     });
     assert.ok(allowed, 'spawn at exact 2500ms boundary must succeed');
@@ -429,7 +429,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     mgr.reset();
     resetChirps();
     now = 5000;
-    const ok1 = mgr.spawnBubble(boss.x, boss.y - 154, '*ZZZT... BEHIND YOU...*', 'mutatedEnderman:blink', 1.2, {
+    const ok1 = mgr.spawnBubble(boss.x, boss.y - 154, '*ZZZT... BEHIND YOU...*', 'longError:blink', 1.2, {
       anchor: boss,
       cooldownMs: 2500
     });
@@ -437,7 +437,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     assert.equal(getChirps(), 1);
 
     now = 6200;
-    const ok2 = mgr.spawnBubble(boss.x, boss.y - 154, '*ZZZT... BEHIND YOU...*', 'mutatedEnderman:blink', 1.2, {
+    const ok2 = mgr.spawnBubble(boss.x, boss.y - 154, '*ZZZT... BEHIND YOU...*', 'longError:blink', 1.2, {
       anchor: boss,
       cooldownMs: 2500
     });
@@ -445,7 +445,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     assert.equal(getChirps(), 1, 'suppressed spawnBubble must NOT chirp');
 
     // Same boss same line with different speakerType (no explicit repeatKey) is also suppressed inside cooldownMs
-    const okSameLine = mgr.spawnBubble(boss.x, boss.y - 154, '*ZZZT... BEHIND YOU...*', 'mutatedEnderman:alt', 1.2, {
+    const okSameLine = mgr.spawnBubble(boss.x, boss.y - 154, '*ZZZT... BEHIND YOU...*', 'longError:alt', 1.2, {
       anchor: boss,
       cooldownMs: 2500
     });
@@ -453,7 +453,7 @@ test('cooldownMs and repeatKey suppress repeats with zero chirp, zero pool pop, 
     assert.equal(getChirps(), 1);
 
     // cooldownMs: 0 bypasses cooldown (e.g. phase change / defeat shouts)
-    const okZero = mgr.spawnBubble(boss.x, boss.y - 154, 'PHASE TWO!', 'mutatedEnderman:blink', 1.5, {
+    const okZero = mgr.spawnBubble(boss.x, boss.y - 154, 'PHASE TWO!', 'longError:blink', 1.5, {
       anchor: boss,
       cooldownMs: 0
     });
@@ -557,7 +557,7 @@ test('Combat transparency: player body box overlap eases alpha toward ~0.35 (not
 
 test('Combat transparency: overlapping another live boss lowers alpha toward ~0.5, excludes own speaker, and ignores dead bosses', () => {
   const mgr = new SpeechBubbleManager3D(() => 1000);
-  const boss = { id: 'warden_boss', isBoss: true, isDead: false, hp: 900, x: 400, y: 380, z: 0, height: 140, radius: 48 };
+  const boss = { id: 'light_sleeper', isBoss: true, isDead: false, hp: 900, x: 400, y: 380, z: 0, height: 140, radius: 48 };
   const ally = { id: 'red', x: 400, y: 340, z: 0 };
 
   const bossBubble = mgr.spawnSpeechBubble(boss, 'SONIC BOOM!', {
@@ -899,7 +899,7 @@ test('Busy-fight cap: intensity >= 0.75 caps active bubbles at 2, rejects priori
 test('Scratch objects are reused across draw frames (no entity retention after draw)', () => {
   const mgr = new SpeechBubbleManager3D(() => 1000);
   const player = { x: 400, y: 350, z: 0 };
-  const boss = { id: 'warden_boss', isBoss: true, x: 520, y: 350, z: 0 };
+  const boss = { id: 'light_sleeper', isBoss: true, x: 520, y: 350, z: 0 };
   mgr.playerRef = player;
   mgr.spawnSpeechBubble(boss, 'ROAR!', { style: 'shout', priority: 5, duration: 5, sound: false });
   mgr.spawnSpeechBubble(player, 'DODGE!', { style: 'comic', priority: 3, duration: 5, sound: false });
@@ -1207,14 +1207,14 @@ test('observeFight: boss fights thin bubbles, 2+ bosses or a boss with a crowd s
 test('Fights: big moments always speak, attack warnings are spaced out and do not repeat, chatter waits', () => {
   let now = 100000;
   const mgr = new SpeechBubbleManager3D(() => now);
-  const boss = { id: 'warden_boss', type: 'warden_boss', isBoss: true, isDead: false, hp: 900, x: 300, y: 300 };
-  const warn = (text) => mgr.spawnSpeechBubble('warden_boss', text, { anchor: boss, repeatKey: `warden:${text}`, sound: false });
+  const boss = { id: 'light_sleeper', type: 'light_sleeper', isBoss: true, isDead: false, hp: 900, x: 300, y: 300 };
+  const warn = (text) => mgr.spawnSpeechBubble('light_sleeper', text, { anchor: boss, repeatKey: `warden:${text}`, sound: false });
   mgr.observeFight([boss]);
 
   assert.ok(warn('SONIC BOOM!'), 'the first warning is said');
   now += 1000;
   assert.equal(warn('SEISMIC SLAM!'), null, 'the next one waits its turn');
-  assert.ok(mgr.spawnSpeechBubble('warden_boss', 'I HEAR YOU ALL!', { anchor: boss, repeatKey: 'warden_boss:phase', sound: false }), 'a phase change is never held back');
+  assert.ok(mgr.spawnSpeechBubble('light_sleeper', 'I HEAR YOU ALL!', { anchor: boss, repeatKey: 'light_sleeper:phase', sound: false }), 'a phase change is never held back');
   now += 3500;
   assert.equal(warn('SONIC BOOM!'), null, 'a warning just heard is not repeated');
   assert.ok(warn('SEISMIC SLAM!'), 'a fresh one is');

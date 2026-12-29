@@ -11,8 +11,8 @@
 //     (ZERO per-frame ctx.filter calls and ZERO per-frame allocations!).
 // ============================================================================
 
-import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.0';
-import { APPS } from '../3d/js/our_apps.js?v=1.1';
+import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.1';
+import { APPS } from '../3d/js/our_apps.js?v=1.2';
 
 const AJAR_TABS = APPS[29].accents;
 
@@ -151,14 +151,14 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     bokehTint: '#e0f2fe',
     motif: 'sky_isles'
   },
-  creeper_clan: {
-    farTint: '#a3e635',
-    midTint: '#84cc16',
-    hazeTop: 'rgba(16, 29, 24, 0)',
-    hazeMid: 'rgba(54, 83, 20, 0.18)',
-    hazeBottom: 'rgba(26, 46, 5, 0.34)',
-    bokehTint: '#bef264',
-    motif: 'basalt'
+  film_set: {
+    farTint: '#ffb58a',
+    midTint: '#ffd23e',
+    hazeTop: 'rgba(28, 18, 36, 0)',
+    hazeMid: 'rgba(120, 50, 60, 0.16)',
+    hazeBottom: 'rgba(60, 24, 44, 0.34)',
+    bokehTint: '#ffe28c',
+    motif: 'film_lights'
   },
   lucky_orb: {
     farTint: '#fde047',
@@ -493,6 +493,22 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fillStyle = '#c084fc';
         ctx.fillRect(cx - 14, isleY - 95, 28, 95);
       }
+    } else if (motif === 'film_lights') {
+      // Lamps on stands, each with a cone of light across the set
+      const top = groundLocalY - h * 0.92;
+      ctx.fillStyle = isMidLayer ? '#3a2840' : '#2a1d32';
+      ctx.fillRect(cx - 4, top, 8, h * 0.92 + 20);
+      ctx.fillRect(cx - 26, top - 20, 52, 30);
+      ctx.fillStyle = tint;
+      ctx.beginPath();
+      ctx.moveTo(cx + (i % 2 ? 24 : -24), top - 16);
+      ctx.lineTo(cx + (i % 2 ? 190 : -190), groundLocalY);
+      ctx.lineTo(cx + (i % 2 ? 60 : -60), groundLocalY);
+      ctx.lineTo(cx + (i % 2 ? 24 : -24), top + 6);
+      ctx.closePath();
+      ctx.globalAlpha *= 0.3;
+      ctx.fill();
+      ctx.globalAlpha /= 0.3;
     } else if (motif === 'basalt') {
       // Distant basalt bridge bridge arches & basalt columns
       ctx.fillStyle = isMidLayer ? '#450a0a' : '#7c2d12';

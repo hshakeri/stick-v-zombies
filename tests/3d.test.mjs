@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.5';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.6';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -114,16 +114,11 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=12.7';
+import * as models3d from '../3d/js/models3d.js?v=12.8';
 const {
   StickRig3D,
-  CreeperLordRig3D,
   GiantCatRig3D,
   LuckyOrbRig3D,
-  EnderDragonRig3D,
-  WardenBossRig3D,
-  CreakingBossRig3D,
-  MutatedEndermanRig3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
@@ -137,7 +132,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=13.7';
+} from '../3d/js/arena3d.js?v=13.8';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -148,41 +143,42 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
-  EnderDragonBoss,
+  FoldwingBoss,
   MercenaryBoss,
-  WardenBoss,
-  CreakingBoss,
-  MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=13.6';
+  LightSleeperBoss,
+  OldTockBoss,
+  LongErrorBoss
+} from '../3d/js/campaign3d.js?v=13.7';
 import {
   ChefScorchBoss,
   chefState,
   resetChefWorld,
   spawnChefCleaver,
   spawnChefMeatball
-} from '../3d/js/chef_scorch.js?v=2.7';
-import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.0';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.4';
-import { Game3D } from '../3d/js/game3d.js?v=15.8';
-import { Player } from '../js/entities/player.js?v=11.2';
-import { allies } from '../js/entities/allies.js?v=11.2';
-import { projectiles } from '../js/entities/projectiles.js?v=11.2';
-import { waves } from '../js/systems/waves.js?v=11.2';
-import { save } from '../js/systems/save.js?v=11.2';
+} from '../3d/js/chef_scorch.js?v=2.8';
+import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.1';
+import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from '../3d/js/cast_rigs3d.js?v=1.0';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.5';
+import { Game3D } from '../3d/js/game3d.js?v=15.9';
+import { Player } from '../js/entities/player.js?v=11.3';
+import { allies } from '../js/entities/allies.js?v=11.3';
+import { projectiles } from '../js/entities/projectiles.js?v=11.3';
+import { waves } from '../js/systems/waves.js?v=11.3';
+import { save } from '../js/systems/save.js?v=11.3';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=12.6';
+} from '../3d/js/purple_ally.js?v=12.7';
 import {
-  HerobrineBoss,
+  NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.2';
+} from '../3d/js/secret_bosses.js?v=13.3';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=13.9';
+} from '../3d/js/gameplay_features.js?v=14.0';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1057,7 +1053,7 @@ test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps vali
   assert.equal(getThemeFloorTextureKey('desktop'), 'desktop_floor');
   assert.equal(getThemeFloorTextureKey('lava_core'), 'netherrack');
   assert.equal(getThemeFloorTextureKey('the_end'), 'end_stone');
-  assert.equal(getThemeFloorTextureKey('creeper_clan'), 'creeper_moss');
+  assert.equal(getThemeFloorTextureKey('film_set'), 'stage_boards');
   assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'desktop_floor', 'fallback must be desktop_floor');
   assert.equal(getThemeFloorTextureKey('desktop', true), 'white_void_floor', 'white void override');
 });
@@ -1066,16 +1062,16 @@ test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps vali
 // Feature 5: Boss & Entity Rig Edge Cases
 // ----------------------------------------------------------------------------
 
-test('Tier 2 [F5.1] Ender Dragon Dead State: dead dragon skips animation updates', () => {
-  const dragon = new EnderDragonBoss(0, 0);
+test('Tier 2 [F5.1] Foldwing Dead State: dead dragon skips animation updates', () => {
+  const dragon = new FoldwingBoss(0, 0);
   dragon.isDead = true;
   const initialAnim = dragon.animTimer;
   dragon.update(0.016, 0, null, null, null);
   assert.equal(dragon.animTimer, initialAnim, 'dead dragon animTimer must not increment');
 });
 
-test('Tier 2 [F5.2] Ender Dragon Fury Trigger: phase shifts to 2 when HP drops below 50% maxHp', () => {
-  const dragon = new EnderDragonBoss(0, 0);
+test('Tier 2 [F5.2] Foldwing Fury Trigger: phase shifts to 2 when HP drops below 50% maxHp', () => {
+  const dragon = new FoldwingBoss(0, 0);
   dragon.hp = dragon.maxHp * 0.45; // 45% HP
   dragon.update(0.016, 0, null, null, null);
 
@@ -1084,15 +1080,14 @@ test('Tier 2 [F5.2] Ender Dragon Fury Trigger: phase shifts to 2 when HP drops b
   assert.equal(dragon.state, 'phase_shift', 'dragon state must become phase_shift');
 });
 
-test('Tier 2 [F5.3] Creeper Lord Staff Action Phase: staff elevates proportionally with actionPhase', () => {
-  const creeper = new CreeperLordRig3D();
+test('Tier 2 [F5.3] Director Kaboom lifts his megaphone as a scene winds up', () => {
+  const creeper = new DirectorKaboomRig3D();
   creeper.update({ animTimer: 0, actionPhase: 0.0 });
-  const rot0 = creeper.staffGroup.rotation.x;
-
-  creeper.update({ animTimer: 0, actionPhase: 1.0 });
-  const rot1 = creeper.staffGroup.rotation.x;
-
-  assert.ok(rot1 > rot0, 'Creeper Lord staff rotation.x must raise with actionPhase');
+  const before = [creeper.megaphone.rotation.x, creeper.clap.rotation.z, creeper.spark.position.y];
+  creeper.update({ animTimer: 0, actionKind: 'kaboom_blast', actionPhase: 1.0 });
+  assert.ok(creeper.megaphone.rotation.x < before[0] - 0.3, 'the megaphone goes up');
+  assert.ok(creeper.clap.rotation.z > before[1] + 0.3, 'the clapperboard opens');
+  assert.ok(creeper.spark.position.y < before[2] - 1, 'and the fuse burns down');
 });
 
 test('Tier 2 [F5.4] Giant Cat Paw Strike: pawFR elevates and pounces forward during cat_swipe', () => {
@@ -1312,12 +1307,12 @@ test('Tier 4 [Scenario 1] Full 5-Hit Combat Combo Execution: Orange cycles Combo
   assert.ok(rig.poseAngles.liftY > 0.1, 'grab finisher elevates Orange into spin kick');
 });
 
-test('Tier 4 [Scenario 2] Boss Fight: Ender Dragon Dual-Phase Combat Simulation', () => {
-  const dragon = new EnderDragonBoss(0, 0);
-  const dragonRig = new EnderDragonRig3D();
+test('Tier 4 [Scenario 2] Boss Fight: Foldwing Dual-Phase Combat Simulation', () => {
+  const dragon = new FoldwingBoss(0, 0);
+  const dragonRig = new FoldwingRig3D();
 
   // Phase 1: Hover and swoop
-  dragonRig.update({ animTimer: 1.0, actionKind: 'dragon_swoop' });
+  dragonRig.update({ animTimer: 1.0, actionKind: 'fold_swoop' });
   assert.ok(dragonRig.flightGroup.rotation.x > 0.2, 'dragon swoops downward with positive pitch');
 
   // Player takes the dragon just below 50% HP
@@ -1328,7 +1323,7 @@ test('Tier 4 [Scenario 2] Boss Fight: Ender Dragon Dual-Phase Combat Simulation'
   assert.equal(dragon.isAwakened, true, 'dragon must enter awakened fury');
 
   // Phase 2: Breath attack
-  dragonRig.update({ animTimer: 2.0, actionKind: 'dragon_breath' });
+  dragonRig.update({ animTimer: 2.0, actionKind: 'fold_breath' });
   assert.equal(dragonRig.mouthGlow.visible, true, 'dragon mouth glow must activate during breath attack');
   assert.ok(dragonRig.jaw.rotation.x > 0.3, 'dragon jaw must open wide during breath attack');
 });
@@ -1356,14 +1351,14 @@ test('Tier 4 [Scenario 3] Boss Fight: Rocket Corp 4-Mercenary Squad Rigs & Weapo
   }
 });
 
-test('Tier 4 [Scenario 4] Boss Fight: Creeper Lord & Giant Cat Attack Waves', () => {
-  const creeper = new CreeperLordRig3D();
+test('Tier 4 [Scenario 4] Boss Fight: Director Kaboom & Giant Cat Attack Waves', () => {
+  const creeper = new DirectorKaboomRig3D();
   const cat = new GiantCatRig3D();
 
-  // Creeper Lord summons minion wave with raised staff
+  // Director Kaboom calls the scene
   for (let phase = 0; phase <= 1.0; phase += 0.2) {
     creeper.update({ animTimer: phase, actionPhase: phase });
-    assert.ok(Number.isFinite(creeper.staffGroup.rotation.x));
+    assert.ok(Number.isFinite(creeper.megaphone.rotation.x));
   }
 
   // Giant Cat pounces across warned lane
@@ -1426,18 +1421,18 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.ok(CAMPAIGN_BEATS_3D[34], 'stage 34 (Zero-Day Mainframe) must exist in CAMPAIGN_BEATS_3D');
 
   assert.equal(CAMPAIGN_BEATS_3D[18].mission, 'LIGHT THE STRONGHOLD END PORTAL');
-  assert.equal(CAMPAIGN_BEATS_3D[19].bossLabel, 'ENDER DRAGON');
-  assert.equal(CAMPAIGN_BEATS_3D[19].mission, 'SLAY THE ENDER DRAGON');
+  assert.equal(CAMPAIGN_BEATS_3D[19].bossLabel, 'FOLDWING');
+  assert.equal(CAMPAIGN_BEATS_3D[19].mission, 'UNFOLD THE PAPER DRAGON');
   assert.equal(CAMPAIGN_BEATS_3D[20].mission, 'CROSS THE AETHER SKYLANDS');
-  assert.equal(CAMPAIGN_BEATS_3D[21].bossLabel, 'THE WARDEN');
-  assert.equal(CAMPAIGN_BEATS_3D[21].mission, 'SILENCE THE WARDEN');
-  assert.equal(CAMPAIGN_BEATS_3D[22].bossLabel, 'THE CREAKING');
-  assert.equal(CAMPAIGN_BEATS_3D[22].mission, 'SHATTER THE CREAKING');
+  assert.equal(CAMPAIGN_BEATS_3D[21].bossLabel, 'THE LIGHT SLEEPER');
+  assert.equal(CAMPAIGN_BEATS_3D[21].mission, 'PUT THE LIGHT SLEEPER TO BED');
+  assert.equal(CAMPAIGN_BEATS_3D[22].bossLabel, 'OLD TOCK');
+  assert.equal(CAMPAIGN_BEATS_3D[22].mission, 'STOP OLD TOCK');
   assert.equal(CAMPAIGN_BEATS_3D[23].mission, 'SURVIVE THE FROZEN ICE CAVES');
   assert.equal(CAMPAIGN_BEATS_3D[24].mission, 'RAID THE DESERT PYRAMID INTERIOR');
   assert.equal(CAMPAIGN_BEATS_3D[25].mission, 'DEFEND THE OVERWORLD VILLAGE');
-  assert.equal(CAMPAIGN_BEATS_3D[26].bossLabel, 'MUTATED ENDERMAN');
-  assert.equal(CAMPAIGN_BEATS_3D[26].mission, 'BANISH THE MUTATED ENDERMAN');
+  assert.equal(CAMPAIGN_BEATS_3D[26].bossLabel, 'THE LONG ERROR');
+  assert.equal(CAMPAIGN_BEATS_3D[26].mission, 'CLOSE THE LONG ERROR');
   assert.equal(CAMPAIGN_BEATS_3D[27].mission, 'TRAVERSE THE SIFT DIMENSION');
   assert.equal(CAMPAIGN_BEATS_3D[28].mission, 'SURVIVE THE VIRAL STREAM');
   assert.equal(CAMPAIGN_BEATS_3D[29].mission, 'CLEAR THE BROWSER TABS');
@@ -1450,9 +1445,9 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   // 12-Trophy victory room roster
   stageManager.enterTrophyRoom();
   assert.equal(stageManager.desktopIcons.length, 12, 'must define all 12 campaign trophy pedestals');
-  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'THE WARDEN'), 'Trophy Room must include THE WARDEN monument');
-  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'THE CREAKING'), 'Trophy Room must include THE CREAKING monument');
-  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'MUTATED ENDERMAN'), 'Trophy Room must include MUTATED ENDERMAN monument');
+  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'LIGHT SLEEPER'), 'Trophy Room must include THE LIGHT SLEEPER monument');
+  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'OLD TOCK'), 'Trophy Room must include OLD TOCK monument');
+  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'LONG ERROR'), 'Trophy Room must include THE LONG ERROR monument');
 });
 
 
@@ -1472,7 +1467,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=12.3');
+    speech3dModule = await import('../3d/js/speech3d.js?v=12.4');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -1762,8 +1757,8 @@ export class ReferenceSpeech3DManager {
   }
 
   _getSpeakerPriority(speakerId) {
-    if (speakerId === 'campaign' || speakerId === 'h4c3r' || speakerId === 'ender_dragon' || speakerId === 'titan') return 5;
-    if (speakerId === 'dark_lord' || speakerId === 'king_orange' || speakerId === 'creeper_lord') return 4;
+    if (speakerId === 'campaign' || speakerId === 'h4c3r' || speakerId === 'foldwing' || speakerId === 'titan') return 5;
+    if (speakerId === 'dark_lord' || speakerId === 'king_orange' || speakerId === 'director_kaboom') return 4;
     if (speakerId === 'orange_awakened') return 3;
     if (['red', 'blue', 'yellow', 'green', 'agent', 'ballista', 'primal', 'hazard'].includes(speakerId)) return 2;
     return 1;
@@ -1786,10 +1781,10 @@ export class ReferenceSpeech3DManager {
       titan: '🗿 TITAN',
       dark_lord: '⚔️ DARK LORD',
       king_orange: '👑 KING ORANGE',
-      creeper_lord: '🧨 CREEPER LORD',
+      director_kaboom: '🧨 DIRECTOR KABOOM',
       giant_cat: '🐾 GIANT CAT',
       lucky_orb: '🔮 LUCKY ORB',
-      ender_dragon: '🐉 ENDER DRAGON',
+      foldwing: '🐉 FOLDWING',
       h4c3r: '👾 H4C3R',
       zombie: '🧟 ZOMBIE'
     };
@@ -1990,9 +1985,9 @@ export class ReferenceSpeech3DManager {
       case 'spawn_entity': {
         const ent = String(detail.entity || 'enemy').toLowerCase();
         const BOSS_SET = new Set([
-          'ender_dragon', 'mercenary_squad', 'mercenary_agent', 'mercenary_ballista',
+          'foldwing', 'mercenary_squad', 'mercenary_agent', 'mercenary_ballista',
           'mercenary_primal', 'mercenary_hazard', 'h4c3r', 'king_orange',
-          'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss', 'boss'
+          'dark_lord', 'lucky_orb', 'director_kaboom', 'giant_cat', 'titan_boss', 'boss'
         ]);
         const isBoss = BOSS_SET.has(ent) || ent.includes('boss') || ent.includes('lord') || ent.includes('dragon') || ent.includes('titan') || ent.includes('mercenary') || ent.includes('h4c3r') || ent.includes('king');
 
@@ -2152,7 +2147,7 @@ test('Tier 1 [Speech F1.3] Visual Variants: comic style renders smooth bubble wi
 
 test('Tier 1 [Speech F1.3] Visual Variants: shout style renders spiky burst starburst contour', () => {
   const mgr = createSpeechManager();
-  const bubble = mgr.spawnSpeechBubble('ender_dragon', 'ROOOAAAR!', { style: 'shout' });
+  const bubble = mgr.spawnSpeechBubble('foldwing', 'ROOOAAAR!', { style: 'shout' });
   assert.equal(bubble.style, 'shout');
   assert.ok(bubble.trauma > 0, 'shout bubble must initialize with trauma shake');
 
@@ -2175,7 +2170,7 @@ test('Tier 1 [Speech F1.3] Visual Variants: cyber style renders monospace termin
 
 test('Tier 1 [Speech F1.3] Visual Variants: pixel style renders stepped blocky pixel contour', () => {
   const mgr = createSpeechManager();
-  const bubble = mgr.spawnSpeechBubble('creeper_lord', 'CLAN CACHE: LOCKED.', { style: 'pixel' });
+  const bubble = mgr.spawnSpeechBubble('director_kaboom', 'CLAN CACHE: LOCKED.', { style: 'pixel' });
   assert.equal(bubble.style, 'pixel');
 
   const ctx = document.createElement('canvas').getContext('2d');
@@ -2186,7 +2181,7 @@ test('Tier 1 [Speech F1.3] Visual Variants: pixel style renders stepped blocky p
 
 test('Tier 1 [Speech F1.4] Avatar Badges: maps distinct avatar badges for Orange, Allies, Mercenaries, and Bosses', () => {
   const mgr = createSpeechManager();
-  const testSpeakers = ['orange', 'red', 'blue', 'agent', 'ballista', 'ender_dragon', 'h4c3r'];
+  const testSpeakers = ['orange', 'red', 'blue', 'agent', 'ballista', 'foldwing', 'h4c3r'];
   for (const spk of testSpeakers) {
     const badge = mgr._getSpeakerBadge(spk);
     assert.ok(badge && typeof badge === 'string' && badge.length > 0, `speaker ${spk} must have non-empty badge`);
@@ -2329,7 +2324,7 @@ test('Tier 1 [Speech F2.3] Team Banter: Orange and stick allies (Red, Blue, Yell
 
 test('Tier 1 [Speech F2.4] Boss Trash-Talk: boss intro and phase transitions trigger reactive dialogue', () => {
   const mgr = createSpeechManager();
-  const bubble = mgr.spawnSpeechBubble('ender_dragon', 'THE END IS NOW!', { style: 'shout', priority: 5 });
+  const bubble = mgr.spawnSpeechBubble('foldwing', 'THE END IS NOW!', { style: 'shout', priority: 5 });
   assert.equal(bubble.priority, 5, 'boss dialogue must have high priority 5');
   assert.equal(bubble.style, 'shout');
 });
@@ -2433,7 +2428,7 @@ test('Tier 1 [Speech F3.6] Creative Entity Spawning & Nuke Callouts: Boss summon
   const mgr = createSpeechManager();
 
   // 1. Boss Spawning triggers [BOSS SUMMONED!] with shout style and trauma
-  const bossTypes = ['ender_dragon', 'warden_boss', 'mercenary_squad', 'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss'];
+  const bossTypes = ['foldwing', 'light_sleeper', 'mercenary_squad', 'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'director_kaboom', 'giant_cat', 'titan_boss'];
   for (const boss of bossTypes) {
     mgr.reset();
     mgr.onCreativeAction('spawn_entity', { entity: boss });
@@ -2698,7 +2693,7 @@ test('Tier 2 [Speech B3.3] Priority Preemption: high-priority boss line immediat
   assert.equal(mgr.getActiveBubbles().length, 3);
 
   // Incoming high-priority boss line (priority 5)
-  const bossBubble = mgr.spawnSpeechBubble('ender_dragon', 'THE SKIES BELONG TO ME!', { priority: 5 });
+  const bossBubble = mgr.spawnSpeechBubble('foldwing', 'THE SKIES BELONG TO ME!', { priority: 5 });
   assert.ok(bossBubble, 'boss bubble must be spawned');
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('THE SKIES BELONG TO ME')), 'boss line must be active');
   assert.equal(mgr.getActiveBubbles().length, 3, 'active count must not exceed 3');
@@ -2801,7 +2796,7 @@ test('Tier 3 [Speech Pairwise 1] Airborne Flight + Comic Bubble + Perspective De
   assert.ok(bubble.depthScale >= 0.65 && bubble.depthScale <= 1.35, 'depth scale must respect bounds');
 });
 
-test('Tier 3 [Speech Pairwise 2] Boss Roar + Shout Starburst + Trauma Shake Jitter: Ender Dragon roar renders spiky bubble with trauma vibration', () => {
+test('Tier 3 [Speech Pairwise 2] Boss Roar + Shout Starburst + Trauma Shake Jitter: Foldwing roar renders spiky bubble with trauma vibration', () => {
   const mgr = createSpeechManager();
   const cam = createTestCamera();
   const ctx = document.createElement('canvas').getContext('2d');
@@ -2901,24 +2896,24 @@ test('Tier 4 [Speech Scenario 2] Boss Encounter Orchestration: Intro Trash-Talk,
 
   // 1. Boss Intro Trash-Talk Chain
   mgr.triggerBanter([
-    { speaker: 'ender_dragon', text: 'WHO DARES ENTER THE END?', delay: 0, options: { style: 'shout', priority: 5 } },
+    { speaker: 'foldwing', text: 'WHO DARES ENTER THE END?', delay: 0, options: { style: 'shout', priority: 5 } },
     { speaker: 'orange', text: 'WE HAVE A PENCIL, DRAGON!', delay: 0.3, options: { style: 'comic', priority: 3 } }
   ]);
   mgr.update(0.01);
-  assert.equal(mgr.getActiveBubbles()[0].speakerId, 'ender_dragon');
+  assert.equal(mgr.getActiveBubbles()[0].speakerId, 'foldwing');
   mgr.update(0.35);
   assert.ok(mgr.getActiveBubbles().some(b => b.speakerId === 'orange'));
 
   // 2. Phase 2 Rage Trigger
   mgr.reset();
-  const rageBubble = mgr.spawnSpeechBubble('ender_dragon', 'DRAGON FURY OVERDRIVE!', { style: 'shout', trauma: 1.0, priority: 5 });
+  const rageBubble = mgr.spawnSpeechBubble('foldwing', 'DRAGON FURY OVERDRIVE!', { style: 'shout', trauma: 1.0, priority: 5 });
   assert.equal(rageBubble.trauma, 1.0);
   mgr.draw(ctx, null, 1280, 720);
 
   // 3. Defeat Banter Chain
   mgr.reset();
   mgr.triggerBanter([
-    { speaker: 'ender_dragon', text: 'THE END... IS SILENT.', delay: 0, options: { style: 'shout', priority: 5 } },
+    { speaker: 'foldwing', text: 'THE END... IS SILENT.', delay: 0, options: { style: 'shout', priority: 5 } },
     { speaker: 'orange', text: 'RESTORE KEY SECURED!', delay: 0.2, options: { style: 'comic', priority: 3 } }
   ]);
   mgr.update(0.01);
@@ -2996,7 +2991,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=11.0');
+  physicsModule = await import('../3d/js/physics3d.js?v=11.1');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -3664,7 +3659,7 @@ test('Tier 1 [Void F9.2] Specialized Ground Zombie Void Drop: brutes, spitters, 
   }
 });
 
-test('Tier 1 [Void F9.3] Flying Boss Hover Immunity: Ender Dragon hovers safely above void and does not drop', () => {
+test('Tier 1 [Void F9.3] Flying Boss Hover Immunity: Foldwing hovers safely above void and does not drop', () => {
   const dragon = { x: 1050, z: 0, y: -150, isZombie: true, isFlying: true };
   const res = refUpdateVoidPhysics(dragon, 'the_end', 0.016);
   assert.ok(!res.eliminated, 'flying boss must never be eliminated in void');
@@ -4505,7 +4500,7 @@ test('Tier 4 [Scenario 1] Lava Core (Stage 7) Lava Hazard Combat: Orange battles
   assert.ok(!rollBurn, 'dodge roll safely traverses lava pool without additional damage');
 });
 
-test('Tier 4 [Scenario 2] The End (Stage 18) Floating Island Void Combat: Orange and allies battle Ender Dragon and ground horde on open-edge void island', () => {
+test('Tier 4 [Scenario 2] The End (Stage 18) Floating Island Void Combat: Orange and allies battle Foldwing and ground horde on open-edge void island', () => {
   const theme = 'the_end';
   assert.ok(refIsFloatingIslandTheme(theme), 'Stage 18 must be a floating island');
 
@@ -4513,7 +4508,7 @@ test('Tier 4 [Scenario 2] The End (Stage 18) Floating Island Void Combat: Orange
     { id: 1, x: 920, y: 0, z: 0, hp: 60, isZombie: true },
     { id: 2, x: 880, y: 0, z: 0, hp: 60, isZombie: true }
   ];
-  const enderDragon = { x: 0, y: -250, z: 0, isZombie: true, isFlying: true };
+  const foldwing = { x: 0, y: -250, z: 0, isZombie: true, isFlying: true };
 
   // 1. Orange performs shockwave attack, knocking Zombie 1 beyond island edge (x = 1010)
   groundZombies[0].x = 1010;
@@ -4526,11 +4521,11 @@ test('Tier 4 [Scenario 2] The End (Stage 18) Floating Island Void Combat: Orange
   assert.ok(elimRes.eliminated, 'ground zombie eliminated in void');
   assert.equal(groundZombies[0].isDead, true);
 
-  // 2. Ender Dragon hovers across open void safely
-  enderDragon.x = 1200;
-  const dragonRes = refUpdateVoidPhysics(enderDragon, theme, 0.016);
+  // 2. Foldwing hovers across open void safely
+  foldwing.x = 1200;
+  const dragonRes = refUpdateVoidPhysics(foldwing, theme, 0.016);
   assert.ok(!dragonRes.eliminated, 'flying boss ignores void elimination');
-  assert.equal(enderDragon.isDead, undefined);
+  assert.equal(foldwing.isDead, undefined);
 });
 
 test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sandbox builder builds obsidian fortification with lava moat and TNT traps', () => {
@@ -4619,7 +4614,7 @@ test('Tier 4 [Scenario 5] Multi-Elevation Platform Gauntlet with Swept CCD & Enc
 });
 
 // ============================================================================
-// Stage 20: Ancient City & The Warden Boss Suite
+// Stage 20: Ancient City & The Light Sleeper Boss Suite
 // ============================================================================
 
 test('Ancient City [1] Deep Dark Voxel Textures: sculk, deepslate_tiles, and reinforced_deepslate generate cached CanvasTextures', () => {
@@ -4688,39 +4683,36 @@ test('Ancient City [2] Stage 20 Arena3DBuilder: builds Center Reinforced Deepsla
   assert.equal(arena.ancientCityCenterPortal, null, 'Center Portal reference must clear on stage rebuild');
 });
 
-test('Ancient City [3] WardenBossRig3D Anatomy & Animation: flush feet, pulsing Soul Heart, vibrating sculk tendrils, and Sonic Boom concentric rings', () => {
-  const rig = new WardenBossRig3D();
+test('Ancient City [3] LightSleeperRig3D: shut eyes, horn ears, a loudspeaker for a heart, and the rings of its Sonic Boom', () => {
+  const rig = new LightSleeperRig3D();
   assert.ok(rig.root instanceof THREE.Group);
   assert.equal(rig.sonicGroup.visible, false, 'Sonic Boom rings must start hidden');
 
-  // Idle update: Soul Heart pulses, Sonic Boom stays hidden
   rig.update({ pose: 'idle', animTimer: 1.2, isGrounded: true, actionKind: null, actionPhase: 0, dt: 0.016 });
   assert.equal(rig.sonicGroup.visible, false);
-  assert.ok(rig.soulHeart.material.opacity >= 0.45, 'Soul Heart must glow in chest ribcage');
+  assert.ok(rig.shut.visible && !rig.open.visible, 'it sleeps through the first act');
+  const calm = rig.heartMat.emissiveIntensity;
+  const mouth = rig.mouth.scale.y;
 
-  // Sonic Boom update: concentric cyan rings appear & jaw roars wide
-  rig.update({
-    pose: 'idle',
-    animTimer: 2.0,
-    isGrounded: true,
-    actionKind: 'warden_sonic',
-    actionPhase: 0.65,
-    dt: 0.016
-  });
-  assert.equal(rig.sonicGroup.visible, true, 'Sonic Boom torus rings must activate during warden_sonic');
-  assert.equal(rig.sonicRings.length, 5, 'Sonic Boom must project 5 concentric cyan rings');
-  assert.ok(rig.jaw.rotation.x > 0.35, 'Warden jaw must roar open during Sonic Boom');
+  rig.update({ pose: 'idle', animTimer: 2.0, isGrounded: true, actionKind: 'sleeper_sonic', actionPhase: 0.65, dt: 0.016 });
+  assert.equal(rig.sonicGroup.visible, true, 'rings must appear during sleeper_sonic');
+  assert.equal(rig.sonicRings.length, 5);
+  assert.ok(rig.mouth.scale.y > mouth + 0.5, 'its mouth opens wide');
+  assert.ok(rig.heartMat.emissiveIntensity > calm, 'and the loudspeaker lights up');
 
-  // Awakened Phase 2 overdrive intensifies heart pulse
+  rig.update({ pose: 'idle', animTimer: 2.2, actionKind: 'sleeper_slam', actionPhase: 0.45 });
+  assert.ok(rig.armL.rotation.x < -2, 'the pillow goes overhead');
+
   rig.update({ pose: 'zombie_walk', animTimer: 3.1, isGrounded: true, isAwakened: true, actionKind: null, dt: 0.016 });
-  assert.equal(rig.sonicGroup.visible, false, 'Sonic Boom rings must hide once attack completes');
-  assert.ok(Number.isFinite(rig.tendrilL.rotation.z) && Number.isFinite(rig.tendrilR.rotation.z));
+  assert.equal(rig.sonicGroup.visible, false, 'rings must hide once the attack completes');
+  assert.ok(rig.open.visible && !rig.shut.visible, 'in the second act it is wide awake');
+  assert.ok(Number.isFinite(rig.hornL.rotation.z) && Number.isFinite(rig.hornR.rotation.z));
 });
 
-test('Ancient City [4] WardenBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic Slam, Blind Charge, Phase 2 Overdrive, and Defeat', () => {
-  const warden = new WardenBoss(320, 0);
-  assert.equal(warden.type, 'warden_boss', 'Boss type must be warden_boss so regular warden shield-zombies remain distinct');
-  assert.equal(warden.name, 'THE WARDEN');
+test('Ancient City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic Slam, Blind Charge, Phase 2 Overdrive, and Defeat', () => {
+  const warden = new LightSleeperBoss(320, 0);
+  assert.equal(warden.type, 'light_sleeper', 'Boss type must be light_sleeper so regular warden shield-zombies remain distinct');
+  assert.equal(warden.name, 'THE LIGHT SLEEPER');
   assert.equal(warden.maxHp, 2600);
   assert.equal(warden.phase, 1);
 
@@ -4745,7 +4737,7 @@ test('Ancient City [4] WardenBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic
   warden.actionCooldown = 0;
   warden.update(0.05, 0, mockPlayer, [], null);
   assert.equal(warden.state, 'sonic_windup');
-  assert.equal(warden.actionKind, 'warden_sonic');
+  assert.equal(warden.actionKind, 'sleeper_sonic');
 
   // Advance through windup + active Sonic Boom resolution
   for (let i = 0; i < 25; i++) {
@@ -4789,39 +4781,39 @@ test('Ancient City [4] WardenBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic
   assert.equal(warden.state, 'defeated');
 });
 
-test('Ancient City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html exposes warden_boss, sculk, deepslate_tiles, and Stage 21 pill', () => {
+test('Ancient City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html exposes light_sleeper, sculk, deepslate_tiles, and Stage 21 pill', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
-  assert.ok(html.includes('value="warden_boss"'), '3d/index.html must include warden_boss in Creative spawn select');
+  assert.ok(html.includes('value="light_sleeper"'), '3d/index.html must include light_sleeper in Creative spawn select');
   assert.ok(html.includes('value="sculk"'), '3d/index.html must include sculk in Creative block select');
   assert.ok(html.includes('value="deepslate_tiles"'), '3d/index.html must include deepslate_tiles in Creative block select');
-  assert.ok(html.includes('data-jump-stage="21">🔊 21: Ancient City (The Warden)'), 'Title screen must include Stage 21 Ancient City quick-jump pill');
+  assert.ok(html.includes('data-jump-stage="21">🔊 21: Ancient City (The Light Sleeper)'), 'Title screen must include Stage 21 Ancient City quick-jump pill');
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), 'Outside Rocket Corp pill must be Stage 32 right before Stage 33 Rocket Corp');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must be Stage 33 right before Stage 34 H4C3R');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 });
 
 // ============================================================================
-// Stage 22: Pale Garden & The Creaking Boss Suite
+// Stage 22: Pale Garden & Old Tock Boss Suite
 // ============================================================================
 
-test('Pale Garden [1] Pale Garden Voxel Textures: pale_moss, pale_oak_log, pale_oak_leaves, creaking_heart, and resin_block generate cached CanvasTextures', () => {
+test('Pale Garden [1] Pale Garden Voxel Textures: pale_moss, pale_oak_log, pale_oak_leaves, clock_heart, and resin_block generate cached CanvasTextures', () => {
   const paleMoss = getVoxelTexture('pale_moss');
   const paleOakLog = getVoxelTexture('pale_oak_log');
   const paleOakLeaves = getVoxelTexture('pale_oak_leaves');
-  const creakingHeart = getVoxelTexture('creaking_heart');
+  const clockHeart = getVoxelTexture('clock_heart');
   const resinBlock = getVoxelTexture('resin_block');
 
   assert.ok(paleMoss instanceof THREE.CanvasTexture, 'pale_moss must be a THREE.CanvasTexture');
   assert.ok(paleOakLog instanceof THREE.CanvasTexture, 'pale_oak_log must be a THREE.CanvasTexture');
   assert.ok(paleOakLeaves instanceof THREE.CanvasTexture, 'pale_oak_leaves must be a THREE.CanvasTexture');
-  assert.ok(creakingHeart instanceof THREE.CanvasTexture, 'creaking_heart must be a THREE.CanvasTexture');
+  assert.ok(clockHeart instanceof THREE.CanvasTexture, 'clock_heart must be a THREE.CanvasTexture');
   assert.ok(resinBlock instanceof THREE.CanvasTexture, 'resin_block must be a THREE.CanvasTexture');
   assert.equal(getVoxelTexture('pale_moss'), paleMoss, 'pale_moss texture must be singleton-cached');
   assert.equal(getThemeFloorTextureKey('pale_garden'), 'pale_moss', 'pale_garden floor must map to pale_moss');
 });
 
-test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & Creaking Heart Shrine, twisted trees, Eyeblossoms, and disposes cleanly', () => {
+test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & Clock Heart Shrine, twisted trees, Eyeblossoms, and disposes cleanly', () => {
   const scene = new THREE.Scene();
   const stageManager = {
     currentStage: 1,
@@ -4863,19 +4855,19 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   const arena = new Arena3DBuilder(scene, stageManager);
   arena.rebuildForStage();
 
-  assert.ok(arena.paleGardenHeartShrine, 'Pale Garden must construct the Center Creaking Heart Shrine');
+  assert.ok(arena.paleGardenHeartShrine, 'Pale Garden must construct the Center Clock Heart Shrine');
   assert.equal(arena.standNeck.visible, false, 'monitor stand neck must be hidden in Pale Garden');
   const prevRingRot = arena.paleGardenHeartShrine.resinRing.rotation.z;
   stageManager.stageTime = 0.5;
   arena.update(0.25);
-  assert.ok(arena.paleGardenHeartShrine.heartMat.emissiveIntensity >= 0.4, 'Creaking Heart emissive must pulse');
-  assert.notEqual(arena.paleGardenHeartShrine.resinRing.rotation.z, prevRingRot, 'Resin ring around Creaking Heart must rotate');
+  assert.ok(arena.paleGardenHeartShrine.heartMat.emissiveIntensity >= 0.4, 'Clock Heart emissive must pulse');
+  assert.notEqual(arena.paleGardenHeartShrine.resinRing.rotation.z, prevRingRot, 'Resin ring around Clock Heart must rotate');
 
   // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
-  assert.equal(arena.paleGardenHeartShrine, null, 'Creaking Heart Shrine reference must clear on stage rebuild');
+  assert.equal(arena.paleGardenHeartShrine, null, 'Clock Heart Shrine reference must clear on stage rebuild');
   stageManager.loadStage(24);
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
   stageManager.loadStage(25);
@@ -4892,45 +4884,48 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   assert.equal(stageManager.stageName, 'Rocket Corp HQ');
 });
 
-test('Pale Garden [3] CreakingBossRig3D Anatomy & Animation: 3 asymmetrical glowing eyes, flush stilts, frozen statue pose, and Resin Heart-Tether motes', () => {
-  const rig = new CreakingBossRig3D();
+test('Pale Garden [3] OldTockRig3D: a dial for a face, a pendulum for a heart, and a dead stop when somebody looks', () => {
+  const rig = new OldTockRig3D();
   assert.ok(rig.root instanceof THREE.Group);
-  assert.ok(rig.eyeTop && rig.eyeMid && rig.eyeLow, 'Creaking rig must feature 3 asymmetrical glowing orange eyes');
-  assert.notEqual(rig.eyeTop.position.x, rig.eyeMid.position.x, 'Creaking eyes must be staggered asymmetrically');
-  assert.equal(rig.tetherGroup.visible, false, 'Resin Heart-Tether motes must start hidden');
+  assert.ok(rig.eyeL && rig.eyeR && rig.handL && rig.handR && rig.pendulum, 'a clock, with a temper');
+  assert.equal(rig.tetherGroup.visible, false, 'the sparks to the clock heart must start hidden');
+  rig.update({ pose: 'idle', animTimer: 1.0 });
+  const swing = rig.pendulum.rotation.z;
+  rig.update({ pose: 'idle', animTimer: 1.3 });
+  assert.notEqual(rig.pendulum.rotation.z, swing, 'unwatched, it ticks');
 
   // Gaze-frozen statue state: zero leg stride and rigid weeping-statue posture
   rig.update({
     pose: 'idle',
     animTimer: 1.7,
     isGrounded: true,
-    actionKind: 'creaking_statue',
+    actionKind: 'tock_statue',
     actionPhase: 0,
     dt: 0.016
   });
-  assert.equal(rig.legL.rotation.x, 0, 'Statue pose must lock left stilt leg stride at 0');
-  assert.equal(rig.legR.rotation.x, 0, 'Statue pose must lock right stilt leg stride at 0');
-  assert.equal(rig.headPivot.rotation.z, -0.26, 'Statue pose must tilt crooked wooden crown head');
+  assert.equal(rig.legL.rotation.x, 0, 'watched, its left leg must stop');
+  assert.equal(rig.legR.rotation.x, 0, 'watched, its right leg must stop');
+  assert.equal(rig.headPivot.rotation.z, -0.26, 'its head stays tilted');
   assert.equal(rig.tetherGroup.visible, false);
 
-  // Resin Surge / Hurt / Awakened activates the 4-mote orange Resin Heart-Tether stream
+  // A surge, a hit or the second act: sparks run to the clock heart
   rig.update({
     pose: 'idle',
     animTimer: 2.3,
     isGrounded: true,
     isHurt: true,
-    actionKind: 'creaking_surge',
+    actionKind: 'tock_surge',
     actionPhase: 0.5,
     dt: 0.016
   });
-  assert.equal(rig.tetherGroup.visible, true, 'Resin Heart-Tether stream must appear when hurt or surging');
-  assert.equal(rig.tetherMotes.length, 4, 'Resin Heart-Tether must animate 4 resin motes toward the Heart');
+  assert.equal(rig.tetherGroup.visible, true, 'sparks must run when hurt or surging');
+  assert.equal(rig.tetherMotes.length, 4, 'four of them');
 });
 
-test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blink"), Blink Ambush, Pale Root Snare, Heart-Link Resin Surge, Phase 2 Overdrive, and Defeat', () => {
-  const creaking = new CreakingBoss(360, 0);
-  assert.equal(creaking.type, 'creaking_boss');
-  assert.equal(creaking.name, 'THE CREAKING');
+test('Pale Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blink"), Blink Ambush, Pale Root Snare, Heart-Link Resin Surge, Phase 2 Overdrive, and Defeat', () => {
+  const creaking = new OldTockBoss(360, 0);
+  assert.equal(creaking.type, 'old_tock');
+  assert.equal(creaking.name, 'OLD TOCK');
   assert.equal(creaking.maxHp, 2700);
   assert.equal(creaking.phase, 1);
 
@@ -4956,7 +4951,7 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   const cdBeforeGaze = creaking.actionCooldown;
   creaking.update(0.05, 0, mockPlayer, [], null);
   assert.equal(creaking.isObserved, true, 'Creaking must detect player gazing toward it');
-  assert.equal(creaking.actionKind, 'creaking_statue', 'Creaking must freeze into creaking_statue while watched');
+  assert.equal(creaking.actionKind, 'tock_statue', 'Creaking must freeze into tock_statue while watched');
   assert.equal(creaking.vx, 0, 'Watched Creaking must have zero horizontal velocity');
   assert.ok(creaking.actionCooldown < cdBeforeGaze, 'Cooldown must still tick while watched so combat never stalls');
 
@@ -4975,7 +4970,7 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   creaking.actionCooldown = 0;
   creaking.update(0.05, 0, mockPlayer, [], null);
   assert.equal(creaking.state, 'blink_windup');
-  assert.equal(creaking.actionKind, 'creaking_blink');
+  assert.equal(creaking.actionKind, 'tock_blink');
   for (let i = 0; i < 25; i++) {
     creaking.update(0.05, 0, mockPlayer, [], null);
   }
@@ -4987,7 +4982,7 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   creaking.actionCooldown = 0;
   creaking.update(0.05, 0, mockPlayer, [], null);
   assert.equal(creaking.state, 'roots_windup');
-  assert.equal(creaking.actionKind, 'creaking_roots');
+  assert.equal(creaking.actionKind, 'tock_roots');
   for (let i = 0; i < 25; i++) {
     creaking.update(0.05, 0, mockPlayer, [], null);
   }
@@ -5000,7 +4995,7 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   mockPlayer.x = creaking.x - 60;
   creaking.update(0.05, 0, mockPlayer, [], null);
   assert.equal(creaking.state, 'surge_windup');
-  assert.equal(creaking.actionKind, 'creaking_surge');
+  assert.equal(creaking.actionKind, 'tock_surge');
   for (let i = 0; i < 25; i++) {
     creaking.update(0.05, 0, mockPlayer, [], null);
   }
@@ -5018,21 +5013,20 @@ test('Pale Garden [4] CreakingBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Bli
   assert.equal(creaking.state, 'defeated');
 });
 
-test('Pale Garden [5] Creative Sandbox, Title Quick-Jump UI & Speech Aliases: 3d/index.html & speech3d support Creaking / Creeking', () => {
+test('Pale Garden [5] Creative Sandbox, Title Quick-Jump UI & Speech: 3d/index.html & speech3d know Old Tock', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
-  assert.ok(html.includes('value="creaking_boss"'), '3d/index.html must include creaking_boss in Creative spawn select');
+  assert.ok(html.includes('value="old_tock"'), '3d/index.html must include old_tock in Creative spawn select');
   assert.ok(html.includes('value="pale_moss"'), '3d/index.html must include pale_moss in Creative block select');
   assert.ok(html.includes('value="pale_oak_log"'), '3d/index.html must include pale_oak_log in Creative block select');
-  assert.ok(html.includes('value="creaking_heart"'), '3d/index.html must include creaking_heart in Creative block select');
-  assert.ok(html.includes('data-jump-stage="22">🪵 22: Pale Garden (The Creaking)'), 'Title screen must include Stage 22 Pale Garden quick-jump pill');
+  assert.ok(html.includes('value="clock_heart"'), '3d/index.html must include clock_heart in Creative block select');
+  assert.ok(html.includes('data-jump-stage="22">🪵 22: Pale Garden (Old Tock)'), 'Title screen must include Stage 22 Pale Garden quick-jump pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must remain immediately before Zero-Day H4C3R');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 
   if (speech3dModule) {
-    assert.ok(speech3dModule.SPEAKER_BADGES.creaking_boss, 'SPEAKER_BADGES must define creaking_boss');
-    assert.ok(speech3dModule.SPEAKER_BADGES.creeking, 'SPEAKER_BADGES must also support alternate creeking spelling');
-    assert.ok(speech3dModule.BANTER_CHAINS.boss_creaking_intro, 'BANTER_CHAINS must define boss_creaking_intro');
+    assert.ok(speech3dModule.SPEAKER_BADGES.old_tock, 'SPEAKER_BADGES must define old_tock');
+    assert.ok(speech3dModule.BANTER_CHAINS.boss_old_tock_intro, 'BANTER_CHAINS must define boss_old_tock_intro');
   }
 });
 
@@ -5138,7 +5132,7 @@ test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct 16x16
     'deepslate_tiles',
     'pale_moss',
     'pale_oak_log',
-    'creaking_heart',
+    'clock_heart',
     'sketch_block',
     'lava'
   ];
@@ -5330,7 +5324,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('34 Stages'), '3d/index.html tagline must announce 34 Stages');
   assert.ok(html.includes('data-jump-stage="18">🏰 18: Stronghold'), '3d/index.html must include Stage 18 Stronghold pill');
-  assert.ok(html.includes('data-jump-stage="19">🐉 19: The End (Ender Dragon)'), '3d/index.html must include Stage 19 The End pill');
+  assert.ok(html.includes('data-jump-stage="19">🐉 19: The End (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
   assert.ok(html.includes('data-jump-stage="23">🧊 23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
   assert.ok(html.includes('data-jump-stage="24">🏜️ 24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
   assert.ok(html.includes('data-jump-stage="25">⛏️ 25: Overworld'), '3d/index.html must include Stage 25 Overworld pill');
@@ -5343,7 +5337,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=15.8"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=15.9"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -5506,20 +5500,20 @@ function createHeadlessGame3DHarness(theme = 'overworld') {
 test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, projectiles, lasers, lava, void falls, TNT, and Game Over modal DOM', () => {
   // 1. Direct formatter coverage for bosses, special attacks, and projectiles
   assert.equal(
-    formatAttackerDeathMessage({ type: 'warden_boss', name: 'THE WARDEN', state: 'SONIC_BOOM' }),
-    "The Second Coming was obliterated by The Warden's Sonic Boom"
+    formatAttackerDeathMessage({ type: 'light_sleeper', name: 'THE LIGHT SLEEPER', state: 'SONIC_BOOM' }),
+    "The Second Coming was obliterated by The Light Sleeper's Sonic Boom"
   );
   assert.equal(
-    formatAttackerDeathMessage({ type: 'creaking_boss', name: 'THE CREAKING', state: 'BLINK_STRIKE' }),
-    'The Second Coming blinked and was ambushed by The Creaking'
+    formatAttackerDeathMessage({ type: 'old_tock', name: 'OLD TOCK', state: 'BLINK_STRIKE' }),
+    'The Second Coming blinked and was ambushed by Old Tock'
   );
   assert.equal(
-    formatAttackerDeathMessage({ type: 'creeper_lord', name: 'CREEPER LORD', state: 'FUSE_DETONATE' }),
-    'The Second Coming was blown up by Creeper Lord'
+    formatAttackerDeathMessage({ type: 'director_kaboom', name: 'DIRECTOR KABOOM', state: 'FUSE_DETONATE' }),
+    'The Second Coming was blown up by Director Kaboom'
   );
   assert.equal(
-    formatProjectileDeathMessage({ type: 'dragon_breath' }),
-    "The Second Coming was roasted in Ender Dragon's Breath"
+    formatProjectileDeathMessage({ type: 'fold_breath' }),
+    "The Second Coming was drowned in Foldwing's Ink"
   );
   assert.equal(
     formatProjectileDeathMessage({ type: 'acid_pool' }),
@@ -6184,8 +6178,8 @@ test('The Far Lands 3D [7]: Stage 26 The Far Lands (X: 12,550,821) builds Swiss-
   waveDirector.generateWaveQueue(26);
   assert.equal(stageManager.stageName, 'The Far Lands');
   assert.equal(stageManager.theme, 'far_lands');
-  assert.equal(waveDirector.spawnQueue.length, 1, 'Stage 26 The Far Lands must queue the Mutated Enderman boss');
-  assert.equal(waveDirector.spawnQueue[0]?.type, 'mutated_enderman', 'Stage 26 must queue mutated_enderman');
+  assert.equal(waveDirector.spawnQueue.length, 1, 'Stage 26 The Far Lands must queue the Long Error boss');
+  assert.equal(waveDirector.spawnQueue[0]?.type, 'long_error', 'Stage 26 must queue long_error');
   assert.equal(stageManager.platforms.length, 3);
   assert.equal(stageManager.movingPlatforms.length, 2);
   assert.equal(stageManager.movingPlatforms[0].title, 'Jitter_Chunk_Alpha');
@@ -6364,46 +6358,46 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('Purple Elytra Ally 3D [1]: StickRig3D hasElytra Wings, elytra_glide & wave Poses, Smooth Spread/Fold & Resource Disposal', () => {
+test('Purple Paper Wings Ally 3D [1]: StickRig3D hasPaperWings Wings, paper_glide & wave Poses, Smooth Spread/Fold & Resource Disposal', () => {
   const rig = new StickRig3D({
     color: '#9333ea',
     scale: 1.02,
     isHollowHead: false,
-    hasElytra: true
+    hasPaperWings: true
   });
 
-  assert.equal(rig.hasElytra, true);
-  assert.ok(rig.elytraGroup, 'Purple 3D rig must construct elytraGroup');
-  assert.ok(rig.elytraWingL && rig.elytraWingR, 'Purple 3D rig must construct left & right articulated Elytra wings');
-  assert.ok(rig.chest.children.includes(rig.elytraGroup), 'Elytra group must attach to Purple chest');
+  assert.equal(rig.hasPaperWings, true);
+  assert.ok(rig.paperWings, 'Purple 3D rig must construct paperWings');
+  assert.ok(rig.paperWingL && rig.paperWingR, 'Purple 3D rig must construct left & right articulated paper wings');
+  assert.ok(rig.chest.children.includes(rig.paperWings), 'Paper Wings group must attach to Purple chest');
 
-  // Spread smoothly during elytra_glide
+  // Spread smoothly during paper_glide
   for (let i = 0; i < 40; i++) {
-    rig.update({ pose: 'elytra_glide', animTimer: i * 0.016, wingSpread: 1.0, dt: 0.016 });
+    rig.update({ pose: 'paper_glide', animTimer: i * 0.016, wingSpread: 1.0, dt: 0.016 });
   }
-  const spreadAngle = Math.abs(rig.elytraWingR.rotation.z);
-  assert.ok(spreadAngle > 1.0, `Elytra wings must spread wide during glide (got ${spreadAngle.toFixed(3)})`);
-  assert.ok(rig.poseAngles.torsoLean > 1.0, 'elytra_glide must lean torso smoothly forward horizontally');
+  const spreadAngle = Math.abs(rig.paperWingR.rotation.z);
+  assert.ok(spreadAngle > 1.0, `paper wings must spread wide during glide (got ${spreadAngle.toFixed(3)})`);
+  assert.ok(rig.poseAngles.torsoLean > 1.0, 'paper_glide must lean torso smoothly forward horizontally');
 
   // Fold sleekly when standing & waving at King Orange
   for (let i = 0; i < 45; i++) {
     rig.update({ pose: 'wave', animTimer: i * 0.016, wingSpread: 0.18, dt: 0.016 });
   }
-  const foldedAngle = Math.abs(rig.elytraWingR.rotation.z);
-  assert.ok(foldedAngle < 0.5, `Elytra wings must fold neatly on landing (got ${foldedAngle.toFixed(3)})`);
+  const foldedAngle = Math.abs(rig.paperWingR.rotation.z);
+  assert.ok(foldedAngle < 0.5, `paper wings must fold neatly on landing (got ${foldedAngle.toFixed(3)})`);
   assert.ok(rig.poseAngles.uArmR > 2.0, `wave pose must lift right arm overhead (got ${rig.poseAngles.uArmR.toFixed(3)})`);
 
   // Verify clean disposal while keeping shared segment/head geometries intact
   verifyDisposeHierarchy(rig.root, true);
 });
 
-test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange Hi Greeting & Old Updates Main Menu Button', async () => {
+test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange Hi Greeting & Old Updates Main Menu Button', async () => {
   const html3d = readFileSync(fileURLToPath(new URL('../3d/index.html', import.meta.url)), 'utf8');
   assert.ok(html3d.includes('id="ally-purple-slot"'), '3d/index.html must expose Purple ally slot');
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.3');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.4');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6435,7 +6429,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 
   Game3D.prototype.syncAllies3D.call(fakeGame3D, 1 / 60);
   const purpleRig = fakeGame3D.allyRigs.get(purple);
-  assert.ok(purpleRig && purpleRig.hasElytra === true, '3D syncAllies3D must build an Elytra StickRig3D for Purple');
+  assert.ok(purpleRig && purpleRig.hasPaperWings === true, '3D syncAllies3D must build an Paper Wings StickRig3D for Purple');
   assert.equal(purpleRig.root.rotation.order, 'YXZ', 'Purple 3D rig must use YXZ order for smooth dive pitch');
 
   let sawPositivePitch = false;
@@ -6451,7 +6445,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
     }
   }
 
-  assert.ok(sawPositivePitch, 'Purple 3D rig must pitch smoothly nose-down during his Elytra swoop');
+  assert.ok(sawPositivePitch, 'Purple 3D rig must pitch smoothly nose-down during his Paper Wings swoop');
   assert.ok(sawPurpleHi, 'Purple must say HI, KING! in 3D when King Orange is with you');
   assert.ok(sawKingReply, 'King Orange must reply HI, PURPLE! in 3D');
   assert.equal(fakeGame3D.allyRigs.has(purple), false, 'Purple 3D rig must be cleanly removed & disposed after takeoff');
@@ -6461,26 +6455,22 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   speech3dMod.speech3d.reset();
 });
 
-test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.3');
-  assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
+test('Mega Features 3D [1]: Secret Bosses (Nobody & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.4');
+  assert.equal(speech3dMod.SPEAKER_BADGES.nobody_boss, '🎩 NOBODY');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
-  assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
+  assert.equal(speech3dMod.speech3d.resolveStyle('nobody_boss'), 'shout');
   assert.equal(speech3dMod.speech3d.resolveStyle('victim_boss'), 'pixel');
-  assert.equal(speech3dMod.speech3d._getSpeakerPriority('herobrine_boss'), 5);
+  assert.equal(speech3dMod.speech3d._getSpeakerPriority('nobody_boss'), 5);
   assert.equal(speech3dMod.speech3d._getSpeakerPriority('victim_boss'), 5);
 
-  const herobrine = new HerobrineBoss(240, 0);
+  const nobody = new NobodyBoss(240, 0);
   const victim = new VictimBoss(-240, 0);
 
-  const hbRig = Game3D.prototype.createEnemyRig3D.call({}, herobrine);
-  assert.ok(hbRig instanceof StickRig3D, 'Herobrine must build a StickRig3D');
-  assert.ok(hbRig.headGroup.children.some((c) => c.name === 'herobrineEyes'), 'Herobrine 3D rig must mount glowing white eyes');
-  assert.ok(hbRig.herobrineMotes, 'Herobrine 3D rig must mount orbiting ender motes');
-  const prevMoteY = hbRig.herobrineMotes.rotation.y;
-  hbRig.update({ pose: 'attack_cross', animTimer: 1.5, dt: 0.016 });
-  assert.notEqual(hbRig.herobrineMotes.rotation.y, prevMoteY, 'Herobrine ender motes must orbit smoothly');
-  verifyDisposeHierarchy(hbRig.root, true);
+  const coat = Game3D.prototype.createEnemyRig3D.call({}, nobody);
+  assert.ok(coat instanceof NobodyRig3D, 'Nobody has a rig of its own');
+  coat.update({ pose: 'attack_cross', animTimer: 1.5, dt: 0.016 });
+  verifyDisposeHierarchy(coat.root, true);
 
   const vRig = Game3D.prototype.createEnemyRig3D.call({}, victim);
   assert.ok(vRig instanceof StickRig3D, 'Victim must build a StickRig3D');
@@ -6521,10 +6511,10 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
     _scratchEntitySet: new Set()
   };
 
-  // 1. Playable Character 3D Rig Switching: Purple (Elytra), King Orange (Crown + Staff), Chosen One (Hollow Head)
+  // 1. Playable Character 3D Rig Switching: Purple (Paper Wings), King Orange (Crown + Staff), Chosen One (Hollow Head)
   mega.setCharacter('purple', player);
   const purpleRig = Game3D.prototype.rebuildPlayerRig3D.call(fakeGame3D);
-  assert.equal(purpleRig.hasElytra, true, '3D Purple player rig must mount Elytra wings');
+  assert.equal(purpleRig.hasPaperWings, true, '3D Purple player rig must mount paper wings');
   assert.equal(purpleRig.root.rotation.order, 'YXZ', '3D player rig must use YXZ order for glide pitch');
 
   mega.setCharacter('king', player);
@@ -6673,7 +6663,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=12.3');
+  const mod = await import('../3d/js/speech3d.js?v=12.4');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6724,7 +6714,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=15.8');
+  const game3dModule = await import('../3d/js/game3d.js?v=15.9');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6755,7 +6745,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.5');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.6');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6803,9 +6793,9 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.5');
-  const { combat } = await import('../js/systems/combat.js?v=11.2');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.6');
+  const { combat } = await import('../js/systems/combat.js?v=11.3');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('lava_core');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
@@ -6831,9 +6821,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.2');
-  const { audio } = await import('../js/engine/audio.js?v=11.2');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
+  const { particles } = await import('../js/engine/particles.js?v=11.3');
+  const { audio } = await import('../js/engine/audio.js?v=11.3');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6920,7 +6910,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.2');
+  const { particles } = await import('../js/engine/particles.js?v=11.3');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6989,7 +6979,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.2');
+  const { particles } = await import('../js/engine/particles.js?v=11.3');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7042,7 +7032,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.3');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.4');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7076,9 +7066,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.4');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.5');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7101,7 +7091,7 @@ test('3D big fights: kills burst and collapse, models turn smoothly, block bosse
     const walker = new Zombie(100, 0, 'walker', 1);
     walker.z = 40;
     walker.facing = 1;
-    const lord = new Zombie(-300, 0, 'creeper_lord', 1);
+    const lord = new Zombie(-300, 0, 'director_kaboom', 1);
     lord.z = 0;
     waves.zombies.push(walker, lord);
     sync();
@@ -7116,11 +7106,11 @@ test('3D big fights: kills burst and collapse, models turn smoothly, block bosse
     assert.ok(wRig.root.rotation.y < yaw0 && wRig.root.rotation.y > -Math.PI / 2, 'a turn is eased');
 
     // A block-built boss flashes on a hit and goes back to its own colours.
-    const bodyMat = lRig.body.material;
+    const bodyMat = lRig.shellMat;
     const rest = bodyMat.emissive.getHex();
     markHitFlash(lord);
     sync();
-    assert.equal(bodyMat.emissive.getHex(), hitFlashColor(bodyMat), 'the Creeper Lord flashes');
+    assert.equal(bodyMat.emissive.getHex(), hitFlashColor(bodyMat), 'the Director Kaboom flashes');
     assert.notEqual(bodyMat.emissive.getHex(), rest);
     lord._hitFlashAt = -1e9;
     sync();
@@ -7130,7 +7120,7 @@ test('3D big fights: kills burst and collapse, models turn smoothly, block bosse
     fake.qualityTier = rigFeel.SHADOW_TIER_MOBS;
     sync();
     assert.ok(wRig.root.getObjectsByProperty('castShadow', true).length === 0, 'mob casts no shadow at tier 2');
-    assert.ok(lRig.body.castShadow, 'boss keeps its shadow at tier 2');
+    assert.ok(lRig.body.children[0].castShadow, 'boss keeps its shadow at tier 2');
     fake.qualityTier = rigFeel.SHADOW_TIER_ALL;
     sync();
     assert.equal(lRig.body.castShadow, false, 'nobody casts at tier 3');
@@ -7242,26 +7232,26 @@ test('3D wires the crowd feel: hit text lanes, no throwaway 2D particles, kills 
   assert.ok(src.includes('markHitFlash(e)'), 'every enemy class flashes on a hit');
 });
 
-test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hinged jaw, orbiting chunks, hit flash, clean disposal & Stage 26 wiring', async () => {
-  const rig = new MutatedEndermanRig3D();
+test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes off, orbiting chunks, hit flash, clean disposal & Stage 26 wiring', async () => {
+  const rig = new LongErrorRig3D();
   assert.ok(rig.root, 'rig must expose root Group');
-  assert.ok(rig.armOuterL && rig.armOuterR && rig.armInnerL && rig.armInnerR, 'must build all 4 articulated mutated arms');
-  assert.ok(rig.upperSkull && rig.lowerJaw && rig.mouthGlow, 'must build separate hinged screaming jaw & throat glow');
-  assert.ok(rig.eyeL && rig.eyeR && rig.eyeGlitch, 'must build dual Enderman eyes + flickering 3rd glitch eye');
-  assert.equal(rig.orbitChunks.length, 3, 'must build 3 orbiting Far Lands glitch chunk cubes');
-  assert.equal(rig.enderMotes.length, 6, 'must build 6 drifting ender-glitch motes');
+  assert.equal(rig.spine.length, 6, 'six windows that will not close');
+  assert.equal(rig.copies.length, 4, 'and four copies it left behind');
+  assert.ok(rig.upper && rig.lowerJaw && rig.mouthGlow && rig.eyeL && rig.eyeR);
+  assert.equal(rig.orbitChunks.length, 3, 'must hold 3 chunks of screen');
+  assert.equal(rig.pixels.length, 6, 'must shed 6 dead pixels');
 
   // Verify idle -> blink -> chunks -> scream poses animate cleanly without NaN
   rig.update({ pose: 'idle', animTimer: 0.4 });
   const closedJawY = rig.lowerJaw.position.y;
-  rig.update({ pose: 'idle', animTimer: 0.9, actionKind: 'ender_scream', actionPhase: 0.6, jawOpen: 1.0, isAwakened: true });
+  rig.update({ pose: 'idle', animTimer: 0.9, actionKind: 'error_scream', actionPhase: 0.6, jawOpen: 1.0, isAwakened: true });
   assert.ok(rig.lowerJaw.position.y < closedJawY - 0.2, 'scream jawOpen=1 must unhinge lowerJaw downward');
   assert.equal(rig.mouthGlow.visible, true, 'screaming mouth throat cavity must be visible');
 
-  rig.update({ pose: 'zombie_walk', animTimer: 1.2, actionKind: 'ender_blink', actionPhase: 0.4, blinkAlpha: 0.2 });
+  rig.update({ pose: 'zombie_walk', animTimer: 1.2, actionKind: 'error_blink', actionPhase: 0.4, blinkAlpha: 0.2 });
   assert.ok(rig.bodyMat.opacity <= 0.25, 'blinkAlpha must fade bodyMat opacity during Void Blink');
 
-  rig.update({ pose: 'idle', animTimer: 1.5, actionKind: 'ender_chunks', actionPhase: 0.8, heldChunks: 0 });
+  rig.update({ pose: 'idle', animTimer: 1.5, actionKind: 'error_chunks', actionPhase: 0.8, heldChunks: 0 });
   assert.ok(rig.orbitChunks.every((c) => !c.visible), 'heldChunks=0 must hide orbiting chunk cubes');
 
   // Hit flash via rig_feel3d works without being overwritten by rig.update
@@ -7276,14 +7266,14 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
 
   // Game3D factory + Trophy Room miniature + Creative UI & CSS styling
   const { game } = createHeadlessGame3DHarness('far_lands');
-  const boss = new MutatedEndermanBoss(320, 0);
+  const boss = new LongErrorBoss(320, 0);
   const builtRig = game.createEnemyRig3D(boss);
-  assert.ok(builtRig instanceof MutatedEndermanRig3D, 'Game3D.createEnemyRig3D must return MutatedEndermanRig3D');
+  assert.ok(builtRig instanceof LongErrorRig3D, 'Game3D.createEnemyRig3D must return LongErrorRig3D');
   verifyDisposeHierarchy(builtRig.root, false);
 
   const arena = new Arena3DBuilder(new THREE.Scene(), game.stageManager);
-  const mini = arena.createBossMiniature('MUTATED ENDERMAN');
-  assert.ok(mini && mini.children.length > 0, 'Trophy Room must build miniature Mutated Enderman statue');
+  const mini = arena.createBossMiniature('LONG ERROR');
+  assert.ok(mini && mini.children.length > 0, 'Trophy Room must build miniature The Long Error statue');
   verifyDisposeHierarchy(mini, false);
 
   // Telegraph support for chunk_windup
@@ -7304,23 +7294,23 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
 
   // Creative spawn option + quick-jump pill + CSS boss health bar classes
   const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
-  assert.ok(html3d.includes('value="mutated_enderman"'), '3d/index.html must include mutated_enderman in Creative spawn select');
-  assert.ok(html3d.includes('data-jump-stage="26">🌀 26: Far Lands (Mutated Enderman)'), '3d/index.html Stage 26 pill must advertise Mutated Enderman');
+  assert.ok(html3d.includes('value="long_error"'), '3d/index.html must include long_error in Creative spawn select');
+  assert.ok(html3d.includes('data-jump-stage="26">🌀 26: Far Lands (The Long Error)'), '3d/index.html Stage 26 pill must advertise The Long Error');
   const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
   const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
-  assert.ok(css3d.includes('.mutated-enderman-boss'), '3d/css/style3d.css must style mutated-enderman-boss health bar');
-  assert.ok(css2d.includes('.mutated-enderman-boss'), '2d/style2d.css must style mutated-enderman-boss health bar');
-  assert.equal(BOSS_RUSH_ROSTER.length, 15, 'BOSS_RUSH_ROSTER must include 15 rounds with Mutated Enderman & Chef Scorch');
-  assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'mutated_enderman' && r.stage === 26));
+  assert.ok(css3d.includes('.long-error-boss'), '3d/css/style3d.css must style long-error-boss health bar');
+  assert.ok(css2d.includes('.long-error-boss'), '2d/style2d.css must style long-error-boss health bar');
+  assert.equal(BOSS_RUSH_ROSTER.length, 15, 'BOSS_RUSH_ROSTER must include 15 rounds with The Long Error & Chef Scorch');
+  assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'long_error' && r.stage === 26));
   assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'chef_scorch' && r.stage === 18));
 
   // Death message attribution & speech3d badges
-  assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
-  assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
-  assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=12.3');
-  assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
-  assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
+  assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'blink_swipe' }), /Void Blink/);
+  assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'chunk_slam' }), /Chunk of Screen/);
+  assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'scream_attack' }), /Rift Scream/);
+  const speechMod = await import('../3d/js/speech3d.js?v=12.4');
+  assert.ok(speechMod.SPEAKER_BADGES.long_error, 'SPEAKER_BADGES must define long_error');
+  assert.ok(speechMod.BANTER_CHAINS.boss_long_error_intro, 'BANTER_CHAINS must define boss_long_error_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 });
 
@@ -7416,13 +7406,28 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.chef-scorch-boss') && css3d.includes('.chef-boss-pill'));
     assert.ok(css2d.includes('.chef-scorch-boss') && css2d.includes('.chef-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.8');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.9');
     assert.ok(BOSS_WEIGHT_TURN_RATES.chef_scorch > 0, 'BOSS_WEIGHT_TURN_RATES must define chef_scorch');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);
   } finally {
     resetChefWorld();
   }
+});
+
+test('Nobody 3D: a coat, a hat and two lights, with nothing in between', () => {
+  const { game } = createHeadlessGame3DHarness('overworld');
+  const rig = game.createEnemyRig3D(new NobodyBoss(0, 0));
+  assert.ok(rig instanceof NobodyRig3D);
+  rig.update({ animTimer: 0.5 });
+  assert.equal(rig.bolt.visible, false);
+  const calm = rig.eyes.scale.x;
+  rig.update({ animTimer: 0.9, actionKind: 'nobody_pillars', actionPhase: 0.6, isAwakened: true });
+  assert.ok(rig.bolt.visible && rig.armR.g.rotation.x < -2, 'one glove goes up, holding the weather');
+  assert.ok(rig.eyes.scale.x > calm, 'the lights grow in the second act');
+  rig.update({ animTimer: 1.2, actionKind: 'nobody_blink', actionPhase: 0.5, blinkAlpha: 0.12 });
+  assert.ok(rig.coatMat.opacity < 0.2, 'and it fades when it blinks');
+  verifyDisposeHierarchy(rig.root, false);
 });
 
 import './sift-3d.test.mjs';

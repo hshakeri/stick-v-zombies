@@ -1,17 +1,17 @@
-import { Zombie } from '../entities/zombies.js?v=11.2';
-import { DarkLord } from '../entities/dark_lord.js?v=11.2';
-import { KingOrange } from '../entities/king_orange.js?v=11.2';
-import { H4C3R } from '../entities/h4c3r.js?v=11.2';
-import { LuckyOrb } from '../entities/lucky_orb.js?v=11.2';
-import { audio } from '../engine/audio.js?v=11.2';
-import { particles } from '../engine/particles.js?v=11.2';
-import { speech } from '../engine/speech.js?v=11.2';
+import { Zombie } from '../entities/zombies.js?v=11.3';
+import { DarkLord } from '../entities/dark_lord.js?v=11.3';
+import { KingOrange } from '../entities/king_orange.js?v=11.3';
+import { H4C3R } from '../entities/h4c3r.js?v=11.3';
+import { LuckyOrb } from '../entities/lucky_orb.js?v=11.3';
+import { audio } from '../engine/audio.js?v=11.3';
+import { particles } from '../engine/particles.js?v=11.3';
+import { speech } from '../engine/speech.js?v=11.3';
 const BOSS_WAVES = new Set([5, 10, 11, 15, 16, 17, 18]);
 const BOSS_SPAWNS = Object.freeze({
 titan_boss: [null, '#ff2244', '💀 TITAN UNDEAD 💀', 'titan', 105],
 dark_lord: [DarkLord, '#ff0033', '⚔️ DARK LORD // BACKUP ⚔️', 'darkLord', 90],
 king_orange: [KingOrange, '#ff8a00', '♛ KING ORANGE // REPLAY ♛', 'kingOrange', 90],
-creeper_lord: [null, '#b8ef58', '♛ CREEPER LORD // REPLAY ♛', 'creeperLord', 118],
+director_kaboom: [null, '#ff8a6b', '🎬 DIRECTOR KABOOM // REPLAY 🎬', 'directorKaboom', 118],
 giant_cat: [null, '#ff9b3d', '🐾 GIANT CAT // REPLAY 🐾', 'giantCat', 96],
 lucky_orb: [LuckyOrb, '#ffd43b', '✦ THE LUCKY ORB ✦', 'luckyOrb', 90],
 h4c3r: [H4C3R, '#67e8f9', '⌁ H4C3R HAS ROOT ACCESS ⌁', 'h4c3r', 90]
@@ -62,7 +62,7 @@ const RECIPE_PACKS = [
 [[.9,'stalker crawler spitter crawler boom_bug'],[1.05,'warden shieldbearer runner stalker crawler'],[1.2,'crawler spitter boom_bug shieldbearer stalker']],
 [[.9,'spitter stalker crawler boom_bug brute'],[1,'runner warden spitter crawler'],[1.1,'crawler boom_bug stalker brute'],[1.2,'shieldbearer spitter crawler boom_bug']],
 [[.9,'stalker spitter crawler boom_bug shieldbearer'],[1,'crawler warden stalker shieldbearer boom_bug'],[1.1,'walker crawler spitter boom_bug brute'],[1.2,'runner warden crawler spitter boom_bug']],
-[[1.2,'!creeper_lord']],[[1.2,'!giant_cat']],[[1.2,'!lucky_orb']],[[1.2,'!h4c3r']]
+[[1.2,'!director_kaboom']],[[1.2,'!giant_cat']],[[1.2,'!lucky_orb']],[[1.2,'!h4c3r']]
 ];
 export const WAVE_RECIPES = Object.freeze(Object.fromEntries(RECIPE_PACKS.map((packs, index) => {
 const stage = index + 1;

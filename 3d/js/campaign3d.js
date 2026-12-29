@@ -1,15 +1,15 @@
-import { particles } from '../../js/engine/particles.js?v=11.2';
-import { audio } from '../../js/engine/audio.js?v=11.2';
-import { speech3d as speech } from './speech3d.js?v=12.3';
-import { STORY_BEATS } from './story.js?v=1.6';
-import { speakerKey } from './story_cast.js?v=1.6';
-import { combat } from '../../js/systems/combat.js?v=11.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.2';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.3';
+import { audio } from '../../js/engine/audio.js?v=11.3';
+import { speech3d as speech } from './speech3d.js?v=12.4';
+import { STORY_BEATS } from './story.js?v=1.7';
+import { speakerKey } from './story_cast.js?v=1.7';
+import { combat } from '../../js/systems/combat.js?v=11.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.3';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.3';
 import { paceEncounter } from './encounters.js?v=1.3';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.4';
-import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.3';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.5';
+import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.4';
 import {
   dampVx,
   stridePulse,
@@ -18,11 +18,11 @@ import {
   stepBossFlinch,
   isPlayerLookingAt,
   clampGlitchStepTarget,
-  ENDERMAN_GLITCH_CLEARANCE,
-  ENDERMAN_STARE_DWELL,
-  ENDERMAN_STARE_RANGE,
-  ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=2.8';
+  GLITCH_STEP_CLEARANCE,
+  STARE_DWELL,
+  STARE_RANGE,
+  STARE_COOLDOWN
+} from './boss_motion.js?v=2.9';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -40,12 +40,12 @@ function canHitPlayer(player) {
 }
 
 // ============================================================================
-// 1. ENDER DRAGON BOSS (Stage 18: The End)
+// 1. FOLDWING BOSS (Stage 18: The End)
 // ============================================================================
-const _DRAGON_KEYS = ['swoop', 'breath'];
-const _DRAGON_WEIGHTS = [1, 1];
+const _FOLDWING_KEYS = ['swoop', 'breath'];
+const _FOLDWING_WEIGHTS = [1, 1];
 
-export class EnderDragonBoss {
+export class FoldwingBoss {
   constructor(x, y) {
     Object.assign(this, {
       x,
@@ -54,8 +54,8 @@ export class EnderDragonBoss {
       vx: 0,
       vy: 0,
       groundY: y,
-      type: 'ender_dragon',
-      name: 'ENDER DRAGON',
+      type: 'foldwing',
+      name: 'FOLDWING',
       hookClass: 'anchor',
       speechOffsetY: -135,
       bannerOffsetY: -165,
@@ -130,8 +130,8 @@ export class EnderDragonBoss {
       audio.playAwakening();
       camera?.addShake?.(0.5);
       particles.addShockwave(this.x, this.y - 75, 250, '#d946ef', 12);
-      particles.addTextBanner(this.x, this.y - 140, 'DRAGON FURY!', '#e879f9');
-      speech.triggerNamedBanter('boss_ender_dragon_phase', { anchor: this });
+      particles.addTextBanner(this.x, this.y - 140, 'TORN PAGES!', '#e879f9');
+      speech.triggerNamedBanter('boss_foldwing_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -201,15 +201,15 @@ export class EnderDragonBoss {
 
         if (this.actionCooldown <= 0) {
           if (adx < 220) {
-            _DRAGON_WEIGHTS[0] = 0.35; // swoop
-            _DRAGON_WEIGHTS[1] = 0.65; // breath
+            _FOLDWING_WEIGHTS[0] = 0.35; // swoop
+            _FOLDWING_WEIGHTS[1] = 0.65; // breath
           } else {
-            _DRAGON_WEIGHTS[0] = 0.72; // swoop
-            _DRAGON_WEIGHTS[1] = 0.28; // breath
+            _FOLDWING_WEIGHTS[0] = 0.72; // swoop
+            _FOLDWING_WEIGHTS[1] = 0.28; // breath
           }
-          const moveKey = pickBossAttack(this, _DRAGON_WEIGHTS, _DRAGON_KEYS);
+          const moveKey = pickBossAttack(this, _FOLDWING_WEIGHTS, _FOLDWING_KEYS);
           this.attackIndex++;
-          if (moveKey === 'breath') this.startDragonBreath(player, camera);
+          if (moveKey === 'breath') this.startInkBreath(player, camera);
           else this.startSwoop(player, camera);
         }
         break;
@@ -223,7 +223,7 @@ export class EnderDragonBoss {
       }
       case 'swoop_windup': {
         this.stateTimer -= dt;
-        this.actionKind = 'dragon_swoop';
+        this.actionKind = 'fold_swoop';
         const p = this.getActionRenderPhase();
         // Climb higher and cock back smoothly before diving
         const cockVx = -this.rollDirection * 80 * (1 - p);
@@ -245,7 +245,7 @@ export class EnderDragonBoss {
       }
       case 'swoop_active': {
         this.stateTimer -= dt;
-        this.actionKind = 'dragon_swoop';
+        this.actionKind = 'fold_swoop';
         const progress = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
         this._swoopT = progress;
         const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
@@ -264,7 +264,7 @@ export class EnderDragonBoss {
           if (Math.abs(player.x - this.x) < this.radius + (player.radius || 20) + 18 &&
               Math.abs(player.y - this.groundY) < 95) {
             this.attackHit = true;
-            player._pendingDamageCause = 'The Second Coming was launched by Ender Dragon';
+            player._pendingDamageCause = 'The Second Coming was launched by Foldwing';
             player.takeDamage(this.phase === 2 ? 28 : 22, this.rollDirection, 540);
             particles.createHitSparks(player.x, player.y - 35, 10, '#e879f9');
           }
@@ -279,7 +279,7 @@ export class EnderDragonBoss {
       case 'breath_windup': {
         this.stateTimer -= dt;
         this.vx = dampVx(this.vx, 0, 5.5, dt);
-        this.actionKind = 'dragon_breath';
+        this.actionKind = 'fold_breath';
         targetAlt = 66;
         targetPitch = 0.18;
         if (this.stateTimer <= 0) {
@@ -292,11 +292,11 @@ export class EnderDragonBoss {
       case 'breath_active': {
         this.stateTimer -= dt;
         this.vx = dampVx(this.vx, 0, 5.5, dt);
-        this.actionKind = 'dragon_breath';
+        this.actionKind = 'fold_breath';
         targetAlt = 62;
         targetPitch = 0.25;
         if (!this.dropResolved && this.stateTimer <= 0.18) {
-          this.resolveDragonBreath(player, camera);
+          this.resolveInkBreath(player, camera);
         }
         if (this.stateTimer <= 0) {
           this.recover(this.phase === 2 ? 0.55 : 0.72);
@@ -329,7 +329,7 @@ export class EnderDragonBoss {
 
   startSwoop(player, camera) {
     this.state = 'swoop_windup';
-    this.actionKind = 'dragon_swoop';
+    this.actionKind = 'fold_swoop';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.55 : 0.68;
     this.rollStartX = this.x;
     this._swoopStartX = this.x;
@@ -344,16 +344,16 @@ export class EnderDragonBoss {
     this._swoopEndX = this.rollTargetX;
     this._swoopT = 0;
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 120, '*ROAR!*\nVOID SWOOP!', 'enderDragon:swoop', 1.2, {
+    speech.spawnBubble(this.x, this.y - 120, '*FWOOSH!*\nPAPER CUT!', 'foldwing:swoop', 1.2, {
       anchor: this,
       cooldownMs: 2500
     });
     camera?.addShake?.(0.15);
   }
 
-  startDragonBreath(player, camera) {
+  startInkBreath(player, camera) {
     this.state = 'breath_windup';
-    this.actionKind = 'dragon_breath';
+    this.actionKind = 'fold_breath';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.64 : 0.76;
     const base = clamp(player.x, LEFT + 80, RIGHT - 80);
     this.dropXs[0] = base;
@@ -361,14 +361,14 @@ export class EnderDragonBoss {
     this.dropXs[2] = clamp(base + 170, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 120, '*HISSSS*\nBREATHE DEEP.', 'enderDragon:breath', 1.25, {
+    speech.spawnBubble(this.x, this.y - 120, '*SHHHK...*\nBREATHE INK.', 'foldwing:breath', 1.25, {
       anchor: this,
       cooldownMs: 2500
     });
     camera?.addShake?.(0.18);
   }
 
-  resolveDragonBreath(player, camera) {
+  resolveInkBreath(player, camera) {
     this.dropResolved = true;
     const blastRadius = 72;
     for (let i = 0; i < this.dropXs.length; i++) {
@@ -379,7 +379,7 @@ export class EnderDragonBoss {
     if (canHitPlayer(player) && Math.abs(player.y - this.groundY) < 75) {
       for (const bx of this.dropXs) {
         if (Math.abs(player.x - bx) < blastRadius + (player.radius || 20)) {
-          player._pendingDamageCause = "The Second Coming was roasted in Ender Dragon's Breath";
+          player._pendingDamageCause = "The Second Coming was drowned in Foldwing's Ink";
           player.takeDamage(this.phase === 2 ? 26 : 20, player.x >= bx ? 1 : -1, 450);
           break;
         }
@@ -438,7 +438,7 @@ export class EnderDragonBoss {
     combat.registerKill(this);
     audio.playBossVictoryFanfare?.();
     audio.playFinisherImpact?.();
-    speech.triggerNamedBanter('boss_ender_dragon_defeat', { anchor: this });
+    speech.triggerNamedBanter('boss_foldwing_defeat', { anchor: this });
     this.camera?.addShake?.(0.78);
     this.camera?.addZoomPunch?.(0.08);
     particles.emitBossExplosion({
@@ -945,12 +945,12 @@ export class MercenaryBoss {
 }
 
 // ============================================================================
-// 3. THE WARDEN BOSS (Stage 20: Ancient City / Deep Dark)
+// 3. THE LIGHT SLEEPER BOSS (Stage 20: Ancient City / Deep Dark)
 // ============================================================================
-const _WARDEN_KEYS = ['sonic', 'slam', 'charge'];
-const _WARDEN_WEIGHTS = [1, 1, 1];
+const _SLEEPER_KEYS = ['sonic', 'slam', 'charge'];
+const _SLEEPER_WEIGHTS = [1, 1, 1];
 
-export class WardenBoss {
+export class LightSleeperBoss {
   constructor(x, y) {
     Object.assign(this, {
       x,
@@ -959,11 +959,11 @@ export class WardenBoss {
       vx: 0,
       vy: 0,
       groundY: y,
-      type: 'warden_boss',
-      name: 'THE WARDEN',
+      type: 'light_sleeper',
+      name: 'THE LIGHT SLEEPER',
       hookClass: 'anchor',
-      speechOffsetY: -135,
-      bannerOffsetY: -165,
+      speechOffsetY: -182,
+      bannerOffsetY: -212,
       isBoss: true,
       isDead: false,
       isGrounded: true,
@@ -1037,8 +1037,8 @@ export class WardenBoss {
       audio.playAwakening?.();
       camera?.addShake?.(0.6);
       particles.addShockwave(this.x, this.y - 68, 280, '#06b6d4', 12);
-      particles.addTextBanner(this.x, this.y - 145, '🔊 DARKNESS SURGE // HEARTBEAT MAX! 🔊', '#22d3ee');
-      speech.triggerNamedBanter('boss_warden_phase', { anchor: this });
+      particles.addTextBanner(this.x, this.y - 145, '🔊 WIDE AWAKE // VOLUME MAX! 🔊', '#22d3ee');
+      speech.triggerNamedBanter('boss_light_sleeper_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -1148,25 +1148,25 @@ export class WardenBoss {
           this.sniffTimer = 0;
           let moveKey;
           if (this.attackIndex < 3) {
-            moveKey = _WARDEN_KEYS[this.attackIndex];
+            moveKey = _SLEEPER_KEYS[this.attackIndex];
             this._lastAttackKey = moveKey;
             this._attackRepeatCount = 1;
           } else {
             const adx = Math.abs(dx);
             if (adx < 180) {
-              _WARDEN_WEIGHTS[0] = 0.15;
-              _WARDEN_WEIGHTS[1] = 0.60;
-              _WARDEN_WEIGHTS[2] = 0.25;
+              _SLEEPER_WEIGHTS[0] = 0.15;
+              _SLEEPER_WEIGHTS[1] = 0.60;
+              _SLEEPER_WEIGHTS[2] = 0.25;
             } else if (adx <= 360) {
-              _WARDEN_WEIGHTS[0] = 0.40;
-              _WARDEN_WEIGHTS[1] = 0.25;
-              _WARDEN_WEIGHTS[2] = 0.35;
+              _SLEEPER_WEIGHTS[0] = 0.40;
+              _SLEEPER_WEIGHTS[1] = 0.25;
+              _SLEEPER_WEIGHTS[2] = 0.35;
             } else {
-              _WARDEN_WEIGHTS[0] = 0.55;
-              _WARDEN_WEIGHTS[1] = 0.10;
-              _WARDEN_WEIGHTS[2] = 0.35;
+              _SLEEPER_WEIGHTS[0] = 0.55;
+              _SLEEPER_WEIGHTS[1] = 0.10;
+              _SLEEPER_WEIGHTS[2] = 0.35;
             }
-            moveKey = pickBossAttack(this, _WARDEN_WEIGHTS, _WARDEN_KEYS);
+            moveKey = pickBossAttack(this, _SLEEPER_WEIGHTS, _SLEEPER_KEYS);
           }
           this.attackIndex++;
           if (moveKey === 'sonic') this.startSonicBoom(player, camera);
@@ -1183,7 +1183,7 @@ export class WardenBoss {
       case 'sonic_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'warden_sonic';
+        this.actionKind = 'sleeper_sonic';
         if (this.stateTimer <= 0) {
           this.state = 'sonic_active';
           this.stateDuration = this.stateTimer = 0.46;
@@ -1194,7 +1194,7 @@ export class WardenBoss {
       case 'sonic_active': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'warden_sonic';
+        this.actionKind = 'sleeper_sonic';
         if (!this.sonicResolved && this.stateTimer <= 0.28) {
           this.resolveSonicBoom(player, camera);
         }
@@ -1206,7 +1206,7 @@ export class WardenBoss {
       case 'slam_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'warden_slam';
+        this.actionKind = 'sleeper_slam';
         if (this.stateTimer <= 0) {
           this.state = 'slam_active';
           this.stateDuration = this.stateTimer = 0.4;
@@ -1217,7 +1217,7 @@ export class WardenBoss {
       case 'slam_active': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'warden_slam';
+        this.actionKind = 'sleeper_slam';
         if (!this.dropResolved && this.stateTimer <= 0.22) {
           this.resolveSeismicSlam(player, camera);
         }
@@ -1229,7 +1229,7 @@ export class WardenBoss {
       case 'charge_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'warden_charge';
+        this.actionKind = 'sleeper_charge';
         if (this.stateTimer <= 0) {
           this.state = 'charge_active';
           this.stateDuration = this.stateTimer = this.phase === 2 ? 0.44 : 0.54;
@@ -1241,7 +1241,7 @@ export class WardenBoss {
       }
       case 'charge_active': {
         this.stateTimer -= dt;
-        this.actionKind = 'warden_charge';
+        this.actionKind = 'sleeper_charge';
         const progress = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
         const eased = progress * progress * (3 - 2 * progress);
         this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * eased;
@@ -1252,7 +1252,7 @@ export class WardenBoss {
           const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 165;
           if (inX && inY && inZ) {
             this.attackHit = true;
-            player._pendingDamageCause = 'The Second Coming was crushed by The Warden';
+            player._pendingDamageCause = 'The Second Coming was crushed by The Light Sleeper';
             player.takeDamage(this.phase === 2 ? 32 : 26, this.rollDirection, 580);
             particles.createHitSparks(player.x, player.y - 38, 12, '#22d3ee');
           }
@@ -1282,12 +1282,12 @@ export class WardenBoss {
 
   startSonicBoom(player, camera) {
     this.state = 'sonic_windup';
-    this.actionKind = 'warden_sonic';
+    this.actionKind = 'sleeper_sonic';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.68;
     this.facing = player.x >= this.x ? 1 : -1;
     this.sonicResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 125, '*ROOOAR!*\nSONIC BOOM!', 'warden:sonic', 1.25, {
+    speech.spawnBubble(this.x, this.y - 125, '*ROOOAR!*\nSONIC BOOM!', 'lightSleeper:sonic', 1.25, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1308,7 +1308,7 @@ export class WardenBoss {
       const inY = player.y >= this.groundY - 175 && player.y <= this.groundY + 45;
       const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
       if (inX && inY && inZ) {
-        player._pendingDamageCause = "The Second Coming was obliterated by The Warden's Sonic Boom";
+        player._pendingDamageCause = "The Second Coming was obliterated by The Light Sleeper's Sonic Boom";
         player.takeDamage(this.phase === 2 ? 34 : 28, this.facing, 620);
         particles.createHitSparks(player.x, player.y - 40, 14, '#67e8f9');
       }
@@ -1319,14 +1319,14 @@ export class WardenBoss {
 
   startSeismicSlam(player, camera) {
     this.state = 'slam_windup';
-    this.actionKind = 'warden_slam';
+    this.actionKind = 'sleeper_slam';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.52 : 0.64;
     const base = clamp(player.x, LEFT + 80, RIGHT - 80);
     this.dropXs[0] = base;
     this.dropXs[1] = clamp(base - 165, LEFT + 60, RIGHT - 60);
     this.dropXs[2] = clamp(base + 165, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
-    speech.spawnBubble(this.x, this.y - 125, '*THUMP! THUMP!*\nSLAM!', 'warden:slam', 1.2, {
+    speech.spawnBubble(this.x, this.y - 125, '*THUMP! THUMP!*\nSLAM!', 'lightSleeper:slam', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1346,7 +1346,7 @@ export class WardenBoss {
       if (inZ) {
         for (const bx of this.dropXs) {
           if (Math.abs(player.x - bx) < blastRadius + (player.radius || 20)) {
-            player._pendingDamageCause = "The Second Coming was shattered by The Warden's Sculk Slam";
+            player._pendingDamageCause = "The Second Coming was flattened by The Light Sleeper's Pillow";
             player.takeDamage(this.phase === 2 ? 30 : 24, player.x >= bx ? 1 : -1, 480);
             break;
           }
@@ -1359,7 +1359,7 @@ export class WardenBoss {
 
   startCharge(player, camera) {
     this.state = 'charge_windup';
-    this.actionKind = 'warden_charge';
+    this.actionKind = 'sleeper_charge';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.46 : 0.58;
     this.rollStartX = this.x;
     this.rollDirection = player.x >= this.x ? 1 : -1;
@@ -1371,7 +1371,7 @@ export class WardenBoss {
       this.facing = this.rollDirection;
     }
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 125, '*SNIFF...*\nI HEAR YOU.', 'warden:charge', 1.2, {
+    speech.spawnBubble(this.x, this.y - 125, '*SNRK...*\nI HEAR YOU.', 'lightSleeper:charge', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1430,7 +1430,7 @@ export class WardenBoss {
     this.state = 'defeated';
     combat.registerKill(this);
     audio.playFinisherImpact?.();
-    speech.triggerNamedBanter('boss_warden_defeat', { anchor: this });
+    speech.triggerNamedBanter('boss_light_sleeper_defeat', { anchor: this });
     this.camera?.addShake?.(0.75);
     particles.emitBossExplosion({
       x: this.x,
@@ -1449,12 +1449,12 @@ export class WardenBoss {
 }
 
 // ============================================================================
-// 4. THE CREAKING BOSS (Stage 21: Pale Garden — Asymmetric Puppet & Gaze-Freeze)
+// 4. OLD TOCK BOSS (Stage 21: Pale Garden — Asymmetric Puppet & Gaze-Freeze)
 // ============================================================================
-const _CREAKING_KEYS = ['blink', 'roots', 'surge'];
-const _CREAKING_WEIGHTS = [1, 1, 1];
+const _TOCK_KEYS = ['blink', 'roots', 'surge'];
+const _TOCK_WEIGHTS = [1, 1, 1];
 
-export class CreakingBoss {
+export class OldTockBoss {
   constructor(x, y) {
     Object.assign(this, {
       x,
@@ -1464,11 +1464,11 @@ export class CreakingBoss {
       vy: 0,
       vz: 0,
       groundY: y,
-      type: 'creaking_boss',
-      name: 'THE CREAKING',
+      type: 'old_tock',
+      name: 'OLD TOCK',
       hookClass: 'anchor',
-      speechOffsetY: -136,
-      bannerOffsetY: -166,
+      speechOffsetY: -200,
+      bannerOffsetY: -226,
       isBoss: true,
       isDead: false,
       isGrounded: true,
@@ -1540,14 +1540,14 @@ export class CreakingBoss {
       this.isAwakened = true;
       this.isObserved = false;
       this.state = 'phase_shift';
-      this.actionKind = 'creaking_surge';
+      this.actionKind = 'tock_surge';
       this.stateDuration = this.stateTimer = 0.85;
       this.vx = 0;
       audio.playAwakening?.();
       camera?.addShake?.(0.58);
       particles.addShockwave(this.x, this.y - 68, 270, '#f97316', 12);
-      particles.addTextBanner(this.x, this.y - 145, '🔶 CREAKING HEART // RESIN OVERDRIVE! 🔶', '#fb923c');
-      speech.triggerNamedBanter('boss_creaking_phase', { anchor: this });
+      particles.addTextBanner(this.x, this.y - 145, '🔶 OLD TOCK // OVERTIME! 🔶', '#fb923c');
+      speech.triggerNamedBanter('boss_old_tock_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -1568,7 +1568,7 @@ export class CreakingBoss {
     this.y = groundY;
     this.isGrounded = true;
     this.x = clamp(this.x, LEFT, RIGHT);
-    if (this.actionKind === 'creaking_statue') {
+    if (this.actionKind === 'tock_statue') {
       this.pose = 'idle';
     } else {
       this.pose = Math.abs(this.vx) > 15 || this.state === 'blink_active' ? 'zombie_walk' : 'idle';
@@ -1610,7 +1610,7 @@ export class CreakingBoss {
           this.flinchVx = 0;
           this._ratchetTimer = 0;
           this._inRatchetBurst = false;
-          this.actionKind = 'creaking_statue';
+          this.actionKind = 'tock_statue';
           this.actionCooldown -= dt * 0.75;
         } else {
           // Unobserved: stalks rapidly with jerky wooden puppet ratchet bursts!
@@ -1652,25 +1652,25 @@ export class CreakingBoss {
           this._inRatchetBurst = false;
           let moveKey;
           if (this.attackIndex < 3) {
-            moveKey = _CREAKING_KEYS[this.attackIndex];
+            moveKey = _TOCK_KEYS[this.attackIndex];
             this._lastAttackKey = moveKey;
             this._attackRepeatCount = 1;
           } else {
             const adx = Math.abs(dx);
             if (adx < 160) {
-              _CREAKING_WEIGHTS[0] = 0.15;
-              _CREAKING_WEIGHTS[1] = 0.25;
-              _CREAKING_WEIGHTS[2] = 0.60;
+              _TOCK_WEIGHTS[0] = 0.15;
+              _TOCK_WEIGHTS[1] = 0.25;
+              _TOCK_WEIGHTS[2] = 0.60;
             } else if (adx <= 320) {
-              _CREAKING_WEIGHTS[0] = 0.35;
-              _CREAKING_WEIGHTS[1] = 0.45;
-              _CREAKING_WEIGHTS[2] = 0.20;
+              _TOCK_WEIGHTS[0] = 0.35;
+              _TOCK_WEIGHTS[1] = 0.45;
+              _TOCK_WEIGHTS[2] = 0.20;
             } else {
-              _CREAKING_WEIGHTS[0] = 0.60;
-              _CREAKING_WEIGHTS[1] = 0.30;
-              _CREAKING_WEIGHTS[2] = 0.10;
+              _TOCK_WEIGHTS[0] = 0.60;
+              _TOCK_WEIGHTS[1] = 0.30;
+              _TOCK_WEIGHTS[2] = 0.10;
             }
-            moveKey = pickBossAttack(this, _CREAKING_WEIGHTS, _CREAKING_KEYS);
+            moveKey = pickBossAttack(this, _TOCK_WEIGHTS, _TOCK_KEYS);
           }
           this.attackIndex++;
           if (moveKey === 'blink') this.startBlinkAmbush(player, camera);
@@ -1681,14 +1681,14 @@ export class CreakingBoss {
       }
       case 'phase_shift': {
         this.stateTimer -= dt;
-        this.actionKind = 'creaking_surge';
+        this.actionKind = 'tock_surge';
         if (this.stateTimer <= 0) this.recover(0.5);
         break;
       }
       case 'blink_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'creaking_blink';
+        this.actionKind = 'tock_blink';
         if (this.stateTimer <= 0) {
           this.state = 'blink_active';
           this.stateDuration = this.stateTimer = this.phase === 2 ? 0.34 : 0.42;
@@ -1702,7 +1702,7 @@ export class CreakingBoss {
       }
       case 'blink_active': {
         this.stateTimer -= dt;
-        this.actionKind = 'creaking_blink';
+        this.actionKind = 'tock_blink';
         const progress = clamp(1 - this.stateTimer / this.stateDuration, 0, 1);
         const eased = progress * progress * (3 - 2 * progress);
         this.x = this.rollStartX + (this.rollTargetX - this.rollStartX) * eased;
@@ -1713,7 +1713,7 @@ export class CreakingBoss {
           const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 170;
           if (inX && inY && inZ) {
             this.attackHit = true;
-            player._pendingDamageCause = 'The Second Coming blinked and was ambushed by The Creaking';
+            player._pendingDamageCause = 'The Second Coming blinked and was ambushed by Old Tock';
             player.takeDamage(this.phase === 2 ? 32 : 26, this.rollDirection, 540);
             particles.createHitSparks(player.x, player.y - 38, 12, '#f97316');
           }
@@ -1728,7 +1728,7 @@ export class CreakingBoss {
       case 'roots_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'creaking_roots';
+        this.actionKind = 'tock_roots';
         if (this.stateTimer <= 0) {
           this.state = 'roots_active';
           this.stateDuration = this.stateTimer = 0.4;
@@ -1739,7 +1739,7 @@ export class CreakingBoss {
       case 'roots_active': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'creaking_roots';
+        this.actionKind = 'tock_roots';
         if (!this.dropResolved && this.stateTimer <= 0.22) {
           this.resolveRootSnare(player, camera);
         }
@@ -1751,7 +1751,7 @@ export class CreakingBoss {
       case 'surge_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'creaking_surge';
+        this.actionKind = 'tock_surge';
         if (this.stateTimer <= 0) {
           this.state = 'surge_active';
           this.stateDuration = this.stateTimer = 0.44;
@@ -1762,7 +1762,7 @@ export class CreakingBoss {
       case 'surge_active': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'creaking_surge';
+        this.actionKind = 'tock_surge';
         if (!this.surgeResolved && this.stateTimer <= 0.26) {
           this.resolveResinSurge(player, camera);
         }
@@ -1787,7 +1787,7 @@ export class CreakingBoss {
 
   startBlinkAmbush(player, camera) {
     this.state = 'blink_windup';
-    this.actionKind = 'creaking_blink';
+    this.actionKind = 'tock_blink';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.58;
     this.rollStartX = this.x;
     this.rollDirection = player.x >= this.x ? 1 : -1;
@@ -1799,7 +1799,7 @@ export class CreakingBoss {
       this.facing = this.rollDirection;
     }
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 126, '*CREAK...*\nYOU BLINKED.', 'creaking:blink', 1.2, {
+    speech.spawnBubble(this.x, this.y - 126, '*TICK...*\nYOU BLINKED.', 'oldTock:blink', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1808,14 +1808,14 @@ export class CreakingBoss {
 
   startRootSnare(player, camera) {
     this.state = 'roots_windup';
-    this.actionKind = 'creaking_roots';
+    this.actionKind = 'tock_roots';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.5 : 0.62;
     const base = clamp(player.x, LEFT + 80, RIGHT - 80);
     this.dropXs[0] = base;
     this.dropXs[1] = clamp(base - 160, LEFT + 60, RIGHT - 60);
     this.dropXs[2] = clamp(base + 160, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
-    speech.spawnBubble(this.x, this.y - 126, '*CREEEAK*\nROOTS, HOLD!', 'creaking:roots', 1.2, {
+    speech.spawnBubble(this.x, this.y - 126, '*TOCK...*\nROOTS, HOLD!', 'oldTock:roots', 1.2, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1835,7 +1835,7 @@ export class CreakingBoss {
       if (inZ) {
         for (const bx of this.dropXs) {
           if (Math.abs(player.x - bx) < blastRadius + (player.radius || 20)) {
-            player._pendingDamageCause = "The Second Coming was snared by The Creaking's Pale Roots";
+            player._pendingDamageCause = "The Second Coming was snared by Old Tock's Pale Roots";
             player.takeDamage(this.phase === 2 ? 30 : 24, player.x >= bx ? 1 : -1, 470);
             break;
           }
@@ -1848,12 +1848,12 @@ export class CreakingBoss {
 
   startResinSurge(player, camera) {
     this.state = 'surge_windup';
-    this.actionKind = 'creaking_surge';
+    this.actionKind = 'tock_surge';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.52 : 0.65;
     this.facing = player.x >= this.x ? 1 : -1;
     this.surgeResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 126, '*CRACK!*\nHEARTWOOD, BURN!', 'creaking:surge', 1.25, {
+    speech.spawnBubble(this.x, this.y - 126, '*BONG!*\nHEARTWOOD, BURN!', 'oldTock:surge', 1.25, {
       anchor: this,
       cooldownMs: 2400
     });
@@ -1868,11 +1868,11 @@ export class CreakingBoss {
 
     projectiles.spawnSpit?.(this.x + this.facing * 26, this.y - 72, player.x, player.y - 36);
     const p1 = projectiles.projectiles?.[projectiles.projectiles.length - 1];
-    if (p1) p1.deathCause = "The Second Coming was struck by The Creaking's Resin Bolt";
+    if (p1) p1.deathCause = "The Second Coming was struck by Old Tock's Amber Bolt";
     if (this.phase === 2) {
       projectiles.spawnSpit?.(this.x + this.facing * 26, this.y - 96, player.x + this.facing * 90, player.y - 64);
       const p2 = projectiles.projectiles?.[projectiles.projectiles.length - 1];
-      if (p2) p2.deathCause = "The Second Coming was struck by The Creaking's Resin Bolt";
+      if (p2) p2.deathCause = "The Second Coming was struck by Old Tock's Amber Bolt";
     }
 
     if (canHitPlayer(player)) {
@@ -1880,7 +1880,7 @@ export class CreakingBoss {
       const inY = Math.abs(player.y - this.groundY) < 95;
       const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
       if (inX && inY && inZ) {
-        player._pendingDamageCause = "The Second Coming was overwhelmed by The Creaking's Heart Surge";
+        player._pendingDamageCause = "The Second Coming was overwhelmed by Old Tock's Heart Surge";
         player.takeDamage(this.phase === 2 ? 31 : 25, this.facing, 520);
         particles.createHitSparks(player.x, player.y - 38, 12, '#f97316');
       }
@@ -1911,12 +1911,12 @@ export class CreakingBoss {
 
   takeDamage(amount, knockbackDir = 1, knockbackPower = 200, isCrit = false) {
     if (this.isDead || !Number.isFinite(amount) || amount <= 0) return 0;
-    const barkScale = this.actionKind === 'creaking_statue' && !isCrit ? 0.65 : 1;
+    const barkScale = this.actionKind === 'tock_statue' && !isCrit ? 0.65 : 1;
     const applied = Math.max(1, Math.round(amount * barkScale));
     this.hp = Math.max(0, this.hp - applied);
     this.hurtTimer = 0.16;
     this.isHurt = true;
-    const canFlinch = !this.isObserved && this.actionKind !== 'creaking_statue';
+    const canFlinch = !this.isObserved && this.actionKind !== 'tock_statue';
     const flinched = canFlinch && triggerBossFlinch(this, knockbackDir, knockbackPower, amount, isCrit, {
       maxVx: 135,
       interruptible: this.state === 'idle' || this.state === 'recovery'
@@ -1942,7 +1942,7 @@ export class CreakingBoss {
     this.state = 'defeated';
     combat.registerKill(this);
     audio.playFinisherImpact?.();
-    speech.triggerNamedBanter('boss_creaking_defeat', { anchor: this });
+    speech.triggerNamedBanter('boss_old_tock_defeat', { anchor: this });
     this.camera?.addShake?.(0.75);
     particles.emitBossExplosion({
       x: this.x,
@@ -1961,14 +1961,14 @@ export class CreakingBoss {
 }
 
 // ============================================================================
-// 4b. MUTATED ENDERMAN BOSS (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
-//     Towering 4-armed corrupted Enderman born of the X: 12,550,821 overflow.
+// 4b. THE LONG ERROR BOSS (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
+//     Towering 4-armed frozen window born of the X: 12,550,821 overflow.
 //     Zero Three.js — shared by both 2D Canvas and 3D Voxel editions.
 // ============================================================================
-const _ENDERMAN_KEYS = ['blink', 'chunks', 'scream'];
-const _ENDERMAN_WEIGHTS = [1, 1, 1];
+const _ERROR_KEYS = ['blink', 'chunks', 'scream'];
+const _ERROR_WEIGHTS = [1, 1, 1];
 
-export class MutatedEndermanBoss {
+export class LongErrorBoss {
   constructor(x, y) {
     Object.assign(this, {
       x,
@@ -1977,11 +1977,11 @@ export class MutatedEndermanBoss {
       vx: 0,
       vy: 0,
       groundY: y,
-      type: 'mutated_enderman',
-      name: 'MUTATED ENDERMAN',
+      type: 'long_error',
+      name: 'THE LONG ERROR',
       hookClass: 'anchor',
-      speechOffsetY: -162,
-      bannerOffsetY: -192,
+      speechOffsetY: -202,
+      bannerOffsetY: -232,
       isBoss: true,
       isDead: false,
       isGrounded: true,
@@ -2054,7 +2054,7 @@ export class MutatedEndermanBoss {
       this.phase = 2;
       this.isAwakened = true;
       this.state = 'phase_shift';
-      this.actionKind = 'ender_scream';
+      this.actionKind = 'error_scream';
       this.stateDuration = this.stateTimer = 0.85;
       this.vx = 0;
       this.blinkAlpha = 1;
@@ -2065,8 +2065,8 @@ export class MutatedEndermanBoss {
       camera?.addShake?.(0.62);
       particles.addShockwave(this.x, this.y - 84, 290, '#e879f9', 12);
       particles.addShockwave(this.x, this.y - 84, 210, '#22d3ee', 8);
-      particles.addTextBanner(this.x, this.y - 178, '👾 MUTATED ENDERMAN // GLITCH OVERDRIVE! 👾', '#f0abfc');
-      speech.triggerNamedBanter('boss_mutated_enderman_phase', { anchor: this });
+      particles.addTextBanner(this.x, this.y - 178, '👾 THE LONG ERROR // GLITCH OVERDRIVE! 👾', '#f0abfc');
+      speech.triggerNamedBanter('boss_long_error_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -2164,7 +2164,7 @@ export class MutatedEndermanBoss {
             this.x,
             player.x,
             desiredX,
-            ENDERMAN_GLITCH_CLEARANCE,
+            GLITCH_STEP_CLEARANCE,
             LEFT + 64,
             RIGHT - 64
           );
@@ -2192,17 +2192,17 @@ export class MutatedEndermanBoss {
 
         if (
           isPlayerLookingAt(this, player, FACING_DEADZONE)
-          && adx <= ENDERMAN_STARE_RANGE
+          && adx <= STARE_RANGE
           && Math.abs((player.y || 0) - this.y) < 90
         ) {
           this.stareDwell += dt;
-          if (this.stareDwell >= ENDERMAN_STARE_DWELL && this.stareCooldown <= 0) {
+          if (this.stareDwell >= STARE_DWELL && this.stareCooldown <= 0) {
             this.stareCharge = Math.min(1, this.stareCharge + dt * 2.8);
             this.glitchIntensity = Math.max(this.glitchIntensity, 0.55);
             this.jawOpen = Math.max(this.jawOpen, 0.6);
             this.actionCooldown -= dt * 0.9;
             if (this.actionCooldown <= 0 || this.stareCharge >= 1) {
-              this.stareCooldown = ENDERMAN_STARE_COOLDOWN;
+              this.stareCooldown = STARE_COOLDOWN;
             }
           } else {
             this.stareCharge = Math.max(0, this.stareCharge - dt * 2.0);
@@ -2215,19 +2215,19 @@ export class MutatedEndermanBoss {
         if (this.actionCooldown <= 0) {
           this.stareDwell = 0;
           if (adx < 180) {
-            _ENDERMAN_WEIGHTS[0] = 0.15;
-            _ENDERMAN_WEIGHTS[1] = 0.30;
-            _ENDERMAN_WEIGHTS[2] = 0.55;
+            _ERROR_WEIGHTS[0] = 0.15;
+            _ERROR_WEIGHTS[1] = 0.30;
+            _ERROR_WEIGHTS[2] = 0.55;
           } else if (adx <= 340) {
-            _ENDERMAN_WEIGHTS[0] = 0.35;
-            _ENDERMAN_WEIGHTS[1] = 0.45;
-            _ENDERMAN_WEIGHTS[2] = 0.20;
+            _ERROR_WEIGHTS[0] = 0.35;
+            _ERROR_WEIGHTS[1] = 0.45;
+            _ERROR_WEIGHTS[2] = 0.20;
           } else {
-            _ENDERMAN_WEIGHTS[0] = 0.65;
-            _ENDERMAN_WEIGHTS[1] = 0.25;
-            _ENDERMAN_WEIGHTS[2] = 0.10;
+            _ERROR_WEIGHTS[0] = 0.65;
+            _ERROR_WEIGHTS[1] = 0.25;
+            _ERROR_WEIGHTS[2] = 0.10;
           }
-          const moveKey = pickBossAttack(this, _ENDERMAN_WEIGHTS, _ENDERMAN_KEYS);
+          const moveKey = pickBossAttack(this, _ERROR_WEIGHTS, _ERROR_KEYS);
           this.attackIndex++;
           if (moveKey === 'blink') this.startVoidBlink(player, camera);
           else if (moveKey === 'chunks') this.startChunkSlam(player, camera);
@@ -2237,7 +2237,7 @@ export class MutatedEndermanBoss {
       }
       case 'phase_shift': {
         this.stateTimer -= dt;
-        this.actionKind = 'ender_scream';
+        this.actionKind = 'error_scream';
         this.vx = 0;
         if (this.stateTimer <= 0) this.recover(0.45);
         break;
@@ -2245,9 +2245,9 @@ export class MutatedEndermanBoss {
       case 'blink_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'ender_blink';
+        this.actionKind = 'error_blink';
         const p = this.getActionRenderPhase();
-        // Rapid Enderman phase-out flicker before blinking behind target
+        // Rapid phase-out flicker before blinking behind target
         this.blinkAlpha = Math.max(0.15, 1 - p * 0.85 + Math.sin(this.animTimer * 48) * 0.08);
         if (this.stateTimer <= 0) {
           // Depart burst at old position, warp directly to rollTargetX
@@ -2271,7 +2271,7 @@ export class MutatedEndermanBoss {
       }
       case 'blink_swipe': {
         this.stateTimer -= dt;
-        this.actionKind = 'ender_blink';
+        this.actionKind = 'error_blink';
         this.vx = 0;
         this.blinkAlpha = 1;
 
@@ -2282,7 +2282,7 @@ export class MutatedEndermanBoss {
           if (inX && inY && inZ) {
             this.attackHit = true;
             const knockDir = player.x >= this.x ? 1 : -1;
-            player._pendingDamageCause = "The Second Coming was ambushed by Mutated Enderman's Void Blink";
+            player._pendingDamageCause = "The Second Coming was ambushed by The Long Error's Void Blink";
             player.takeDamage(this.phase === 2 ? 31 : 25, knockDir, 520);
             particles.createHitSparks(player.x, player.y - 42, 14, '#e879f9');
             particles.createHitSparks(player.x, player.y - 42, 8, '#22d3ee');
@@ -2296,7 +2296,7 @@ export class MutatedEndermanBoss {
       case 'chunk_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'ender_chunks';
+        this.actionKind = 'error_chunks';
         this._faceTarget(player);
         this.heldChunks = 3;
         if (this.stateTimer <= 0) {
@@ -2309,7 +2309,7 @@ export class MutatedEndermanBoss {
       case 'chunk_slam': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'ender_chunks';
+        this.actionKind = 'error_chunks';
         if (!this.dropResolved && this.stateTimer <= 0.24) {
           this.resolveChunkSlam(player, camera);
         }
@@ -2321,7 +2321,7 @@ export class MutatedEndermanBoss {
       case 'scream_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'ender_scream';
+        this.actionKind = 'error_scream';
         this._faceTarget(player);
         // Gentle void snatch pull (homage to abducting Green in AvM 38) — rolling or jumping breaks free!
         if (canHitPlayer(player) && Math.abs(player.y - this.groundY) < 24) {
@@ -2343,7 +2343,7 @@ export class MutatedEndermanBoss {
       case 'scream_attack': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'ender_scream';
+        this.actionKind = 'error_scream';
         if (!this.screamResolved && this.stateTimer <= 0.28) {
           this.resolveRiftScream(player, camera);
         }
@@ -2372,11 +2372,11 @@ export class MutatedEndermanBoss {
 
   startVoidBlink(player, camera) {
     this.state = 'blink_windup';
-    this.actionKind = 'ender_blink';
+    this.actionKind = 'error_blink';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.58;
     this.rollStartX = this.x;
     const playerFacing = Math.sign(player.facing || 1) || 1;
-    // Prefer blinking behind the player's back like a true Enderman ambush
+    // Prefer blinking behind the player's back like a true ambush
     let targetX = clamp(player.x - playerFacing * 94, LEFT + 64, RIGHT - 64);
     if (Math.abs(targetX - player.x) < 52) {
       targetX = clamp(player.x + playerFacing * 96, LEFT + 64, RIGHT - 64);
@@ -2385,7 +2385,7 @@ export class MutatedEndermanBoss {
     this.rollDirection = player.x >= targetX ? 1 : -1;
     this.facing = player.x >= this.x ? 1 : -1;
     this.attackHit = false;
-    speech.spawnBubble(this.x, this.y - 154, '*ZZZT...*\nBEHIND YOU.', 'mutatedEnderman:blink', 1.2, {
+    speech.spawnBubble(this.x, this.y - 154, '*ZZZT...*\nBEHIND YOU.', 'longError:blink', 1.2, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -2394,7 +2394,7 @@ export class MutatedEndermanBoss {
 
   startChunkSlam(player, camera) {
     this.state = 'chunk_windup';
-    this.actionKind = 'ender_chunks';
+    this.actionKind = 'error_chunks';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.52 : 0.64;
     const base = clamp(player.x, LEFT + 84, RIGHT - 84);
     this.dropXs[0] = base;
@@ -2402,7 +2402,7 @@ export class MutatedEndermanBoss {
     this.dropXs[2] = clamp(base + 175, LEFT + 60, RIGHT - 60);
     this.dropResolved = false;
     this.heldChunks = 3;
-    speech.spawnBubble(this.x, this.y - 154, '*KRRZT!*\nTAKE A CHUNK!', 'mutatedEnderman:chunks', 1.2, {
+    speech.spawnBubble(this.x, this.y - 154, '*KRRZT!*\nTAKE A CHUNK!', 'longError:chunks', 1.2, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -2422,7 +2422,7 @@ export class MutatedEndermanBoss {
     if (this.phase === 2) {
       projectiles.spawnSpit?.(this.x + this.facing * 32, this.y - 92, player.x, player.y - 34);
       const shard = projectiles.projectiles?.[projectiles.projectiles.length - 1];
-      if (shard) shard.deathCause = "The Second Coming was shattered by Mutated Enderman's Glitch Shard";
+      if (shard) shard.deathCause = "The Second Coming was shattered by The Long Error's Glitch Shard";
     }
     if (canHitPlayer(player) && Math.abs(player.y - this.groundY) < 88) {
       const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
@@ -2430,7 +2430,7 @@ export class MutatedEndermanBoss {
         for (let i = 0; i < this.dropXs.length; i++) {
           const bx = this.dropXs[i];
           if (Math.abs(player.x - bx) < blastRadius + (player.radius || 20)) {
-            player._pendingDamageCause = "The Second Coming was crushed by Mutated Enderman's Far Lands Chunk";
+            player._pendingDamageCause = "The Second Coming was crushed by The Long Error's Chunk of Screen";
             player.takeDamage(this.phase === 2 ? 30 : 24, player.x >= bx ? 1 : -1, 490);
             break;
           }
@@ -2443,12 +2443,12 @@ export class MutatedEndermanBoss {
 
   startRiftScream(player, camera) {
     this.state = 'scream_windup';
-    this.actionKind = 'ender_scream';
+    this.actionKind = 'error_scream';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.54 : 0.66;
     this._faceTarget(player);
     this.screamResolved = false;
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 154, '*SHRRIEEK!*\nRIFT, OPEN!', 'mutatedEnderman:scream', 1.25, {
+    speech.spawnBubble(this.x, this.y - 154, '*SHRRIEEK!*\nRIFT, OPEN!', 'longError:scream', 1.25, {
       anchor: this,
       cooldownMs: 2500
     });
@@ -2463,11 +2463,11 @@ export class MutatedEndermanBoss {
 
     projectiles.spawnSpit?.(this.x + this.facing * 28, this.y - 118, player.x, player.y - 36);
     const p1 = projectiles.projectiles?.[projectiles.projectiles.length - 1];
-    if (p1) p1.deathCause = "The Second Coming was torn apart by Mutated Enderman's Void Rift";
+    if (p1) p1.deathCause = "The Second Coming was torn apart by The Long Error's Void Rift";
     if (this.phase === 2) {
       projectiles.spawnSpit?.(this.x + this.facing * 28, this.y - 140, player.x + this.facing * 110, player.y - 68);
       const p2 = projectiles.projectiles?.[projectiles.projectiles.length - 1];
-      if (p2) p2.deathCause = "The Second Coming was torn apart by Mutated Enderman's Void Rift";
+      if (p2) p2.deathCause = "The Second Coming was torn apart by The Long Error's Void Rift";
     }
 
     if (canHitPlayer(player)) {
@@ -2476,7 +2476,7 @@ export class MutatedEndermanBoss {
       const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
       if (inX && inY && inZ) {
         const knockDir = player.x >= this.x ? 1 : -1;
-        player._pendingDamageCause = "The Second Coming was consumed by Mutated Enderman's Rift Scream";
+        player._pendingDamageCause = "The Second Coming was consumed by The Long Error's Rift Scream";
         player.takeDamage(this.phase === 2 ? 33 : 26, knockDir, 600);
         particles.createHitSparks(player.x, player.y - 42, 14, '#22d3ee');
       }
@@ -2538,7 +2538,7 @@ export class MutatedEndermanBoss {
     this.state = 'defeated';
     combat.registerKill(this);
     audio.playFinisherImpact?.();
-    speech.triggerNamedBanter('boss_mutated_enderman_defeat', { anchor: this });
+    speech.triggerNamedBanter('boss_long_error_defeat', { anchor: this });
     this.camera?.addShake?.(0.8);
     particles.emitBossExplosion({
       x: this.x,
@@ -2634,7 +2634,7 @@ function formatSingleProjectileDeathMessage(p) {
   if (p.deathCause) return String(p.deathCause);
   const pType = String(p.type || '').toLowerCase();
   if (pType === 'doom_laser') return "The Second Coming was vaporized by The Dark Lord's Doom Laser";
-  if (pType === 'dragon_breath') return "The Second Coming was roasted in Ender Dragon's Breath";
+  if (pType === 'fold_breath') return "The Second Coming was drowned in Foldwing's Ink";
   if (pType === 'acid_pool') return 'The Second Coming melted in Acid Spitter venom';
   if (pType === 'acid_blob' || p.spawnsAcidPool) return 'The Second Coming was melted by an Acid Spitter glob';
   if (pType === 'virabot') return 'The Second Coming was corrupted by a ViraBot';
@@ -2753,7 +2753,7 @@ export const LATE_RECIPES = Object.freeze({
   32: recipe('shieldbearer runner spitter brute', 'warden smudge shieldbearer boom_bug', 'brute copycat stalker runner boom_bug', 'warden runner shieldbearer smudge stalker')
 });
 const LATE_BOSSES = Object.freeze({
-  19: ['ender_dragon'], 21: ['warden_boss'], 22: ['creaking_boss'], 26: ['mutated_enderman'],
+  19: ['foldwing'], 21: ['light_sleeper'], 22: ['old_tock'], 26: ['long_error'],
   33: ['mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard']
 });
 
@@ -2870,7 +2870,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -125, label: 'Portal_Frame', icon: '▣', color: '#34d399' }
       ];
     } else if (stage === 19) {
-      // STAGE 19: THE END (Ender Dragon Boss)
+      // STAGE 19: THE END (Foldwing Boss)
       stageManager.stageName = 'The End';
       stageManager.theme = 'the_end';
       stageManager.platforms = [
@@ -2916,7 +2916,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -120, label: 'Sky_Bridge', icon: '☁', color: '#7dd3fc' }
       ];
     } else if (stage === 21) {
-      // STAGE 21: ANCIENT CITY (Deep Dark — The Warden Boss)
+      // STAGE 21: ANCIENT CITY (Deep Dark — The Light Sleeper Boss)
       stageManager.stageName = 'Ancient City';
       stageManager.theme = 'ancient_city';
       stageManager.platforms = [
@@ -2946,12 +2946,12 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -130, label: 'Soul_Lantern', icon: '🕯', color: '#38bdf8' }
       ];
     } else if (stage === 22) {
-      // STAGE 22: PALE GARDEN (Haunted Monochrome Grove — The Creaking Boss)
+      // STAGE 22: PALE GARDEN (Haunted Monochrome Grove — Old Tock Boss)
       stageManager.stageName = 'Pale Garden';
       stageManager.theme = 'pale_garden';
       stageManager.platforms = [
         { x: -620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_W', appType: 'lava_core' },
-        { x: 0, y: -285, width: 320, height: 24, title: 'Creaking_Heart_Canopy', appType: 'lava_core' },
+        { x: 0, y: -285, width: 320, height: 24, title: 'Clock_Heart_Canopy', appType: 'lava_core' },
         { x: 620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_E', appType: 'lava_core' }
       ];
       stageManager.movingPlatforms = [
@@ -2970,7 +2970,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -130, label: 'Creaking_Heart', icon: '🧡', color: '#f97316' },
+        { x: -800, y: -130, label: 'Clock_Heart', icon: '🧡', color: '#f97316' },
         { x: -310, y: -340, label: 'Open_Eyeblossom', icon: '👁', color: '#fb923c' },
         { x: 310, y: -340, label: 'Resin_Clump', icon: '❖', color: '#facc15' },
         { x: 800, y: -130, label: 'Pale_Hanging_Moss', icon: '🌿', color: '#cbd5e1' }
@@ -3367,56 +3367,56 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
   };
 
   waveDirector.spawnZombie = (type, player, groundY, camera = null) => {
-    if (type === 'ender_dragon') {
+    if (type === 'foldwing') {
       const spawnX = waveDirector.getSafeSpawnX(player);
-      const boss = new EnderDragonBoss(spawnX, groundY);
+      const boss = new FoldwingBoss(spawnX, groundY);
       waveDirector.zombies.push(boss);
       waveDirector.bossZombie = boss;
       audio.playBossRoar?.();
       camera?.addShake?.(0.85);
       particles.addShockwave(spawnX, groundY - 40, 260, '#d946ef', 12);
-      particles.addTextBanner(spawnX, groundY - 125, '🐉 ENDER DRAGON // THE END 🐉', '#e879f9');
-      speech.triggerNamedBanter('boss_ender_dragon_intro', { anchor: boss });
+      particles.addTextBanner(spawnX, groundY - 125, '🐉 FOLDWING // THE END 🐉', '#e879f9');
+      speech.triggerNamedBanter('boss_foldwing_intro', { anchor: boss });
       return;
     }
 
-    if (type === 'warden_boss') {
+    if (type === 'light_sleeper') {
       const spawnX = waveDirector.getSafeSpawnX(player);
-      const boss = new WardenBoss(spawnX, groundY);
+      const boss = new LightSleeperBoss(spawnX, groundY);
       waveDirector.zombies.push(boss);
       waveDirector.bossZombie = boss;
       audio.playBossRoar?.();
       camera?.addShake?.(0.92);
       particles.addShockwave(spawnX, groundY - 35, 275, '#06b6d4', 12);
-      particles.addTextBanner(spawnX, groundY - 130, '🔊 THE WARDEN // ANCIENT CITY 🔊', '#22d3ee');
-      speech.triggerNamedBanter('boss_warden_intro', { anchor: boss });
+      particles.addTextBanner(spawnX, groundY - 130, '🔊 THE LIGHT SLEEPER // ANCIENT CITY 🔊', '#22d3ee');
+      speech.triggerNamedBanter('boss_light_sleeper_intro', { anchor: boss });
       return;
     }
 
-    if (type === 'creaking_boss') {
+    if (type === 'old_tock') {
       const spawnX = waveDirector.getSafeSpawnX(player);
-      const boss = new CreakingBoss(spawnX, groundY);
+      const boss = new OldTockBoss(spawnX, groundY);
       waveDirector.zombies.push(boss);
       waveDirector.bossZombie = boss;
       audio.playBossRoar?.();
       camera?.addShake?.(0.86);
       particles.addShockwave(spawnX, groundY - 35, 265, '#f97316', 12);
-      particles.addTextBanner(spawnX, groundY - 130, '🪵 THE CREAKING // PALE GARDEN 🪵', '#fb923c');
-      speech.triggerNamedBanter('boss_creaking_intro', { anchor: boss });
+      particles.addTextBanner(spawnX, groundY - 130, '🪵 OLD TOCK // PALE GARDEN 🪵', '#fb923c');
+      speech.triggerNamedBanter('boss_old_tock_intro', { anchor: boss });
       return;
     }
 
-    if (type === 'mutated_enderman') {
+    if (type === 'long_error') {
       const spawnX = waveDirector.getSafeSpawnX(player);
-      const boss = new MutatedEndermanBoss(spawnX, groundY);
+      const boss = new LongErrorBoss(spawnX, groundY);
       waveDirector.zombies.push(boss);
       waveDirector.bossZombie = boss;
       audio.playBossRoar?.();
       camera?.addShake?.(0.94);
       particles.addShockwave(spawnX, groundY - 64, 290, '#e879f9', 12);
       particles.addShockwave(spawnX, groundY - 64, 200, '#22d3ee', 8);
-      particles.addTextBanner(spawnX, groundY - 156, '👾 MUTATED ENDERMAN // FAR LANDS (AVM 38–39) 👾', '#f0abfc');
-      speech.triggerNamedBanter('boss_mutated_enderman_intro', { anchor: boss });
+      particles.addTextBanner(spawnX, groundY - 156, '👾 THE LONG ERROR // FAR LANDS 👾', '#f0abfc');
+      speech.triggerNamedBanter('boss_long_error_intro', { anchor: boss });
       return;
     }
 

@@ -111,7 +111,7 @@ export function updateVoidPhysics(entity, theme, dt = 0.016, groundHoles = null)
 
   if (entity.y >= VOID_FALL_THRESHOLD) {
     if (isEnemyEntity(entity)) {
-      if (entity.isFlying || entity.type === 'ender_dragon') {
+      if (entity.isFlying || entity.type === 'foldwing') {
         entity.y = -200;
         entity.vy = 0;
         return { effectiveGroundY, fellIntoVoid: false, respawned: false, eliminated: false };

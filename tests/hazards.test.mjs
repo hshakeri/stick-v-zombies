@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.2';
+import { Zombie } from '../js/entities/zombies.js?v=11.3';
 import {
   checkLavaHazard,
   getHazardBurnBottomY,
   getHazardBurnTopY,
   isInHazardFootprint
-} from '../3d/js/physics3d.js?v=11.0';
+} from '../3d/js/physics3d.js?v=11.1';
 import {
   HAZARD_AVOID_AIRBORNE,
   HAZARD_AVOID_BLOCK,
@@ -36,7 +36,7 @@ import {
   getHazardBurnStyle,
   getHazardDamage,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.7';
+} from '../3d/js/hazard_ai.js?v=2.8';
 
 const DT = 1 / 60;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -441,7 +441,7 @@ test('bosses, flyers, dead and disrupted (knocked back, stunned, frozen, hooked)
   const cases = {
     boss: { isBoss: true },
     flyer: { isFlying: true },
-    dragon: { type: 'ender_dragon' },
+    dragon: { type: 'foldwing' },
     dead: { isDead: true },
     knockedBack: { hurtTimer: 0.2 },
     stunned: { stunTimer: 1.5 },

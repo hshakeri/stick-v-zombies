@@ -59,8 +59,8 @@ test('Careful bot: its movement model follows the real player frame for frame', 
 });
 
 test('Careful bot: it jumps the floor rings it cannot walk out of in time', () => {
-  // The Warden's slam: three rings centred on the player, landing 0.18 s after the wind-up.
-  const warden = { type: 'warden_boss', x: 400, y: 0, phase: 1, radius: 40, state: 'slam_windup', stateTimer: 0.5, dropXs: [0, -165, 165] };
+  // The Light Sleeper's slam: three rings centred on the player, landing 0.18 s after the wind-up.
+  const warden = { type: 'light_sleeper', x: 400, y: 0, phase: 1, radius: 40, state: 'slam_windup', stateTimer: 0.5, dropXs: [0, -165, 165] };
   const threats = readThreats(scene({ zombies: [warden] }));
   assert.equal(threats.length, 1);
   assert.ok(simulatePlan(STILL, { move: () => 0, evade: null }, threats) > 0, 'standing in the ring is a hit');

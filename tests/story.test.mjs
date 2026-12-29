@@ -3,19 +3,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.6';
-import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.6';
+import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.7';
+import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.7';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.6';
-import { portraitFor } from '../3d/js/bubble_art.js?v=1.2';
-import { nextLine } from '../3d/js/fight_talk.js?v=1.8';
-import { HABITS, habitAt } from '../3d/js/character_acts.js?v=1.6';
+import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.7';
+import { portraitFor } from '../3d/js/bubble_art.js?v=1.3';
+import { nextLine } from '../3d/js/fight_talk.js?v=1.9';
+import { HABITS, habitAt } from '../3d/js/character_acts.js?v=1.7';
 import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.0';
-import { WARDROBE, dress } from '../2d/characters2d.js?v=1.6';
-import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=1.6';
-const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=11.2');
-const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=12.3');
-const { StickRig3D } = await import('../3d/js/models3d.js?v=12.7');
+import { WARDROBE, dress } from '../2d/characters2d.js?v=1.7';
+import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=1.7';
+const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=11.3');
+const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=12.4');
+const { StickRig3D } = await import('../3d/js/models3d.js?v=12.8');
 
 const BEATS = Object.entries(STORY_BEATS).map(([stage, beat]) => ({ stage: Number(stage), ...beat }));
 const linesOf = (line) => (Array.isArray(line) ? line : [line]);
@@ -112,11 +112,11 @@ test('the cast finds a speaker on the field, and nobody who has left it', () => 
   const red = { type: 'red' };
   const cast = createCast({
     allies: { unlocked: { red: true, blue: false, king: false }, activeAllies: [red, { type: 'blue', retreating: true }], activeCursors: [] },
-    enemies: () => [{ type: 'warden_boss', isDead: false }]
+    enemies: () => [{ type: 'light_sleeper', isDead: false }]
   });
   assert.equal(cast.find('red'), red);
   assert.equal(cast.find('blue'), null);
-  assert.equal(cast.find('warden').type, 'warden_boss');
+  assert.equal(cast.find('light_sleeper').type, 'light_sleeper');
   assert.equal(cast.joined('red'), true);
   assert.equal(cast.joined('blue'), false);
   assert.equal(cast.joined('king'), false);
@@ -172,7 +172,7 @@ test('2D outfits draw in every pose and hand the canvas back as they found it', 
 
 test('3D outfits add to the figure and keep every joint finite', () => {
   for (const id of FIGURES) {
-    const rig = new StickRig3D({ color: '#22aaff', isHollowHead: ['orange', 'chosen', 'h4c3r'].includes(id), hasCrown: id === 'king', hasElytra: id === 'purple' });
+    const rig = new StickRig3D({ color: '#22aaff', isHollowHead: ['orange', 'chosen', 'h4c3r'].includes(id), hasCrown: id === 'king', hasPaperWings: id === 'purple' });
     let before = 0;
     let after = 0;
     rig.root.traverse(() => before++);

@@ -273,46 +273,74 @@
   gap: 5px;
 }
 
-.boss-health-container.warden-boss-boss {
+.boss-health-container.light-sleeper-boss {
   border-color: #22d3ee;
   box-shadow: 0 0 22px rgba(6, 182, 212, 0.55);
 }
 
-.boss-health-container.warden-boss-boss .boss-name {
+.boss-health-container.light-sleeper-boss .boss-name {
   color: #67e8f9;
   text-shadow: 0 0 10px rgba(34, 211, 238, 0.75);
 }
 
-.boss-health-container.warden-boss-boss .boss-bar-fill {
+.boss-health-container.light-sleeper-boss .boss-bar-fill {
   background: linear-gradient(90deg, #0891b2, #22d3ee, #a5f3fc);
 }
 
-.boss-health-container.creaking-boss-boss {
+.boss-health-container.old-tock-boss {
   border-color: #f97316;
   box-shadow: 0 0 22px rgba(249, 115, 22, 0.55);
 }
 
-.boss-health-container.creaking-boss-boss .boss-name {
+.boss-health-container.old-tock-boss .boss-name {
   color: #fdba74;
   text-shadow: 0 0 10px rgba(249, 115, 22, 0.78);
 }
 
-.boss-health-container.creaking-boss-boss .boss-bar-fill {
+.boss-health-container.old-tock-boss .boss-bar-fill {
   background: linear-gradient(90deg, #c2410c, #f97316, #fde047);
 }
 
-.boss-health-container.mutated-enderman-boss {
+.boss-health-container.long-error-boss {
   border-color: #e879f9;
   box-shadow: 0 0 24px rgba(232, 121, 249, 0.62), 0 0 12px rgba(34, 211, 238, 0.35);
 }
 
-.boss-health-container.mutated-enderman-boss .boss-name {
+.boss-health-container.long-error-boss .boss-name {
   color: #f5d0fe;
   text-shadow: 0 0 10px rgba(232, 121, 249, 0.85), 2px 0 0 rgba(34, 211, 238, 0.65);
 }
 
-.boss-health-container.mutated-enderman-boss .boss-bar-fill {
+.boss-health-container.long-error-boss .boss-bar-fill {
   background: linear-gradient(90deg, #581c87, #e879f9, #22d3ee);
+}
+
+.boss-health-container.foldwing-boss {
+  border-color: #d946ef;
+  box-shadow: 0 0 22px rgba(217, 70, 239, 0.55);
+}
+
+.boss-health-container.foldwing-boss .boss-name {
+  color: #f5d0fe;
+  text-shadow: 0 0 10px rgba(217, 70, 239, 0.8);
+}
+
+.boss-health-container.foldwing-boss .boss-bar-fill {
+  background: linear-gradient(90deg, #7e22ce, #d946ef, #f5d0fe);
+}
+
+.boss-health-container.nobody-boss-boss {
+  border-color: #8fb4ff;
+  box-shadow: 0 0 24px rgba(143, 180, 255, 0.5);
+}
+
+.boss-health-container.nobody-boss-boss .boss-name {
+  color: #eaf2ff;
+  text-shadow: 0 0 10px rgba(143, 180, 255, 0.85);
+}
+
+.boss-health-container.nobody-boss-boss .boss-bar-fill {
+  background: linear-gradient(90deg, #1a2450, #4a6cff, #dff0ff);
 }
 
 .boss-health-container.chef-scorch-boss {
@@ -365,7 +393,7 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
 
-/* Purple Elytra Ally Slot (Key 7) */
+/* Purple Paper Wings Ally Slot (Key 7) */
 .ally-slot.purple {
   border-color: #a855f7;
   box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);

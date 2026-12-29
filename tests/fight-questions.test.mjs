@@ -3,15 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { Zombie } from '../js/entities/zombies.js?v=11.2';
-import { projectiles } from '../js/entities/projectiles.js?v=11.2';
-import { enforceWindupCap, isWindingUp } from '../3d/js/game_feel.js?v=3.4';
+import { Zombie } from '../js/entities/zombies.js?v=11.3';
+import { projectiles } from '../js/entities/projectiles.js?v=11.3';
+import { enforceWindupCap, isWindingUp } from '../3d/js/game_feel.js?v=3.5';
 import { DIFFICULTIES, DIFFICULTY_SETTING, MIN_TELL, STORY_OFFER_LOSSES, StoryOffer, difficulty, setDifficulty, tellTime } from '../3d/js/difficulty.js?v=1.0';
-import { stepWorldPlay } from '../3d/js/world_play.js?v=1.5';
+import { stepWorldPlay } from '../3d/js/world_play.js?v=1.6';
 import {
   ANSWERS, BREAKOUT, LUNGES, STUCK_TIME, TOUGHER_FROM, answerCounts, countAttackers, drawLesson, findAnswer, hasLearned, isCommitted,
   isHeavyMove, isStriking, lessonTarget, lessonText, loadAnswers, onPerfectDodge, resetAnswers, returnAcid, stageThreat, stopLunge, withStrike
-} from '../3d/js/fight_questions.js?v=1.5';
+} from '../3d/js/fight_questions.js?v=1.6';
 
 createFightSim({ dom: true }); // installs the whole feel layer once
 const CAM = { addShake() {}, addHitstop() {} };

@@ -20,9 +20,9 @@
 export const TELEGRAPH_PALETTE_SETTING = 'telegraphPalette';
 
 const DEFAULT_BOSS_RINGS = Object.freeze({
-  ender_dragon: '#e879f9',
-  mutated_enderman: '#e879f9',
-  warden_boss: '#22d3ee'
+  foldwing: '#e879f9',
+  long_error: '#e879f9',
+  light_sleeper: '#22d3ee'
 });
 
 export const TELEGRAPH_PALETTES = Object.freeze({

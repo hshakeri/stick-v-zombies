@@ -5,10 +5,10 @@
 //      upgrades are bought: it gets you back on your feet once.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.2';
-import { audio } from '../../js/engine/audio.js?v=11.2';
-import { speech3d } from './speech3d.js?v=12.3';
-import { FRIEND_JOINS } from './story.js?v=1.6';
+import { particles } from '../../js/engine/particles.js?v=11.3';
+import { audio } from '../../js/engine/audio.js?v=11.3';
+import { speech3d } from './speech3d.js?v=12.4';
+import { FRIEND_JOINS } from './story.js?v=1.7';
 
 /** The first stage each friend can be called on. King Orange joins through his own fight. */
 export const ALLY_ARRIVALS = Object.freeze(Object.fromEntries(Object.entries(FRIEND_JOINS).filter(([key]) => key !== 'king')));

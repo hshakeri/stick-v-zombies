@@ -66,9 +66,9 @@ const THREE = await import('../3d/lib/three.module.min.js');
 const {
   BOSS_WEIGHT_TURN_RATES,
   DARK_LORD_BLADE_WINDUP,
-  ENDERMAN_GLITCH_CLEARANCE,
-  ENDERMAN_STARE_DWELL,
-  ENDERMAN_STARE_RANGE,
+  GLITCH_STEP_CLEARANCE,
+  STARE_DWELL,
+  STARE_RANGE,
   clampGlitchStepTarget,
   dampVelocity,
   dampVx,
@@ -78,23 +78,24 @@ const {
   stepBossFlinch,
   stridePulse,
   triggerBossFlinch
-} = await import('../3d/js/boss_motion.js?v=2.8');
-const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=3.4');
-const { MutatedEndermanBoss, WardenBoss, CreakingBoss, EnderDragonBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=13.6');
-const { HerobrineBoss, VictimBoss, HEROBRINE_BOLT_CAST, HEROBRINE_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=13.2');
-const { speech3d } = await import('../3d/js/speech3d.js?v=12.3');
-const { MutatedEndermanRig3D, WardenBossRig3D, CreakingBossRig3D, EnderDragonRig3D, CreeperLordRig3D, GiantCatRig3D } = await import('../3d/js/models3d.js?v=12.7');
+} = await import('../3d/js/boss_motion.js?v=2.9');
+const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=3.5');
+const { LongErrorBoss, LightSleeperBoss, OldTockBoss, FoldwingBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=13.7');
+const { NobodyBoss, VictimBoss, NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=13.3');
+const { speech3d } = await import('../3d/js/speech3d.js?v=12.4');
+const { GiantCatRig3D } = await import('../3d/js/models3d.js?v=12.8');
+const { LongErrorRig3D, LightSleeperRig3D, OldTockRig3D, FoldwingRig3D, DirectorKaboomRig3D } = await import('../3d/js/cast_rigs3d.js?v=1.0');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.1');
-const { to3DX } = await import('../3d/js/arena3d.js?v=13.7');
-const { Game3D } = await import('../3d/js/game3d.js?v=15.8');
-const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.1');
-const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.2');
-const { KingOrange } = await import('../js/entities/king_orange.js?v=11.2');
-const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.2');
-const { LuckyOrb } = await import('../js/entities/lucky_orb.js?v=11.2');
-const { projectiles } = await import('../js/entities/projectiles.js?v=11.2');
-const { waves } = await import('../js/systems/waves.js?v=11.2');
+const { to3DX } = await import('../3d/js/arena3d.js?v=13.8');
+const { Game3D } = await import('../3d/js/game3d.js?v=15.9');
+const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.2');
+const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.3');
+const { KingOrange } = await import('../js/entities/king_orange.js?v=11.3');
+const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.3');
+const { LuckyOrb } = await import('../js/entities/lucky_orb.js?v=11.3');
+const { projectiles } = await import('../js/entities/projectiles.js?v=11.3');
+const { waves } = await import('../js/systems/waves.js?v=11.3');
 
 function withSeededRandom(seed, fn) {
   let state = seed >>> 0;
@@ -288,7 +289,7 @@ test('pickBossAttack caps consecutive repeats at <= 2 over 1,000 seeded skewed c
 });
 
 test('clampGlitchStepTarget guarantees >= 130 px clearance and [-896, 896] bounds near walls', () => {
-  assert.equal(ENDERMAN_GLITCH_CLEARANCE, 130);
+  assert.equal(GLITCH_STEP_CLEARANCE, 130);
 
   const midLeft = clampGlitchStepTarget(-200, 0, -40);
   assert.ok(Math.abs(midLeft - 0) >= 130 && midLeft >= -896 && midLeft <= 896);
@@ -349,7 +350,7 @@ test('triggerBossFlinch / stepBossFlinch gate heavy hits, prevent stunlock, prot
     { state: 'dash', actionPhase: 'active' },
     { state: 'packet_dash', actionPhase: 'active' },
     { state: 'idle', actionPhase: 'windup' },
-    { state: 'idle', actionPhase: 'idle', actionKind: 'creaking_statue' },
+    { state: 'idle', actionPhase: 'idle', actionKind: 'tock_statue' },
     { state: 'walk', stunTimer: 0.5 },
     { state: 'idle', isDead: true }
   ];
@@ -411,16 +412,16 @@ test('installGameFeel and installBossMotion are idempotent and leave LuckyOrb un
   assert.equal(LuckyOrb.prototype.update, luckyUpdateBefore);
   assert.equal(LuckyOrb.prototype.draw, luckyDrawBefore);
 
-  assert.ok(BOSS_WEIGHT_TURN_RATES.warden_boss > 0);
+  assert.ok(BOSS_WEIGHT_TURN_RATES.light_sleeper > 0);
   assert.ok(BOSS_WEIGHT_TURN_RATES.default > 0);
 });
 
 // ============================================================================
-// Milestone M1 Tests — MutatedEndermanBoss (Logic + 2D + 3D)
+// Milestone M1 Tests — LongErrorBoss (Logic + 2D + 3D)
 // ============================================================================
 
-test('M1 [MutatedEnderman]: stalk velocity eases smoothly at 60 Hz, pulses stride, and respects deadzone & overhead hold', () => {
-  const boss = new MutatedEndermanBoss(750, 0);
+test('M1 [LongError]: stalk velocity eases smoothly at 60 Hz, pulses stride, and respects deadzone & overhead hold', () => {
+  const boss = new LongErrorBoss(750, 0);
   boss.actionCooldown = 99;
   boss._glitchStepCooldown = 99;
   const player = { x: 0, y: 0, z: 0, isDead: false, facing: 1, takeDamage() {} };
@@ -467,8 +468,8 @@ test('M1 [MutatedEnderman]: stalk velocity eases smoothly at 60 Hz, pulses strid
   assert.ok(Math.abs(boss.vx) < 1, 'overhead hold must stand still');
 });
 
-test('M1 [MutatedEnderman]: glitch-step at far range sets afterimage, faces player, keeps >= 130 px clearance, and deals 0 contact damage', () => {
-  const boss = new MutatedEndermanBoss(640, 0);
+test('M1 [LongError]: glitch-step at far range sets afterimage, faces player, keeps >= 130 px clearance, and deals 0 contact damage', () => {
+  const boss = new LongErrorBoss(640, 0);
   boss.actionCooldown = 99;
   boss._glitchStepCooldown = 0;
   let dmgCalls = 0;
@@ -495,7 +496,7 @@ test('M1 [MutatedEnderman]: glitch-step at far range sets afterimage, faces play
   assert.equal(dmgCalls, 0, 'glitch-step arrival must deal zero contact damage');
 
   // Wall-adjacent player (-850) must still keep >= 130 px clearance inside [-896, 896]
-  const wallBoss = new MutatedEndermanBoss(-100, 0);
+  const wallBoss = new LongErrorBoss(-100, 0);
   wallBoss.actionCooldown = 99;
   wallBoss._glitchStepCooldown = 0;
   const wallPlayer = { x: -850, y: 0, z: 0, isDead: false, facing: 1, iFrames: 0, takeDamage() { dmgCalls++; } };
@@ -506,7 +507,7 @@ test('M1 [MutatedEnderman]: glitch-step at far range sets afterimage, faces play
   assert.equal(dmgCalls, 0);
 });
 
-test('M1 [MutatedEnderman]: stare provocation requires >= 0.35 s dwell, charges stare without shortening wind-ups or emitting speech, and respects cooldown', () => {
+test('M1 [LongError]: stare provocation requires >= 0.35 s dwell, charges stare without shortening wind-ups or emitting speech, and respects cooldown', () => {
   let speechCalls = 0;
   const origSpawnBubble = speech3d.spawnBubble;
   const origSpawnSpeech = speech3d.spawnSpeechBubble;
@@ -519,23 +520,23 @@ test('M1 [MutatedEnderman]: stare provocation requires >= 0.35 s dwell, charges 
 
   try {
     // 1. Short glance (< 0.35 s) must NOT spike stareCharge
-    const glanceBoss = new MutatedEndermanBoss(250, 0);
+    const glanceBoss = new LongErrorBoss(250, 0);
     glanceBoss.actionCooldown = 3.0;
     glanceBoss._glitchStepCooldown = 99;
     const lookPlayer = { x: 0, y: 0, z: 0, isDead: false, facing: 1, takeDamage() {} };
     glanceBoss.update(1 / 60, 0, lookPlayer, [], null);
     assert.equal(glanceBoss.stareCharge, 0, 'single-frame glance must not trigger stareCharge');
-    assert.ok(glanceBoss.stareDwell < ENDERMAN_STARE_DWELL);
+    assert.ok(glanceBoss.stareDwell < STARE_DWELL);
 
     // 2. Sustained gaze (>= 0.35 s) within 340 px vs looking away
-    const stareBoss = new MutatedEndermanBoss(250, 0);
-    const awayBoss = new MutatedEndermanBoss(250, 0);
+    const stareBoss = new LongErrorBoss(250, 0);
+    const awayBoss = new LongErrorBoss(250, 0);
     stareBoss.actionCooldown = 3.0;
     awayBoss.actionCooldown = 3.0;
     stareBoss._glitchStepCooldown = 99;
     awayBoss._glitchStepCooldown = 99;
     const awayPlayer = { x: 0, y: 0, z: 0, isDead: false, facing: -1, takeDamage() {} };
-    assert.ok(Math.abs(stareBoss.x - lookPlayer.x) <= ENDERMAN_STARE_RANGE);
+    assert.ok(Math.abs(stareBoss.x - lookPlayer.x) <= STARE_RANGE);
 
     for (let i = 0; i < 35; i++) {
       stareBoss.update(0.02, 0, lookPlayer, [], null);
@@ -583,9 +584,9 @@ test('M1 [MutatedEnderman]: stare provocation requires >= 0.35 s dwell, charges 
   }
 });
 
-test('M1 [MutatedEnderman]: range-aware anti-repeat attack choice and P1/P2 damage & wind-up fairness parity', () => {
+test('M1 [LongError]: range-aware anti-repeat attack choice and P1/P2 damage & wind-up fairness parity', () => {
   const sampleAtDistance = (dx) => {
-    const boss = new MutatedEndermanBoss(dx, 0);
+    const boss = new LongErrorBoss(dx, 0);
     const player = { x: 0, y: 0, z: 0, isDead: false, facing: 1, takeDamage() {} };
     const counts = { blink_windup: 0, chunk_windup: 0, scream_windup: 0 };
     let prev = null;
@@ -630,7 +631,7 @@ test('M1 [MutatedEnderman]: range-aware anti-repeat attack choice and P1/P2 dama
 
   // Fairness parity: damage unchanged & wind-up >= baseline (and <= 0.62 for blink P1)
   const checkFairness = (phase, expected) => {
-    const b = new MutatedEndermanBoss(120, 0);
+    const b = new LongErrorBoss(120, 0);
     b.phase = phase;
     let lastDmg = 0;
     const p = {
@@ -673,8 +674,8 @@ test('M1 [MutatedEnderman]: range-aware anti-repeat attack choice and P1/P2 dama
   checkFairness(2, { blinkWindup: 0.54, blinkDmg: 31, chunkWindup: 0.52, chunkDmg: 30, screamWindup: 0.54, screamDmg: 33 });
 });
 
-test('M1 [MutatedEnderman]: heavy-hit flinch displaces boss across 10 frames while light/active hits never interrupt', () => {
-  const boss = new MutatedEndermanBoss(200, 0);
+test('M1 [LongError]: heavy-hit flinch displaces boss across 10 frames while light/active hits never interrupt', () => {
+  const boss = new LongErrorBoss(200, 0);
   boss.actionCooldown = 99;
   boss._glitchStepCooldown = 99;
   const player = { x: 90, y: 0, z: 0, isDead: false, facing: 1, takeDamage() {} };
@@ -708,12 +709,12 @@ test('M1 [MutatedEnderman]: heavy-hit flinch displaces boss across 10 frames whi
   assert.equal(boss.flinchTimer, 0);
 });
 
-test('M1 [MutatedEnderman 2D]: low-clutter arrival/chunk/afterimage tells draw cleanly without ellipses or save/restore leaks', () => {
+test('M1 [LongError 2D]: low-clutter arrival/chunk/afterimage tells draw cleanly without ellipses or save/restore leaks', () => {
   install2DBossAndWeaponRenderers();
 
   // 1. blink_windup arrival tell at rollTargetX (no ellipse)
   {
-    const boss = new MutatedEndermanBoss(-200, 0);
+    const boss = new LongErrorBoss(-200, 0);
     boss.startVoidBlink({ x: 300, y: 0, facing: -1 }, null);
     const { ctx, rec } = createRecordingCtx();
     boss.draw(ctx, false);
@@ -727,7 +728,7 @@ test('M1 [MutatedEnderman 2D]: low-clutter arrival/chunk/afterimage tells draw c
 
   // 2. chunk_windup vertical ticks at all 3 dropXs (no ellipse)
   {
-    const boss = new MutatedEndermanBoss(-100, 0);
+    const boss = new LongErrorBoss(-100, 0);
     boss.startChunkSlam({ x: 120, y: 0, facing: 1 }, null);
     const { ctx, rec } = createRecordingCtx();
     boss.draw(ctx, false);
@@ -744,7 +745,7 @@ test('M1 [MutatedEnderman 2D]: low-clutter arrival/chunk/afterimage tells draw c
 
   // 3. afterimage silhouette when afterimageAlpha > 0.02
   {
-    const boss = new MutatedEndermanBoss(120, 0);
+    const boss = new LongErrorBoss(120, 0);
     boss.afterimageX = -380;
     boss.afterimageY = 0;
     boss.afterimageAlpha = 0.75;
@@ -759,7 +760,7 @@ test('M1 [MutatedEnderman 2D]: low-clutter arrival/chunk/afterimage tells draw c
   const states = ['idle', 'blink_windup', 'blink_swipe', 'chunk_windup', 'chunk_slam', 'scream_windup', 'scream_attack', 'phase_shift', 'recovery'];
   for (const crowded of [false, true]) {
     for (const st of states) {
-      const boss = new MutatedEndermanBoss(0, 0);
+      const boss = new LongErrorBoss(0, 0);
       boss.phase = crowded ? 2 : 1;
       boss.state = st;
       boss.stateDuration = 0.6;
@@ -781,7 +782,7 @@ test('M1 [MutatedEnderman 2D]: low-clutter arrival/chunk/afterimage tells draw c
   }
 });
 
-test('M1 [MutatedEnderman 3D]: syncTelegraphs3D renders 3 chunk rings, blink arrival beacon & idle ghost without leaks', () => {
+test('M1 [LongError 3D]: syncTelegraphs3D renders 3 chunk rings, blink arrival beacon & idle ghost without leaks', () => {
   const game = Object.create(Game3D.prototype);
   game.dynamicGroup = new THREE.Group();
   game.telegraphMeshes = new Map();
@@ -806,7 +807,7 @@ test('M1 [MutatedEnderman 3D]: syncTelegraphs3D renders 3 chunk rings, blink arr
   game.camera2D = { addShake() {}, isHitstopped() { return false; } };
   game.stageManager = { stageTime: 0.4 };
 
-  const boss = new MutatedEndermanBoss(200, 0);
+  const boss = new LongErrorBoss(200, 0);
   const player = { x: 180, y: 0, z: 0, facing: 1 };
   const prevZombies = waves.zombies;
   waves.zombies = [boss];
@@ -842,15 +843,15 @@ test('M1 [MutatedEnderman 3D]: syncTelegraphs3D renders 3 chunk rings, blink arr
     assert.ok(Math.abs(ghost.position.x - to3DX(-320)) < 1e-4);
     assert.equal(game._arrivalBeacons.has(boss), false, 'arrival beacon must recycle when leaving blink_windup');
 
-    // 4. MutatedEndermanRig3D reacts to stareCharge & flinchTimer via syncEnemyRigs3D
-    const rigIdle = new MutatedEndermanRig3D();
+    // 4. LongErrorRig3D reacts to stareCharge & flinchTimer via syncEnemyRigs3D
+    const rigIdle = new LongErrorRig3D();
     rigIdle.update({ pose: 'idle', animTimer: boss.animTimer, jawOpen: 0, stareCharge: 0, flinchTimer: 0 });
     const closedJawY = rigIdle.lowerJaw.position.y;
     boss.stareCharge = 0.85;
     boss.flinchTimer = 0.14;
     game.syncEnemyRigs3D(1 / 60);
     const syncedRig = game.enemyRigs.get(boss);
-    assert.ok(syncedRig instanceof MutatedEndermanRig3D);
+    assert.ok(syncedRig instanceof LongErrorRig3D);
     assert.ok(syncedRig.lowerJaw.position.y < closedJawY - 0.05, 'stareCharge must open 3D rig jaw');
     assert.ok(Number.isFinite(syncedRig.bodyPivot.rotation.x));
 
@@ -890,14 +891,14 @@ test('M1 [MutatedEnderman 3D]: syncTelegraphs3D renders 3 chunk rings, blink arr
 });
 
 // ============================================================================
-// Milestone M2 Tests — WardenBoss & CreakingBoss (Logic + 2D + 3D)
+// Milestone M2 Tests — LightSleeperBoss & OldTockBoss (Logic + 2D + 3D)
 // ============================================================================
 
-test('M2 [WardenBoss]: acoustic tracking, sniffing pause re-acquisition, smooth stalk, heavy flinch, and anti-repeat', () => {
+test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, smooth stalk, heavy flinch, and anti-repeat', () => {
   const DT = 1 / 60;
 
   // 1. Acoustic tracking & sniffing pause re-acquisition (no AFK soft-lock)
-  const warden = new WardenBoss(300, 0);
+  const warden = new LightSleeperBoss(300, 0);
   warden.actionCooldown = 99;
   warden._sniffCooldown = 0.45;
   const player = { x: -350, y: 0, z: 0, vx: -220, vy: 0, isGrounded: true, isAttacking: true, isDead: false, facing: 1, takeDamage() {} };
@@ -934,7 +935,7 @@ test('M2 [WardenBoss]: acoustic tracking, sniffing pause re-acquisition, smooth 
   assert.equal(warden.lastNoiseX, -500, 'taking damage alerts Warden to player position');
 
   // 2. Smooth heavy stalk (|Δvx| bounded) + heavy flinch displacement
-  const w2 = new WardenBoss(600, 0);
+  const w2 = new LightSleeperBoss(600, 0);
   w2.actionCooldown = 99;
   w2._sniffCooldown = 99;
   const movePlayer = { x: 0, y: 0, z: 0, vx: 150, vy: 0, isGrounded: true, isDead: false, facing: 1 };
@@ -948,7 +949,7 @@ test('M2 [WardenBoss]: acoustic tracking, sniffing pause re-acquisition, smooth 
   assert.ok(maxDv < 20, `warden heavy stalk must ease smoothly (max |Δv|=${maxDv.toFixed(2)} px/s)`);
 
   // Heavy flinch inside deadband where targetVx === 0
-  const wf = new WardenBoss(400, 0);
+  const wf = new LightSleeperBoss(400, 0);
   wf.actionCooldown = 99;
   wf._sniffCooldown = 99;
   wf._noiseInitialized = true;
@@ -969,7 +970,7 @@ test('M2 [WardenBoss]: acoustic tracking, sniffing pause re-acquisition, smooth 
   assert.equal(wf.flinchTimer, 0);
 
   // 3. Opening 3 preserved + range-aware anti-repeat for attackIndex >= 3 + fairness parity
-  const w3 = new WardenBoss(320, 0);
+  const w3 = new LightSleeperBoss(320, 0);
   const p3 = { x: 120, y: 0, z: 0, vx: 0, vy: 0, isGrounded: true, isDead: false, facing: 1, radius: 20, iFrames: 0, isRolling: false, isAwakened: false, takeDamage() {} };
   const expectedOpening = ['sonic_windup', 'slam_windup', 'charge_windup'];
   for (let idx = 0; idx < 3; idx++) {
@@ -980,7 +981,7 @@ test('M2 [WardenBoss]: acoustic tracking, sniffing pause re-acquisition, smooth 
   }
 
   const sampleWarden = (dx) => {
-    const wb = new WardenBoss(dx, 0);
+    const wb = new LightSleeperBoss(dx, 0);
     wb.attackIndex = 3;
     const pl = { x: 0, y: 0, z: 0, vx: 0, vy: 0, isGrounded: true, isDead: false, facing: 1 };
     const counts = { sonic_windup: 0, slam_windup: 0, charge_windup: 0 };
@@ -1032,9 +1033,9 @@ test('M2 [WardenBoss]: acoustic tracking, sniffing pause re-acquisition, smooth 
   assert.ok(w3.stateDuration >= 0.58);
 });
 
-test('M2 [CreakingBoss]: statue freeze locks facing/vz/flinch, unobserved puppet ratchets with >= 250 burst, and anti-repeat', () => {
+test('M2 [OldTockBoss]: statue freeze locks facing/vz/flinch, unobserved puppet ratchets with >= 250 burst, and anti-repeat', () => {
   // 1. Observed statue lock: vx === 0, vz === 0, facing locked across player side-cross, 0.65x armor, zero flinch
-  const c = new CreakingBoss(300, 0);
+  const c = new OldTockBoss(300, 0);
   c.actionCooldown = 99;
   c.facing = -1;
   c.vx = 180;
@@ -1043,7 +1044,7 @@ test('M2 [CreakingBoss]: statue freeze locks facing/vz/flinch, unobserved puppet
 
   c.update(0.02, 0, player, [], null);
   assert.equal(c.isObserved, true);
-  assert.equal(c.actionKind, 'creaking_statue');
+  assert.equal(c.actionKind, 'tock_statue');
   assert.equal(c.vx, 0);
   assert.equal(c.vz, 0);
   assert.equal(c.facing, -1);
@@ -1064,7 +1065,7 @@ test('M2 [CreakingBoss]: statue freeze locks facing/vz/flinch, unobserved puppet
   assert.equal(c.flinchVx, 0);
 
   // 2. Unobserved: first dt=0.05 step >= 250, 60 Hz ratchet variance > 1.5x, and unobserved flinch works
-  const c2 = new CreakingBoss(850, 0);
+  const c2 = new OldTockBoss(850, 0);
   c2.actionCooldown = 99;
   const awayP = { x: 0, y: 0, z: 0, facing: -1, isDead: false };
   c2.update(0.05, 0, awayP, [], null);
@@ -1080,7 +1081,7 @@ test('M2 [CreakingBoss]: statue freeze locks facing/vz/flinch, unobserved puppet
   assert.ok(minSpd > 0 && maxSpd / minSpd > 1.5, `unobserved puppet ratchet must burst/hitch (${minSpd.toFixed(1)}..${maxSpd.toFixed(1)})`);
 
   // Unobserved heavy flinch inside [55, 95] deadband
-  const cf = new CreakingBoss(75, 0);
+  const cf = new OldTockBoss(75, 0);
   cf.actionCooldown = 99;
   cf._flinchCooldown = 0;
   const startX = cf.x;
@@ -1090,7 +1091,7 @@ test('M2 [CreakingBoss]: statue freeze locks facing/vz/flinch, unobserved puppet
   assert.ok(cf.x - startX > 5, `unobserved heavy flinch must displace Creaking (got ${(cf.x - startX).toFixed(2)})`);
 
   // 3. Opening 3 preserved + range-aware anti-repeat for attackIndex >= 3
-  const c3 = new CreakingBoss(360, 0);
+  const c3 = new OldTockBoss(360, 0);
   const p3 = { x: 100, y: 0, z: 0, facing: 1, isDead: false };
   const opening = ['blink_windup', 'roots_windup', 'surge_windup'];
   for (let idx = 0; idx < 3; idx++) {
@@ -1101,7 +1102,7 @@ test('M2 [CreakingBoss]: statue freeze locks facing/vz/flinch, unobserved puppet
   }
 
   const sampleCreaking = (dx) => {
-    const cb = new CreakingBoss(dx, 0);
+    const cb = new OldTockBoss(dx, 0);
     cb.attackIndex = 3;
     const counts = { blink_windup: 0, roots_windup: 0, surge_windup: 0 };
     let prev = null;
@@ -1137,7 +1138,7 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
 
   // 1. 2D Warden draw: sniffing & slam_windup vertical ticks at all 3 dropXs (no ellipses)
   {
-    const warden = new WardenBoss(0, 0);
+    const warden = new LightSleeperBoss(0, 0);
     warden.sniffing = true;
     warden.sniffTimer = 0.4;
     const { ctx: sniffCtx, rec: sniffRec } = createRecordingCtx();
@@ -1176,7 +1177,7 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
 
   // 2. 2D Creaking draw: statue & roots_windup vertical ticks at all 3 dropXs (no ellipses)
   {
-    const creaking = new CreakingBoss(0, 0);
+    const creaking = new OldTockBoss(0, 0);
     creaking.startRootSnare({ x: 120, y: 0, facing: 1 }, null);
     const { ctx: rootCtx, rec: rootRec } = createRecordingCtx();
     creaking.draw(rootCtx, false);
@@ -1194,7 +1195,7 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
         creaking.phase = crowded ? 2 : 1;
         creaking.state = st;
         creaking.isObserved = st === 'idle';
-        creaking.actionKind = st === 'idle' ? 'creaking_statue' : creaking.actionKind;
+        creaking.actionKind = st === 'idle' ? 'tock_statue' : creaking.actionKind;
         creaking.stateDuration = 0.6;
         creaking.stateTimer = 0.3;
         const { ctx, rec } = createRecordingCtx();
@@ -1236,8 +1237,8 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
   game.stageManager = { theme: 'pale_garden', lavaHazards: [], stageTime: 0.4 };
   game.player = { x: 0, y: 0, z: 220 };
 
-  const warden = new WardenBoss(300, 0);
-  const creaking = new CreakingBoss(220, 0);
+  const warden = new LightSleeperBoss(300, 0);
+  const creaking = new OldTockBoss(220, 0);
   const prevZombies = waves.zombies;
   waves.zombies = [warden, creaking];
 
@@ -1264,13 +1265,13 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
     // Creaking statue yaw freeze in syncEnemyRigs3D & vz=0 freeze in updateEnemies3DMovement
     creaking.state = 'idle';
     creaking.isObserved = true;
-    creaking.actionKind = 'creaking_statue';
+    creaking.actionKind = 'tock_statue';
     creaking.facing = -1;
     creaking.z = 0;
     creaking.vz = 90;
     game.syncEnemyRigs3D(1 / 60);
     const cRig = game.enemyRigs.get(creaking);
-    assert.ok(cRig instanceof CreakingBossRig3D);
+    assert.ok(cRig instanceof OldTockRig3D);
     const frozenYaw = facingYaw(-1);
     assert.equal(cRig._yaw, frozenYaw);
 
@@ -1283,8 +1284,8 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
     assert.equal(creaking.vz, 0, 'Creaking statue vz must remain 0 in updateEnemies3DMovement');
     assert.equal(creaking.z, 0, 'Creaking statue z must remain frozen in updateEnemies3DMovement');
 
-    // WardenBossRig3D sniffing head-tilt & CreakingBossRig3D unobserved flinch vs statue no-flinch
-    const wRig = new WardenBossRig3D();
+    // LightSleeperRig3D sniffing head-tilt & OldTockRig3D unobserved flinch vs statue no-flinch
+    const wRig = new LightSleeperRig3D();
     wRig.update({ pose: 'idle', animTimer: 0.4, sniffing: false });
     const normalHeadX = wRig.headPivot.rotation.x;
     wRig.update({ pose: 'idle', animTimer: 0.4, sniffing: true });
@@ -1294,7 +1295,7 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
     const baseCreakX = cRig.bodyPivot.rotation.x;
     cRig.update({ pose: 'idle', animTimer: 0.4, actionKind: null, flinchTimer: 0.16 });
     assert.ok(cRig.bodyPivot.rotation.x < baseCreakX - 0.1, 'unobserved Creaking flinch leans 3D torso');
-    cRig.update({ pose: 'idle', animTimer: 0.4, actionKind: 'creaking_statue', flinchTimer: 0.16 });
+    cRig.update({ pose: 'idle', animTimer: 0.4, actionKind: 'tock_statue', flinchTimer: 0.16 });
     assert.equal(cRig.legL.rotation.x, 0);
     assert.equal(cRig.headPivot.rotation.z, -0.26);
 
@@ -1309,12 +1310,12 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
 });
 
 // ============================================================================
-// Milestone M3 Tests — EnderDragonBoss & MercenaryBoss Squad (Logic + 2D + 3D)
+// Milestone M3 Tests — FoldwingBoss & MercenaryBoss Squad (Logic + 2D + 3D)
 // ============================================================================
 
-test('M3 [EnderDragonBoss]: swoop climb/curved-dive/perch, smooth bank/pitch, deadzone, flinch, anti-repeat, and fairness', () => {
+test('M3 [FoldwingBoss]: swoop climb/curved-dive/perch, smooth bank/pitch, deadzone, flinch, anti-repeat, and fairness', () => {
   const DT = 1 / 60;
-  const dragon = new EnderDragonBoss(400, 0);
+  const dragon = new FoldwingBoss(400, 0);
   const player = { x: 0, y: 0, z: 0, isDead: false, facing: 1, radius: 20, iFrames: 0, isRolling: false, isAwakened: false, takeDamage() {} };
 
   // 1. swoop_windup climbs higher & cocks back
@@ -1398,7 +1399,7 @@ test('M3 [EnderDragonBoss]: swoop climb/curved-dive/perch, smooth bank/pitch, de
 
   // 6. Range-aware anti-repeat (maxRun <= 2) + fairness parity (22/28, 20/26)
   const sampleDragon = (dx) => {
-    const db = new EnderDragonBoss(dx, 0);
+    const db = new FoldwingBoss(dx, 0);
     const counts = { swoop_windup: 0, breath_windup: 0 };
     let prev = null;
     let run = 0;
@@ -1428,7 +1429,7 @@ test('M3 [EnderDragonBoss]: swoop climb/curved-dive/perch, smooth bank/pitch, de
   });
 
   for (const [phase, exp] of [[1, { swoopDmg: 22, breathDmg: 20, swoopW: 0.68, breathW: 0.76 }], [2, { swoopDmg: 28, breathDmg: 26, swoopW: 0.55, breathW: 0.64 }]]) {
-    const fd = new EnderDragonBoss(100, 0);
+    const fd = new FoldwingBoss(100, 0);
     fd.phase = phase;
     let lastDmg = 0;
     const fp = { x: 100, y: 0, isDead: false, facing: 1, radius: 20, iFrames: 0, isRolling: false, isAwakened: false, takeDamage(a) { lastDmg = a; } };
@@ -1443,10 +1444,10 @@ test('M3 [EnderDragonBoss]: swoop climb/curved-dive/perch, smooth bank/pitch, de
     fd.updateAI(0.016, fp, null);
     assert.equal(lastDmg, exp.swoopDmg);
 
-    fd.startDragonBreath(fp, null);
+    fd.startInkBreath(fp, null);
     assert.ok(fd.stateDuration >= exp.breathW);
     lastDmg = 0;
-    fd.resolveDragonBreath(fp, null);
+    fd.resolveInkBreath(fp, null);
     assert.equal(lastDmg, exp.breathDmg);
   }
 });
@@ -1590,13 +1591,13 @@ test('M3 [MercenaryBoss Squad]: equilibrium spacing, Hazard 6 Hz flank, Ballista
   assert.equal(dmg, 22);
 });
 
-test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, EnderDragonRig3D altitude/bank/pitch/perch, and 3-ring breath telegraphs', () => {
+test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, FoldwingRig3D altitude/bank/pitch/perch, and 3-ring breath telegraphs', () => {
   install2DBossAndWeaponRenderers();
 
-  // 1. EnderDragonBoss 2D draw: breath_windup vertical ticks at dropXs[0..2] (only 1 ground shadow ellipse) + states
+  // 1. FoldwingBoss 2D draw: breath_windup vertical ticks at dropXs[0..2] (only 1 ground shadow ellipse) + states
   {
-    const dragon = new EnderDragonBoss(0, 0);
-    dragon.startDragonBreath({ x: 120, y: 0, facing: 1 }, null);
+    const dragon = new FoldwingBoss(0, 0);
+    dragon.startInkBreath({ x: 120, y: 0, facing: 1 }, null);
     const { ctx, rec } = createRecordingCtx();
     dragon.draw(ctx, false);
     assert.equal(rec.saveCount, rec.restoreCount);
@@ -1657,7 +1658,7 @@ test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, EnderDragonRig3
     }
   }
 
-  // 3. 3D EnderDragonRig3D + Game3D.syncEnemyRigs3D + Game3D.syncTelegraphs3D (3 breath rings)
+  // 3. 3D FoldwingRig3D + Game3D.syncEnemyRigs3D + Game3D.syncTelegraphs3D (3 breath rings)
   const game = Object.create(Game3D.prototype);
   game.dynamicGroup = new THREE.Group();
   game.telegraphMeshes = new Map();
@@ -1682,12 +1683,12 @@ test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, EnderDragonRig3
   game.camera2D = { addShake() {}, isHitstopped() { return false; } };
   game.stageManager = { theme: 'the_end', stageTime: 0.4 };
 
-  const dragon = new EnderDragonBoss(220, 0);
+  const dragon = new FoldwingBoss(220, 0);
   const prevZombies = waves.zombies;
   waves.zombies = [dragon];
 
   try {
-    dragon.startDragonBreath({ x: 80, y: 0, facing: 1 }, game.camera2D);
+    dragon.startInkBreath({ x: 80, y: 0, facing: 1 }, game.camera2D);
     game.syncTelegraphs3D();
     const dRing = game.telegraphMeshes.get(dragon);
     const dExtra = game._extraTelegraphMeshes?.get(dragon);
@@ -1704,9 +1705,9 @@ test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, EnderDragonRig3
     dragon.flinchTimer = 0.16;
     for (let i = 0; i < 15; i++) game.syncEnemyRigs3D(1 / 60);
     const dRig = game.enemyRigs.get(dragon);
-    assert.ok(dRig instanceof EnderDragonRig3D);
+    assert.ok(dRig instanceof FoldwingRig3D);
     const highY = dRig.flightGroup.position.y;
-    assert.ok(Math.abs(dRig.flightGroup.rotation.z - 0.35) < 0.05, 'bankAngle forwarded to EnderDragonRig3D');
+    assert.ok(Math.abs(dRig.flightGroup.rotation.z - 0.35) < 0.05, 'bankAngle forwarded to FoldwingRig3D');
     assert.ok(dRig.headPivot.rotation.x < -0.1, 'flinchTimer pitches Dragon head');
 
     dragon.hoverAltitude = 12;
@@ -1728,7 +1729,7 @@ test('M3 [Dragon & Mercenary 2D/3D]: low-clutter 2D tells/draws, EnderDragonRig3
 // Milestone M4 Tests — Core Boss Wrappers & 3D Depth/Yaw/Hover Sync
 // ============================================================================
 
-test('M4 [Titan, Creeper Lord, Giant Cat]: eased motion, stride/swell/coil signatures, flinch, anti-repeat & exact parity', () => {
+test('M4 [Titan, Director Kaboom, Giant Cat]: eased motion, stride/swell/coil signatures, flinch, anti-repeat & exact parity', () => {
   installGameFeel();
   const DT = 1 / 60;
   const makeP = (x = 0) => ({ x, y: 0, z: 0, isDead: false, facing: 1, hp: 200, maxHp: 200, iFrames: 0, isRolling: false, isAwakened: false, takeDamage(a) { this.hp -= a; } });
@@ -1801,10 +1802,10 @@ test('M4 [Titan, Creeper Lord, Giant Cat]: eased motion, stride/swell/coil signa
     assert.equal(hpTarget.hp, 168);
   }
 
-  // 2. Creeper Lord: creeping stalk slowing + swellScale pulsing, anti-repeat, exact 0.78s / 30 dmg, 3D rig
+  // 2. Director Kaboom: creeping stalk slowing + swellScale pulsing, anti-repeat, exact 0.78s / 30 dmg, 3D rig
   {
-    const clNear = new Zombie(210, 0, 'creeper_lord', 1);
-    const clFar = new Zombie(500, 0, 'creeper_lord', 1);
+    const clNear = new Zombie(210, 0, 'director_kaboom', 1);
+    const clFar = new Zombie(500, 0, 'director_kaboom', 1);
     clNear.attackCooldown = 99;
     clFar.attackCooldown = 99;
     const player = makeP(0);
@@ -1825,18 +1826,18 @@ test('M4 [Titan, Creeper Lord, Giant Cat]: eased motion, stride/swell/coil signa
       }
     }
     assert.ok(maxDv < 25);
-    assert.ok(clNear.swellScale > 0.3 && Math.max(...swells) > Math.min(...swells), 'Creeper Lord swellScale pulses near blast range');
-    assert.ok(Math.max(...nearSpeeds) < Math.max(...farSpeeds) * 0.9, 'Creeper Lord creeps slower near blast threshold');
+    assert.ok(clNear.swellScale > 0.3 && Math.max(...swells) > Math.min(...swells), 'Director Kaboom swellScale pulses near blast range');
+    assert.ok(Math.max(...nearSpeeds) < Math.max(...farSpeeds) * 0.9, 'Director Kaboom creeps slower near blast threshold');
 
     withSeededRandom(0x20304050, () => {
-      const cb = new Zombie(190, 0, 'creeper_lord', 1);
+      const cb = new Zombie(190, 0, 'director_kaboom', 1);
       let prev = null;
       let run = 0;
       let maxRun = 0;
       for (let i = 0; i < 60; i++) {
         cb.actionPhase = 'idle';
         cb.attackCooldown = 0;
-        cb.updateClanBossAI(190, player, null);
+        cb.updateReplayBossAI(190, player, null);
         run = cb.actionKind === prev ? run + 1 : 1;
         prev = cb.actionKind;
         if (run > maxRun) maxRun = run;
@@ -1844,19 +1845,19 @@ test('M4 [Titan, Creeper Lord, Giant Cat]: eased motion, stride/swell/coil signa
       assert.ok(maxRun <= 2);
     });
 
-    const cs = new Zombie(0, 0, 'creeper_lord', 1);
+    const cs = new Zombie(0, 0, 'director_kaboom', 1);
     const hpTarget = makeP(0);
-    cs.beginHeavyAction('creeper_blast');
+    cs.beginHeavyAction('kaboom_blast');
     assert.equal(cs.actionDuration, 0.78);
     cs.updateHeavyAction(0.779, [hpTarget], { addShake() {} });
     assert.equal(hpTarget.hp, 200);
     cs.updateHeavyAction(0.002, [hpTarget], { addShake() {} });
     assert.equal(hpTarget.hp, 170);
 
-    const cRig = new CreeperLordRig3D();
+    const cRig = new DirectorKaboomRig3D();
     cRig.update({ animTimer: 0.5, swellScale: 0.85, flinchTimer: 0.14 });
-    assert.ok(cRig.body.scale.x > 1.05, 'CreeperLordRig3D swells with swellScale');
-    assert.ok(cRig.body.rotation.x < -0.1, 'CreeperLordRig3D recoils on flinchTimer');
+    assert.ok(cRig.body.scale.x > 1.05, 'DirectorKaboomRig3D swells with swellScale');
+    assert.ok(cRig.body.rotation.x < -0.1, 'DirectorKaboomRig3D recoils on flinchTimer');
     verifyDisposeHierarchyLocal(cRig.root, false);
   }
 
@@ -1888,7 +1889,7 @@ test('M4 [Titan, Creeper Lord, Giant Cat]: eased motion, stride/swell/coil signa
       for (let i = 0; i < 60; i++) {
         gb.actionPhase = 'idle';
         gb.attackCooldown = 0;
-        gb.updateClanBossAI(120, player, null);
+        gb.updateReplayBossAI(120, player, null);
         run = gb.actionKind === prev ? run + 1 : 1;
         prev = gb.actionKind;
         if (run > maxRun) maxRun = run;
@@ -2231,15 +2232,15 @@ test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_
   game.stageManager = { theme: 'overworld', lavaHazards: [], stageTime: 0.4 };
   game.player = { x: 0, y: 0, z: 300 };
 
-  const warden = new WardenBoss(100, 0);
+  const warden = new LightSleeperBoss(100, 0);
   const lord = new DarkLord(100, 0);
-  const creaking = new CreakingBoss(220, 0);
+  const creaking = new OldTockBoss(220, 0);
   warden.facing = -1;
   lord.facing = -1;
   warden.z = 0;
   warden.vz = 0;
   creaking.isObserved = true;
-  creaking.actionKind = 'creaking_statue';
+  creaking.actionKind = 'tock_statue';
   creaking.facing = -1;
   creaking.z = 0;
   creaking.vz = 80;
@@ -2287,15 +2288,15 @@ test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_
 });
 
 // ============================================================================
-// Milestone M5 Tests — Secret Bosses (HerobrineBoss & VictimBoss)
+// Milestone M5 Tests — Secret Bosses (NobodyBoss & VictimBoss)
 // ============================================================================
 
-test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, dampVx, no-snap flinch, anti-repeat, 2D arrival tell & fairness', () => {
+test('M5 [NobodyBoss]: locked blinkTargetX, R2 glitch-step, stare pause, dampVx, no-snap flinch, anti-repeat, 2D arrival tell & fairness', () => {
   const DT = 1 / 60;
   const makeP = (x = 0) => ({ x, y: 0, z: 0, facing: 1, isDead: false, iFrames: 0, isRolling: false, isAwakened: false, takeDamage() {} });
 
   // 1. startBlinkStrike locks blinkTargetX on frame 1 even if player moves 200 px during windup
-  const hb = new HerobrineBoss(-200, 0);
+  const hb = new NobodyBoss(-200, 0);
   const p = makeP(180);
   hb.startBlinkStrike(p, null);
   const lockedX = hb.blinkTargetX;
@@ -2308,7 +2309,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
     assert.equal(rec.saveCount, rec.restoreCount);
     assert.equal(rec.filterSets, 0);
     const arrivalRects = rec.worldRects.filter((r) => Math.abs((r.x + r.w * 0.5) - lockedX) < 4 && r.h <= 8);
-    assert.ok(arrivalRects.length >= 1, 'Herobrine blink_windup draw emits arrival reticle at blinkTargetX');
+    assert.ok(arrivalRects.length >= 1, 'Nobody blink_windup draw emits arrival reticle at blinkTargetX');
   }
 
   p.x = 380; // move +200 px mid-windup
@@ -2316,12 +2317,12 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
     hb.update(DT, 0, p, [], null);
   }
   assert.equal(hb.state, 'blink_strike');
-  assert.ok(Math.abs(hb.x - lockedX) < 1e-6, `Herobrine must arrive at locked blinkTargetX (${lockedX}), got ${hb.x}`);
+  assert.ok(Math.abs(hb.x - lockedX) < 1e-6, `Nobody must arrive at locked blinkTargetX (${lockedX}), got ${hb.x}`);
 
   // 2. Idle glitch-step R2 invariants (>= 130 px clearance, wall clamp, faces player, 0 contact dmg)
   let dmgCalls = 0;
   const stepP = { x: 0, y: 0, z: 0, facing: 1, isDead: false, iFrames: 0, takeDamage() { dmgCalls++; } };
-  const gs = new HerobrineBoss(640, 0);
+  const gs = new NobodyBoss(640, 0);
   gs.actionCooldown = 99;
   gs._stareCooldown = 99;
   gs._glitchStepCooldown = 0;
@@ -2332,7 +2333,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
   assert.equal(gs.facing, stepP.x >= gs.x ? 1 : -1);
   assert.equal(dmgCalls, 0);
 
-  const wallGs = new HerobrineBoss(-100, 0);
+  const wallGs = new NobodyBoss(-100, 0);
   wallGs.actionCooldown = 99;
   wallGs._stareCooldown = 99;
   wallGs._glitchStepCooldown = 0;
@@ -2344,7 +2345,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
   assert.equal(dmgCalls, 0);
 
   // 3. Stare pause, dampVx drift, FACING_DEADZONE & overhead hold
-  const st = new HerobrineBoss(200, 0);
+  const st = new NobodyBoss(200, 0);
   st.actionCooldown = 99;
   st._stareCooldown = 0;
   st._glitchStepCooldown = 99;
@@ -2352,7 +2353,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
   st.update(DT, 0, makeP(0), [], null);
   assert.ok(st._starePauseTimer > 0, 'idle stare pause activates');
 
-  const dr = new HerobrineBoss(600, 0);
+  const dr = new NobodyBoss(600, 0);
   dr.actionCooldown = 99;
   dr._stareCooldown = 99;
   dr._glitchStepCooldown = 99;
@@ -2363,7 +2364,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
     maxDv = Math.max(maxDv, Math.abs(dr.vx - prevVx));
     prevVx = dr.vx;
   }
-  assert.ok(maxDv < 35, `Herobrine drift eases smoothly (max |Δv|=${maxDv.toFixed(2)})`);
+  assert.ok(maxDv < 35, `Nobody drift eases smoothly (max |Δv|=${maxDv.toFixed(2)})`);
 
   dr.x = 100;
   dr.facing = 1;
@@ -2373,12 +2374,12 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
   assert.equal(dr.facing, 1, 'overhead hold preserves facing');
 
   // 4. takeDamage: 0 direct x snap on hit frame, eased flinch over subsequent idle frames, active protection
-  const hf = new HerobrineBoss(180, 0);
+  const hf = new NobodyBoss(180, 0);
   hf.actionCooldown = 99;
   hf._stareCooldown = 99;
   hf._glitchStepCooldown = 99;
   hf.takeDamage(90, 1, 550, true);
-  assert.equal(hf.x, 180, 'takeDamage must NOT directly snap Herobrine x');
+  assert.equal(hf.x, 180, 'takeDamage must NOT directly snap Nobody x');
   assert.ok(hf.flinchTimer > 0);
   for (let i = 0; i < 10; i++) hf.update(DT, 0, makeP(0), [], null);
   assert.ok(hf.x - 180 > 3.5, `flinch recoil moves smoothly over idle frames (Δx=${(hf.x - 180).toFixed(2)})`);
@@ -2393,7 +2394,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
   // 5. Range-aware anti-repeat & fairness parity (20/26, 19/25, 14/18)
   withSeededRandom(0x708090a0, () => {
     const sampleHero = (dx) => {
-      const b = new HerobrineBoss(dx, 0);
+      const b = new NobodyBoss(dx, 0);
       const counts = { blink_windup: 0, pillars_windup: 0, bolts_cast: 0 };
       let prev = null;
       let run = 0;
@@ -2420,7 +2421,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
   });
 
   for (const [phase, exp] of [[1, { blinkW: 0.58, pilW: 0.78, blinkD: 20, pilD: 19, boltD: 14 }], [2, { blinkW: 0.45, pilW: 0.62, blinkD: 26, pilD: 25, boltD: 18 }]]) {
-    const fb = new HerobrineBoss(100, 0);
+    const fb = new NobodyBoss(100, 0);
     fb.phase = phase;
     let lastDmg = 0;
     const fp = { x: 100, y: 0, z: 0, facing: 1, isDead: false, iFrames: 0, isRolling: false, isAwakened: false, takeDamage(a) { lastDmg = a; } };
@@ -2447,7 +2448,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
       fb.startEnderBolts(fp, null);
       assert.ok(fb.stateDuration >= 0.45);
       // The bolts leave his hand no sooner than 0.3 s into the cast.
-      const releaseAt = HEROBRINE_BOLT_CAST - HEROBRINE_BOLT_RELEASE;
+      const releaseAt = NOBODY_BOLT_CAST - NOBODY_BOLT_RELEASE;
       assert.ok(releaseAt >= 0.3);
       fb.updateAI(releaseAt - 0.01, fp, null);
       assert.equal(dartDmgs.length, 0, 'no bolts before the release point');
@@ -2465,7 +2466,7 @@ test('M5 [HerobrineBoss]: locked blinkTargetX, R2 glitch-step, stare pause, damp
       hb.afterimageAlpha = 0.6;
       const { ctx, rec } = createRecordingCtx();
       hb.draw(ctx, crowded);
-      assert.equal(rec.saveCount, rec.restoreCount, `Herobrine save/restore mismatch in ${st}`);
+      assert.equal(rec.saveCount, rec.restoreCount, `Nobody save/restore mismatch in ${st}`);
       assert.equal(rec.filterSets, 0);
     }
   }
@@ -2574,7 +2575,7 @@ test('M5 [VictimBoss & Secret Boss 3D Telegraphs]: pacing, clone back-step, no-s
     }
   }
 
-  // 5. 3D Game3D.syncTelegraphs3D for Herobrine & Victim
+  // 5. 3D Game3D.syncTelegraphs3D for Nobody & Victim
   const game = Object.create(Game3D.prototype);
   game.dynamicGroup = new THREE.Group();
   game.telegraphMeshes = new Map();
@@ -2597,13 +2598,13 @@ test('M5 [VictimBoss & Secret Boss 3D Telegraphs]: pacing, clone back-step, no-s
   game.creativeBlockPool = [];
   game.stageManager = { stageTime: 0.4 };
 
-  const hb3d = new HerobrineBoss(-200, 0);
+  const hb3d = new NobodyBoss(-200, 0);
   const vb3d = new VictimBoss(220, 0);
   const prevZ = waves.zombies;
   waves.zombies = [hb3d, vb3d];
 
   try {
-    // Herobrine pillars_windup (3 rings) & Victim lasso_windup
+    // Nobody pillars_windup (3 rings) & Victim lasso_windup
     hb3d.startLightningPillars({ x: -80, y: 0, facing: 1 }, null);
     vb3d.startPauseLasso({ x: 140, y: 0, facing: -1 }, null);
     game.syncTelegraphs3D();
@@ -2618,7 +2619,7 @@ test('M5 [VictimBoss & Secret Boss 3D Telegraphs]: pacing, clone back-step, no-s
     const lRing = game.telegraphMeshes.get(vb3d);
     assert.ok(lRing && Math.abs(lRing.position.x - to3DX(vb3d.lassoTargetX)) < 1e-4);
 
-    // Herobrine blink_windup (ring + arrival beacon at blinkTargetX) & Victim box_crush_windup (3 rings)
+    // Nobody blink_windup (ring + arrival beacon at blinkTargetX) & Victim box_crush_windup (3 rings)
     hb3d.startBlinkStrike({ x: 40, y: 0, facing: 1 }, null);
     vb3d.startBoxCrush({ x: 220, y: 0, facing: -1 }, null);
     game.syncTelegraphs3D();
@@ -2635,7 +2636,7 @@ test('M5 [VictimBoss & Secret Boss 3D Telegraphs]: pacing, clone back-step, no-s
     assert.ok(boxExtras[0].visible && Math.abs(boxExtras[0].position.x - to3DX(vb3d.x - 165)) < 1e-4);
     assert.ok(boxExtras[1].visible && Math.abs(boxExtras[1].position.x - to3DX(vb3d.x + 165)) < 1e-4);
 
-    // Herobrine idle glitch-step ghost
+    // Nobody idle glitch-step ghost
     hb3d.state = 'idle';
     hb3d.afterimageX = -340;
     hb3d.afterimageY = 0;
@@ -2666,8 +2667,8 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
   });
 
   withSeededRandom(0x60606060, () => {
-    // 1. MutatedEnderman: stride pulse variance > 1.25 at mid-range + far glitch-step afterimage
-    const me = new MutatedEndermanBoss(320, 0);
+    // 1. LongError: stride pulse variance > 1.25 at mid-range + far glitch-step afterimage
+    const me = new LongErrorBoss(320, 0);
     me.actionCooldown = 99;
     me._stareCooldown = 99;
     me._glitchStepCooldown = 99;
@@ -2678,14 +2679,14 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
       meV.push(Math.abs(me.vx));
     }
     const meRatio = Math.max(...meV.slice(15)) / Math.max(1, Math.min(...meV.slice(15)));
-    assert.ok(meRatio > 1.25, `MutatedEnderman stride ratio=${meRatio.toFixed(2)}`);
+    assert.ok(meRatio > 1.25, `LongError stride ratio=${meRatio.toFixed(2)}`);
     me.x = 640;
     me._glitchStepCooldown = 0;
     me.update(DT, 0, makeP(0, -1), [], null);
-    assert.ok(me.afterimageAlpha > 0, 'MutatedEnderman triggers far glitch-step afterimage');
+    assert.ok(me.afterimageAlpha > 0, 'LongError triggers far glitch-step afterimage');
 
     // 2. Warden: acoustic tracking lags behind silent teleport until periodic sniffing pause
-    const wd = new WardenBoss(320, 0);
+    const wd = new LightSleeperBoss(320, 0);
     wd.actionCooldown = 99;
     wd.update(DT, 0, makeP(0, -1, 220), [], null);
     const heardNoise = wd.lastNoiseX;
@@ -2698,7 +2699,7 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
     assert.ok(sawSniff, 'Warden enters periodic sniffing pause');
 
     // 3. Creaking: statue freeze (vx===0, facing locked) when observed vs ratchet bursts when unobserved
-    const cr = new CreakingBoss(320, 0);
+    const cr = new OldTockBoss(320, 0);
     cr.actionCooldown = 99;
     cr.facing = -1;
     cr.update(DT, 0, makeP(420, -1), [], null); // player at 420 facing left looks at cr@320
@@ -2713,14 +2714,14 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
     const crRatio = Math.max(...crBurstSpeeds) / Math.max(1, Math.min(...crBurstSpeeds));
     assert.ok(crRatio > 1.5, `Creaking unobserved ratchet ratio=${crRatio.toFixed(2)}`);
 
-    // 4. EnderDragon: non-zero hoverAltitude + recovery perchBlend > 0.5
-    const ed = new EnderDragonBoss(320, 0);
+    // 4. Foldwing: non-zero hoverAltitude + recovery perchBlend > 0.5
+    const ed = new FoldwingBoss(320, 0);
     ed.startSwoop({ x: 0, y: 0, facing: 1 }, null);
     for (let i = 0; i < 25; i++) ed.update(DT, 0, makeP(0, 1), [], null);
-    assert.ok(ed.hoverAltitude > 90, `EnderDragon swoop_windup altitude=${ed.hoverAltitude}`);
+    assert.ok(ed.hoverAltitude > 90, `Foldwing swoop_windup altitude=${ed.hoverAltitude}`);
     ed.recover(0.8);
     for (let i = 0; i < 20; i++) ed.update(DT, 0, makeP(0, 1), [], null);
-    assert.ok(ed.perchBlend > 0.5, `EnderDragon recovery perchBlend=${ed.perchBlend}`);
+    assert.ok(ed.perchBlend > 0.5, `Foldwing recovery perchBlend=${ed.perchBlend}`);
 
     // 5. Mercenary 4 roles from identical start (180 px): Ballista > Hazard > Agent > Primal
     const roles = ['mercenary_ballista', 'mercenary_hazard', 'mercenary_agent', 'mercenary_primal'];
@@ -2756,18 +2757,18 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
     const koDist = Math.abs(ko.x - player.x);
     assert.ok(koDist >= 170 && koDist <= 280, `KingOrange poised hold=${koDist.toFixed(1)}`);
 
-    // 8. HerobrineBoss: locks blinkTargetX on windup frame 1 & triggers idle glitch-step
-    const hb = new HerobrineBoss(450, 0);
+    // 8. NobodyBoss: locks blinkTargetX on windup frame 1 & triggers idle glitch-step
+    const hb = new NobodyBoss(450, 0);
     hb._stareCooldown = 99;
     hb._starePauseTimer = 0;
     hb._glitchStepCooldown = 0;
     hb.actionCooldown = 99;
     hb.update(DT, 0, player, [], null);
-    assert.ok(hb.afterimageAlpha > 0, 'Herobrine far idle glitch-step sets afterimageAlpha > 0');
+    assert.ok(hb.afterimageAlpha > 0, 'Nobody far idle glitch-step sets afterimageAlpha > 0');
     hb.startBlinkStrike({ x: 80, y: 0, facing: 1 }, null);
     const lockedTarget = hb.blinkTargetX;
     hb.update(DT, 0, { x: 350, y: 0, facing: -1 }, [], null);
-    assert.equal(hb.blinkTargetX, lockedTarget, 'Herobrine blinkTargetX locked during windup');
+    assert.equal(hb.blinkTargetX, lockedTarget, 'Nobody blinkTargetX locked during windup');
 
     // 9. VictimBoss: poised ~240 px executive spacing
     const vb = new VictimBoss(380, 0);
@@ -2787,7 +2788,7 @@ test('Fairness: new attack picks never add a faster or unseen option', () => {
       cat.actionPhase = 'idle';
       cat.attackCooldown = 0;
       cat.isGrounded = true;
-      cat.updateClanBossAI(170, { x: 0, y: 0, z: 0, isDead: false }, null, []);
+      cat.updateReplayBossAI(170, { x: 0, y: 0, z: 0, isDead: false }, null, []);
       if (cat.actionKind === 'cat_swipe') swipes++;
     }
     assert.equal(swipes, 0, 'no swipe from 150-185 px');

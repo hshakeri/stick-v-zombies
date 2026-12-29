@@ -74,10 +74,10 @@ if (typeof globalThis.window === 'undefined') {
 }
 
 const THREE = await import('../3d/lib/three.module.min.js');
-const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=13.7');
-const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.6');
-const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.0');
-const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=2.3');
+const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=13.8');
+const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.7');
+const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.1');
+const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=2.4');
 
 // The arena is split across arena3d.js and its parts; read them as one source.
 const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js', 'arena3d_themes_world.js', 'arena3d_themes_desktop.js', 'arena3d_backdrops.js']

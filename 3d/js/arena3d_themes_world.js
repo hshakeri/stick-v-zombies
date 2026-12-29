@@ -7,11 +7,11 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.4';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.5';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.3';
+} from './arena3d_shared.js?v=2.4';
 
 export const WORLD_THEME_BUILDERS = {
   buildAncientCityRuins() {
@@ -207,7 +207,7 @@ export const WORLD_THEME_BUILDERS = {
     leavesTex.isShared = true;
     const mossTex = getVoxelTexture('pale_moss', 2, 1);
     mossTex.isShared = true;
-    const heartTex = getVoxelTexture('creaking_heart', 1, 1);
+    const heartTex = getVoxelTexture('clock_heart', 1, 1);
     heartTex.isShared = true;
 
     const oakMat = new THREE.MeshStandardMaterial({
@@ -240,7 +240,7 @@ export const WORLD_THEME_BUILDERS = {
       roughness: 0.35
     });
 
-    // 1. Center Gnarled Ancient Pale Oak & Suspended Creaking Heart Shrine
+    // 1. Center Gnarled Ancient Pale Oak & Suspended Clock Heart Shrine
     const shrine = new THREE.Group();
     shrine.name = 'paleGardenHeartShrine';
     shrine.position.set(0, 0, -11.4);
@@ -252,7 +252,7 @@ export const WORLD_THEME_BUILDERS = {
     rootStep.position.y = 0.98;
     shrine.add(rootMound, rootStep);
 
-    // Twin gnarled Pale Oak trunks arching around the glowing Creaking Heart cavity
+    // Twin gnarled Pale Oak trunks arching around the glowing Clock Heart cavity
     const trunkL = new THREE.Mesh(new THREE.BoxGeometry(1.75, 7.6, 1.75), oakMat);
     trunkL.position.set(-2.65, 4.4, 0);
     trunkL.rotation.z = -0.14;
@@ -276,7 +276,7 @@ export const WORLD_THEME_BUILDERS = {
       this.floatingProps.push(mossStrand);
     }
 
-    // Glowing Resin Clump Bark Veins leading into the Creaking Heart
+    // Glowing Resin Clump Bark Veins leading into the Clock Heart
     for (const vx of [-1.85, 1.85]) {
       const vein = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.8, 0.28), resinGlowMat);
       vein.position.set(vx, 4.85, 0.82);
@@ -284,13 +284,13 @@ export const WORLD_THEME_BUILDERS = {
       shrine.add(vein);
     }
 
-    // Central Pulsing Creaking Heart Block & Resin Aura Ring
+    // Central Pulsing Clock Heart Block & Resin Aura Ring
     const heartMesh = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.15, 2.15), heartMat);
     heartMesh.position.set(0, 5.15, 0.15);
     const resinRing = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.11, 8, 22), resinGlowMat);
     resinRing.position.set(0, 5.15, 0.2);
 
-    const plaqueTex = makeTextSignTexture('PALE GARDEN // CREAKING HEART', "DON'T BLINK · SHATTER THE PUPPET", '#181b20', '#fb923c', '#f8fafc');
+    const plaqueTex = makeTextSignTexture('PALE GARDEN // CLOCK HEART', "DON'T BLINK · STOP THE CLOCK", '#181b20', '#fb923c', '#f8fafc');
     const plaque = new THREE.Mesh(
       new THREE.PlaneGeometry(5.0, 1.05),
       new THREE.MeshBasicMaterial({ map: plaqueTex })
@@ -1708,7 +1708,7 @@ export const WORLD_THEME_BUILDERS = {
       : (theme === 'command_realm' || theme === 'trophy' ? 'gold_block'
       : (theme === 'lucky_orb' ? 'lucky_block'
       : (theme === 'aether' ? 'holystone'
-      : (theme === 'creeper_clan' ? this.currentFloorKey : getThemeFloorTextureKey(theme)))));
+      : (theme === 'film_set' ? this.currentFloorKey : getThemeFloorTextureKey(theme)))));
     const blockMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, 1, 4),
       roughness: 0.55

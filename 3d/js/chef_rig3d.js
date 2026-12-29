@@ -3,30 +3,7 @@
 // The fight is in chef_scorch.js, the 2D drawing in 2d/chef2d.js.
 import * as THREE from '../lib/three.module.min.js';
 
-const matte = (color, roughness = 0.62, metalness = 0.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-const lit = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity });
-
-function box(parent, mat, w, h, d, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  parent.add(m);
-  return m;
-}
-function ball(parent, mat, r, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), mat);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  parent.add(m);
-  return m;
-}
-function tube(parent, mat, r0, r1, h, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 14), mat);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  parent.add(m);
-  return m;
-}
+import { ball, box, lit, matte, tube } from './rig_kit3d.js?v=1.0';
 
 /** The cleaver he throws: a square blade with a hole, on a riveted handle. */
 export function createCleaverMesh3D() {

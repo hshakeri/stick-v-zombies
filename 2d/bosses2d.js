@@ -1,27 +1,28 @@
 // ============================================================================
 // Stick vs Zombies — Pure 2D Canvas Boss & Weapon Renderers
-//   - EnderDragonBoss (Stage 18: The End)
-//   - WardenBoss      (Stage 20: Ancient City)
-//   - CreakingBoss        (Stage 22: Pale Garden — Gaze-Freeze & Resin Heart-Tether)
-//   - MutatedEndermanBoss (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
+//   - Foldwing, The Light Sleeper, Old Tock, The Long Error, Nobody and Director
+//     Kaboom: what they do to the world is here, their figures are in cast2d.js
 //   - ChefScorchBoss      (secret boss, drawn in chef2d.js)
 //   - MercenaryBoss       (Stage 33: Rocket Corp — Agent, Ballista, Primal, Hazard)
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.2';
-import { installArsenal } from '../3d/js/arsenal.js?v=1.3';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.3';
+import { installArsenal } from '../3d/js/arsenal.js?v=1.4';
 import {
-  EnderDragonBoss,
-  WardenBoss,
-  CreakingBoss,
-  MutatedEndermanBoss,
+  FoldwingBoss,
+  LightSleeperBoss,
+  OldTockBoss,
+  LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=13.6';
+} from '../3d/js/campaign3d.js?v=13.7';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=2.7';
-import { drawChefScorch2D } from './chef2d.js?v=1.0';
+} from '../3d/js/chef_scorch.js?v=2.8';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.3';
+import { Zombie } from '../js/entities/zombies.js?v=11.3';
+import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.0';
+import { drawChefScorch2D } from './chef2d.js?v=1.1';
 
 let installed2DBosses = false;
 
@@ -106,8 +107,8 @@ export function install2DBossAndWeaponRenderers() {
     ctx.restore();
   };
 
-  // 3. EnderDragonBoss 2D Canvas Renderer
-  EnderDragonBoss.prototype.draw = function drawEnderDragon2D(ctx, crowded = false) {
+  // 3. FoldwingBoss 2D Canvas Renderer
+  FoldwingBoss.prototype.draw = function drawFoldwingInWorld(ctx, crowded = false) {
     if (this.isDead) return;
     const t = this.animTimer || 0;
     const isSwoop = this.state === 'swoop_active';
@@ -125,7 +126,6 @@ export function install2DBossAndWeaponRenderers() {
       : fallbackHover;
     const drawX = this.x + flinchShiftX;
     const drawY = this.y + hoverOffset;
-    const wingFlap = Math.sin(t * (this.phase === 2 ? 12 : 8.5)) * 38;
     const bank = Number.isFinite(this.bankAngle) ? this.bankAngle : 0;
     const pitch = Number.isFinite(this.pitchAngle) ? this.pitchAngle : 0;
     const bodyTilt = Math.max(-0.45, Math.min(0.45, pitch * 0.7 + bank * 0.25 - flinch * 0.18));
@@ -166,94 +166,23 @@ export function install2DBossAndWeaponRenderers() {
       ctx.rotate(bodyTilt);
     }
 
-    if (this.phase === 2 && !crowded) {
-      ctx.shadowColor = '#d946ef';
-      ctx.shadowBlur = 22;
-    }
-
-    // Back Wing
-    ctx.fillStyle = 'rgba(126, 34, 206, 0.52)';
-    ctx.strokeStyle = '#4c1d95';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(-10, -14);
-    ctx.lineTo(-58, -62 - wingFlap * 0.7);
-    ctx.lineTo(-104, -22 - wingFlap * 0.5);
-    ctx.lineTo(-42, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Articulated 4-Segment Whipping Tail + Purple Spine Plates
-    for (let s = 1; s <= 4; s++) {
-      const tx = -36 - s * 22;
-      const ty = 4 + Math.sin(t * 6 - s * 0.7) * (4 + s * 2.5);
-      ctx.fillStyle = this.isHurt ? '#ffffff' : '#18181b';
-      ctx.fillRect(tx, ty - 7 + s, 20, 14 - s * 1.6);
-      ctx.fillStyle = '#c084fc';
-      ctx.fillRect(tx + 5, ty - 12 + s, 8, 5);
-    }
-
-    // Armored Obsidian Body
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#0f0a19';
-    ctx.strokeStyle = '#a855f7';
-    ctx.lineWidth = 2.5;
-    ctx.fillRect(-42, -18, 78, 34);
-    ctx.strokeRect(-42, -18, 78, 34);
-    for (let p = -30; p <= 18; p += 16) {
-      ctx.fillStyle = '#d946ef';
-      ctx.fillRect(p, -25, 10, 7);
-    }
-
-    // Front Bat Wing
-    ctx.fillStyle = 'rgba(192, 132, 252, 0.55)';
-    ctx.strokeStyle = '#e879f9';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(4, -10);
-    ctx.lineTo(-34, -74 + wingFlap);
-    ctx.lineTo(-96, -34 + wingFlap * 0.8);
-    ctx.lineTo(-24, 12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Neck & Snapping Dragon Head
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#18181b';
-    ctx.fillRect(28, -14, 24, 18);
-    ctx.fillRect(46, -24, 34, 22);
-    // Horns
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(48, -33, 12, 9);
-    // Glowing Magenta Eyes
-    ctx.fillStyle = '#f0abfc';
-    ctx.fillRect(64, -18, 9, 5);
-
-    // Lower Jaw (opens wide during Dragon's Breath)
-    const jawDrop = (this.state === 'breath_windup' || this.state === 'breath_active') ? 12 : 3;
-    ctx.fillStyle = '#27272a';
-    ctx.fillRect(50, -2 + jawDrop * 0.6, 28, 9);
-
-    if (this.state === 'breath_windup' || this.state === 'breath_active') {
-      ctx.fillStyle = '#e879f9';
-      ctx.beginPath();
-      ctx.arc(82, -2, 12 + Math.sin(t * 24) * 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
+    drawFoldwing(ctx, {
+      t,
+      flap: Math.sin(t * (this.phase === 2 ? 12 : 8.5)) * (1 - perch * 0.55),
+      breath: this.state === 'breath_windup' ? 0.35 + this.getActionRenderPhase() * 0.65 : (this.state === 'breath_active' ? 1 : 0),
+      rage: this.phase === 2 && !crowded,
+      hurt: this.isHurt
+    });
     ctx.restore();
   };
 
-  // 4. WardenBoss 2D Canvas Renderer (Stage 20: Ancient City)
-  WardenBoss.prototype.draw = function drawWardenBoss2D(ctx, crowded = false) {
+  // 4. LightSleeperBoss 2D Canvas Renderer (Stage 20: Ancient City)
+  LightSleeperBoss.prototype.draw = function drawLightSleeperInWorld(ctx, crowded = false) {
     if (this.isDead) return;
     const t = this.animTimer || 0;
     const dir = this.facing >= 0 ? 1 : -1;
-    const isSniffing = Boolean(this.sniffing);
     const flinch = this.flinchTimer > 0 ? Math.min(1, this.flinchTimer / 0.18) : 0;
     const flinchShiftX = flinch > 0 ? -dir * flinch * 4 : 0;
-    const walk = Math.abs(this.vx) > 10 || this.state === 'charge_active' ? Math.sin(t * 9) * 14 : 0;
-    const heartPulse = 0.72 + Math.sin(t * (this.phase === 2 ? 12 : 6.5)) * 0.28;
     const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     ctx.save();
@@ -301,99 +230,27 @@ export function install2DBossAndWeaponRenderers() {
 
     ctx.translate(this.x + flinchShiftX, this.y);
     ctx.scale(dir, 1);
-
-    if ((this.phase === 2 || this.state === 'sonic_windup') && !crowded) {
-      ctx.shadowColor = '#06b6d4';
-      ctx.shadowBlur = 18;
-    }
-
-    // Thick Sculk Legs
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#082635';
-    ctx.strokeStyle = '#0e7490';
-    ctx.lineWidth = 2.5;
-    ctx.fillRect(-24 + walk * 0.6, -42, 20, 42);
-    ctx.strokeRect(-24 + walk * 0.6, -42, 20, 42);
-    ctx.fillRect(6 - walk * 0.6, -42, 20, 42);
-    ctx.strokeRect(6 - walk * 0.6, -42, 20, 42);
-
-    // Upper body with subtle flinch lean-back recoil
-    ctx.save();
-    if (flinch > 0) {
-      ctx.translate(0, -42);
-      ctx.rotate(-flinch * 0.14);
-      ctx.translate(0, 42);
-    }
-
-    // Hulking Torso + Bone Ribcage + Pulsing Cyan Soul Heart
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#061e2b';
-    ctx.fillRect(-30, -102, 62, 62);
-    ctx.strokeRect(-30, -102, 62, 62);
-
-    // Pulsing Soul Heart Core
-    ctx.fillStyle = `rgba(34, 211, 238, ${heartPulse})`;
-    ctx.fillRect(-14, -88, 30, 32);
-    ctx.fillStyle = '#cffafe';
-    ctx.fillRect(-7, -80, 16, 16);
-
-    // Bone-white Ribs framing the Soul Heart
-    ctx.fillStyle = '#d6d3c4';
-    for (let ry = -92; ry <= -62; ry += 14) {
-      ctx.fillRect(-26, ry, 14, 6);
-      ctx.fillRect(14, ry, 14, 6);
-    }
-
-    // Heavy Gorilla-Like Sculk Arms with Bone Knuckles
-    const slamLift = this.state === 'slam_windup' ? -36 : (this.state === 'slam_active' ? 18 : 0);
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#0b3142';
-    ctx.fillRect(16 - walk * 0.5, -96 + slamLift, 20, 66);
-    ctx.strokeRect(16 - walk * 0.5, -96 + slamLift, 20, 66);
-    ctx.fillStyle = '#d6d3c4';
-    ctx.fillRect(16 - walk * 0.5, -36 + slamLift, 20, 9);
-
-    // Wide Blind Sculk Head + Roaring Mouth + Vibrating Cyan Sculk Tendrils (tilts upward when sniffing)
-    ctx.save();
-    if (isSniffing) {
-      ctx.translate(2, -102);
-      ctx.rotate(-0.18 + Math.sin(t * 14) * 0.06);
-      ctx.translate(2, 100);
-    }
-    ctx.fillStyle = this.isHurt ? '#ffffff' : '#082635';
-    ctx.fillRect(-26, -138, 56, 38);
-    ctx.strokeRect(-26, -138, 56, 38);
-    // Gaping mouth (no eyes!)
-    const roarOpen = (this.state === 'sonic_windup' || this.state === 'sonic_active' || this.phase === 2) ? 16 : 9;
-    ctx.fillStyle = '#02080d';
-    ctx.fillRect(-6, -122, 28, roarOpen);
-    ctx.fillStyle = '#d6d3c4';
-    ctx.fillRect(-4, -122, 6, 4);
-    ctx.fillRect(12, -122, 6, 4);
-
-    // Vibrating Bioluminescent Sculk Tendril Ears (rapid frantic buzz while sniffing)
-    const vib = isSniffing
-      ? Math.sin(t * 58) * 9
-      : Math.sin(t * 28) * (this.state === 'sonic_windup' || this.phase === 2 ? 6 : 2.5);
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(-24, -126);
-    ctx.quadraticCurveTo(-48, -142 + vib, -54, -120 - vib);
-    ctx.moveTo(28, -126);
-    ctx.quadraticCurveTo(50, -144 - vib, 56, -122 + vib);
-    ctx.stroke();
-    ctx.restore(); // head
-
-    ctx.restore(); // upper body
+    if (flinch > 0) ctx.rotate(-flinch * 0.08);
+    const act = this.getActionRenderPhase ? this.getActionRenderPhase() : 0;
+    drawSleeper(ctx, {
+      t,
+      walk: Math.abs(this.vx) > 10 || this.state === 'charge_active' ? t * 9 : 0,
+      swing: this.state === 'slam_windup' ? Math.min(1, act * 1.6) : (this.state === 'slam_active' ? 1 - act * 2.4 : 0),
+      sonic: this.state === 'sonic_windup' ? act * 0.7 : (this.state === 'sonic_active' ? 1 : 0),
+      ears: this.sniffing ? 1 : 0,
+      awake: this.phase === 2,
+      hurt: this.isHurt
+    });
     ctx.restore();
   };
 
-  // 5. CreakingBoss 2D Canvas Renderer (Stage 21: Pale Garden)
-  CreakingBoss.prototype.draw = function drawCreakingBoss2D(ctx, crowded = false) {
+  // 5. OldTockBoss 2D Canvas Renderer (Stage 21: Pale Garden)
+  OldTockBoss.prototype.draw = function drawOldTockInWorld(ctx, crowded = false) {
     if (this.isDead) return;
-    const isStatue = Boolean(this.isObserved || this.actionKind === 'creaking_statue');
+    const isStatue = Boolean(this.isObserved || this.actionKind === 'tock_statue');
     const rawT = this.animTimer || 0;
     // Quantized jerky wooden puppet steps when unobserved; frozen at 0 when watched!
     const puppetT = isStatue ? 0 : Math.floor(rawT * 9) / 9;
-    const stride = isStatue ? 0 : (Math.abs(this.vx) > 12 || this.state === 'blink_active' ? Math.sin(puppetT * 12) * 16 : 0);
     const flinch = (!isStatue && this.flinchTimer > 0) ? Math.min(1, this.flinchTimer / 0.18) : 0;
     const dir = this.facing >= 0 ? 1 : -1;
     const flinchShiftX = flinch > 0 ? -dir * flinch * 4 : 0;
@@ -422,7 +279,7 @@ export function install2DBossAndWeaponRenderers() {
     }
 
     // 1. Resin Heart-Tether Particle Stream to Center Pale Oak Shrine (0, groundY - 165)
-    const showTether = this.isHurt || this.actionKind === 'creaking_surge' || this.state === 'phase_shift' || this.isAwakened;
+    const showTether = this.isHurt || this.actionKind === 'tock_surge' || this.state === 'phase_shift' || this.isAwakened;
     if (showTether) {
       const shrineX = 0;
       const shrineY = (this.groundY || 0) - 165;
@@ -431,7 +288,7 @@ export function install2DBossAndWeaponRenderers() {
 
       ctx.save();
       ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
-      ctx.lineWidth = this.actionKind === 'creaking_surge' ? 4.5 : 2.5;
+      ctx.lineWidth = this.actionKind === 'tock_surge' ? 4.5 : 2.5;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
       ctx.moveTo(chestX, chestY);
@@ -471,95 +328,35 @@ export function install2DBossAndWeaponRenderers() {
     }
 
     ctx.translate(this.x + flinchShiftX, this.y);
+    ctx.save();
     ctx.scale(dir, 1);
-
-    if (this.phase === 2 && !crowded) {
-      ctx.shadowColor = '#f97316';
-      ctx.shadowBlur = 16;
-    }
-
-    const barkBase = this.isHurt ? '#ffffff' : (isStatue ? '#94a3b8' : '#b8bec6');
-    const barkDark = '#475569';
-
-    // Asymmetrical Pale Oak Stilt Legs (left leg thin & knotted, right leg thicker & crooked)
-    ctx.fillStyle = barkBase;
-    ctx.strokeStyle = barkDark;
-    ctx.lineWidth = 2.2;
-    ctx.fillRect(-18 + stride, -54, 11, 54);
-    ctx.strokeRect(-18 + stride, -54, 11, 54);
-    ctx.fillRect(6 - stride, -58, 14, 58);
-    ctx.strokeRect(6 - stride, -58, 14, 58);
-    // Glowing orange resin sap seam on right leg
-    ctx.fillStyle = '#f97316';
-    ctx.fillRect(11 - stride, -40, 4, 18);
-
-    // Crooked Wooden Puppet Trunk + Glowing Orange Resin Heart Core
-    ctx.save();
-    ctx.rotate(isStatue ? 0 : 0.09 - flinch * 0.18);
-    ctx.fillStyle = barkBase;
-    ctx.fillRect(-17, -104, 34, 50);
-    ctx.strokeRect(-17, -104, 34, 50);
-
-    // Vertical bark grain striations
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(-10, -100, 3, 42);
-    ctx.fillRect(7, -100, 3, 42);
-
-    // Resin Heart Core in chest cavity
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(-7, -86, 15, 18);
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(-3, -81, 7, 8);
-
-    // Asymmetrical Lanky Branch Arms (one long dragging claw, one high crooked branch)
-    const slashSwing = isStatue ? 0 : (this.state === 'blink_active' ? -24 : stride * 0.7);
-    ctx.fillStyle = barkBase;
-    ctx.fillRect(14, -98 + slashSwing * 0.4, 11, 66);
-    ctx.strokeRect(14, -98 + slashSwing * 0.4, 11, 66);
-    ctx.fillRect(-26, -108 - slashSwing * 0.4, 10, 52);
-    ctx.strokeRect(-26, -108 - slashSwing * 0.4, 10, 52);
-
-    // Crooked 3-Prong Pale Oak Crown Head + 3 Vertically-Staggered Glowing Orange Eyes!
-    ctx.save();
-    ctx.translate(2, -124);
-    ctx.rotate(isStatue ? -0.14 : -0.14 + Math.sin(puppetT * 7) * 0.06);
-    ctx.fillStyle = barkBase;
-    ctx.fillRect(-18, -22, 36, 40);
-    ctx.strokeRect(-18, -22, 36, 40);
-
-    // 3 Asymmetrical Crown Prongs
-    ctx.fillRect(-18, -38, 9, 16);
-    ctx.strokeRect(-18, -38, 9, 16);
-    ctx.fillRect(-3, -46, 10, 24);
-    ctx.strokeRect(-3, -46, 10, 24);
-    ctx.fillRect(10, -34, 8, 12);
-    ctx.strokeRect(10, -34, 8, 12);
-
-    // 3 Signature Vertically-Staggered Glowing Orange Eyes!
-    ctx.fillStyle = '#f97316';
-    ctx.fillRect(-10, -15.5, 8, 7);
-    ctx.fillRect(4, -7.5, 8, 7);
-    ctx.fillRect(-5, 2.5, 8, 7);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-7.5, -13.5, 3.5, 3.5);
-    ctx.fillRect(6.5, -5.5, 3.5, 3.5);
-    ctx.fillRect(-2.5, 4.5, 3.5, 3.5);
-    ctx.restore();
+    if (flinch > 0) ctx.rotate(-flinch * 0.12);
+    const act = this.getActionRenderPhase ? this.getActionRenderPhase() : 0;
+    drawTock(ctx, {
+      t: puppetT,
+      walk: Math.abs(this.vx) > 12 || this.state === 'blink_active' ? puppetT * 12 : 0,
+      still: isStatue,
+      slash: this.state === 'blink_active' ? 1 : (this.state === 'blink_windup' ? act * 0.4 : 0),
+      plunge: this.state === 'roots_windup' ? -act * 0.6 : (this.state === 'roots_active' ? 1 : 0),
+      heat: this.state === 'surge_windup' ? act : (this.state === 'surge_active' ? 1 : 0),
+      late: this.phase === 2,
+      hurt: this.isHurt
+    });
     ctx.restore();
 
-    // Gaze-Freeze Bark Statue Indicator
+    // Somebody is looking
     if (isStatue) {
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('👁 FROZEN', 0, -172);
+      ctx.fillText('👁 STOPPED', 0, -196);
     }
 
     ctx.restore();
   };
 
-  // 5b. MutatedEndermanBoss 2D Canvas Renderer (Stage 26: The Far Lands — AvM 38–39)
-  MutatedEndermanBoss.prototype.draw = function drawMutatedEnderman2D(ctx, crowded = false) {
+  // 5b. LongErrorBoss 2D Canvas Renderer (Stage 26: The Far Lands — AvM 38–39)
+  LongErrorBoss.prototype.draw = function drawLongErrorInWorld(ctx, crowded = false) {
     if (this.isDead) return;
     const t = this.animTimer || 0;
     const dir = this.facing >= 0 ? 1 : -1;
@@ -573,8 +370,6 @@ export function install2DBossAndWeaponRenderers() {
     const stareJitter = stare > 0 ? Math.sin(t * 64) * 2.6 * stare : 0;
     const jitterX = Math.sin(snapT * 73.1) * 4.5 * glitch + stareJitter;
     const flinchShiftX = flinch > 0 ? -dir * flinch * 5 : 0;
-    const isMoving = Math.abs(this.vx) > 14 || this.state === 'blink_swipe';
-    const stride = isMoving ? Math.sin(t * 9) * 18 : 0;
     const gy = Number.isFinite(this.groundY) ? this.groundY : this.y;
 
     ctx.save();
@@ -663,16 +458,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.save();
       for (let k = 0; k < this.dropXs.length; k++) {
         const cx = this.dropXs[k];
-        ctx.fillStyle = k % 2 === 0 ? '#334155' : '#1e1b4b';
-        ctx.strokeStyle = k % 2 === 0 ? '#e879f9' : '#22d3ee';
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(cx - 24, gy - 48, 48, 48);
-        ctx.strokeRect(cx - 24, gy - 48, 48, 48);
-        // Missing-texture pixel glitch quadrant
-        ctx.fillStyle = '#e879f9';
-        ctx.fillRect(cx - 20, gy - 44, 14, 14);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(cx + 4, gy - 20, 14, 12);
+        drawScreenChunk(ctx, cx, gy - 24, 48, k % 2 ? 0.12 : -0.08);
       }
       ctx.restore();
     }
@@ -699,215 +485,19 @@ export function install2DBossAndWeaponRenderers() {
     ctx.scale(dir, 1);
     ctx.globalAlpha = alpha;
 
-    // Chromatic Far Lands Glitch Ghost Silhouette Offset (blur-free!)
-    if (glitch > 0.35 && !this.isHurt) {
-      const off = 4 + glitch * 4;
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.24)';
-      ctx.fillRect(-16 - off, -156, 32, 82);
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.26)';
-      ctx.fillRect(-16 + off, -152, 32, 82);
-    }
-
-    if (this.phase === 2 && !crowded) {
-      ctx.shadowColor = '#e879f9';
-      ctx.shadowBlur = 16;
-    }
-
-    const bodyFill = this.isHurt ? '#ffffff' : '#0b0816';
-    const bodyMid = this.isHurt ? '#f5d0fe' : '#1b142d';
-    const rimStroke = this.isHurt ? '#e879f9' : '#4c1d95';
-
-    // 4. Extra-Tall Slender Fractured Enderman Stilt Legs (76px tall)
-    ctx.fillStyle = bodyFill;
-    ctx.strokeStyle = rimStroke;
-    ctx.lineWidth = 2;
-    // Left stilt leg
-    ctx.fillRect(-15 + stride * 0.7, -76, 9, 76);
-    ctx.strokeRect(-15 + stride * 0.7, -76, 9, 76);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-16 + stride * 0.7, -42, 11, 5);
-    // Right stilt leg
-    ctx.fillStyle = bodyFill;
-    ctx.fillRect(6 - stride * 0.7, -76, 9, 76);
-    ctx.strokeRect(6 - stride * 0.7, -76, 9, 76);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(5 - stride * 0.7, -36, 11, 5);
-
-    // 5. Back Outer Arm + Back Inner Arm (behind torso)
-    const slashAng = this.state === 'blink_swipe'
-      ? -1.2 + this.getActionRenderPhase() * 2.1
-      : (this.state === 'chunk_windup' ? -2.2 : (this.state === 'scream_attack' ? -1.4 : 0));
-
-    ctx.save();
-    ctx.translate(-16, -124);
-    ctx.rotate(-0.18 + slashAng * 0.65 - stride * 0.02);
-    ctx.fillStyle = bodyMid;
-    ctx.fillRect(-5, 0, 10, 92);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(-5, 42, 10, 5);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-6, 90, 4, 14);
-    ctx.fillRect(1, 90, 4, 16);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(-12, -102);
-    ctx.rotate(-0.6 + Math.sin(snapT * 14) * 0.2 + slashAng * 0.35);
-    ctx.fillStyle = bodyFill;
-    ctx.fillRect(-3.5, 0, 7, 56);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-3, 52, 6, 10);
-    ctx.restore();
-
-    // 6. Hunched Split Rib-Cage Torso + Glowing Void Core
-    ctx.save();
-    const baseTorsoRot = this.state === 'scream_attack' ? -0.14 : (this.state === 'blink_swipe' ? 0.16 : 0.08);
-    ctx.rotate(baseTorsoRot - flinch * 0.22);
-    // Spine & waist
-    ctx.fillStyle = bodyFill;
-    ctx.fillRect(-13, -128, 26, 54);
-    ctx.strokeRect(-13, -128, 26, 54);
-    // Broad jagged shoulders
-    ctx.fillStyle = bodyMid;
-    ctx.fillRect(-24, -134, 48, 18);
-    ctx.strokeRect(-24, -134, 48, 18);
-    // Shoulder corruption spikes
-    ctx.fillStyle = bodyFill;
-    ctx.fillRect(-26, -148, 8, 16);
-    ctx.fillRect(18, -152, 9, 20);
-    // Missing-texture Far Lands patch on shoulder
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-18, -132, 7, 7);
-    ctx.fillRect(-11, -125, 7, 7);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(10, -130, 8, 6);
-
-    // Pulsing Void Glitch Core inside exposed ribs
-    const coreH = 22 + Math.sin(t * (this.phase === 2 ? 15 : 7)) * 4;
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-7, -112 - coreH * 0.25, 14, coreH);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-3, -108, 6, 12);
-    // 3 rib shard bars framing core
-    ctx.fillStyle = bodyMid;
-    for (let r = 0; r < 3; r++) {
-      const ry = -114 + r * 11;
-      const spread = jaw * 3;
-      ctx.fillRect(-18 - spread, ry, 10, 4);
-      ctx.fillRect(8 + spread, ry, 10, 4);
-    }
-
-    // 7. Unhinging Screaming Enderman Head & Flashing Eyes
-    ctx.save();
-    ctx.translate(4, -148);
-    const stareHeadRot = stare > 0 ? Math.sin(t * 52) * 0.09 * stare : 0;
-    ctx.rotate(Math.sin(snapT * 9) * 0.1 * (0.4 + glitch) + stareHeadRot);
-    const jawDrop = jaw * 16;
-
-    // Bright screaming throat cavity when jaw splits open
-    if (jaw > 0.12) {
-      ctx.fillStyle = '#e879f9';
-      ctx.fillRect(-15, -6, 30, 8 + jawDrop);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-10, -3, 20, 3 + jawDrop * 0.72);
-    }
-
-    // Upper skull cranium
-    ctx.fillStyle = bodyFill;
-    ctx.fillRect(-18, -28 - jawDrop * 0.35, 36, 26);
-    ctx.strokeRect(-18, -28 - jawDrop * 0.35, 36, 26);
-    // Floating chromatic crown shards
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-17, -38 - jawDrop * 0.35 + Math.sin(t * 7) * 2.5, 8, 8);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(9, -40 - jawDrop * 0.35 + Math.cos(t * 7.5) * 2.5, 7, 10);
-
-    // Classic wide glowing magenta Enderman eyes + cyan chromatic echo + white pupils
-    const ey = -17 - jawDrop * 0.35;
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(-11, ey - 2, 11, 5);
-    ctx.fillRect(4, ey - 2, 11, 5);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-13, ey, 12, 6);
-    ctx.fillRect(2, ey, 12, 6);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-9, ey + 1, 5, 4);
-    ctx.fillRect(6, ey + 1, 5, 4);
-    // Flickering 3rd Far Lands forehead glitch-eye
-    if (Math.sin(t * 29) > (this.phase === 2 ? -0.45 : 0.15)) {
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(0, ey - 8, 7, 4);
-    }
-
-    // Separate hinged lower jaw + jagged pixel fangs
-    ctx.fillStyle = bodyMid;
-    ctx.fillRect(-16, 0 + jawDrop * 0.7, 32, 9);
-    ctx.strokeRect(-16, 0 + jawDrop * 0.7, 32, 9);
-    if (jaw > 0.18) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-11, -4 + jawDrop * 0.7, 4, 4);
-      ctx.fillRect(-2, -4 + jawDrop * 0.7, 4, 4);
-      ctx.fillRect(7, -4 + jawDrop * 0.7, 4, 4);
-    }
-    ctx.restore(); // head
-
-    ctx.restore(); // torso
-
-    // 8. Front Inner Arm + Front Massive Outer Claw Arm
-    ctx.save();
-    ctx.translate(12, -104);
-    ctx.rotate(0.55 + Math.cos(snapT * 13) * 0.22 - slashAng * 0.45);
-    ctx.fillStyle = bodyFill;
-    ctx.fillRect(-3.5, 0, 7, 58);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(-3, 54, 6, 11);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(18, -126);
-    ctx.rotate(0.16 - slashAng + stride * 0.02);
-    ctx.fillStyle = bodyFill;
-    ctx.strokeStyle = rimStroke;
-    ctx.fillRect(-6, 0, 12, 98);
-    ctx.strokeRect(-6, 0, 12, 98);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-6, 46, 12, 6);
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(-6, 86, 12, 5);
-    // 3 razor claws
-    ctx.fillStyle = bodyMid;
-    ctx.fillRect(-7, 96, 4, 16);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillRect(-1.5, 96, 4, 20);
-    ctx.fillStyle = bodyMid;
-    ctx.fillRect(4, 96, 4, 15);
-    ctx.restore();
-
-    // 9. Orbiting Corrupted Far Lands Glitch Chunks
-    const chunks = Math.max(0, Math.min(3, this.heldChunks ?? 3));
-    const liftChunks = this.state === 'chunk_windup';
-    for (let c = 0; c < chunks; c++) {
-      const ang = t * (liftChunks ? 5.6 : 2.1) + (c * Math.PI * 2) / 3;
-      const ox = Math.cos(ang) * (liftChunks ? 54 : 46);
-      const oy = (liftChunks ? -172 : -106) + Math.sin(ang) * (liftChunks ? 10 : 18);
-      ctx.fillStyle = c % 2 === 0 ? '#475569' : '#1e1b4b';
-      ctx.strokeStyle = c % 2 === 0 ? '#e879f9' : '#22d3ee';
-      ctx.lineWidth = 1.8;
-      ctx.fillRect(ox - 9, oy - 9, 18, 18);
-      ctx.strokeRect(ox - 9, oy - 9, 18, 18);
-      ctx.fillStyle = c % 2 === 0 ? '#e879f9' : '#22d3ee';
-      ctx.fillRect(ox - 6, oy - 6, 6, 6);
-    }
-
-    // 10. Drifting Ender-Glitch Static Pixels
-    for (let m = 0; m < 6; m++) {
-      const u = (t * (0.9 + (m % 3) * 0.25) + m / 6) % 1;
-      const mx = Math.sin(t * 2.5 + m * 1.3) * 38;
-      const my = -14 - u * 158;
-      ctx.fillStyle = m % 2 === 0 ? '#e879f9' : '#22d3ee';
-      ctx.fillRect(mx - 2.5, my - 2.5, 5, 5);
-    }
-
+    const act = this.getActionRenderPhase ? this.getActionRenderPhase() : 0;
+    if (flinch > 0) ctx.rotate(-flinch * 0.1);
+    drawLongError(ctx, {
+      t,
+      walk: Math.abs(this.vx) > 14 || this.state === 'blink_swipe' ? t * 9 : 0,
+      jaw,
+      glitch,
+      reach: this.state === 'blink_swipe' ? -1 + act * 2 : (this.state === 'chunk_windup' ? -1 : (this.state === 'chunk_slam' ? 0.8 : (this.state === 'scream_attack' ? -0.6 : 0))),
+      lift: this.state === 'chunk_windup',
+      facing: dir,
+      chunks: Math.max(0, Math.min(3, this.heldChunks ?? 3)),
+      hurt: this.isHurt
+    });
     ctx.restore();
   };
 
@@ -1135,7 +725,48 @@ export function install2DBossAndWeaponRenderers() {
     ctx.restore();
   };
 
-  // 7. Chef Scorch, drawn in chef2d.js
+  // 7. Nobody and Director Kaboom have their fights elsewhere (secret_bosses.js, zombies.js)
+  NobodyBoss.prototype.figure = function figure(ctx) {
+    const act = this.getActionRenderPhase();
+    drawNobody(ctx, {
+      t: this.animTimer || 0,
+      cast: this.state === 'pillars_windup' || this.state === 'bolts_cast' ? 0.3 + act * 0.7 : (this.state === 'pillars_active' ? 1 : 0),
+      sweep: this.state === 'blink_strike' ? act : 0,
+      loud: this.phase === 2,
+      hurt: this.isHurt
+    });
+  };
+  const drawReplayBoss = Zombie.prototype.drawReplayBoss;
+  Zombie.prototype.drawReplayBoss = function drawDirector(ctx, isFrozen = false) {
+    if (this.type !== 'director_kaboom') return drawReplayBoss.call(this, ctx, isFrozen);
+    const act = this.actionPhase ? this.getActionRenderPhase() || 0 : 0;
+    const blast = this.actionKind === 'kaboom_blast' && this.actionPhase !== 'recovery';
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 58, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(0, this.isGrounded ? Math.sin(this.animTimer * 2.4) * 2 : -5);
+    ctx.scale(this.facing * this.squashX * 1.22, this.squashY * 1.22);
+    if (this.actionKind === 'kaboom_leap') ctx.rotate(act * 0.1);
+    const t = this.animTimer;
+    drawKaboom(ctx, {
+      t,
+      walk: Math.abs(this.vx) > 12 && this.isGrounded ? t * 8 : 0,
+      fuse: blast ? act * 0.92 : 0,
+      shout: act * 0.8,
+      swell: Math.max(this.swellScale || 0, blast ? act : 0),
+      take: this.phase === 2 || this.hp < this.maxHp * 0.5 ? 2 : 1,
+      facing: this.facing,
+      hurt: this.isHurt,
+      cold: isFrozen
+    });
+    ctx.restore();
+    return undefined;
+  };
+
+  // 8. Chef Scorch, drawn in chef2d.js
   ChefScorchBoss.prototype.draw = function drawChefScorch(ctx, crowded = false) {
     drawChefScorch2D(ctx, this, crowded);
   };

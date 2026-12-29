@@ -326,23 +326,41 @@ function rootGateway(ctx, w, h) {
   ctx.fillText('#', w / 2 - 9, 300);
 }
 
-// The hollow: a creeper's face behind the trees.
-function creeperClan(ctx, w, h) {
-  ctx.fillStyle = '#26421f';
-  for (let x = 0; x < w; x += 96) ctx.fillRect(x + (hash(x) % 26), 138, 30, h);
-  ctx.fillStyle = '#3b6d2a';
-  for (let x = -20; x < w; x += 84) ctx.fillRect(x, 130, 100, 40 + (hash(x) % 46));
-  const px = 40;
-  const x0 = w / 2 - px * 4;
-  const y0 = h - px * 7.4;
-  for (let i = 0; i < 64; i++) {
-    ctx.fillStyle = ['#5fae3e', '#6fbf49', '#54993a'][hash(i) % 3];
-    ctx.fillRect(x0 + (i % 8) * px, y0 + Math.floor(i / 8) * px, px, px);
+// The set: red curtains, two lamps, and the countdown before a film starts.
+function filmSet(ctx, w, h) {
+  for (let x = 0; x < w; x += 32) {
+    ctx.fillStyle = (x / 32) % 2 ? '#7a2233' : '#932a3c';
+    if (x < 230 || x > w - 262) ctx.fillRect(x, 0, 32, h);
   }
-  ctx.fillStyle = '#0d150b';
-  for (const [c, r, cw, ch] of [[1, 2, 2, 2], [5, 2, 2, 2], [3, 4, 2, 3], [2, 5, 1, 3], [5, 5, 1, 3]]) {
-    ctx.fillRect(x0 + c * px, y0 + r * px, cw * px, ch * px);
-  }
+  ctx.fillStyle = '#e9dfc9';
+  ctx.fillRect(262, 142, w - 524, h - 176);
+  const cx = w / 2;
+  const cy = 142 + (h - 176) / 2;
+  ctx.strokeStyle = '#3a2a30';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 104, 0, Math.PI * 2);
+  ctx.moveTo(cx + 84, cy);
+  ctx.arc(cx, cy, 84, 0, Math.PI * 2);
+  ctx.moveTo(262, cy);
+  ctx.lineTo(w - 262, cy);
+  ctx.moveTo(cx, 142);
+  ctx.lineTo(cx, h - 34);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(58, 42, 48, 0.24)';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, 104, -Math.PI / 2, Math.PI * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3a2a30';
+  ctx.font = 'bold 128px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('3', cx, cy + 44);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255, 226, 140, 0.2)';
+  poly(ctx, [60, 110, 420, h, 220, h, 40, 130]);
+  poly(ctx, [w - 60, 110, w - 420, h, w - 220, h, w - 40, 130]);
 }
 
 // The desk after dark: something is looking over the edge.
@@ -440,7 +458,7 @@ export const STORY_MONITORS = Object.freeze({
   browser_glitch: { back: '#141f3c', frame: 0x2d3a58, air: 0x10132b, title: '#6ee7ff', paint: browserGlitch },
   cloud_cache: { back: '#3f7cab', frame: 0xdff3ff, air: 0x2f658f, title: '#ffffff', paint: cloudCache },
   root_gateway: { back: '#05130c', frame: 0x1c3a2c, air: 0x04110b, title: '#37ff80', paint: rootGateway },
-  creeper_clan: { back: '#14281a', frame: 0x3b2a18, air: 0x10200f, title: '#d5f477', paint: creeperClan },
+  film_set: { back: '#2a1626', frame: 0x5a2436, air: 0x1c1224, title: '#ffb58a', paint: filmSet },
   giant_cat: { back: '#2b1710', frame: 0x6d4022, air: 0x22130b, title: '#ffcf96', paint: giantCat },
   lucky_orb: { back: '#331a49', frame: 0xc8951a, air: 0x21112d, title: '#ffe06b', paint: luckyOrb },
   zero_day: { back: '#060a14', frame: 0x0b2b38, air: 0x060a14, title: '#67e8f9', paint: zeroDay },
@@ -449,7 +467,7 @@ export const STORY_MONITORS = Object.freeze({
 
 /** The story monitor for a stage, or null when the theme has a landscape of its own. */
 export function getStoryMonitor(theme, stage = 0) {
-  if (theme === 'creeper_clan' && stage === 16) return STORY_MONITORS.giant_cat;
+  if (theme === 'film_set' && stage === 16) return STORY_MONITORS.giant_cat;
   return STORY_MONITORS[theme] || null;
 }
 

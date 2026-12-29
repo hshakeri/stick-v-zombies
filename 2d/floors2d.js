@@ -326,30 +326,38 @@ function gatewayFloor(ctx, groundY, x0, x1, manager, t) {
   eachCell(x0, x1, 26, 0, (x) => ctx.fillRect(x + 4, groundY + 12, 16, 18));
 }
 
-// 15: grass and dirt from the clan's hollow, dug out where creepers went off.
-function clanFloor(ctx, groundY, x0, x1) {
-  base(ctx, x0, x1, groundY, '#4a3220', '#4e8a2f', '#35601f');
-  const px = 14;
-  eachCell(x0, x1, px, 0, (x, i) => {
-    const n = hash(i);
-    ctx.fillStyle = ['#5c9e38', '#69ad41', '#4e8a2f'][n % 3];
-    ctx.fillRect(x, groundY, px, 20 + (n % 3) * px * 0.5);
-  });
-  const dirt = ['#5d402a', '#6b4b32', '#523724', '#7a7772'];
+// 15: a film set. Dark boards, tape crosses for the marks, cables that trip you up.
+function filmFloor(ctx, groundY, x0, x1) {
+  base(ctx, x0, x1, groundY, '#2b1c2e', '#7a4a4a', '#ff9a6b');
   for (let row = 0; row < 7; row++) {
-    const y = groundY + 34 + row * 28;
-    eachCell(x0, x1, 28, 0, (x, i) => {
-      const n = hash(i, row + 1);
-      if (n % 3 === 0) return;
-      ctx.fillStyle = dirt[n % 11 === 0 ? 3 : n % 3];
-      ctx.fillRect(x, y, 28, 28);
+    const y = groundY + 10 + row * 34;
+    eachCell(x0, x1, 190, row % 2 ? 95 : 0, (x, i) => {
+      ctx.fillStyle = ['#4a3040', '#553748', '#412a3a'][hash(i, row + 1) % 3];
+      ctx.fillRect(x + 2, y, 186, 31);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fillRect(x + 8, y + 14, 5, 5);
+      ctx.fillRect(x + 176, y + 14, 5, 5);
     });
   }
-  ctx.fillStyle = '#23170d';
-  eachCell(x0 - 120, x1 + 120, 460, 170, (x) => {
-    ctx.fillRect(x, groundY + 62, 112, 42);
-    ctx.fillRect(x + 14, groundY + 48, 84, 70);
+  ctx.strokeStyle = '#ffd23e';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  eachCell(x0, x1, 420, 150, (x) => {
+    ctx.moveTo(x, groundY + 18);
+    ctx.lineTo(x + 34, groundY + 38);
+    ctx.moveTo(x + 34, groundY + 18);
+    ctx.lineTo(x, groundY + 38);
   });
+  ctx.stroke();
+  ctx.strokeStyle = '#140d18';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  eachCell(x0, x1, 420, 0, (x) => {
+    ctx.moveTo(x, groundY + 62);
+    ctx.quadraticCurveTo(x + 105, groundY + 92, x + 210, groundY + 62);
+    ctx.quadraticCurveTo(x + 315, groundY + 34, x + 420, groundY + 62);
+  });
+  ctx.stroke();
 }
 
 // 16: the desk the monitor stands on. This is the cat's, and it knows it.
@@ -431,7 +439,7 @@ export const STAGE_FLOORS_2D = Object.freeze({
   command_realm: commandFloor,
   browser_glitch: browserFloor,
   root_gateway: gatewayFloor,
-  creeper_clan: clanFloor,
+  film_set: filmFloor,
   giant_cat: deskFloor,
   zero_day: transformFloor,
   trophy: galleryFloor
@@ -439,7 +447,7 @@ export const STAGE_FLOORS_2D = Object.freeze({
 
 /** Floor key for a stage: the two archive replays share a theme and need different ground. */
 export function stageFloorKey2D(manager) {
-  if (manager.theme === 'creeper_clan' && manager.currentStage === 16) return 'giant_cat';
+  if (manager.theme === 'film_set' && manager.currentStage === 16) return 'giant_cat';
   return STAGE_FLOORS_2D[manager.theme] ? manager.theme : 'desktop';
 }
 

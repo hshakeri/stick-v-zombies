@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=11.2';
-import { particles } from '../engine/particles.js?v=11.2';
-import { audio } from '../engine/audio.js?v=11.2';
-import { projectiles } from './projectiles.js?v=11.2';
-import { combat } from '../systems/combat.js?v=11.2';
-import { speech } from '../engine/speech.js?v=11.2';
+import { StickFigureRenderer } from './stickman.js?v=11.3';
+import { particles } from '../engine/particles.js?v=11.3';
+import { audio } from '../engine/audio.js?v=11.3';
+import { projectiles } from './projectiles.js?v=11.3';
+import { combat } from '../systems/combat.js?v=11.3';
+import { speech } from '../engine/speech.js?v=11.3';
 const HOOK_PULL_ARENA_BOUND = 1060;
 const ZOMBIE_ARENA_BOUND = 1060;
 const ZOMBIE_STATS = Object.freeze({
@@ -17,7 +17,7 @@ warden: [260, 70, 24, 30, 84, '#3d6b52', 8, 1.5, 40, 420, 'anchor', 'brute', 1],
 boom_bug: [52, 105, 18, 22, 45, '#75661f', 6, .88, 14, 140, 'pullable'],
 brute: [160, 80, 24, 32, 80, '#1b5e20', 8, 1.45, 30, 300, 'anchor'],
 titan_boss: [750, 90, 32, 50, 120, '#0a2e0e', 12, 2.2, 120, 2000, 'anchor', '', 0, 1],
-creeper_lord: [640, 92, 30, 58, 152, '#91c94d', 10, 2.3, 150, 2600, 'anchor', '', 0, 1],
+director_kaboom: [640, 92, 30, 58, 152, '#6a4fa0', 10, 2.3, 150, 2600, 'anchor', '', 0, 1],
 giant_cat: [620, 116, 32, 72, 128, '#e88932', 10, 2.4, 180, 3000, 'anchor', '', 0, 1]
 });
 const box=(c,x,y,w,h)=>{c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h);};
@@ -85,10 +85,10 @@ this.behavior = stats[11] || type;
 this.hasShield = stats[12] === 1;
 this.isBoss = stats[13] === 1;
 if (this.isBoss) this.bossPhase = 1;
-if (type === 'creeper_lord' || type === 'giant_cat') {
+if (type === 'director_kaboom' || type === 'giant_cat') {
   this.attackCooldown = 1.1;
-  this.speechOffsetY = type === 'creeper_lord' ? -235 : -205;
-  this.bannerOffsetY = type === 'creeper_lord' ? -260 : -225;
+  this.speechOffsetY = type === 'director_kaboom' ? -235 : -205;
+  this.bannerOffsetY = type === 'director_kaboom' ? -260 : -225;
 }
 if (type === 'spitter') this.preferredDist = 280;
 if (!this.isBoss) {
@@ -326,8 +326,8 @@ if (target) {
 	}
   } else if (this.behavior === 'titan_boss') {
 	this.updateBossAI(dt, dist, target, camera, combatTargets);
-  } else if (this.behavior === 'creeper_lord' || this.behavior === 'giant_cat') {
-	this.updateClanBossAI(dist, target, camera, combatTargets);
+  } else if (this.behavior === 'director_kaboom' || this.behavior === 'giant_cat') {
+	this.updateReplayBossAI(dist, target, camera, combatTargets);
   }
   if (zombies && Array.isArray(zombies)) {
 	for (const other of zombies) {
@@ -375,9 +375,9 @@ if (dist > 120) {
   }
 }
  }
- updateClanBossAI(dist, target, camera, combatTargets = [target]) {
+ updateReplayBossAI(dist, target, camera, combatTargets = [target]) {
 const cat = this.type === 'giant_cat';
-const speechKey = cat ? 'giantCat' : 'creeperLord';
+const speechKey = cat ? 'giantCat' : 'directorKaboom';
 if (this.hp < this.maxHp * .5 && this.bossPhase === 1) {
   this.bossPhase = 2;
   this.speed *= 1.18;
@@ -396,7 +396,7 @@ if (this.attackCooldown <= 0) {
   const alternate = this.bossMoveIndex++ % 2 === 0;
   const move = cat
 	? (dist > 150 || alternate ? 'cat_pounce' : 'cat_swipe')
-	: (dist > 250 || alternate ? 'creeper_leap' : 'creeper_blast');
+	: (dist > 250 || alternate ? 'kaboom_leap' : 'kaboom_blast');
   this.beginHeavyAction(move, target.x);
   return;
 }
@@ -412,18 +412,18 @@ if (dist > stopDistance) {
  beginHeavyAction(kind, targetX = null) {
 if (this.actionPhase !== 'idle') return false;
 const isTitan = kind === 'titan_smash';
-const isLeap = kind === 'titan_leap' || kind === 'creeper_leap';
+const isLeap = kind === 'titan_leap' || kind === 'kaboom_leap';
 const isBoomBug = kind === 'boom_burst';
-const clanMove = kind === 'creeper_blast' || kind === 'creeper_leap'
+const replayMove = kind === 'kaboom_blast' || kind === 'kaboom_leap'
   || kind === 'cat_swipe' || kind === 'cat_pounce';
-this.actionKind = clanMove ? kind : (isTitan ? 'titan_smash' : (isLeap ? 'titan_leap' : (isBoomBug ? 'boom_burst' : 'brute_slam')));
+this.actionKind = replayMove ? kind : (isTitan ? 'titan_smash' : (isLeap ? 'titan_leap' : (isBoomBug ? 'boom_burst' : 'brute_slam')));
 this.actionPhase = 'windup';
-this.actionDuration = isTitan ? .75 : (kind === 'creeper_blast' ? .78
-  : (kind === 'creeper_leap' || kind === 'cat_pounce' ? .68
+this.actionDuration = isTitan ? .75 : (kind === 'kaboom_blast' ? .78
+  : (kind === 'kaboom_leap' || kind === 'cat_pounce' ? .68
   : (kind === 'cat_swipe' ? .58 : (isLeap ? .6 : (isBoomBug ? .7 : .55)))));
 this.actionTimer = this.actionDuration;
 this.actionHitApplied = false;
-this.actionHitTargets = clanMove ? new WeakSet() : null;
+this.actionHitTargets = replayMove ? new WeakSet() : null;
 if (isLeap || kind === 'cat_pounce') {
   let endX = Number.isFinite(targetX) ? targetX : this.x;
   if (kind === 'cat_pounce') {
@@ -447,12 +447,12 @@ if (this.actionPhase === 'windup') {
   this.pose = 'attack_cross';
   this.actionTimer = Math.max(0, this.actionTimer - actionDt);
   if (this.actionTimer <= 0) {
-	if (this.actionKind === 'titan_leap' || this.actionKind === 'creeper_leap') {
+	if (this.actionKind === 'titan_leap' || this.actionKind === 'kaboom_leap') {
 	  this.actionPhase = 'leap';
 	  this.actionDuration = 2.0;
 	  this.actionTimer = this.actionDuration;
 	  const gravity = 950;
-	  const launchVy = this.actionKind === 'creeper_leap' ? -560 : -620;
+	  const launchVy = this.actionKind === 'kaboom_leap' ? -560 : -620;
 	  const airTime = (2 * Math.abs(launchVy)) / gravity;
 	  this.vy = launchVy;
 	  this.vx = (this.leapTargetX - this.x) / Math.max(0.35, airTime);
@@ -481,7 +481,7 @@ if (this.actionPhase === 'windup') {
 	  this.actionHitApplied = true;
 	  if (this.actionKind === 'titan_smash') this.titanSmash(combatTargets, camera);
 	  else if (this.actionKind === 'boom_burst') this.boomBurst(combatTargets, camera);
-	  else if (this.actionKind === 'creeper_blast') this.creeperBlast(combatTargets, camera, 225);
+	  else if (this.actionKind === 'kaboom_blast') this.kaboomBlast(combatTargets, camera, 225);
 	  else if (this.actionKind === 'cat_swipe') this.catSwipe(combatTargets, camera);
 	  else this.bruteSlam(combatTargets, camera);
 	}
@@ -495,7 +495,7 @@ if (this.actionPhase === 'leap') {
   if (shouldLand) {
 	if (!this.actionHitApplied) {
 	  this.actionHitApplied = true;
-	  if (this.actionKind === 'creeper_leap') this.creeperBlast(combatTargets, camera, 175);
+	  if (this.actionKind === 'kaboom_leap') this.kaboomBlast(combatTargets, camera, 175);
 	  else this.titanLand(combatTargets, camera);
 	}
 	this.vx = 0;
@@ -778,7 +778,7 @@ for (const target of targets || []) {
   if (dist < 220) target.takeDamage(this.damage, target.x >= this.x ? 1 : -1, 700);
 }
  }
- creeperBlast(targets, camera, radius) {
+ kaboomBlast(targets, camera, radius) {
 audio.playBruteStomp();
 camera?.addShake?.(.55);
 particles.addShockwave(this.x, this.y - 8, radius, '#b8ff54', 13);
@@ -791,8 +791,8 @@ for (const target of targets || []) {
 	target.takeDamage(this.damage, target.x >= this.x ? 1 : -1, 620);
   }
 }
-speech.shoutBoss(this.x, this.y, 'creeperLord', 'blast', 1.15, {
-  anchor: this, speakerKey: 'creeperLord', repeatKey: 'creeperLord:blast'
+speech.shoutBoss(this.x, this.y, 'directorKaboom', 'blast', 1.15, {
+  anchor: this, speakerKey: 'directorKaboom', repeatKey: 'directorKaboom:blast'
 });
  }
  catSwipe(targets, camera) {
@@ -917,7 +917,7 @@ this.isDead = true;
 this.hp = 0;
 combat.registerKill(this);
 const bossKey = this.type === 'titan_boss' ? 'titan'
-  : (this.type === 'creeper_lord' ? 'creeperLord' : (this.type === 'giant_cat' ? 'giantCat' : null));
+  : (this.type === 'director_kaboom' ? 'directorKaboom' : (this.type === 'giant_cat' ? 'giantCat' : null));
 if (bossKey) {
   speech.shoutBoss(this.x, this.y, bossKey, 'defeat', 1.8, {
 	anchor: this, speakerKey: bossKey, repeatKey: `${bossKey}:defeat`, cooldownMs: 0
@@ -935,14 +935,14 @@ particles.emitSplatter(this.x, this.y - this.height * 0.45, {
 if (this.isBoss) {
   this.camera?.addShake?.(0.78);
   this.camera?.addZoomPunch?.(0.075);
-  const clanLord = this.type === 'creeper_lord';
+  const isDirector = this.type === 'director_kaboom';
   const cat = this.type === 'giant_cat';
   particles.emitBossExplosion({
 	x: this.x, y: this.y - 54, bodyY: this.y, groundY: this.getSplatterGroundY(),
-	color: cat ? '#e88932' : (clanLord ? '#a9e45d' : '#39ff62'),
+	color: cat ? '#e88932' : (isDirector ? '#a9e45d' : '#39ff62'),
 	accent: cat ? '#fff2d5' : '#fff3a0', radius: cat ? 300 : 270,
-	stickFigure: !cat && !clanLord,
-	seed: ((this.x * 47) ^ (cat ? 0xca7 : (clanLord ? 0xc133 : 0x717a))) | 0
+	stickFigure: !cat && !isDirector,
+	seed: ((this.x * 47) ^ (cat ? 0xca7 : (isDirector ? 0xc133 : 0x717a))) | 0
   });
 } else {
   particles.addShockwave(this.x, this.y - 20, 60, this.color, 4);
@@ -961,8 +961,8 @@ const isFrozen = this.freezeTimer > 0;
 const isStunned = this.stunTimer > 0;
 this.drawHeavyTelegraph(ctx);
 const suppressOrdinaryGlow = crowded === true && !this.isBoss && this.actionPhase === 'idle';
-if (this.type === 'creeper_lord' || this.type === 'giant_cat') {
-  this.drawClanBoss(ctx, isFrozen);
+if (this.type === 'director_kaboom' || this.type === 'giant_cat') {
+  this.drawReplayBoss(ctx, isFrozen);
 } else this.renderer.draw(ctx, {
   x: this.x,
   y: this.y,
@@ -980,7 +980,7 @@ if (this.type === 'creeper_lord' || this.type === 'giant_cat') {
   combatActionPhase: this.actionPhase,
   suppressGlow: suppressOrdinaryGlow
 });
-if (this.type !== 'creeper_lord' && this.type !== 'giant_cat') {
+if (this.type !== 'director_kaboom' && this.type !== 'giant_cat') {
   this.drawTypeSilhouette(ctx, suppressOrdinaryGlow);
 }
 if (isStunned) {
@@ -1003,7 +1003,7 @@ if (!this.isBoss && this.hp < this.maxHp && this.hp > 0) {
   ctx.fillRect(this.x - barWidth / 2, barY, fillW, barHeight);
 }
  }
- drawClanBoss(ctx, isFrozen = false) {
+ drawReplayBoss(ctx, isFrozen = false) {
 const c=ctx;
 const cat = this.type === 'giant_cat';
 const bob=this.isGrounded?Math.sin(this.animTimer*(cat?4:2.4))*2:-5;
@@ -1048,29 +1048,6 @@ if (cat) {
   const paw=this.actionKind==='cat_swipe'?38+action*58:38;
   c.fillStyle=fur; box(c,paw,-48,52,32);
   c.fillStyle='#fff4df'; box(c,-55,-21,37,22); box(c,paw+27,-39,25,23);
-} else {
-  const lean=this.actionKind==='creeper_leap'?action*8:0;
-  c.translate(lean,0);
-  c.strokeStyle = '#9a7438'; c.lineWidth = 9; c.beginPath(); c.moveTo(48,-2); c.lineTo(92,-164); c.lineTo(78,-184); c.moveTo(92,-164); c.lineTo(112,-157); c.stroke();
-  c.strokeStyle = '#493117'; c.lineWidth = 4; c.beginPath(); c.moveTo(60,-51); c.lineTo(57,-64); c.moveTo(58,-110); c.lineTo(57,-125); c.stroke();
-  c.fillStyle = '#6d4724'; c.strokeStyle = '#3e2919'; c.lineWidth = 5;
-  box(c,-39,-116,78,103);
-  c.fillStyle = '#c9983f';
-  for (let y=-104;y<-30;y+=25) { c.fillRect(-27+((y/25)&1)*17,y,12,12); c.fillRect(13-((y/25)&1)*13,y+8,10,10); }
-  c.strokeStyle = '#d3a64b'; c.lineWidth = 8; c.beginPath(); c.moveTo(-35,-104); c.lineTo(-59,-76); c.lineTo(-54,-42); c.moveTo(35,-104); c.lineTo(56,-83); c.lineTo(57,-59); c.stroke();
-  const moss=isFrozen?'#b9efff':'#a8d867';
-  c.fillStyle = moss; c.strokeStyle = '#213b1e'; c.lineWidth = 5;
-  box(c,-49,-28,43,29); box(c,12,-28,43,29);
-  c.fillStyle = '#668a45'; c.fillRect(-48,-171,18,68);
-  c.fillStyle=moss; box(c,-31,-177,79,70);
-  c.fillStyle = '#7ba755'; c.fillRect(-21,-168,13,9); c.fillRect(31,-124,13,10);
-  c.fillStyle = '#172016'; c.fillRect(-20,-150,17,22); c.fillRect(18,-150,17,22); c.fillRect(0,-129,18,13); c.fillRect(17,-117,18,10);
-  c.fillStyle=moss; box(c,30,-137,31,29);
-  c.fillStyle = '#211819'; c.fillRect(-34,-182,88,14);
-  c.fillStyle = '#a6291f'; c.fillRect(-27,-178,16,7); c.fillRect(12,-178,16,7);
-  c.strokeStyle = '#edc85a'; c.lineWidth = 7; c.beginPath();
-  for (let i=0;i<7;i++) { c.moveTo(-28+i*13,-181); c.lineTo(-72+i*19,-218+Math.abs(i-2)*5); }
-  c.stroke();
 }
 c.restore();
  }
@@ -1087,14 +1064,14 @@ return null;
  drawHeavyTelegraph(ctx) {
 if (this.actionPhase !== 'windup' || this.actionDuration <= 0) return;
 const isTitan = this.actionKind === 'titan_smash';
-const isLeap = this.actionKind === 'titan_leap' || this.actionKind === 'creeper_leap';
+const isLeap = this.actionKind === 'titan_leap' || this.actionKind === 'kaboom_leap';
 const isBoomBug = this.actionKind === 'boom_burst';
-const isCreeper = this.actionKind === 'creeper_blast' || this.actionKind === 'creeper_leap';
+const isKaboom = this.actionKind === 'kaboom_blast' || this.actionKind === 'kaboom_leap';
 const isCatSwipe = this.actionKind === 'cat_swipe';
 const isCatPounce = this.actionKind === 'cat_pounce';
-const radius = isTitan ? 220 : (this.actionKind === 'creeper_blast' ? 225
-  : (isLeap ? (isCreeper ? 175 : 180) : (isBoomBug ? 125 : (isCatSwipe ? 185 : 150))));
-const color = isTitan ? '#ff2244' : (isCreeper ? '#c9ff55'
+const radius = isTitan ? 220 : (this.actionKind === 'kaboom_blast' ? 225
+  : (isLeap ? (isKaboom ? 175 : 180) : (isBoomBug ? 125 : (isCatSwipe ? 185 : 150))));
+const color = isTitan ? '#ff2244' : (isKaboom ? '#ff8a6b'
   : (isCatSwipe || isCatPounce ? '#ff9b3d' : (isLeap ? '#ff8830' : (isBoomBug ? '#ff9f1c' : '#70ff66'))));
 const anchorX = isLeap ? this.leapTargetX : (isCatSwipe ? this.x + this.facing * 90 : this.x);
 const progress = Math.max(0, Math.min(1, 1 - this.actionTimer / this.actionDuration));

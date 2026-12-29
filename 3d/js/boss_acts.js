@@ -14,15 +14,15 @@
 // frame_pipeline.js steps this with the world and boss_acts_art.js draws it.
 // The bosses' own code is untouched: this wraps the boss that is on stage.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.2';
-import { particles } from '../../js/engine/particles.js?v=11.2';
-import { combat } from '../../js/systems/combat.js?v=11.2';
-import { arenaCounts } from './world_play.js?v=1.5';
-import { currentStrike } from './fight_questions.js?v=1.5';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.3';
+import { particles } from '../../js/engine/particles.js?v=11.3';
+import { combat } from '../../js/systems/combat.js?v=11.3';
+import { arenaCounts } from './world_play.js?v=1.6';
+import { currentStrike } from './fight_questions.js?v=1.6';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 import { difficulty } from './difficulty.js?v=1.0';
-import { speech3d } from './speech3d.js?v=12.3';
-import { speakerKey } from './story_cast.js?v=1.6';
+import { speech3d } from './speech3d.js?v=12.4';
+import { speakerKey } from './story_cast.js?v=1.7';
 
 export const OPEN_BONUS = 1.6;              // damage taken while dizzy
 export const OPEN_TIME = [1.7, 1.45, 1.2];  // s, by act
@@ -52,16 +52,16 @@ export const ACTS = Object.freeze({
   titan_boss: { hp: 4.1, floors: [0.5, 0.24], drop: 'rock', pattern: 'chase', last: ['uppercut', 'TOPPLE IT'] },
   dark_lord: { hp: 2.1, floors: [0.5, 0.24], drop: 'blade', pattern: 'row', last: ['weapon', 'CUT THE COPY'] },
   king_orange: { hp: 2.25, floors: [0.66, 0.33], drop: 'block', pattern: 'pincer', last: ['grab', 'TAKE THE STAFF'] },
-  creeper_lord: { hp: 2.25, floors: [0.5, 0.24], drop: 'tnt', pattern: 'chase', last: ['weapon', 'CUT THE FUSE'] },
+  director_kaboom: { hp: 2.25, floors: [0.5, 0.24], drop: 'tnt', pattern: 'chase', last: ['weapon', 'CUT THE FUSE'] },
   giant_cat: { hp: 3.4, floors: [0.5, 0.24], drop: 'yarn', pattern: 'sweep', last: ['grab', 'TUCK IT IN'] },
   lucky_orb: { hp: 2.7, floors: [0.5, 0.24], drop: 'dice', pattern: 'row', last: ['weapon', 'HIT IT HOME'] },
-  ender_dragon: { hp: 2.3, floors: [0.5, 0.24], drop: 'crystal', pattern: 'pincer', last: ['uppercut', 'BRING IT DOWN'] },
-  warden_boss: { hp: 2.1, floors: [0.5, 0.24], drop: 'rock', pattern: 'sweep', last: ['grab', 'COVER ITS EARS'] },
-  creaking_boss: { hp: 2.1, floors: [0.5, 0.24], drop: 'branch', pattern: 'chase', last: ['weapon', 'CUT THE ROOTS'] },
-  mutated_enderman: { hp: 2.35, floors: [0.5, 0.24], drop: 'chunk', pattern: 'chase', last: ['grab', 'CLOSE THE RIFT'] },
+  foldwing: { hp: 2.3, floors: [0.5, 0.24], drop: 'crystal', pattern: 'pincer', last: ['uppercut', 'BRING IT DOWN'] },
+  light_sleeper: { hp: 2.1, floors: [0.5, 0.24], drop: 'rock', pattern: 'sweep', last: ['grab', 'COVER ITS EARS'] },
+  old_tock: { hp: 2.1, floors: [0.5, 0.24], drop: 'branch', pattern: 'chase', last: ['weapon', 'STOP THE CLOCK'] },
+  long_error: { hp: 2.35, floors: [0.5, 0.24], drop: 'chunk', pattern: 'chase', last: ['grab', 'CLOSE THE WINDOW'] },
   h4c3r: { hp: 3.2, floors: [0.55, 0.27], drop: 'window', pattern: 'pincer', last: ['grab', 'TAKE BACK THE PENCIL'] },
-  chef_scorch: { hp: 2.2, floors: [0.5, 0.24], drop: 'fire', pattern: 'chase', last: ['uppercut', 'BREAK THE CURSE'] },
-  herobrine_boss: { hp: 2, rush: 1.15, floors: [0.5, 0.24], drop: 'chunk', pattern: 'pincer', last: ['weapon', 'LOG IT OUT'] },
+  chef_scorch: { hp: 2.2, floors: [0.5, 0.24], drop: 'fire', pattern: 'chase', last: ['uppercut', 'PUT HIM OUT'] },
+  nobody_boss: { hp: 2, rush: 1.15, floors: [0.5, 0.24], drop: 'chunk', pattern: 'pincer', last: ['weapon', 'LOG IT OUT'] },
   victim_boss: { hp: 2, floors: [0.5, 0.24], drop: 'window', pattern: 'row', last: ['weapon', 'SIGN IT YOURSELF'] },
   mercenary_agent: GUARDS, mercenary_ballista: GUARDS, mercenary_primal: GUARDS, mercenary_hazard: GUARDS
 });

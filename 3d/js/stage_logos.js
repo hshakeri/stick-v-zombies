@@ -8,7 +8,7 @@
 //   - one idea from the stage's story per mark, and no two share a silhouette;
 //   - the frame wears its chapter's colour, and a boss stage's frame has horns.
 // ============================================================================
-import { CHAPTERS, ROUTE } from './route.js?v=1.4';
+import { CHAPTERS, ROUTE } from './route.js?v=1.5';
 
 const INK = '#10132a';
 const PAPER = '#fff8e2';
@@ -103,9 +103,10 @@ const MARKS = {
     stroke('M43 30L37 70M63 30L57 70M32 42H70M30 58H68', PAPER, 7)
   ],
   // 4. The golden door -------------------------------------------------------------
-  15: [ // a short fuse with a crown on
-    solid(circle(48, 62, 27), '#3f8f3a'), flat('M34 54H44V64H34ZM54 54H64V64H54ZM44 64H54V78H58V84H52V76H46V84H40V78H44Z', INK),
-    ...crown(4, 0.62), ...wire('M72 44Q82 40 80 28', '#c9a06a', 4), solid('M80 10L84 20L94 20L87 27L91 37L80 31L70 36L74 26L67 19L77 19Z', '#ff8a23', 3)
+  15: [ // a bomb in a beret says action
+    solid(circle(48, 60, 29), '#5b4688'), ...wire('M52 26Q54 14 66 16T80 12', '#c9a06a', 4), solid('M84 2L88 9L96 9L90 15L93 23L85 19L78 24L80 15L73 11L81 9Z', '#ffb02e', 2.5),
+    solid('M20 44Q18 24 46 24Q76 24 74 44Q48 34 20 44Z', '#e8452c', 4), solid(circle(38, 54, 7) + circle(58, 54, 7), PAPER, 3), flat(circle(40, 55, 3) + circle(60, 55, 3), INK),
+    solid('M28 72H70V88H28Z', '#23263a', 3.5), solid('M27 64L69 57L70 64L28 71Z', PAPER, 3), flat('M34 63L40 62L44 68L38 69ZM50 60.5L56 59.5L60 65.5L54 66.5Z', INK)
   ],
   16: [ // a paw, claws out
     solid('M50 46Q72 46 76 66Q80 88 62 86Q50 82 38 86Q20 88 24 66Q28 46 50 46Z', '#f08a35'), flat('M50 58Q62 58 62 70Q58 76 50 73Q42 76 38 70Q38 58 50 58Z', '#ffd9bd'),
@@ -120,9 +121,9 @@ const MARKS = {
     ...wire('M50 58V84M50 76H60M50 84H58', '#ffd23e', 6), solid(circle(50, 48, 12), '#ffd23e', 4), flat(circle(50, 48, 4.5), INK)
   ],
   // 5. The quiet side --------------------------------------------------------------
-  19: [ // the dragon keeps an eye on a scrap of paper
-    solid('M6 50Q26 16 54 18L74 8L72 24Q86 32 94 50Q74 84 48 82L30 92L32 76Q14 68 6 50Z', '#2a1540'), solid('M18 50Q34 30 50 30Q66 30 82 50Q66 70 50 70Q34 70 18 50Z', '#d06bff', 4),
-    flat('M50 32Q59 50 50 68Q41 50 50 32Z', INK), flat(circle(58, 41, 4), PAPER)
+  19: [ // a dragon folded from paper, and a scrap of it
+    solid('M8 78L22 44L52 30L92 50L54 58Z', PAPER), solid('M8 78L54 58L84 64L40 88Z', '#d8c493'), solid('M22 44L16 12L40 34Z', '#8f63ff', 4), solid('M38 34L42 8L56 32Z', '#b89aff', 4),
+    flat('M50 40L66 44L56 51Z', '#ff5a5f'), solid('M70 74L88 70L92 88L74 92Z', PAPER, 3.5), stroke('M77 78L85 76M78 84L87 82', '#7fa0e8', 2.5)
   ],
   20: [ // an island with a sun behind it
     solid(circle(62, 34, 21), '#ffd23e'), solid('M10 52Q50 40 90 52L78 64L66 68L54 90L42 76L30 74Z', '#7a6cc4'), solid('M8 52Q28 40 50 44Q74 38 92 52Q70 62 50 58Q28 62 8 52Z', '#7ef0b8', 4),
@@ -132,9 +133,10 @@ const MARKS = {
     stroke('M28 24A36 36 0 0 0 28 76M72 24A36 36 0 0 1 72 76', '#22d3ee', 6), stroke('M16 12A52 52 0 0 0 16 88M84 12A52 52 0 0 1 84 88', '#0e7c8f', 5),
     solid('M42 26L66 20V60', PAPER, 0.01), ...wire('M43 66V28L64 22V58', PAPER, 6), solid('M28 67A9 7 0 1 0 46 66A9 7 0 1 0 28 67ZM49 60A9 7 0 1 0 67 59A9 7 0 1 0 49 60Z', PAPER, 4)
   ].filter((s) => s.w !== 0.01),
-  22: [ // the tree that watches
-    solid('M38 90L42 62L20 50L10 26L28 40L32 14L44 36L50 8L58 36L70 14L72 40L90 26L80 50L58 62L62 90Z', '#d9dde6'),
-    flat('M34 44L46 49L36 54ZM66 44L54 49L64 54Z', '#ff7a1a'), stroke('M44 64H56M46 74H56', '#8c94a6', 4)
+  22: [ // a clock that grew roots
+    stroke('M34 24L22 10M66 24L78 10M36 84L18 94M64 84L82 94M48 86L46 96', INK, 9), stroke('M34 24L22 10M66 24L78 10M36 84L18 94M64 84L82 94M48 86L46 96', '#dccfb2', 4.5),
+    solid('M28 86V36L42 18H58L72 36V86Z', '#8a5a3c'), solid(circle(50, 44, 17), '#fff3d6', 4), stroke('M50 45L40 37M50 45L61 37', INK, 4), flat(circle(44, 47, 3) + circle(56, 47, 3), '#ff6b1f'),
+    solid('M40 66H60V82H40Z', '#2b1a14', 3), flat('M50 81C41 75 44 68 50 72C56 68 59 75 50 81Z', '#ff7a2b')
   ],
   23: [ // the last note, frozen
     solid('M50 6L74 30L68 76L50 94L32 76L26 30Z', '#9beeff'), flat('M50 6L74 30L50 38Z', '#e4fbff'), flat('M50 38L68 76L50 94Z', '#58bfe8'), stroke('M26 30L50 38L74 30M50 38V94', '#2b78b8', 3.5),

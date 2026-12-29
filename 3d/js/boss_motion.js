@@ -5,17 +5,17 @@
 // anti-repeat situational attack selection, heavy-hit flinch recoil, gaze/
 // glitch-step geometry helpers, and idempotent core boss prototype hooks.
 // ============================================================================
-import { easeToward, FACING_DEADZONE, isUnderPlayer, holdFacingInDeadzone } from './crowd_motion.js?v=2.4';
-import { Zombie } from '../../js/entities/zombies.js?v=11.2';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=11.2';
-import { KingOrange } from '../../js/entities/king_orange.js?v=11.2';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=11.2';
-import { BOSS_TURN_RATES } from './boss_registry.js?v=1.3';
+import { easeToward, FACING_DEADZONE, isUnderPlayer, holdFacingInDeadzone } from './crowd_motion.js?v=2.5';
+import { Zombie } from '../../js/entities/zombies.js?v=11.3';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=11.3';
+import { KingOrange } from '../../js/entities/king_orange.js?v=11.3';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=11.3';
+import { BOSS_TURN_RATES } from './boss_registry.js?v=1.4';
 
-export const ENDERMAN_GLITCH_CLEARANCE = 130;
-export const ENDERMAN_STARE_DWELL = 0.35;
-export const ENDERMAN_STARE_RANGE = 340;
-export const ENDERMAN_STARE_COOLDOWN = 4.0;
+export const GLITCH_STEP_CLEARANCE = 130;
+export const STARE_DWELL = 0.35;
+export const STARE_RANGE = 340;
+export const STARE_COOLDOWN = 4.0;
 // The Dark Lord's own blade wind-up (0.22 s) landed the first slash before a
 // player could react; the fight sim flagged it. Hold the wind-up this long.
 export const DARK_LORD_BLADE_WINDUP = 0.4;
@@ -27,8 +27,8 @@ export const BOSS_WEIGHT_TURN_RATES = Object.freeze({ ...BOSS_TURN_RATES, defaul
 const TITAN_KEYS = Object.freeze(['titan_smash', 'titan_leap']);
 const TITAN_WEIGHTS = [0, 0];
 
-const CREEPER_KEYS = Object.freeze(['creeper_blast', 'creeper_leap']);
-const CREEPER_WEIGHTS = [0, 0];
+const KABOOM_KEYS = Object.freeze(['kaboom_blast', 'kaboom_leap']);
+const KABOOM_WEIGHTS = [0, 0];
 
 const CAT_KEYS = Object.freeze(['cat_swipe', 'cat_pounce']);
 const CAT_WEIGHTS = [0, 0];
@@ -138,7 +138,7 @@ export function pickBossAttack(boss, weights, keys) {
 
 function isFlinchInterruptible(boss, opts) {
   if (!boss || boss.isDead || boss.stunTimer > 0) return false;
-  if (boss.actionKind === 'creaking_statue') return false;
+  if (boss.actionKind === 'tock_statue') return false;
   if (opts && typeof opts.interruptible === 'boolean') {
     return opts.interruptible;
   }
@@ -159,7 +159,7 @@ function isFlinchInterruptible(boss, opts) {
 
 /**
  * Triggers a bounded, cooldown-gated flinch recoil on heavy hits when the boss is in
- * an interruptible state (never during active attacks, phase shifts, or Creaking statue).
+ * an interruptible state (never during active attacks, phase shifts, or while Old Tock is watched).
  */
 export function triggerBossFlinch(boss, dir, power, amount, isCrit, opts) {
   if (!boss) return false;
@@ -231,7 +231,7 @@ export function clampGlitchStepTarget(
   bossX,
   playerX,
   desiredX,
-  minClearance = ENDERMAN_GLITCH_CLEARANCE,
+  minClearance = GLITCH_STEP_CLEARANCE,
   leftBound = -896,
   rightBound = 896
 ) {
@@ -258,7 +258,7 @@ export function clampGlitchStepTarget(
 
 function isCoreZombieBoss(z) {
   const t = z && z.type;
-  return t === 'titan_boss' || t === 'creeper_lord' || t === 'giant_cat';
+  return t === 'titan_boss' || t === 'director_kaboom' || t === 'giant_cat';
 }
 
 function installZombieBossMotion(ZombieClass) {
@@ -300,24 +300,24 @@ function installZombieBossMotion(ZombieClass) {
     };
   }
 
-  const origUpdateClanBossAI = proto.updateClanBossAI;
-  if (typeof origUpdateClanBossAI === 'function') {
-    proto.updateClanBossAI = function updateClanBossAIWithMotion(dist, target, camera, combatTargets) {
+  const origUpdateReplayBossAI = proto.updateReplayBossAI;
+  if (typeof origUpdateReplayBossAI === 'function') {
+    proto.updateReplayBossAI = function updateReplayBossAIWithMotion(dist, target, camera, combatTargets) {
       this._targetDist = dist;
       const cat = this.type === 'giant_cat';
-      const creeper = this.type === 'creeper_lord';
-      const canChoose = (cat || creeper)
+      const director = this.type === 'director_kaboom';
+      const canChoose = (cat || director)
         && this.actionPhase === 'idle'
         && this.attackCooldown <= 0
         && target;
 
       if (!canChoose) {
-        return origUpdateClanBossAI.call(this, dist, target, camera, combatTargets);
+        return origUpdateReplayBossAI.call(this, dist, target, camera, combatTargets);
       }
 
       const phaseBefore = this.bossPhase;
       this.attackCooldown = 1;
-      origUpdateClanBossAI.call(this, dist, target, camera, combatTargets);
+      origUpdateReplayBossAI.call(this, dist, target, camera, combatTargets);
       this.attackCooldown = 0;
 
       if (this.bossPhase === phaseBefore && this.actionPhase === 'idle') {
@@ -333,13 +333,13 @@ function installZombieBossMotion(ZombieClass) {
           move = pickBossAttack(this, CAT_WEIGHTS, CAT_KEYS);
         } else {
           if (dist <= 225) {
-            CREEPER_WEIGHTS[0] = 0.82;
-            CREEPER_WEIGHTS[1] = 0.18;
+            KABOOM_WEIGHTS[0] = 0.82;
+            KABOOM_WEIGHTS[1] = 0.18;
           } else {
-            CREEPER_WEIGHTS[0] = 0.18;
-            CREEPER_WEIGHTS[1] = 0.82;
+            KABOOM_WEIGHTS[0] = 0.18;
+            KABOOM_WEIGHTS[1] = 0.82;
           }
-          move = pickBossAttack(this, CREEPER_WEIGHTS, CREEPER_KEYS);
+          move = pickBossAttack(this, KABOOM_WEIGHTS, KABOOM_KEYS);
         }
         this.beginHeavyAction(move, target.x);
       }
@@ -356,8 +356,8 @@ function installZombieBossMotion(ZombieClass) {
             this.flinchVx = 0;
             this.flinchTimer = 0;
           }
-          if (this.type === 'creeper_lord') {
-            this.swellScale = (this.actionPhase === 'windup' && this.actionKind === 'creeper_blast') ? 1 : 0;
+          if (this.type === 'director_kaboom') {
+            this.swellScale = (this.actionPhase === 'windup' && this.actionKind === 'kaboom_blast') ? 1 : 0;
           } else if (this.type === 'giant_cat') {
             this.coilCharge = (this.actionPhase === 'windup' && this.actionKind === 'cat_pounce') ? 1 : 0;
           }
@@ -376,8 +376,8 @@ function installZombieBossMotion(ZombieClass) {
       const stepDt = dt > 0 ? dt : 0;
       const type = this.type;
       const dist = this._targetDist;
-      const rate = type === 'titan_boss' ? 4.5 : (type === 'creeper_lord' ? 5.5 : 7.5);
-      const phaseRate = type === 'giant_cat' ? 7.2 : (type === 'creeper_lord' ? 4.4 : 4.8);
+      const rate = type === 'titan_boss' ? 4.5 : (type === 'director_kaboom' ? 5.5 : 7.5);
+      const phaseRate = type === 'giant_cat' ? 7.2 : (type === 'director_kaboom' ? 4.4 : 4.8);
       this._stridePhase = (this._stridePhase || 0) + stepDt * phaseRate;
 
       let desiredVx = Number.isFinite(this.vx) ? this.vx : 0;
@@ -385,7 +385,7 @@ function installZombieBossMotion(ZombieClass) {
         if (Math.abs(desiredVx) > 1) {
           desiredVx *= stridePulse(this._stridePhase, 0.55, 1.0, 1.4);
         }
-      } else if (type === 'creeper_lord') {
+      } else if (type === 'director_kaboom') {
         const nearBlast = Number.isFinite(dist) && dist <= 240;
         const targetSwell = nearBlast
           ? 0.5 + 0.35 * stridePulse((this.animTimer || 0) * 6, 0, 1, 1)

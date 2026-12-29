@@ -55,10 +55,10 @@ const BOSS_ROWS = [
     death: "The Second Coming was blasted by King Orange's Command Staff"
   },
   {
-    type: 'creeper_lord', name: 'CREEPER LORD', title: 'Creeper Lord', stage: 15,
-    badge: '🧨 CREEPER LORD', speakers: ['creeperLord'], speechPriority: 4, voice: 'shout', turnRate: 9.5,
-    trophy: { label: 'CREEPER LORD', icon: 'CL', color: '#9be34b' },
-    death: 'The Second Coming was blown up by Creeper Lord'
+    type: 'director_kaboom', name: 'DIRECTOR KABOOM', title: 'Director Kaboom', stage: 15,
+    badge: '🧨 DIRECTOR KABOOM', speakers: ['directorKaboom'], speechPriority: 4, voice: 'shout', turnRate: 9.5,
+    trophy: { label: 'DIRECTOR KABOOM', icon: 'DK', color: '#ff7a5c' },
+    death: 'The Second Coming was blown up by Director Kaboom'
   },
   {
     type: 'giant_cat', name: 'GIANT CAT', title: 'Giant Cat', stage: 16,
@@ -74,42 +74,42 @@ const BOSS_ROWS = [
     death: 'The Second Coming was crushed by The Lucky Orb'
   },
   {
-    type: 'ender_dragon', name: 'ENDER DRAGON', title: 'Ender Dragon', stage: 19,
-    badge: '🐉 ENDER DRAGON', speakers: ['enderDragon'], speechPriority: 5, voice: 'shout', turnRate: 8.5,
-    trophy: { label: 'ENDER DRAGON', icon: 'ED', color: '#e879f9' },
-    death: 'The Second Coming was launched by Ender Dragon',
-    deathBy: [[/breath/, "The Second Coming was roasted in Ender Dragon's Breath"]]
+    type: 'foldwing', name: 'FOLDWING', title: 'Foldwing', stage: 19,
+    badge: '🐉 FOLDWING', speakers: ['foldwing'], speechPriority: 5, voice: 'shout', turnRate: 8.5,
+    trophy: { label: 'FOLDWING', icon: 'FW', color: '#c9b2ff' },
+    death: 'The Second Coming was launched by Foldwing',
+    deathBy: [[/breath/, "The Second Coming was drowned in Foldwing's Ink"]]
   },
   {
-    type: 'warden_boss', name: 'THE WARDEN', title: 'The Warden', stage: 21,
-    badge: '🔊 THE WARDEN', speakers: ['the_warden', 'THE WARDEN'], speechPriority: 5, voice: 'shout', turnRate: 7.5,
-    trophy: { label: 'THE WARDEN', icon: 'WD', color: '#22d3ee' },
-    death: 'The Second Coming was crushed by The Warden',
+    type: 'light_sleeper', name: 'THE LIGHT SLEEPER', title: 'The Light Sleeper', stage: 21,
+    badge: '😴 THE LIGHT SLEEPER', speakers: ['THE LIGHT SLEEPER'], speechPriority: 5, voice: 'shout', turnRate: 7.5,
+    trophy: { label: 'LIGHT SLEEPER', icon: 'LS', color: '#22d3ee' },
+    death: 'The Second Coming was crushed by The Light Sleeper',
     deathBy: [
-      [/sonic/, "The Second Coming was obliterated by The Warden's Sonic Boom"],
-      [/slam/, "The Second Coming was shattered by The Warden's Sculk Slam"]
+      [/sonic/, "The Second Coming was obliterated by The Light Sleeper's Sonic Boom"],
+      [/slam/, "The Second Coming was flattened by The Light Sleeper's Pillow"]
     ]
   },
   {
-    type: 'creaking_boss', name: 'THE CREAKING', title: 'The Creaking', stage: 22,
-    badge: '🪵 THE CREAKING', speakers: ['the_creaking', 'creaking', 'creeking', 'the_creeking', 'THE CREAKING'],
-    aliases: ['creeking'], speechPriority: 5, voice: 'shout', turnRate: 11,
-    trophy: { label: 'THE CREAKING', icon: 'CK', color: '#f97316' },
-    death: 'The Second Coming blinked and was ambushed by The Creaking',
+    type: 'old_tock', name: 'OLD TOCK', title: 'Old Tock', stage: 22,
+    badge: '🕰️ OLD TOCK', speakers: ['OLD TOCK'],
+    speechPriority: 5, voice: 'shout', turnRate: 11,
+    trophy: { label: 'OLD TOCK', icon: 'OT', color: '#f97316' },
+    death: 'The Second Coming blinked and was ambushed by Old Tock',
     deathBy: [
-      [/root/, "The Second Coming was snared by The Creaking's Pale Roots"],
-      [/surge/, "The Second Coming was overwhelmed by The Creaking's Heart Surge"]
+      [/root/, "The Second Coming was snared by Old Tock's Pale Roots"],
+      [/surge/, "The Second Coming was overwhelmed by Old Tock's Heart Surge"]
     ]
   },
   {
-    type: 'mutated_enderman', name: 'MUTATED ENDERMAN', title: 'Mutated Enderman', stage: 26,
-    badge: '👾 MUTATED ENDERMAN', speakers: ['mutant_enderman', 'glitched_enderman', 'far_lands_entity', 'MUTATED ENDERMAN'],
-    aliases: ['mutant_enderman', 'glitched_enderman'], speechPriority: 5, voice: 'shout', turnRate: 12,
-    trophy: { label: 'MUTATED ENDERMAN', icon: 'ME', color: '#e879f9' },
-    death: "The Second Coming was ambushed by Mutated Enderman's Void Blink",
+    type: 'long_error', name: 'THE LONG ERROR', title: 'The Long Error', stage: 26,
+    badge: '⚠️ THE LONG ERROR', speakers: ['THE LONG ERROR'],
+    aliases: ['long_error_boss'], speechPriority: 5, voice: 'shout', turnRate: 12,
+    trophy: { label: 'LONG ERROR', icon: 'LE', color: '#e879f9' },
+    death: "The Second Coming was ambushed by The Long Error's Void Blink",
     deathBy: [
-      [/chunk/, "The Second Coming was crushed by Mutated Enderman's Far Lands Chunk"],
-      [/scream|rift/, "The Second Coming was consumed by Mutated Enderman's Rift Scream"]
+      [/chunk/, "The Second Coming was crushed by The Long Error's Chunk of Screen"],
+      [/scream|rift/, "The Second Coming was consumed by The Long Error's Rift Scream"]
     ]
   },
   {
@@ -160,10 +160,12 @@ const BOSS_ROWS = [
     ]
   },
   {
-    type: 'herobrine_boss', name: 'HEROBRINE', title: 'Herobrine', stage: 25, secret: true,
-    badge: '👁️ HEROBRINE', color: '#4fb3c9', speakers: ['herobrine'], speechPriority: 5, voice: 'shout', turnRate: 16,
+    type: 'nobody_boss', name: 'NOBODY', title: 'Nobody', stage: 25, secret: true,
+    badge: '🎩 NOBODY', color: '#8fb4ff', speakers: ['nobody'], speechPriority: 5, voice: 'shout', turnRate: 16,
     weapons: ['vira_blades', 'staff'],
-    intro: { banner: '👁️ SECRET BOSS: HEROBRINE! 👁️' }
+    intro: { banner: '🎩 SECRET BOSS: NOBODY! 🎩' },
+    death: 'The Second Coming was beaten by Nobody',
+    deathBy: [[/pillar/, 'The Second Coming was struck by lightning. Nobody saw it coming']]
   },
   {
     type: 'victim_boss', name: 'VICTIM', title: 'Victim', stage: 33, secret: true, finale: true,
@@ -194,7 +196,7 @@ export function getBossRow(type) {
 const ALIAS_TO_TYPE = new Map();
 for (const row of BOSS_REGISTRY) for (const alias of row.aliases || []) ALIAS_TO_TYPE.set(alias, row.type);
 
-/** Canonical boss type for a spawn request ('creeking' -> 'creaking_boss'); other requests pass through. */
+/** Canonical boss type for a spawn request ('chef_boss' -> 'chef_scorch'); other requests pass through. */
 export function resolveBossType(requested) {
   return ALIAS_TO_TYPE.get(requested) || requested;
 }
@@ -207,7 +209,7 @@ export function secretBossStage(type) {
   return getBossRow(type)?.stage ?? 33;
 }
 
-/** Quick-jump pill text for a secret boss, e.g. '👁️ SECRET: Herobrine'. */
+/** Quick-jump pill text for a secret boss, e.g. '👁️ SECRET: Nobody'. */
 export function secretBossPillLabel(row) {
   return `${row.badge.split(' ')[0]} SECRET: ${row.title}`;
 }

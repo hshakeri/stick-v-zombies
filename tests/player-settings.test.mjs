@@ -18,16 +18,16 @@ import {
   keyLabel,
   mountSettingsPanel, mountStoryOffer,
   organizeSettings
-} from '../3d/js/player_settings.js?v=1.5';
+} from '../3d/js/player_settings.js?v=1.6';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
   onTelegraphPaletteChange,
   setTelegraphPalette,
   telegraphPalette
-} from '../3d/js/telegraph_palette.js?v=1.0';
-import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=13.3';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=3.4';
+} from '../3d/js/telegraph_palette.js?v=1.1';
+import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=13.4';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=3.5';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {
@@ -449,7 +449,7 @@ test('Settings group existing toggles, show one section at a time and return to 
 // ---------------------------------------------------------------------------
 test('Palette: the colour-blind set uses yellow and sky blue, never red, and is remembered', () => {
   const cb = TELEGRAPH_PALETTES.colorblind;
-  const colours = [cb.ring('warden_boss'), cb.ring('ender_dragon'), cb.ring('anything'), cb.laser, cb.alertLate, cb.accent, cb.stompRing, cb.caution];
+  const colours = [cb.ring('light_sleeper'), cb.ring('foldwing'), cb.ring('anything'), cb.laser, cb.alertLate, cb.accent, cb.stompRing, cb.caution];
   for (const c of colours) assert.ok(['#ffd400', '#56b4e9'].includes(c), c);
   assert.ok(cb.outline, 'it outlines every zone');
   assert.equal(TELEGRAPH_PALETTES.default.outline, null);
@@ -465,8 +465,8 @@ test('Palette: the colour-blind set uses yellow and sky blue, never red, and is 
 });
 
 test('Palette 2D: floor rings, lanes, lasers and the "!" switch colours and gain an outline', () => {
-  const warden = { type: 'warden_boss', x: 0, y: 0, state: 'slam_windup', dropXs: [0, -165, 165] };
-  const enderman = { type: 'mutated_enderman', x: 0, y: 0, state: 'blink_windup', rollTargetX: 200, facing: 1 };
+  const warden = { type: 'light_sleeper', x: 0, y: 0, state: 'slam_windup', dropXs: [0, -165, 165] };
+  const enderman = { type: 'long_error', x: 0, y: 0, state: 'blink_windup', rollTargetX: 200, facing: 1 };
   const laser = { x: -100, y: -38, width: 200, height: 10, timer: 2.5, cycleDuration: 2.8, activeDuration: 1.2 };
 
   const draw = () => {

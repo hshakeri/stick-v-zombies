@@ -7,11 +7,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.1';
-import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=2.4';
-import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.1';
-import { ROUTE } from '../3d/js/route.js?v=1.4';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=14.7';
+import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.2';
+import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=2.5';
+import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.2';
+import { ROUTE } from '../3d/js/route.js?v=1.5';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=14.8';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOMS = [[28, 'video_studio', 'drawVideoStudioBackdrop'], [29, 'browser_cache', 'drawBrowserCacheBackdrop'], [30, 'music_player', 'drawMusicPlayerBackdrop'], [31, 'slides', 'drawSlideDeckBackdrop']];
@@ -28,7 +28,7 @@ function notebook() {
   return { ctx, seen };
 }
 
-test('Our names: no real app, and neither Minecraft nor Mario, is named anywhere in the game', () => {
+test('Our names: no real app, no Minecraft creature and no Mario is named anywhere in the game', () => {
   const files = ['index.html', '3d/index.html'];
   for (const dir of ['js', '2d', '3d/js', 'css']) {
     for (const f of readdirSync(join(ROOT, dir), { recursive: true })) if (/\.(js|css)$/.test(f)) files.push(`${dir}/${f}`);
@@ -37,7 +37,7 @@ test('Our names: no real app, and neither Minecraft nor Mario, is named anywhere
   for (const f of files) {
     let text = readFileSync(join(ROOT, f), 'utf8');
     if (f === '3d/js/debug_overlay.js') text = text.replace(/browser: .*/, ''); // the browser you play in
-    const hit = text.match(/.{0,40}(you ?tube|spotify|google|\bchrome\b|incognito|omnibox|minecraft|mojang|\bnether\b|mario\b|bowser|bowsy|koopa|nintendo).{0,40}/i);
+    const hit = text.match(/.{0,40}(you ?tube|spotify|google|\bchrome\b|incognito|omnibox|minecraft|mojang|\bnether\b|mario\b|bowser|bowsy|koopa|nintendo|creeper|enderman|ender ?dragon|herobrine|elytra|\bcreaking\b).{0,40}/i);
     assert.equal(hit, null, `${f}: ${hit?.[0]}`);
   }
 });

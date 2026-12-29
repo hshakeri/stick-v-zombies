@@ -7,30 +7,30 @@
 //   5. Interactive Stage Toys (Slime Pads, Minecart, Video Pause, Track Skip,
 //      Slides Wipe & Interactive Trophy Room Rematch)
 //   6. Combat Depth: Perfect Dodge ("FRAME PERFECT!"), Rare Loot Drops & 1-of-3 Perks
-//   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
+//   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.2';
-import { particles } from '../../js/engine/particles.js?v=11.2';
-import { audio } from '../../js/engine/audio.js?v=11.2';
-import { combat } from '../../js/systems/combat.js?v=11.2';
-import { save } from '../../js/systems/save.js?v=11.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
-import { speech3d } from './speech3d.js?v=12.3';
-import { speakerKey } from './story_cast.js?v=1.6';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.6';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=13.2';
-import { ARSENAL } from './arsenal.js?v=1.3';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.3';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.3';
+import { particles } from '../../js/engine/particles.js?v=11.3';
+import { audio } from '../../js/engine/audio.js?v=11.3';
+import { combat } from '../../js/systems/combat.js?v=11.3';
+import { save } from '../../js/systems/save.js?v=11.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
+import { speech3d } from './speech3d.js?v=12.4';
+import { speakerKey } from './story_cast.js?v=1.7';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=12.7';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.3';
+import { ARSENAL } from './arsenal.js?v=1.4';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.4';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=2.7';
-import { getComboCam } from './combo_cam.js?v=2.5';
+import { ChefScorchBoss } from './chef_scorch.js?v=2.8';
+import { getComboCam } from './combo_cam.js?v=2.6';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.5';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.4';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.6';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.5';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=1.8';
+import { SquadArrivals } from './progression.js?v=1.9';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -38,7 +38,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=1.3';
+} from './boss_registry.js?v=1.4';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -53,7 +53,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=2.3';
+} from './stage_toy_fx.js?v=2.4';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -121,7 +121,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#ff7700',
     isHollowHead: true,
     hasCrown: false,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: 'Balanced Hero • +15% Awakening Charge',
     hpBonus: 0,
     speedBonus: 0,
@@ -131,13 +131,13 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   },
   {
     id: 'purple',
-    name: 'Purple (Elytra)',
+    name: 'Purple (Paper Wings)',
     badge: '🟣',
     color: '#9333ea',
     isHollowHead: false,
     hasCrown: false,
-    hasElytra: true,
-    passive: 'Hold SPACE in mid-air to Glide with Elytra!',
+    hasPaperWings: true,
+    passive: 'Hold SPACE in mid-air to Glide with Paper Wings!',
     hpBonus: 0,
     speedBonus: 25,
     damageMult: 1.0,
@@ -151,7 +151,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#111111',
     isHollowHead: true,
     hasCrown: false,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: 'Fire Dash Roll burns foes • High Speed',
     hpBonus: 10,
     speedBonus: 45,
@@ -166,7 +166,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#ff3344',
     isHollowHead: false,
     hasCrown: false,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: '+25 HP • +18% Damage • Slam Shockwaves',
     hpBonus: 25,
     speedBonus: 0,
@@ -181,7 +181,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#2299ff',
     isHollowHead: false,
     hasCrown: false,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: 'Passive HP Regen • Chilling Frost Strikes',
     hpBonus: 15,
     speedBonus: 0,
@@ -196,7 +196,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#ffcc00',
     isHollowHead: false,
     hasCrown: false,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: 'Faster Blocks/Anvils • Electric Zap Hits',
     hpBonus: 0,
     speedBonus: 15,
@@ -211,7 +211,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#33dd66',
     isHollowHead: false,
     hasCrown: false,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: 'Fast Sprint • Sonic Stun Combo Finishers',
     hpBonus: 0,
     speedBonus: 40,
@@ -226,7 +226,7 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
     color: '#cc6600',
     isHollowHead: false,
     hasCrown: true,
-    hasElytra: false,
+    hasPaperWings: false,
     passive: '+30 HP • Starts with Command Staff!',
     hpBonus: 30,
     speedBonus: -10,
@@ -372,11 +372,11 @@ export function preserveCampaignSave(saveSystem, enter) {
 }
 
 // ============================================================================
-// SECRET BOSS SPAWNER HOOK (Installs herobrine_boss & victim_boss into waves)
+// SECRET BOSS SPAWNER HOOK (Installs nobody_boss & victim_boss into waves)
 // ============================================================================
 // Secret boss classes by type; their names, intros and stages live in boss_registry.js.
 const SECRET_BOSS_CLASSES = Object.freeze({
-  herobrine_boss: HerobrineBoss,
+  nobody_boss: NobodyBoss,
   victim_boss: VictimBoss,
   chef_scorch: ChefScorchBoss
 });
@@ -524,7 +524,7 @@ export class MegaFeaturesController {
       respawnTimer: 0,
       isGrounded: true,
       canDoubleJump: true,
-      isElytraGliding: false,
+      isPaperGliding: false,
       wingSpread: 0.18,
       pitchAngle: 0,
       radius: 20,
@@ -614,8 +614,8 @@ export class MegaFeaturesController {
     const def = getCharacterDef(this.selectedCharacter);
     player.characterId = def.id;
     player.hasCrown = def.hasCrown;
-    player.hasElytra = def.hasElytra;
-    player.isElytraGliding = false;
+    player.hasPaperWings = def.hasPaperWings;
+    player.isPaperGliding = false;
     player.wingSpread = 0.18;
     player.pitchAngle = 0;
 
@@ -667,23 +667,23 @@ export class MegaFeaturesController {
     if (!player || player.isDead) return;
     const def = getCharacterDef(this.selectedCharacter);
 
-    // Purple: Hold SPACE in mid-air while descending to glide with Elytra!
-    if (def.hasElytra) {
+    // Purple: Hold SPACE in mid-air while descending to glide with Paper Wings!
+    if (def.hasPaperWings) {
       const wantsGlide = !player.isGrounded && !player.isCreativeFlight && !player.diveKick && Boolean(input?.actions?.jump) && player.vy > 35;
       if (wantsGlide) {
-        player.isElytraGliding = true;
+        player.isPaperGliding = true;
         player.vy = Math.min(player.vy, 115);
         const dir = input.actions.right ? 1 : (input.actions.left ? -1 : (player.facing || 1));
         player.facing = dir;
         player.vx = clamp(player.vx + dir * 640 * dt, -520, 520);
-        player.pose = 'elytra_glide';
+        player.pose = 'paper_glide';
         player.wingSpread = Math.min(1.0, (player.wingSpread || 0.2) + dt * 7);
         player.pitchAngle = clamp(Math.atan2(player.vy, Math.max(90, Math.abs(player.vx))), -0.35, 0.45);
         if (Math.random() < 0.35) {
           particles.createHitSparks(player.x - player.facing * 18, player.y - 26, 1, '#e9d5ff');
         }
       } else {
-        player.isElytraGliding = false;
+        player.isPaperGliding = false;
         player.wingSpread = Math.max(0.18, (player.wingSpread || 0.18) - dt * 6);
         player.pitchAngle = (player.pitchAngle || 0) * Math.max(0, 1 - dt * 12);
       }
@@ -839,12 +839,12 @@ export class MegaFeaturesController {
 
   drawPlayerCharacterOverlay2D(ctx, player) {
     if (!player || player.isDead) return;
-    if (player.hasElytra) {
+    if (player.hasPaperWings) {
       ctx.save();
       ctx.translate(player.x, player.y);
       ctx.scale((player.facing >= 0 ? 1 : -1), 1);
-      drawPurpleElytraWings2D(ctx, {
-        pose: player.isElytraGliding ? 'elytra_glide' : player.pose,
+      drawPurplePaperWings2D(ctx, {
+        pose: player.isPaperGliding ? 'paper_glide' : player.pose,
         wingSpread: player.wingSpread ?? 0.2,
         timer: player.animTimer || 0
       }, false);
@@ -1997,14 +1997,14 @@ export class MegaFeaturesController {
       }
     }
 
-    // P2 Elytra Glide if Purple!
-    if (ch.hasElytra && !p2.isGrounded && jumpHeld && p2.vy > 35) {
-      p2.isElytraGliding = true;
+    // P2 Paper Wings Glide if Purple!
+    if (ch.hasPaperWings && !p2.isGrounded && jumpHeld && p2.vy > 35) {
+      p2.isPaperGliding = true;
       p2.vy = Math.min(p2.vy, 110);
       p2.wingSpread = Math.min(1.0, p2.wingSpread + dt * 7);
-      p2.pose = 'elytra_glide';
+      p2.pose = 'paper_glide';
     } else {
-      p2.isElytraGliding = false;
+      p2.isPaperGliding = false;
       p2.wingSpread = Math.max(0.18, p2.wingSpread - dt * 6);
     }
 
@@ -2036,7 +2036,7 @@ export class MegaFeaturesController {
       }
     }
 
-    if (p2.rollTimer <= 0 && p2.attackTimer <= 0 && p2.weaponTimer <= 0 && !p2.isElytraGliding) {
+    if (p2.rollTimer <= 0 && p2.attackTimer <= 0 && p2.weaponTimer <= 0 && !p2.isPaperGliding) {
       if (!p2.isGrounded) p2.pose = p2.vy < 0 ? 'jump_rise' : 'jump_fall';
       else p2.pose = Math.abs(p2.vx) > 25 ? 'run' : 'idle';
     }
@@ -2096,11 +2096,11 @@ export class MegaFeaturesController {
     const p2 = this.p2;
     if (!p2.active || p2.isDead) return;
     const ch = getCharacterDef(p2.characterId);
-    if (ch.hasElytra) {
+    if (ch.hasPaperWings) {
       ctx.save();
       ctx.translate(p2.x, p2.y);
       ctx.scale(p2.facing >= 0 ? 1 : -1, 1);
-      drawPurpleElytraWings2D(ctx, { pose: p2.pose, wingSpread: p2.wingSpread, timer: p2.animTimer }, true);
+      drawPurplePaperWings2D(ctx, { pose: p2.pose, wingSpread: p2.wingSpread, timer: p2.animTimer }, true);
       ctx.restore();
     }
     this.p2Renderer.draw(ctx, {
@@ -2197,7 +2197,7 @@ export class MegaFeaturesController {
       });
     }
     if (waveNum % 5 === 0) {
-      const miniBosses = ['titan_boss', 'dark_lord', 'king_orange', 'herobrine_boss', 'victim_boss'];
+      const miniBosses = ['titan_boss', 'dark_lord', 'king_orange', 'nobody_boss', 'victim_boss'];
       waves.spawnQueue.push({
         type: miniBosses[(Math.floor(waveNum / 5) - 1) % miniBosses.length],
         delay: 1.0
@@ -2450,11 +2450,11 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
 
   // 4. Add Secret Bosses to Creative Spawn Dropdown if present
   const spawnSelect = document.getElementById('creative-spawn-select');
-  if (spawnSelect && !spawnSelect.querySelector('option[value="herobrine_boss"]')) {
+  if (spawnSelect && !spawnSelect.querySelector('option[value="nobody_boss"]')) {
     const firstOptgroup = spawnSelect.querySelector('optgroup') || spawnSelect;
     const optH = document.createElement('option');
-    optH.value = 'herobrine_boss';
-    optH.textContent = '👁️ Herobrine (Secret Boss)';
+    optH.value = 'nobody_boss';
+    optH.textContent = '🎩 Nobody (Secret Boss)';
     const optV = document.createElement('option');
     optV.value = 'victim_boss';
     optV.textContent = '🕵️ Victim — Rocket Corp CEO (Secret Boss)';

@@ -92,7 +92,7 @@ Clearing a stage also reveals its **◇ Encore** on the map. Try the trick on a 
 | Undelete | 6–10 | Escape the Recycle Bin, use the high ground above the lava and track the second key fragment to the lake. |
 | The counterfeit king | 11–14 | Free the king, chase the real browser tab and turn on the stalkers when they blink behind you. |
 | The golden door | 15–18 | Read the replay bosses’ landing rings, count the golden bounces and cross the Stronghold bridge. |
-| The quiet side | 19–23 | Watch the dragon’s low pass, follow the song through the sky and face the moving tree in the garden. |
+| The quiet side | 19–23 | Watch the dragon’s low pass, follow the song through the sky and face the old clock in the garden. |
 | Echoes in the sand | 24–27 | Kick a minecart into the crowd, cross the world’s edge and strike the Tide Chime. |
 | The last edit | 28–34 | Hit Pause, Skip and Present in their arenas. Break through the tower and recover the final frame at the mainframe. |
 
@@ -179,7 +179,7 @@ The rules are in [rule_book.js](3d/js/rule_book.js), one entry each, on top of [
 
 Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share.
 
-The Stronghold hides a secret boss of our own: Chef Scorch, the castle's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft and Mario out of the game.
+The Stronghold hides a secret boss of our own: Chef Scorch, the castle's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft's creatures and Mario out of the game.
 
 ### Today's page
 
@@ -200,6 +200,19 @@ A boss fight has three acts, with a break between them. No blow, however big, sk
 At the end the boss is held at its last breath and the screen names the blow that suits it. Any blow ends the fight; that one pays 60 ink.
 
 The acts are in [boss_acts.js](3d/js/boss_acts.js): one row per boss with its health, what the arena drops and the last blow.
+
+Six of them are characters of our own who took over older fights:
+
+| Stage | Boss | Who that is |
+| --- | --- | --- |
+| 15 | Director Kaboom | A bomb who directs H4C3R's film. His mouth is a clapperboard, his fuse the stalk of his beret |
+| 19 | Foldwing | A dragon folded from torn-out pages, guarding a scrap of your last frame |
+| 21 | The Light Sleeper | Horns for ears, a loudspeaker for a heart, a pillow for a weapon. Your music woke it up |
+| 22 | Old Tock | A clock that took root in the garden. It stops when you look at it |
+| 26 | The Long Error | A frozen window that kept leaving copies of itself |
+| 25, secret | Nobody | A coat, a hat and two lights. You can be beaten by Nobody |
+
+[cast2d.js](2d/cast2d.js) draws them in 2D, [cast_rigs3d.js](3d/js/cast_rigs3d.js) builds them in 3D.
 
 ### Drawing
 

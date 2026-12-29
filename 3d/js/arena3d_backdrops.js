@@ -5,8 +5,8 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=2.3';
-import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.1';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=2.4';
+import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.2';
 
 const SCREEN_CHART = Object.freeze([88, 128, 104, 150]);
 function fill(ctx, x, y, w, h, color) {
@@ -78,7 +78,7 @@ export const MONITOR_BACKDROPS = {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px monospace';
     ctx.fillText(
-      sm.isObjectiveComplete ? '✓ THE WARDEN SILENCED — PORTAL OPEN' : '⚠ SCULK SHRIEKER TRIGGERED: THE WARDEN',
+      sm.isObjectiveComplete ? '✓ FAST ASLEEP AGAIN — PORTAL OPEN' : '⚠ SOMETHING WOKE UP: THE LIGHT SLEEPER',
       w / 2,
       122
     );
@@ -155,12 +155,12 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 22px monospace';
-    ctx.fillText('CHAPTER 05 // PALE GARDEN — CREAKING HEART GROVE', w / 2, 74);
+    ctx.fillText('CHAPTER 05 // PALE GARDEN — CLOCK HEART GROVE', w / 2, 74);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px monospace';
     ctx.fillText(
-      sm.isObjectiveComplete ? '✓ CREAKING HEART SHATTERED — PORTAL OPEN' : '⚠ DON\'T BLINK — THE CREAKING STALKS WHEN UNSEEN',
+      sm.isObjectiveComplete ? '✓ THE CLOCK STOPPED — PORTAL OPEN' : '⚠ DON\'T BLINK — OLD TOCK MOVES WHEN UNSEEN',
       w / 2,
       122
     );

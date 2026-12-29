@@ -4,15 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, median, resetGlobalSystems, runStageToClear, unreadableHits } from './support/fight-sim.mjs';
-import { combat } from '../js/systems/combat.js?v=11.2';
-import { waves } from '../js/systems/waves.js?v=11.2';
-import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.3';
-import { SCENES } from '../3d/js/story.js?v=1.6';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.6';
-import { withStrike } from '../3d/js/fight_questions.js?v=1.5';
-import { arenaCounts } from '../3d/js/world_play.js?v=1.5';
-import { ACTS, BREAK_TIME, HEAT, LAST_BREATH, OPEN_BONUS, STRIKE_DAMAGE, STRIKE_RADIUS, STRIKE_WARNING, bossActs } from '../3d/js/boss_acts.js?v=1.3';
-import { DROP_KINDS, drawBossSign, drawDrops, syncBossBar } from '../3d/js/boss_acts_art.js?v=1.3';
+import { combat } from '../js/systems/combat.js?v=11.3';
+import { waves } from '../js/systems/waves.js?v=11.3';
+import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.4';
+import { SCENES } from '../3d/js/story.js?v=1.7';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.7';
+import { withStrike } from '../3d/js/fight_questions.js?v=1.6';
+import { arenaCounts } from '../3d/js/world_play.js?v=1.6';
+import { ACTS, BREAK_TIME, HEAT, LAST_BREATH, OPEN_BONUS, STRIKE_DAMAGE, STRIKE_RADIUS, STRIKE_WARNING, bossActs } from '../3d/js/boss_acts.js?v=1.4';
+import { DROP_KINDS, drawBossSign, drawDrops, syncBossBar } from '../3d/js/boss_acts_art.js?v=1.4';
 
 const sim = createFightSim({ dom: true });
 const DT = 1 / 60;

@@ -22,10 +22,10 @@ const load = (file, by) => {
 export const CAST = {
   orange: [18, 1.5, 1.04], red: [14, 3, 1.1], blue: [25, 1, 1], yellow: [10, 2, 1.04], green: [12, 1.5, 1.02],
   purple: [4, 1.5, 1.04], chosen: [17, -2, 0.9], king: [26, -1, 0.98], cursor: [5, 3, 1.04],
-  titan: [11, -5, 0.93], dark_lord: [16, -4, 0.95], king_orange: [26, -1, 0.98], creeper_lord: [27, -1, 1.02],
-  giant_cat: [2, -3, 0.99], lucky_orb: [0, 4, 1.04], ender_dragon: [17, -5, 0.93], warden: [11, -5.5, 0.91],
-  creaking: [24, -3.5, 0.9], mutated_enderman: [12, -3, 0.95], h4c3r: [13, 0, 1.04], h4c3r_small: [13, 3, 0.93],
-  virabot: [5, -2, 1.02], chef_scorch: [15, -4, 0.94], cured_chef: [15, 1.5, 0.98], herobrine: [24, -3, 0.91],
+  titan: [11, -5, 0.93], dark_lord: [16, -4, 0.95], king_orange: [26, -1, 0.98], director_kaboom: [27, -1, 1.02],
+  giant_cat: [2, -3, 0.99], lucky_orb: [0, 4, 1.04], foldwing: [17, -5, 0.93], light_sleeper: [11, -5.5, 0.91],
+  old_tock: [24, -3.5, 0.9], long_error: [12, -3, 0.95], h4c3r: [13, 0, 1.04], h4c3r_small: [13, 3, 0.93],
+  virabot: [5, -2, 1.02], chef_scorch: [15, -4, 0.94], cured_chef: [15, 1.5, 0.98], nobody: [24, -3, 0.91],
   victim: [27, -2.5, 0.95], agent: [16, 0, 1.04], ballista: [9, 2, 1.07], primal: [19, -4, 0.95],
   hazard: [21, 0, 1], zombie: [11, -3, 0.86]
 };
@@ -62,7 +62,7 @@ export async function voiceLines() {
   };
 
   // The story, in the order it is heard: each chapter's recordings load together.
-  const BOSS_STAGE = { titan: 5, dark_lord: 10, virabot: 9, king_orange: 11, creeper_lord: 15, giant_cat: 16, lucky_orb: 17, ender_dragon: 19, warden: 21, creaking: 22, mutated_enderman: 26, h4c3r: 34 };
+  const BOSS_STAGE = { titan: 5, dark_lord: 10, virabot: 9, king_orange: 11, director_kaboom: 15, giant_cat: 16, lucky_orb: 17, foldwing: 19, light_sleeper: 21, old_tock: 22, long_error: 26, h4c3r: 34 };
   for (const [stage, beat] of Object.entries(STORY_BEATS)) {
     add(beat.allyReaction.ally, beat.allyReaction.line, null, chapterOf(+stage));
     add('orange', beat.reply, null, chapterOf(+stage));

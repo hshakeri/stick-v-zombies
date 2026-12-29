@@ -1,4 +1,4 @@
-import { resolveSweptVerticalCollision } from './physics3d.js?v=11.0';
+import { resolveSweptVerticalCollision } from './physics3d.js?v=11.1';
 
 // Player footfalls in world units. The same contact drives both rigs, a soft
 // sound and a single short-lived set of ink strokes, even on a busy screen.
@@ -36,7 +36,7 @@ export function updateFootwork(p, dt, { dx, dz = 0, zInput = 0, wasGrounded, pre
   const f = p.footwork ??= { phase: 0, life: 0, skidWait: 0 };
   f.life = reduced ? 0 : Math.max(0, f.life - dt);
   f.skidWait = Math.max(0, f.skidWait - dt);
-  if (p.isDead || flying || p.isElytraGliding) {
+  if (p.isDead || flying || p.isPaperGliding) {
     f.life = f.phase = 0;
     return;
   }

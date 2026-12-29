@@ -8,11 +8,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { audio } from '../js/engine/audio.js?v=11.2';
-import { particles } from '../js/engine/particles.js?v=11.2';
-import { Player } from '../js/entities/player.js?v=11.2';
-import { Zombie } from '../js/entities/zombies.js?v=11.2';
-import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=13.2';
+import { audio } from '../js/engine/audio.js?v=11.3';
+import { particles } from '../js/engine/particles.js?v=11.3';
+import { Player } from '../js/entities/player.js?v=11.3';
+import { Zombie } from '../js/entities/zombies.js?v=11.3';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.3';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=13.9';
+} from '../3d/js/gameplay_features.js?v=14.0';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -36,7 +36,7 @@ import {
   SIFT_TIDES,
   TOY_SFX_NODE_BUDGET,
   TOY_READY_PULSE_TIME
-} from '../3d/js/stage_toy_fx.js?v=2.3';
+} from '../3d/js/stage_toy_fx.js?v=2.4';
 
 const DT = 1 / 60;
 const GF_SRC = readFileSync(new URL('../3d/js/gameplay_features.js', import.meta.url), 'utf8');
@@ -151,20 +151,20 @@ test('Stage toys [T1]: a kicked minecart rams each enemy once per pass and canno
   const { mega, stageManager } = makeMega('overworld');
   const cart = toyOf(mega, 'minecart');
   const brute = makeTarget(cart.x + 140);
-  const herobrine = new HerobrineBoss(cart.x + 220, 0);
-  const hp0 = herobrine.hp;
-  assert.ok(hp0 >= 1400, 'Herobrine is the high-HP probe');
+  const nobody = new NobodyBoss(cart.x + 220, 0);
+  const hp0 = nobody.hp;
+  assert.ok(hp0 >= 1400, 'Nobody is the high-HP probe');
   const hitSfx = spySfx('minecartHit');
   const camera = makeCamera();
   try {
-    assert.equal(mega.triggerStageToy(cart, { facing: 1 }, [brute, herobrine], camera, 0), true);
-    run(mega, stageManager, idlePlayer(), [brute, herobrine], 4, camera);
+    assert.equal(mega.triggerStageToy(cart, { facing: 1 }, [brute, nobody], camera, 0), true);
+    run(mega, stageManager, idlePlayer(), [brute, nobody], 4, camera);
   } finally {
     hitSfx.restore();
   }
   assert.equal(brute.hits.length, 1, 'one kick = one hit per enemy, not one per frame');
-  assert.equal(herobrine.isDead, false, 'the cart must not one-shot Herobrine');
-  assert.ok(herobrine.hp >= hp0 - 120, `one pass deals at most one 120 hit (lost ${hp0 - herobrine.hp})`);
+  assert.equal(nobody.isDead, false, 'the cart must not one-shot Nobody');
+  assert.ok(nobody.hp >= hp0 - 120, `one pass deals at most one 120 hit (lost ${hp0 - nobody.hp})`);
   assert.ok(hitSfx.calls.length >= 1, 'each ram plays the minecart hit thunk');
   assert.ok(camera.shake >= 0.25, 'each ram shakes the camera');
 });
@@ -711,7 +711,7 @@ test('Stage toys [T9]: per-frame toy code has no template strings, iterators, cl
 
 test('Stage toys: stage_toy_fx stays Three.js-free and gameplay_features imports it at ?v=1.0', () => {
   assert.doesNotMatch(FX_SRC, /three\.module|from\s+['"][^'"]*three/i);
-  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=2\.3'/);
+  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=2\.4'/);
   assert.match(FX_SRC, /Call once per frame AFTER the toy's\s*\n\s*\* cooldown has been decremented/, 'tickToyFeel documents the call order its edge needs');
 });
 

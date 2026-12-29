@@ -6,7 +6,7 @@
 // constants. The burn footprint itself lives in physics3d.js
 // (isInHazardFootprint / getHazardBurnTopY) so the two cannot drift apart.
 // =============================================================================
-import { particles } from '../../js/engine/particles.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.3';
 import {
   getHazardBurnBottomY,
   getHazardBurnTopY,
@@ -14,7 +14,7 @@ import {
   getHazardHalfDepth,
   getHazardHalfWidth,
   isInHazardFootprint
-} from './physics3d.js?v=11.0';
+} from './physics3d.js?v=11.1';
 
 // -----------------------------------------------------------------------------
 // Tuning
@@ -33,7 +33,7 @@ export const HAZARD_AVOID_Z_PAD = 12;
 export const HAZARD_HOLD_GAP = 16;
 /** Minimum time (s) a hold latches before the walker reconsiders (no flip-flopping). */
 export const HAZARD_HOLD_MIN = 0.35;
-/** Hop launch velocity; the same as the core creeper leap. */
+/** Hop launch velocity; the same as the Director's leap. */
 export const HAZARD_HOP_VY = -560;
 /** Enemy gravity from js/entities/zombies.js applyPhysics. */
 export const HAZARD_ENEMY_GRAVITY = 950;
@@ -260,7 +260,7 @@ export function findHazardAt(x, z, y, hazards, pad = 0) {
 // Spitters are steered too: they back away from the player, and walking backwards into a
 // pool is still walking (the hold ignores facing; hops need it).
 function isExemptFromHazardAI(enemy) {
-  return Boolean(enemy.isBoss || enemy.isFlying || enemy.type === 'ender_dragon');
+  return Boolean(enemy.isBoss || enemy.isFlying || enemy.type === 'foldwing');
 }
 
 // The enemy's own walking speed this frame (core: speed x gait x 45% while slowed).
@@ -613,7 +613,7 @@ export function clearHazardAvoidance(enemy) {
  *   _hzHopCd (s until it may hop again), _hzHoldT (s left on the edge-hold latch),
  *   _hzGrounded (isGrounded at the end of the previous call).
  *
- * Never steered: bosses, flyers (isFlying / ender_dragon), ranged spitters, dead enemies,
+ * Never steered: bosses, flyers (isFlying / foldwing), ranged spitters, dead enemies,
  * and while knocked back (hurtTimer), stunned, hook-pulled or frozen; airborne or mid-action
  * (actionPhase not idle, windupTimer > 0) enemies are not started on a hop or hold.
  * Only the enemy's own walking is steered, so knockback and stage toys still throw it in.

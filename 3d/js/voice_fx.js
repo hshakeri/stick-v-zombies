@@ -13,9 +13,9 @@
 //                   talk at a time, puts them where they stand, and moves the
 //                   music and the fight back while they do.
 // ============================================================================
-import { speakerKey } from './story_cast.js?v=1.6';
-import { chapterOf } from './story.js?v=1.6';
-import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.2';
+import { speakerKey } from './story_cast.js?v=1.7';
+import { chapterOf } from './story.js?v=1.7';
+import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.3';
 
 /** Characters typed per second in a line without a recording. */
 export const DEFAULT_CPS = 35;
@@ -45,18 +45,18 @@ export const VOICES = Object.freeze({
   titan: voice(58, 22, { level: 1.15, fx: { drive: 1.6, echo: 0.12 } }),
   dark_lord: voice(84, 27, { level: 1.15, fx: { echo: 0.2 } }),
   king_orange: voice(126, 30, { level: 1.1, fx: { echo: 0.18 } }),
-  creeper_lord: voice(150, 33, { level: 1.1, fx: { drive: 1.4 } }),
+  director_kaboom: voice(150, 33, { level: 1.1, fx: { drive: 1.4 } }),
   giant_cat: voice(205, 30, { level: 1.1 }),
   lucky_orb: voice(390, 34, { level: 1.1, fx: { echo: 0.16 } }),
-  ender_dragon: voice(66, 22, { level: 1.15, fx: { drive: 1.5, echo: 0.22 } }),
-  warden: voice(52, 20, { level: 1.15, fx: { drive: 1.5, echo: 0.2 } }),
-  creaking: voice(96, 21, { level: 1.1, fx: { echo: 0.16 } }),
-  mutated_enderman: voice(140, 30, { level: 1.15, fx: { ring: 0.3, echo: 0.12 } }),
+  foldwing: voice(66, 22, { level: 1.15, fx: { drive: 1.5, echo: 0.22 } }),
+  light_sleeper: voice(52, 20, { level: 1.15, fx: { drive: 1.5, echo: 0.2 } }),
+  old_tock: voice(96, 21, { level: 1.1, fx: { echo: 0.16 } }),
+  long_error: voice(140, 30, { level: 1.15, fx: { ring: 0.3, echo: 0.12 } }),
   h4c3r: voice(172, 44, { level: 1.1, fx: { ring: 0.26 } }),
   h4c3r_small: voice(285, 24),
   virabot: voice(210, 48, { level: 1.1, fx: { ring: 0.35 } }),
   chef_scorch: voice(92, 30, { level: 1.1, fx: { drive: 1.3 } }),
-  herobrine: voice(74, 20, { level: 1.1, fx: { echo: 0.28 } }),
+  nobody: voice(74, 20, { level: 1.1, fx: { echo: 0.28 } }),
   // Rocket Corp and the crowd
   victim: voice(128, 25, { level: 1.1, fx: { echo: 0.14 } }),
   agent: voice(118, 38, { fx: { radio: true } }),

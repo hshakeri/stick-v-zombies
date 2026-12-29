@@ -1,4 +1,4 @@
-import { audio } from './audio.js?v=11.2';
+import { audio } from './audio.js?v=11.3';
 export const MAX_SPEECH_CHARS = 24;
 export const MAX_SPEECH_LINES = 2;
 export const MAX_SPEECH_BUBBLES = 3;
@@ -6,7 +6,7 @@ export const BOSS_SPEECH_EVENTS = Object.freeze({
   titan: Object.freeze(['default', 'intro', 'phase', 'defeat']),
   darkLord: Object.freeze(['default', 'intro', 'summon', 'phase', 'hurt', 'defeat']),
   kingOrange: Object.freeze(['default', 'intro', 'command', 'phase', 'defeat']),
-  creeperLord: Object.freeze(['default', 'intro', 'blast', 'phase', 'defeat']),
+  directorKaboom: Object.freeze(['default', 'intro', 'blast', 'phase', 'defeat']),
   giantCat: Object.freeze(['default', 'intro', 'pounce', 'phase', 'defeat']),
   luckyOrb: Object.freeze(['default', 'intro', 'roll', 'drop', 'phase', 'defeat']),
   h4c3r: Object.freeze(['default', 'intro', 'select', 'phase', 'root', 'defeat'])
@@ -104,9 +104,9 @@ export const SPEECH_CORPUS = {
 	phase: ['FASTER! TOO FAST!', 'KEEP LOOKING AT ME!'],
 	defeat: ["IT'S QUIET.", 'THE LOOP IS QUIET.']
   },
-  creeperLord: {
-	default: ['HOLD THAT POSE!', 'THE CROWN WINS!'],
-	intro: ['TAKE ONE!', 'THE CROWN WINS!'],
+  directorKaboom: {
+	default: ['HOLD THAT POSE!', 'ACTION! BOOM!'],
+	intro: ['TAKE ONE!', 'ACTION! BOOM!'],
 	blast: ['HISS... HOLD THAT!', 'SPECIAL EFFECTS!'],
 	phase: ['TAKE TWO!', 'MORE FUSE!'],
 	defeat: ['CUT. CUT!', 'THAT WAS THE TAKE.']
@@ -150,7 +150,7 @@ function bubblePalette(speakerType) {
 	zombieGroan: ['#162719', '#76ff03', '#d7ffb4', '#00e676'],
 	darkLord: ['#190008', '#ff294d', '#ff8ba0', '#ff1744'],
 	kingOrange: ['#2b1600', '#ff9800', '#ffe0a3', '#ffd54f'],
-	creeperLord: ['#17200c', '#b8ef58', '#f2ffd0', '#edc85a'],
+	directorKaboom: ['#2a1420', '#ff8a6b', '#fff0e6', '#ffd23e'],
 	giantCat: ['#2a160d', '#ff9b3d', '#fff2d5', '#53cf4f'],
 	luckyOrb: ['#2b1900', '#ffd43b', '#fff6bd', '#ef5cff'],
 	h4c3r: ['#001b20', '#00f5ff', '#c5fcff', '#8cff00'],

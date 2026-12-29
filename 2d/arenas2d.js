@@ -7,11 +7,11 @@ import {
   ISLAND_FLOOR_BOUNDS,
   getHazardBurnTopY,
   isOpenEdgeTheme
-} from '../3d/js/physics3d.js?v=11.0';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.3';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.7';
-import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.1';
-import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
+} from '../3d/js/physics3d.js?v=11.1';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.4';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.8';
+import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.2';
+import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'command_block',
@@ -41,7 +41,7 @@ export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'deepslate_tiles',
   'pale_moss',
   'pale_oak_log',
-  'creaking_heart',
+  'clock_heart',
   'sketch_block',
   'lava'
 ]);
@@ -74,7 +74,7 @@ const BLOCK_PALETTES = Object.freeze({
   deepslate_tiles: { base: '#272c35', dark: '#11151a', light: '#3f4756', border: '#090b0e', accent: '#52525b' },
   pale_moss: { base: '#9ea6ae', dark: '#6e767f', light: '#c5ccd3', border: '#4b525a', accent: '#cfd6dc' },
   pale_oak_log: { base: '#6e747d', dark: '#494e56', light: '#9aa1ab', border: '#2f3339', accent: '#f97316' },
-  creaking_heart: { base: '#3b3f46', dark: '#23262b', light: '#686d75', border: '#181a1f', accent: '#f97316' },
+  clock_heart: { base: '#3b3f46', dark: '#23262b', light: '#686d75', border: '#181a1f', accent: '#f97316' },
   sketch_block: { base: '#f8fafc', dark: '#cbd5e1', light: '#ffffff', border: '#1e293b', accent: '#ff7700' },
   lava: { base: '#ea580c', dark: '#9a3412', light: '#facc15', border: '#7c2d12', accent: '#fef08a' }
 });
@@ -352,7 +352,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'chiseled_sandstone': {
-      // Carved Chiseled Sandstone featuring the carved Creeper-face temple relief
+      // Carved Chiseled Sandstone featuring a face
       fillNoise('#dfc184', 0.07, 495);
       px(0, 0, 16, 2, '#f3e2b7');
       px(0, 14, 16, 1, '#f3e2b7');
@@ -657,8 +657,8 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       });
       break;
     }
-    case 'creaking_heart': {
-      // Authentic Creaking Heart: split dark Pale Oak bark clasping branching glowing amber resin veins
+    case 'clock_heart': {
+      // Authentic Clock Heart: split dark Pale Oak bark clasping branching glowing amber resin veins
       paintMap([
         '1210210340120121',
         '1201200453021021',
@@ -922,7 +922,7 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
   // Lightweight live pixel-grid pulse accents on emissive blocks (scaled for both 68px & 60px blocks)
   const sx = innerW / 64;
   const sy = innerH / 64;
-  if (key === 'creaking_heart') {
+  if (key === 'clock_heart') {
     const pulse = 0.22 + (Math.sin(stageTime * 5.5) * 0.5 + 0.5) * 0.35;
     ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
     ctx.fillRect(innerX + 24 * sx, innerY + 20 * sy, 16 * sx, 20 * sy);
@@ -1441,7 +1441,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     ctx.fillStyle = '#f5d0fe';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('DIMENSION://THE_END — ENDER DRAGON LAIR', minX + 60, minY + 58);
+    ctx.fillText('DIMENSION://THE_END — FOLDWING LAIR', minX + 60, minY + 58);
     ctx.restore();
     return true;
   }
@@ -1664,7 +1664,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       }
     }
 
-    // Center Ancient Pale Oak & Suspended Creaking Heart Shrine (x = 0)
+    // Center Ancient Pale Oak & Suspended Clock Heart Shrine (x = 0)
     ctx.fillStyle = '#64748b';
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 3;
@@ -1673,7 +1673,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(-84, groundY - 274, 168, 32);
     ctx.strokeRect(-84, groundY - 274, 168, 32);
 
-    // Rotating Resin Ring + Pulsing Orange Creaking Heart at (0, groundY - 165)
+    // Rotating Resin Ring + Pulsing Orange Clock Heart at (0, groundY - 165)
     const heartY = groundY - 165;
     const pulse = 0.82 + Math.sin(t * 6.5) * 0.18;
     ctx.save();
@@ -1733,7 +1733,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     ctx.fillStyle = '#fdba74';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('BIOME://PALE_GARDEN — KEEP EYES ON THE CREAKING', minX + 60, minY + 58);
+    ctx.fillText('BIOME://PALE_GARDEN — KEEP EYES ON OLD TOCK', minX + 60, minY + 58);
     ctx.restore();
     return true;
   }
@@ -1971,7 +1971,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(528, groundY - 64, 16, 18);
     ctx.fillRect(754, groundY - 64, 16, 18);
 
-    // 7. Centerpiece: Carved Desert Temple Orange & Blue Terracotta Mosaic & Creeper-Glyph Shrine
+    // 7. Centerpiece: Carved Desert Temple Orange & Blue Terracotta Mosaic & Shrine
     ctx.fillStyle = '#c8a466';
     ctx.strokeStyle = '#f5e6bf';
     ctx.lineWidth = 3;
@@ -1985,7 +1985,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(-34, groundY - 134, 68, 68);
     ctx.strokeStyle = '#93c5fd';
     ctx.strokeRect(-34, groundY - 134, 68, 68);
-    // Carved Creeper-face sandstone relief above mosaic
+    // Carved sandstone face above mosaic
     ctx.fillStyle = '#7c5a28';
     ctx.fillRect(-28, groundY - 186, 14, 14);
     ctx.fillRect(14, groundY - 186, 14, 14);
@@ -3525,7 +3525,7 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
         ctx.fill();
         ctx.globalAlpha = 0.85;
         strokeTelegraph(ctx, color, 3, pal);
-        if (z.type === 'mutated_enderman') {
+        if (z.type === 'long_error') {
           ctx.beginPath();
           ctx.ellipse(bx, groundY - 4, 48, 9, 0, 0, Math.PI * 2);
           strokeTelegraph(ctx, pal.accent, 1.8, pal);
@@ -3534,7 +3534,7 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.restore();
     }
 
-    // 2. Horizontal Lane Telegraphs (Swoop, Warden Sonic Boom, Warden Charge, Creaking / Mutated Enderman Blink)
+    // 2. Horizontal Lane Telegraphs (Foldwing's swoop, the Light Sleeper's boom and charge, the blinks of Old Tock and The Long Error)
     if (
       z.state === 'swoop_windup' ||
       z.state === 'charge_windup' ||
@@ -3561,8 +3561,8 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.rect(left, laneY, width, laneH);
       strokeTelegraph(ctx, color, 2.5, pal);
       ctx.setLineDash([]);
-      // Bright teleport arrival reticle for Mutated Enderman Void Blink
-      if (z.type === 'mutated_enderman' && z.state === 'blink_windup') {
+      // Bright teleport arrival reticle for The Long Error Void Blink
+      if (z.type === 'long_error' && z.state === 'blink_windup') {
         ctx.beginPath();
         ctx.ellipse(endX, groundY - 4, 62, 13, 0, 0, Math.PI * 2);
         strokeTelegraph(ctx, pal.accent, 3, pal);
@@ -3570,8 +3570,8 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.restore();
     }
 
-    // 2b. Mutated Enderman Void Rift Scream pull zone ring
-    if (z.type === 'mutated_enderman' && z.state === 'scream_windup') {
+    // 2b. The Long Error Void Rift Scream pull zone ring
+    if (z.type === 'long_error' && z.state === 'scream_windup') {
       ctx.save();
       ctx.globalAlpha = pulse * 0.22;
       ctx.fillStyle = pal.ring(z.type);

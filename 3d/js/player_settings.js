@@ -20,7 +20,7 @@ import {
   TELEGRAPH_PALETTE_SETTING,
   setTelegraphPalette,
   telegraphPalette
-} from './telegraph_palette.js?v=1.0';
+} from './telegraph_palette.js?v=1.1';
 
 export const MUSIC_VOLUME_SETTING = 'musicVolume';
 export const SFX_VOLUME_SETTING = 'sfxVolume';
@@ -343,7 +343,7 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
 
   // Attack-warning palette.
   const paletteButtons = Object.values(TELEGRAPH_PALETTES).map((p) => {
-    const swatches = [p.ring('warden_boss'), p.laser, p.accent].map((color) => {
+    const swatches = [p.ring('light_sleeper'), p.laser, p.accent].map((color) => {
       const s = el(doc, 'span', { className: 'settings-swatch', 'aria-hidden': 'true' });
       s.style.background = color;
       if (p.outline) s.style.borderColor = p.outline;

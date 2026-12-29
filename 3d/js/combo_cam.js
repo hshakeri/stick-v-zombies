@@ -16,8 +16,8 @@
 // multiplies its simulation step by `timeScale` and blends its normal camera
 // toward the pose from getComboCamPose3D / getComboCamFrame2D by `blend`.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=11.2';
-import { waves } from '../../js/systems/waves.js?v=11.2';
+import { combat } from '../../js/systems/combat.js?v=11.3';
+import { waves } from '../../js/systems/waves.js?v=11.3';
 import { STRIKE_LIFETIME } from './strike_art.js?v=1.0';
 
 export const COMBO_CAM_MIN_CHAIN = 4;       // hit counter needed when the finisher lands (launcher + meteor dive = 4)
@@ -98,7 +98,7 @@ export class ComboCam {
     const strike = shot?.strike;
     if (!strike || player !== shot.player) return null;
     if (player.isDead || player.isHurt || player.isRolling || player.diveKick ||
-        player.isFiringLaser || player.isElytraGliding || player.facing !== shot.facing ||
+        player.isFiringLaser || player.isPaperGliding || player.facing !== shot.facing ||
         (player.activeMove && player.activeMove !== strike.move) ||
         (!player.activeMove && player.pose !== 'idle' && player.pose !== strike.pose &&
           player.pose !== 'jump_fall' && player.pose !== 'jump_rise')) {

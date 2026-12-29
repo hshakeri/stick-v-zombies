@@ -290,15 +290,13 @@ export function drawPixelBlock(ctx, kind) {
       drawBevelBorder(ctx, '#ffffff', '#7dd3fc');
       break;
     }
-    case 'creeper_moss': {
-      fillNoisyPixels(ctx, '#5c8c38', 0.22, 150);
-      drawBevelBorder(ctx, '#8cd156', '#33521d');
-      ctx.fillStyle = '#3b5e21';
-      ctx.fillRect(3, 4, 3, 3);
-      ctx.fillRect(10, 4, 3, 3);
-      ctx.fillRect(6, 7, 4, 5);
-      ctx.fillRect(4, 10, 2, 4);
-      ctx.fillRect(10, 10, 2, 4);
+    case 'stage_boards': { // the film set: dark boards
+      fillNoisyPixels(ctx, '#4a3040', 0.1, 150);
+      ctx.fillStyle = '#2b1c2e';
+      ctx.fillRect(0, 7, 16, 1);
+      ctx.fillRect(0, 15, 16, 1);
+      ctx.fillRect(5, 0, 1, 7);
+      ctx.fillRect(12, 8, 1, 7);
       break;
     }
     case 'cat_wool': {
@@ -712,7 +710,7 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(6, 11, 2, 2);
       break;
     }
-    case 'creaking_heart': {
+    case 'clock_heart': {
       paintPixelMap(ctx, [
         '1210210340120121',
         '1201200453021021',
@@ -1054,7 +1052,7 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'chiseled_sandstone': {
-      // Carved Chiseled Sandstone with carved Creeper-face / pyramid hieroglyph relief
+      // Carved Chiseled Sandstone with a carved face / pyramid hieroglyph relief
       fillNoisyPixels(ctx, '#dfc184', 0.07, 495);
       // Carved upper & lower temple cornice borders
       ctx.fillStyle = '#f3e2b7';
@@ -1066,7 +1064,7 @@ export function drawPixelBlock(ctx, kind) {
       // Recessed central hieroglyph medallion panel
       ctx.fillStyle = '#c8a466';
       ctx.fillRect(2, 4, 12, 8);
-      // Iconic Creeper-face carved glyph
+      // A carved face
       ctx.fillStyle = '#7c5a28';
       ctx.fillRect(4, 5, 2, 2); // Left eye
       ctx.fillRect(10, 5, 2, 2); // Right eye
@@ -1289,7 +1287,7 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'command_realm': return 'command_block';
     case 'browser_glitch': return 'browser_floor';
     case 'cloud_cache': return 'cloud_floor';
-    case 'creeper_clan': return 'creeper_moss';
+    case 'film_set': return 'stage_boards';
     case 'lucky_orb': return 'lucky_block';
     case 'stronghold': return 'stone_bricks';
     case 'the_end': return 'end_stone';

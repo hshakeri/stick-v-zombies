@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.2';
-import { audio } from '../engine/audio.js?v=11.2';
-import { projectiles } from '../entities/projectiles.js?v=11.2';
-import { speech } from '../engine/speech.js?v=11.2';
-import { combat } from './combat.js?v=11.2';
-import { save } from './save.js?v=11.2';
+import { particles } from '../engine/particles.js?v=11.3';
+import { audio } from '../engine/audio.js?v=11.3';
+import { projectiles } from '../entities/projectiles.js?v=11.3';
+import { speech } from '../engine/speech.js?v=11.3';
+import { combat } from './combat.js?v=11.3';
+import { save } from './save.js?v=11.3';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -18,7 +18,7 @@ desktop: '#7d8caf', animate: '#9299bd', downloads: '#62c4ff', firewall: '#ff4f64
 bsod: '#d5ecff', recycle: '#75d6da', lava_core: '#ff682c', terminal: '#45ff82',
 virabot: '#ff397b', dark_core: '#ff234d', command_realm: '#ffb340',
 browser_glitch: '#5ce1ff', cloud_cache: '#a6e3ff', root_gateway: '#42ff8a',
-creeper_clan: '#b7e45d', lucky_orb: '#ffd84d', zero_day: '#74edff', trophy: '#ffd54a'
+film_set: '#ff9a6b', lucky_orb: '#ffd84d', zero_day: '#74edff', trophy: '#ffd54a'
 });
 function createEnvironmentDecorations(stage, theme) {
 const color = ENVIRONMENT_COLORS[theme] || ENVIRONMENT_COLORS.desktop;
@@ -141,10 +141,10 @@ loadStage(stageNum) {
 			this.buildStage14RootGateway();
 			break;
 		case 15:
-			this.buildCreeperClanReplay(false);
+			this.buildFilmSetReplay(false);
 			break;
 		case 16:
-			this.buildCreeperClanReplay(true);
+			this.buildFilmSetReplay(true);
 			break;
 		case 17:
 			this.buildStage17LuckyDimension();
@@ -180,7 +180,7 @@ enterTrophyRoom() {
 		{ x: -780, y: -105, label: 'TITAN', icon: 'T', color: '#8cff66' },
 		{ x: -520, y: -105, label: 'DARK LORD', icon: 'DL', color: '#ff3344' },
 		{ x: -260, y: -105, label: 'KING FREED', icon: 'KO', color: '#ff8a22' },
-		{ x: 0, y: -105, label: 'CREEPER LORD', icon: 'CL', color: '#9be34b' },
+		{ x: 0, y: -105, label: 'DIRECTOR KABOOM', icon: 'DK', color: '#ff7a5c' },
 		{ x: 260, y: -105, label: 'GIANT CAT', icon: 'CAT', color: '#ffb15f' },
 		{ x: 520, y: -105, label: 'LUCKY ORB', icon: '●', color: '#ffe06b' },
 		{ x: 780, y: -105, label: 'H4C3R', icon: 'H4', color: '#67e8f9' }
@@ -552,20 +552,20 @@ buildStage14RootGateway() {
 		cycleDuration: 3.2, activeDuration: 1.15, damage: 20
 	});
 }
-buildCreeperClanReplay(cat) {
-	this.stageName = cat ? 'Giant Cat: Corrupted Replay' : 'Creeper Lord: Corrupted Replay';
-	this.theme = 'creeper_clan';
+buildFilmSetReplay(cat) {
+	this.stageName = cat ? 'Cat Archive' : 'Film Set';
+	this.theme = 'film_set';
 	this.platforms = cat ? [
 		{ x: -610, y: -165, width: 250, height: 24, title: 'PAW_PRINT_LEFT', appType: 'paint' },
 		{ x: 0, y: -300, width: 340, height: 26, title: 'GIANT_CAT_REPLAY.dat', appType: 'paint' },
 		{ x: 610, y: -165, width: 250, height: 24, title: 'PAW_PRINT_RIGHT', appType: 'paint' }
 	] : [
-		{ x: -610, y: -175, width: 250, height: 24, title: 'CLAN_TOTEM_LEFT', appType: 'command' },
-		{ x: 0, y: -315, width: 340, height: 26, title: 'CREEPER_CROWN_CACHE', appType: 'command' },
-		{ x: 610, y: -175, width: 250, height: 24, title: 'CLAN_TOTEM_RIGHT', appType: 'command' }
+		{ x: -610, y: -175, width: 250, height: 24, title: 'SPOTLIGHT_LEFT', appType: 'command' },
+		{ x: 0, y: -315, width: 340, height: 26, title: 'DIRECTORS_CHAIR', appType: 'command' },
+		{ x: 610, y: -175, width: 250, height: 24, title: 'SPOTLIGHT_RIGHT', appType: 'command' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -110, label: cat ? 'catnap.save' : 'clan.totem', icon: cat ? '🐾' : '♛' },
+		{ x: -850, y: -110, label: cat ? 'catnap.save' : 'script.final', icon: cat ? '🐾' : '🎬' },
 		{ x: 850, y: -110, label: 'replay.lock', icon: '▣' }
 	];
 }
@@ -970,15 +970,15 @@ const commands = ['sudo unlock --root', 'AUTH FAILED', 'retrying…', 'port 3133
 for (let i = 0; i < 12; i++) {
 ctx.fillText(commands[i % commands.length], minX + 55 + (i % 3) * 720, minY + 65 + Math.floor(i / 3) * 120);
 }
-} else if (this.theme === 'creeper_clan') {
-paintBackdrop(this.currentStage === 16 ? '#25170f' : '#101d18');
-ctx.strokeStyle = this.currentStage === 16 ? 'rgba(255,155,61,.2)' : 'rgba(183,228,93,.2)';
+} else if (this.theme === 'film_set') {
+paintBackdrop(this.currentStage === 16 ? '#25170f' : '#1c1224');
+ctx.strokeStyle = this.currentStage === 16 ? 'rgba(255,155,61,.2)' : 'rgba(255,154,107,.14)';
 ctx.lineWidth = 2;
 strokeGridPath(ctx, minX, maxX, minY, maxY, 88);
-ctx.fillStyle = this.currentStage === 16 ? '#ffb15f' : '#d5f477';
+ctx.fillStyle = this.currentStage === 16 ? '#ffb15f' : '#ff9a6b';
 ctx.font = 'bold 14px monospace';
 ctx.fillText(this.currentStage === 16 ? 'ARCHIVE://GIANT_CAT — CORRUPTED REPLAY'
-: 'ARCHIVE://CREEPER_CLAN — CORRUPTED REPLAY', minX + 60, minY + 58);
+: 'ARCHIVE://FILM_SET — CORRUPTED REPLAY', minX + 60, minY + 58);
 ctx.globalAlpha = .15;
 for (let i = 0; i < 12; i++) {
 const x = minX + 70 + i * 185, y = minY + 110 + (i % 4) * 125;
