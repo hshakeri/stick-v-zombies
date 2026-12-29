@@ -163,6 +163,7 @@ import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.5';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.4';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
+import { lastPage } from './last_page.js?v=1.0';
 import { DoorSign } from './stage_logos.js?v=1.5';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.1';
@@ -5944,6 +5945,7 @@ export class Game3D {
       this.mega?.encore?.drawNotes(ctx, cameraAdapter, width, height, waves.zombies, this.comboCam?.reducedMotion);
       const portalZ = this.arena3D?.exitPortalCore?.parent?.position.z / WORLD_TO_3D;
       this.doorSign?.draw(ctx, cameraAdapter, portalZ || 0, height);
+      lastPage.draw(ctx, cameraAdapter, this.stageManager, this.comboCam?.reducedMotion, this.mega?.perkPickerOpen);
       this.doorMotif?.draw(ctx, cameraAdapter, width, height);
       this.stageManager.drawScreenGuide?.(ctx, cameraAdapter, width, height);
     }

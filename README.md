@@ -206,7 +206,7 @@ Six of them are characters of our own who took over older fights:
 | Stage | Boss | Who that is |
 | --- | --- | --- |
 | 15 | Director Kaboom | A bomb who directs H4C3R's film. His mouth is a clapperboard, his fuse the stalk of his beret |
-| 19 | Foldwing | A dragon folded from torn-out pages, guarding a scrap of your last frame |
+| 19 | Foldwing | A dragon folded from torn-out pages, guarding a scrap of your last frame. Beaten, he unfolds and it falls out |
 | 21 | The Light Sleeper | Horns for ears, a loudspeaker for a heart, a pillow for a weapon. Your music woke it up |
 | 22 | Old Tock | A clock that took root in the garden. It stops when you look at it |
 | 26 | The Long Error | A frozen window that kept leaving copies of itself |

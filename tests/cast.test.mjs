@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from '../2d/cast2d.js?v=1.0';
+import { FoldwingBoss } from '../3d/js/campaign3d.js?v=13.7';
+import { LastPage, lastPage } from '../3d/js/last_page.js?v=1.0';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.3';
 
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
@@ -81,6 +83,28 @@ test('The cast: Old Tock does not move at all while somebody looks', () => {
     return log;
   };
   assert.deepEqual(record(0.2), record(7.9));
+});
+
+test('Foldwing: beaten, he is a page again, and the scrap falls out of it', () => {
+  const page = new LastPage();
+  const camera = { worldToScreen: (x, y) => ({ x, y }) };
+  const stages = { currentStage: 19, stageTime: 40 };
+  assert.equal(page.draw(sheet().ctx, camera, stages), false, 'nothing before he falls');
+  page.fall(100, -120, 0);
+  assert.equal(page.draw(sheet().ctx, camera, { ...stages, stageTime: 12 }, false, true), false, 'he waits while a perk is chosen');
+  const fills = [];
+  for (const age of [0, 0.4, 1, 2, 6]) {
+    stages.stageTime = 40 + age;
+    const { ctx, seen } = sheet();
+    assert.equal(page.draw(ctx, camera, stages), true);
+    assert.equal(seen.depth, 0);
+    fills.push(seen.fills.length);
+  }
+  assert.ok(fills[4] > fills[0], 'the scrap comes out once the page is open');
+  assert.equal(page.draw(sheet().ctx, camera, { currentStage: 20, stageTime: 1 }), false, 'and stays behind on his stage');
+  const boss = new FoldwingBoss(60, 0);
+  boss.takeDamage(1e9);
+  assert.equal(lastPage.draw(sheet().ctx, camera, { currentStage: 19, stageTime: 3 }), true, 'the fight drops it');
 });
 
 test('The cast: each has a portrait for its lines', () => {

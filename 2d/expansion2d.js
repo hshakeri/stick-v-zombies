@@ -170,6 +170,7 @@ import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.5';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.4';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
+import { lastPage } from '../3d/js/last_page.js?v=1.0';
 import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.5';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.6';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
@@ -2511,6 +2512,7 @@ export function install2DExpansion(game) {
       if (mega.encore?.pulseId) game.renderLayer('echo-notes', layerCtx =>
         mega.encore.drawNotes(layerCtx, cameraAdapter2D, width, height, waves.zombies, comboCam.reducedMotion));
       game.renderLayer('door-sign', (layerCtx) => doorSign.draw(layerCtx, cameraAdapter2D, 0, height));
+      game.renderLayer('last-page', (layerCtx) => lastPage.draw(layerCtx, cameraAdapter2D, stageManager, comboCam.reducedMotion, mega.perkPickerOpen));
       game.renderLayer('door-sketch', (layerCtx) => doorMotif.draw(layerCtx, cameraAdapter2D, width, height));
       game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
       const wish = stageRules.wish();

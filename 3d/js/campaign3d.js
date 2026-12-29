@@ -1,3 +1,4 @@
+import { lastPage } from './last_page.js?v=1.0';
 import { particles } from '../../js/engine/particles.js?v=11.3';
 import { audio } from '../../js/engine/audio.js?v=11.3';
 import { speech3d as speech } from './speech3d.js?v=12.4';
@@ -439,6 +440,7 @@ export class FoldwingBoss {
     audio.playBossVictoryFanfare?.();
     audio.playFinisherImpact?.();
     speech.triggerNamedBanter('boss_foldwing_defeat', { anchor: this });
+    lastPage.fall(this.x, this.y - Math.max(75, Math.min(150, this.hoverAltitude || 0)), this.groundY, this.z || 0);
     this.camera?.addShake?.(0.78);
     this.camera?.addZoomPunch?.(0.08);
     particles.emitBossExplosion({
