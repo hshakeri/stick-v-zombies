@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.8';
-import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.3';
-import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.4';
-import { SaveSystem } from '../js/systems/save.js?v=11.1';
-import { Player } from '../js/entities/player.js?v=11.1';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=2.1';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.9';
+import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.4';
+import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.5';
+import { SaveSystem } from '../js/systems/save.js?v=11.2';
+import { Player } from '../js/entities/player.js?v=11.2';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=2.2';
 import { ENCORES } from '../3d/js/encore.js?v=1.0';
-import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.3';
+import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.4';
 
 test('a close-up releases near a hot pool or live laser without changing combat time', () => {
   function shot(stage, x = 0) {
@@ -53,7 +53,7 @@ test('only ordinary attacks that can reach this depth award a 3D dodge', () => {
   assert.equal(roll(240), true);
 });
 
-test('the Nether Core jump arc waits for a quiet ledge and leaves on movement', () => {
+test('the Lava Core jump arc waits for a quiet ledge and leaves on movement', () => {
   for (const is3D of [false, true]) {
     const { mega, player } = start(7, { is3D });
     Object.assign(player, { x: 512, y: -164, vx: 0, isGrounded: true });

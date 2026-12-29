@@ -1,5 +1,5 @@
 // ============================================================================
-// The 3D arena's Minecraft-world stage builders: overworld, ice caves,
+// The 3D arena's voxel-world stage builders: overworld, ice caves,
 // Ancient City, Far Lands, desert pyramid, Stronghold, Pale Garden, The Sift,
 // the AvA8 lake and the biome columns.
 //
@@ -7,11 +7,11 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.3';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.4';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.2';
+} from './arena3d_shared.js?v=2.3';
 
 export const WORLD_THEME_BUILDERS = {
   buildAncientCityRuins() {
@@ -1090,7 +1090,7 @@ export const WORLD_THEME_BUILDERS = {
     });
     this.group.add(vaultGroup);
 
-    // 2. Centerpiece: Iconic Minecraft Desert Temple Orange & Blue Terracotta Mosaic + Pharaoh Altar + Sunbeams!
+    // 2. Centerpiece: Carved Desert Temple Orange & Blue Terracotta Mosaic + Pharaoh Altar + Sunbeams!
     const sanctum = new THREE.Group();
     sanctum.name = 'desertPyramidCenterSanctum';
     sanctum.position.set(0, 0, -5.8);
@@ -1704,7 +1704,7 @@ export const WORLD_THEME_BUILDERS = {
       return;
     }
 
-    const texKey = theme === 'minecraft' || theme === 'the_end' ? 'obsidian'
+    const texKey = theme === 'lava_core' || theme === 'the_end' ? 'obsidian'
       : (theme === 'command_realm' || theme === 'trophy' ? 'gold_block'
       : (theme === 'lucky_orb' ? 'lucky_block'
       : (theme === 'aether' ? 'holystone'

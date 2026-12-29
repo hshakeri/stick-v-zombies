@@ -11,8 +11,8 @@
 //     (ZERO per-frame ctx.filter calls and ZERO per-frame allocations!).
 // ============================================================================
 
-import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=10.9';
-import { APPS } from '../3d/js/our_apps.js?v=1.0';
+import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.0';
+import { APPS } from '../3d/js/our_apps.js?v=1.1';
 
 const AJAR_TABS = APPS[29].accents;
 
@@ -124,14 +124,14 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     bokehTint: '#6ee7b7',
     motif: 'towers'
   },
-  minecraft: {
+  lava_core: {
     farTint: '#f97316',
     midTint: '#b91c1c',
     hazeTop: 'rgba(41, 21, 29, 0)',
     hazeMid: 'rgba(124, 45, 18, 0.22)',
     hazeBottom: 'rgba(234, 88, 12, 0.32)',
     bokehTint: '#fdba74',
-    motif: 'nether'
+    motif: 'basalt'
   },
   dark_core: {
     farTint: '#7dd3fc',
@@ -158,7 +158,7 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     hazeMid: 'rgba(54, 83, 20, 0.18)',
     hazeBottom: 'rgba(26, 46, 5, 0.34)',
     bokehTint: '#bef264',
-    motif: 'nether'
+    motif: 'basalt'
   },
   lucky_orb: {
     farTint: '#fde047',
@@ -399,7 +399,7 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fill();
       }
     } else if (motif === 'overworld_hills') {
-      // Distant blurred Minecraft Overworld stepped voxel hills & Oak/Birch tree crowns
+      // Distant blurred Overworld stepped voxel hills & Oak/Birch tree crowns
       const hillH = Math.round(h * 0.65);
       ctx.fillStyle = isMidLayer ? '#784c2a' : '#64748b';
       ctx.fillRect(cx - w * 0.52, groundLocalY - hillH, w * 1.04, hillH + 40);
@@ -493,8 +493,8 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fillStyle = '#c084fc';
         ctx.fillRect(cx - 14, isleY - 95, 28, 95);
       }
-    } else if (motif === 'nether') {
-      // Distant Nether Fortress bridge arches & basalt columns
+    } else if (motif === 'basalt') {
+      // Distant basalt bridge bridge arches & basalt columns
       ctx.fillStyle = isMidLayer ? '#450a0a' : '#7c2d12';
       ctx.fillRect(cx - w * 0.42, groundLocalY - h * 0.85, w * 0.84, 34);
       ctx.fillRect(cx - 24, groundLocalY - h * 0.85, 48, h + 120);

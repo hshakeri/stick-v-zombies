@@ -25,7 +25,7 @@ export const CAST = {
   titan: [11, -5, 0.93], dark_lord: [16, -4, 0.95], king_orange: [26, -1, 0.98], creeper_lord: [27, -1, 1.02],
   giant_cat: [2, -3, 0.99], lucky_orb: [0, 4, 1.04], ender_dragon: [17, -5, 0.93], warden: [11, -5.5, 0.91],
   creaking: [24, -3.5, 0.9], mutated_enderman: [12, -3, 0.95], h4c3r: [13, 0, 1.04], h4c3r_small: [13, 3, 0.93],
-  virabot: [5, -2, 1.02], bowsy_mario: [36, -3, 0.9], cured_mario: [36, 2.5, 0.88], herobrine: [24, -3, 0.91],
+  virabot: [5, -2, 1.02], chef_scorch: [15, -4, 0.94], cured_chef: [15, 1.5, 0.98], herobrine: [24, -3, 0.91],
   victim: [27, -2.5, 0.95], agent: [16, 0, 1.04], ballista: [9, 2, 1.07], primal: [19, -4, 0.95],
   hazard: [21, 0, 1], zombie: [11, -3, 0.86]
 };
@@ -40,7 +40,7 @@ const READ = [
   [/\bMR+O+W\b/g, 'MEOW'], [/\bVIRA-/g, 'VIRA '],
   [/\?!|!\?/g, '?'], [/[[\]]/g, ''], [/LOCK & LOAD/g, 'LOCK AND LOAD'], [/\s+:/g, ':']
 ];
-const NAMES = /\b(i|i'm|i'll|i've|i'd|orange|red|blue|yellow|green|purple|king|mario|bowsy|hacker|titan)\b/g;
+const NAMES = /\b(i|i'm|i'll|i've|i'd|orange|red|blue|yellow|green|purple|king|chef|hacker|titan)\b/g;
 
 /** A line the way it is read aloud: words, sentence case, nothing between *asterisks*. */
 export function readAloud(spoken) {

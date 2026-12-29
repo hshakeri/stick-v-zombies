@@ -4,7 +4,7 @@
 // the field, as a call-in when they are elsewhere, and not at all before they
 // have joined.
 // ============================================================================
-import { FRIEND_JOINS } from './story.js?v=1.5';
+import { FRIEND_JOINS } from './story.js?v=1.6';
 
 const SAME_PERSON = {
   chosen_one: 'chosen', creeking: 'creaking', mutant_enderman: 'mutated_enderman',
@@ -28,7 +28,7 @@ export function speakerKey(id) {
 
 export const isFriend = (key) => Object.hasOwn(FRIEND_JOINS, key);
 /** The hero's side of the story: they speak from pale bubbles. */
-export const onHeroSide = (key) => key === 'orange' || isFriend(key) || key === 'cured_mario' || key === 'player2';
+export const onHeroSide = (key) => key === 'orange' || isFriend(key) || key === 'cured_chef' || key === 'player2';
 
 /**
  * @param {object} opts { allies: the ally manager, enemies: () => the live enemy list }

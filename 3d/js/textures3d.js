@@ -1032,7 +1032,7 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'sandstone': {
-      // Authentic Minecraft layered golden desert sandstone with smooth upper band & sedimentary strata
+      // Voxel layered golden desert sandstone with smooth upper band & sedimentary strata
       fillNoisyPixels(ctx, '#e2c78c', 0.09, 485);
       // Smooth carved top band
       ctx.fillStyle = '#ebd5a3';
@@ -1054,7 +1054,7 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'chiseled_sandstone': {
-      // Iconic Minecraft Chiseled Sandstone with carved Creeper-face / pyramid hieroglyph relief
+      // Carved Chiseled Sandstone with carved Creeper-face / pyramid hieroglyph relief
       fillNoisyPixels(ctx, '#dfc184', 0.07, 495);
       // Carved upper & lower temple cornice borders
       ctx.fillStyle = '#f3e2b7';
@@ -1106,7 +1106,7 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'far_lands_stone': {
-      // Glitched Minecraft Far Lands Swiss-Cheese Strata: fractured stone/dirt/grass + cyan/magenta overflow seams
+      // Glitched Far Lands Swiss-Cheese Strata: fractured stone/dirt/grass + cyan/magenta overflow seams
       fillNoisyPixels(ctx, '#64707d', 0.14, 525);
       // Warped overhang grass strip & exposed dirt strata
       ctx.fillStyle = '#4d9b2a';
@@ -1280,7 +1280,7 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'firewall': return 'firewall_floor';
     case 'bsod': return 'bsod_floor';
     case 'recycle': return 'recycle_floor';
-    case 'minecraft': return 'netherrack';
+    case 'lava_core': return 'netherrack';
     case 'overworld': return 'grass_top';
     case 'terminal':
     case 'root_gateway': return 'terminal_floor';

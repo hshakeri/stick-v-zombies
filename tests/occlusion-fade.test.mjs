@@ -15,10 +15,10 @@ const {
   OCCLUSION_MAX_SPAN,
   OcclusionFader,
   segmentHitsBox
-} = await import('../3d/js/occlusion_fade.js?v=1.0');
-const { Game3D } = await import('../3d/js/game3d.js?v=15.7');
-const { input } = await import('../js/engine/input.js?v=11.1');
-const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=13.6');
+} = await import('../3d/js/occlusion_fade.js?v=1.1');
+const { Game3D } = await import('../3d/js/game3d.js?v=15.8');
+const { input } = await import('../js/engine/input.js?v=11.2');
+const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=13.7');
 
 const cam = { x: 0, y: 4, z: 12 };
 const chestAndHead = [{ x: 0, y: 1.2, z: 0 }, { x: 0, y: 2.1, z: 0 }];
@@ -170,7 +170,7 @@ function playerHiddenBy() {
     .filter((hit) => hit.object.isMesh && hit.object.visible && !(hit.object.material.transparent && hit.object.material.opacity < 0.5));
 }
 
-test('Occlusion in 3D: the Stronghold sanctum (the Bowsy fight) fades when the player walks behind it', () => {
+test('Occlusion in 3D: the Stronghold sanctum (the Chef Scorch fight) fades when the player walks behind it', () => {
   game.jumpToStage(18);
   standAt(0, -330, 2);
   const sanctum = game.arena3D.group.children.find((c) => c.name === 'strongholdEndPortalSanctum');

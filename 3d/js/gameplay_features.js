@@ -10,27 +10,27 @@
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.1';
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { save } from '../../js/systems/save.js?v=11.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.1';
-import { speech3d } from './speech3d.js?v=12.2';
-import { speakerKey } from './story_cast.js?v=1.5';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.5';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=13.1';
-import { ARSENAL } from './arsenal.js?v=1.2';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.2';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { save } from '../../js/systems/save.js?v=11.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
+import { speech3d } from './speech3d.js?v=12.3';
+import { speakerKey } from './story_cast.js?v=1.6';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.6';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=13.2';
+import { ARSENAL } from './arsenal.js?v=1.3';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.3';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=2.7';
-import { getComboCam } from './combo_cam.js?v=2.4';
+import { ChefScorchBoss } from './chef_scorch.js?v=2.7';
+import { getComboCam } from './combo_cam.js?v=2.5';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.4';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.3';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.5';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.4';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=1.7';
+import { SquadArrivals } from './progression.js?v=1.8';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -38,7 +38,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=1.2';
+} from './boss_registry.js?v=1.3';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -53,7 +53,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=2.2';
+} from './stage_toy_fx.js?v=2.3';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -378,7 +378,7 @@ export function preserveCampaignSave(saveSystem, enter) {
 const SECRET_BOSS_CLASSES = Object.freeze({
   herobrine_boss: HerobrineBoss,
   victim_boss: VictimBoss,
-  bowsy_mario: BowsyMarioBoss
+  chef_scorch: ChefScorchBoss
 });
 
 export function installSecretBossesOnWaves(waves, onCreature) {
@@ -2459,11 +2459,11 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     optV.value = 'victim_boss';
     optV.textContent = '🕵️ Victim — Rocket Corp CEO (Secret Boss)';
     const optB = document.createElement('option');
-    optB.value = 'bowsy_mario';
-    optB.textContent = '🍄🔥 Bowsy Mario (Secret Boss)';
+    optB.value = 'chef_scorch';
+    optB.textContent = '🍳🔥 Chef Scorch (Secret Boss)';
     firstOptgroup.prepend(optV);
     firstOptgroup.prepend(optH);
-    if (!spawnSelect.querySelector('option[value="bowsy_mario"]')) {
+    if (!spawnSelect.querySelector('option[value="chef_scorch"]')) {
       firstOptgroup.prepend(optB);
     }
   }

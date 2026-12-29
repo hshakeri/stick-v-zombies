@@ -5,7 +5,7 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.3';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.4';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -14,14 +14,14 @@ import {
   EnderDragonRig3D,
   WardenBossRig3D,
   CreakingBossRig3D,
-  MutatedEndermanRig3D,
-  BowsyMarioRig3D
-} from './models3d.js?v=12.6';
+  MutatedEndermanRig3D
+} from './models3d.js?v=12.7';
+import { ChefScorchRig3D } from './chef_rig3d.js?v=1.0';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.2';
-import { laserWarmup } from './hazard_ai.js?v=2.6';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.3';
+import { laserWarmup } from './hazard_ai.js?v=2.7';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 import {
   EMPTY_MONITOR_BEAT,
@@ -42,13 +42,13 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.2';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.2';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.3';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.3';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.0';
-import { drawWallBand } from './stage_logos.js?v=1.3';
-import { lidAt } from './our_apps.js?v=1.0';
+} from './arena3d_shared.js?v=2.3';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.3';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.4';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.4';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.1';
+import { drawWallBand } from './stage_logos.js?v=1.4';
+import { lidAt } from './our_apps.js?v=1.1';
 
 export {
   WORLD_TO_3D,
@@ -62,7 +62,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=2.2';
+} from './arena3d_shared.js?v=2.3';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -431,7 +431,7 @@ export class Arena3DBuilder {
     }
 
     // 1. Voxel Arena Floor + Sub-floor Strata (dynamically sliceable for TNT craters!)
-    const subTexKey = theme === 'minecraft' || theme === 'the_end'
+    const subTexKey = theme === 'lava_core' || theme === 'the_end'
       ? 'obsidian'
       : (theme === 'stronghold' ? 'stone_bricks'
       : (theme === 'ice_caves' ? 'blue_ice'
@@ -451,13 +451,13 @@ export class Arena3DBuilder {
     this.group.add(this.floorGroup);
     this.rebuildFloorMeshes();
 
-    // 1b. 3D Animated Lava Sea Mesh (Stage 7 Nether Core)
-    if (theme === 'minecraft') {
+    // 1b. 3D Animated Lava Sea Mesh (Stage 7 Lava Core)
+    if (theme === 'lava_core') {
       this.buildLavaSea();
     }
 
     // Glowing Arena Border Rails (or Industrial Yellow/Black Hazard Curbs in Rocket Corp!)
-    // Border rails are omitted on open-edge stages (floating islands & Nether) to permit free passage and void falling
+    // Border rails are omitted on open-edge stages (floating islands & Lava Core) to permit free passage and void falling
     const accentHex = this.getThemeAccentColor(theme);
     const isRocketCurb = theme === 'rocket_corp' || theme === 'rocket_corp_exterior';
     if (!isOpenEdgeTheme(theme)) {
@@ -500,7 +500,7 @@ export class Arena3DBuilder {
       this.group.add(railNorth, railSouth, railWest, railEast);
     }
 
-    // 2. Voxel Pillars / Minecraft Biome Props / Rocket Corp Facility Architecture
+    // 2. Voxel Pillars / Biome Props / Rocket Corp Facility Architecture
     this.buildBiomeColumns(theme, accentHex);
 
     // 3. Start Portal & Exit Portal (set slightly back in Z so the full player figure is always visible in front)
@@ -553,7 +553,7 @@ export class Arena3DBuilder {
       this.laserMeshes.push(laserGroup);
     });
 
-    // 6b. Floor Lava Hazards (Stage 7 Nether Core or authored hazards)
+    // 6b. Floor Lava Hazards (Stage 7 Lava Core or authored hazards)
     if (sm?.lavaHazards && Array.isArray(sm.lavaHazards)) {
       sm.lavaHazards.forEach((hazard) => {
         const lavaGroup = this.createLavaHazardMesh(hazard);
@@ -638,7 +638,7 @@ export class Arena3DBuilder {
       firewall: 0xff3344,
       bsod: 0x60a5fa,
       recycle: 0x4db6ac,
-      minecraft: 0xff682c,
+      lava_core: 0xff682c,
       terminal: 0x4ade80,
       virabot: 0xf43f5e,
       dark_core: 0x38bdf8,
@@ -881,7 +881,7 @@ export class Arena3DBuilder {
 
     const group = new THREE.Group();
     const texKey = theme === 'command_realm' ? 'gold_block'
-      : (theme === 'minecraft' ? 'obsidian'
+      : (theme === 'lava_core' ? 'obsidian'
       : (theme === 'stronghold' ? 'stone_bricks'
       : (theme === 'ice_caves' ? (isMoving ? 'blue_ice' : 'packed_ice')
       : (theme === 'desert_pyramid' ? (isMoving ? 'chiseled_sandstone' : 'sandstone')
@@ -1125,8 +1125,8 @@ export class Arena3DBuilder {
       rig.root.scale.setScalar(0.34);
       return rig.root;
     }
-    if (label.includes('BOWSY') || label.includes('MARIO')) {
-      const rig = new BowsyMarioRig3D();
+    if (label.includes('CHEF')) {
+      const rig = new ChefScorchRig3D();
       rig.root.scale.setScalar(0.45);
       return rig.root;
     }
@@ -1422,7 +1422,7 @@ export class Arena3DBuilder {
       }
     }
 
-    // Sync 3D Animated Lava Sea (Stage 7 Nether Core)
+    // Sync 3D Animated Lava Sea (Stage 7 Lava Core)
     if (this.lavaSeaMat && this.lavaSeaMesh) {
       const tex = this.lavaSeaMat.map;
       if (tex && tex.offset) {

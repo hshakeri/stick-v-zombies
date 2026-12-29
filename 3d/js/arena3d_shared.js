@@ -5,7 +5,7 @@
 // keep importing from arena3d.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { SIFT_TIDES } from './stage_toy_fx.js?v=2.2';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=2.3';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 export const EMPTY_MONITOR_BEAT = Object.freeze({});
@@ -47,11 +47,11 @@ export function isFloatingIslandTheme(theme) {
 }
 
 export function isOpenEdgeTheme(theme) {
-  return isFloatingIslandTheme(theme) || theme === 'minecraft';
+  return isFloatingIslandTheme(theme) || theme === 'lava_core';
 }
 
 export function isLavaSeaTheme(theme) {
-  return theme === 'minecraft';
+  return theme === 'lava_core';
 }
 
 export function to3DX(x) {

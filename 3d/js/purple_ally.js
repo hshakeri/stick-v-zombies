@@ -3,10 +3,10 @@
 // & Old Updates Playable Archive Catalog (Zero Three.js — Shared by 2D & 3D!)
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.1';
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=11.1';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=11.2';
 
 const ALLY_ARENA_BOUND = 1030;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -263,7 +263,7 @@ export function drawPurpleElytraWings2D(ctx, ally, isBackWing = false) {
   ctx.translate(mountX, mountY);
 
   if (isGliding) {
-    // Swept aerodynamic Minecraft Elytra wings spread wide behind shoulders
+    // Swept aerodynamic Elytra wings spread wide behind shoulders
     const wingLen = 28 + spread * 34;
     const wingLift = (isBackWing ? -18 : -11) - spread * (isBackWing ? 18 : 11) + flutter;
     const tipY = wingLift + (isBackWing ? -4 : 6);
@@ -275,7 +275,7 @@ export function drawPurpleElytraWings2D(ctx, ally, isBackWing = false) {
     ctx.beginPath();
     ctx.moveTo(2, 0);
     ctx.quadraticCurveTo(-wingLen * 0.42, wingLift * 0.85, -wingLen, tipY);
-    // Scalloped Minecraft Elytra notch at trailing edge
+    // Scalloped Elytra notch at trailing edge
     ctx.lineTo(-wingLen * 0.82, tipY + 11);
     ctx.lineTo(-wingLen * 0.64, tipY + 8);
     ctx.lineTo(-wingLen * 0.46, tipY + 16);

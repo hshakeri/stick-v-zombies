@@ -9,17 +9,17 @@ import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 installStubDom?.();
 
 const { ALLY_ARRIVALS, BACKUP_COPY_ID, SquadArrivals, installBackupCopy, spendBackupCopy, squadReach } =
-  await import('../3d/js/progression.js?v=1.7');
-const { CombatSystem, combat } = await import('../js/systems/combat.js?v=11.1');
-const { shop } = await import('../js/systems/shop.js?v=11.1');
-const { WaveDirector } = await import('../js/systems/waves.js?v=11.1');
-const { StageManager } = await import('../js/systems/stages.js?v=11.1');
-const { ParticleSystem } = await import('../js/engine/particles.js?v=11.1');
-const { Camera } = await import('../js/engine/camera.js?v=11.1');
-const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.1');
-const { Player } = await import('../js/entities/player.js?v=11.1');
+  await import('../3d/js/progression.js?v=1.8');
+const { CombatSystem, combat } = await import('../js/systems/combat.js?v=11.2');
+const { shop } = await import('../js/systems/shop.js?v=11.2');
+const { WaveDirector } = await import('../js/systems/waves.js?v=11.2');
+const { StageManager } = await import('../js/systems/stages.js?v=11.2');
+const { ParticleSystem } = await import('../js/engine/particles.js?v=11.2');
+const { Camera } = await import('../js/engine/camera.js?v=11.2');
+const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.2');
+const { Player } = await import('../js/entities/player.js?v=11.2');
 const { STAGE_FLOORS_2D, drawStageFloor2D, stageFloorKey2D } = await import('../2d/floors2d.js?v=1.0');
-const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.0');
+const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.1');
 
 const STEP = 1 / 60;
 

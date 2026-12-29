@@ -30,11 +30,11 @@ ENV_HZ = 15  # mouth positions per second
 SOUNDS = {
     "that's": 'ð ˈ æ t s', "that'd": 'ð ˈ æ ɾ ə d', "what's": 'w ˌ ʌ t s', "someone's": 's ˈ ʌ m w ˌ ʌ n z', "hacker's": 'h ˈ æ k ə ɹ z',
     "one's": 'w ˈ ʌ n z', "pencil's": 'p ˈ ɛ n s ᵊ l z', "ending's": 'ˈ ɛ n d ɪ ŋ z', "drawing's": 'd ɹ ˈ Y ŋ z',
-    'arrived': 'ə ɹ ˈ I v d', 'boomstick': 'b ˈ u m s t ˌ ɪ k', 'bowsy': 'b ˈ W z i', 'brr': 'b ɹ ˈ ɜ ɹ', 'brrt': 'b ɹ ˈ ɜ ɹ t', 'chonk': 'ʧ ˈ ɑ ŋ k',
+    'arrived': 'ə ɹ ˈ I v d', 'boomstick': 'b ˈ u m s t ˌ ɪ k', 'brr': 'b ɹ ˈ ɜ ɹ', 'brrt': 'b ɹ ˈ ɜ ɹ t', 'chonk': 'ʧ ˈ ɑ ŋ k',
     'copied': 'k ˈ ɑ p i d', 'corrupted': 'k ə ɹ ˈ ʌ p t ᵻ d', 'deleted': 'd ə l ˈ i ɾ ᵻ d', 'downloads': 'd ˈ W n l ˌ O d z',
     'dropkick': 'd ɹ ˈ ɑ p k ˌ ɪ k', 'effects': 'ə f ˈ ɛ k t s', 'finishes': 'f ˈ ɪ n ə ʃ ᵻ z', 'fireballs': 'f ˈ I ə ɹ b ˌ ɔ l z',
-    'gwahaha': 'ɡ w ˈ ɑ h ɑ h ˌ ɑ', 'limits': 'l ˈ ɪ m ə t s', 'listened': 'l ˈ ɪ s ᵊ n d', 'located': 'l ˈ O k ˌ A ɾ ᵻ d', 'mia': 'm ˈ i ə',
-    'minigun': 'm ˈ ɪ n i ɡ ˌ ʌ n', 'redstone': 'ɹ ˈ ɛ d s t ˌ O n', 'retargeting': 'ɹ i t ˈ ɑ ɹ ɡ ə ɾ ɪ ŋ', 'selected': 's ə l ˈ ɛ k t ᵻ d',
+    'limits': 'l ˈ ɪ m ə t s', 'listened': 'l ˈ ɪ s ᵊ n d', 'located': 'l ˈ O k ˌ A ɾ ᵻ d',
+    'meatballs': 'm ˈ i t b ˌ ɔ l z', 'minigun': 'm ˈ ɪ n i ɡ ˌ ʌ n', 'redstone': 'ɹ ˈ ɛ d s t ˌ O n', 'retargeting': 'ɹ i t ˈ ɑ ɹ ɡ ə ɾ ɪ ŋ', 'selected': 's ə l ˈ ɛ k t ᵻ d',
     'shhh': 'ʃ ʃ ʃ', 'sticktacular': 's t ɪ k t ˈ æ k j ə l ə ɹ', 'turrets': 't ˈ ɜ ɹ ə t s', 'virabots': 'v ˈ ɪ ɹ ə b ˌ ɑ t s', 'vira': 'v ˈ ɪ ɹ ə',
     'wants': 'w ˈ ɑ n t s',
 }

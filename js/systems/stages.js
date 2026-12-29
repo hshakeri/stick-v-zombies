@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.1';
-import { audio } from '../engine/audio.js?v=11.1';
-import { projectiles } from '../entities/projectiles.js?v=11.1';
-import { speech } from '../engine/speech.js?v=11.1';
-import { combat } from './combat.js?v=11.1';
-import { save } from './save.js?v=11.1';
+import { particles } from '../engine/particles.js?v=11.2';
+import { audio } from '../engine/audio.js?v=11.2';
+import { projectiles } from '../entities/projectiles.js?v=11.2';
+import { speech } from '../engine/speech.js?v=11.2';
+import { combat } from './combat.js?v=11.2';
+import { save } from './save.js?v=11.2';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -15,7 +15,7 @@ clue: 'THE DRAWING IS FINISHED', bossLabel: null
 export const MAX_ENVIRONMENT_DECORATIONS = 24;
 const ENVIRONMENT_COLORS = Object.freeze({
 desktop: '#7d8caf', animate: '#9299bd', downloads: '#62c4ff', firewall: '#ff4f64',
-bsod: '#d5ecff', recycle: '#75d6da', minecraft: '#ff682c', terminal: '#45ff82',
+bsod: '#d5ecff', recycle: '#75d6da', lava_core: '#ff682c', terminal: '#45ff82',
 virabot: '#ff397b', dark_core: '#ff234d', command_realm: '#ffb340',
 browser_glitch: '#5ce1ff', cloud_cache: '#a6e3ff', root_gateway: '#42ff8a',
 creeper_clan: '#b7e45d', lucky_orb: '#ffd84d', zero_day: '#74edff', trophy: '#ffd54a'
@@ -117,7 +117,7 @@ loadStage(stageNum) {
 			this.buildStage6Recycle();
 			break;
 		case 7:
-			this.buildStage7Minecraft();
+			this.buildStage7LavaCore();
 			break;
 		case 8:
 			this.buildStage8Terminal();
@@ -213,7 +213,7 @@ buildStage1Desktop() {
 		{ x: -850, y: -80, label: 'Recycle Bin', icon: '🗑️' },
 		{ x: -850, y: -200, label: 'My Computer', icon: '💻' },
 		{ x: -850, y: -320, label: 'Ajar.exe', icon: '🚪' },
-		{ x: -500, y: -420, label: 'Minecraft.exe', icon: '⛏️' },
+		{ x: -500, y: -420, label: 'Blocks.exe', icon: '⛏️' },
 		{ x: 200, y: -420, label: 'Stickman_v2.fla', icon: '🎬' },
 		{ x: 850, y: -80, label: 'Exit_Portal.exe', icon: '🚪' },
 		{ x: 850, y: -200, label: 'Secret_Folder', icon: '📁' }
@@ -422,17 +422,17 @@ buildStage6Recycle() {
 		minY: -300, maxY: -100, speed: 130, dir: -1, axis: 'y'
 	});
 }
-buildStage7Minecraft() {
-	this.stageName = 'Minecraft Nether Core';
-	this.theme = 'minecraft';
+buildStage7LavaCore() {
+	this.stageName = 'Lava Core';
+	this.theme = 'lava_core';
 	this.platforms = [
 		{ x: -600, y: -140, width: 220, height: 24, title: 'Obsidian Platform West', appType: 'paint' },
 		{ x: 600, y: -140, width: 220, height: 24, title: 'Obsidian Platform East', appType: 'paint' },
-		{ x: -200, y: -260, width: 180, height: 24, title: 'Nether Fortress Pillar', appType: 'paint' },
-		{ x: 200, y: -260, width: 180, height: 24, title: 'Nether Fortress Pillar', appType: 'paint' }
+		{ x: -200, y: -260, width: 180, height: 24, title: 'Basalt Pillar', appType: 'paint' },
+		{ x: 200, y: -260, width: 180, height: 24, title: 'Basalt Pillar', appType: 'paint' }
 	];
 	this.movingPlatforms.push({
-		x: 0, y: -340, width: 200, height: 20, title: 'Floating Netherrack', appType: 'paint',
+		x: 0, y: -340, width: 200, height: 20, title: 'Floating Ember', appType: 'paint',
 		minX: -250, maxX: 250, speed: 140, dir: 1, axis: 'x'
 	});
 }
@@ -862,7 +862,7 @@ ctx.font = '18px monospace';
 for (let i = 0; i < 18; i++) {
 ctx.fillText(i % 2 ? '01' : '{}', minX + 80 + i * 118, minY + 70 + (i % 4) * 110);
 }
-} else if (this.theme === 'minecraft') {
+} else if (this.theme === 'lava_core') {
 paintBackdrop('#29151d');
 const tile = 80;
 for (let y = minY; y < maxY; y += tile) {

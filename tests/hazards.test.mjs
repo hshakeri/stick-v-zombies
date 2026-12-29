@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.1';
+import { Zombie } from '../js/entities/zombies.js?v=11.2';
 import {
   checkLavaHazard,
   getHazardBurnBottomY,
   getHazardBurnTopY,
   isInHazardFootprint
-} from '../3d/js/physics3d.js?v=10.9';
+} from '../3d/js/physics3d.js?v=11.0';
 import {
   HAZARD_AVOID_AIRBORNE,
   HAZARD_AVOID_BLOCK,
@@ -36,7 +36,7 @@ import {
   getHazardBurnStyle,
   getHazardDamage,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.6';
+} from '../3d/js/hazard_ai.js?v=2.7';
 
 const DT = 1 / 60;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -538,7 +538,7 @@ test('getHazardBurnStyle returns frozen shared ichor / lava styles for both edit
   const sift = siftPools()[0];
   const ichor = getHazardBurnStyle(sift, 'the_sift');
   assert.equal(ichor, ICHOR_BURN_STYLE);
-  assert.equal(getHazardBurnStyle(sift, 'minecraft'), ichor, 'hazardKind wins over the theme');
+  assert.equal(getHazardBurnStyle(sift, 'lava_core'), ichor, 'hazardKind wins over the theme');
   assert.equal(getHazardBurnStyle({ x: 0, width: 100 }, 'the_sift'), ichor, 'an unmarked Sift pool is ichor');
   assert.ok(Object.isFrozen(ichor));
   assert.equal(ichor.isIchor, true);
@@ -546,7 +546,7 @@ test('getHazardBurnStyle returns frozen shared ichor / lava styles for both edit
   assert.equal(ichor.sparkColor, '#2dd4bf');
   assert.equal(typeof ichor.burstColor, 'string');
 
-  const lava = getHazardBurnStyle(stage7Pools()[0], 'minecraft');
+  const lava = getHazardBurnStyle(stage7Pools()[0], 'lava_core');
   assert.equal(lava, LAVA_BURN_STYLE);
   assert.ok(Object.isFrozen(lava));
   assert.equal(lava.isIchor, false);

@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.4';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.5';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -114,7 +114,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=12.6';
+import * as models3d from '../3d/js/models3d.js?v=12.7';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -124,9 +124,6 @@ const {
   WardenBossRig3D,
   CreakingBossRig3D,
   MutatedEndermanRig3D,
-  BowsyMarioRig3D,
-  createBowsyAxeMesh3D,
-  createBowsyFireballMesh3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
@@ -140,7 +137,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=13.6';
+} from '../3d/js/arena3d.js?v=13.7';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -156,35 +153,36 @@ import {
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=13.5';
+} from '../3d/js/campaign3d.js?v=13.6';
 import {
-  BowsyMarioBoss,
-  bowsyMarioState,
-  resetBowsyMarioWorld,
-  spawnBowsyAxe,
-  spawnBowsyFireball
-} from '../3d/js/bowsy_mario.js?v=2.7';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.3';
-import { Game3D } from '../3d/js/game3d.js?v=15.7';
-import { Player } from '../js/entities/player.js?v=11.1';
-import { allies } from '../js/entities/allies.js?v=11.1';
-import { projectiles } from '../js/entities/projectiles.js?v=11.1';
-import { waves } from '../js/systems/waves.js?v=11.1';
-import { save } from '../js/systems/save.js?v=11.1';
+  ChefScorchBoss,
+  chefState,
+  resetChefWorld,
+  spawnChefCleaver,
+  spawnChefMeatball
+} from '../3d/js/chef_scorch.js?v=2.7';
+import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.0';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.4';
+import { Game3D } from '../3d/js/game3d.js?v=15.8';
+import { Player } from '../js/entities/player.js?v=11.2';
+import { allies } from '../js/entities/allies.js?v=11.2';
+import { projectiles } from '../js/entities/projectiles.js?v=11.2';
+import { waves } from '../js/systems/waves.js?v=11.2';
+import { save } from '../js/systems/save.js?v=11.2';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=12.5';
+} from '../3d/js/purple_ally.js?v=12.6';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.1';
+} from '../3d/js/secret_bosses.js?v=13.2';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=13.8';
+} from '../3d/js/gameplay_features.js?v=13.9';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1057,7 +1055,7 @@ test('Tier 2 [F4.4] Extreme Altitude and Depth: converts high/low coordinates li
 
 test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps valid and fallback themes', () => {
   assert.equal(getThemeFloorTextureKey('desktop'), 'desktop_floor');
-  assert.equal(getThemeFloorTextureKey('minecraft'), 'netherrack');
+  assert.equal(getThemeFloorTextureKey('lava_core'), 'netherrack');
   assert.equal(getThemeFloorTextureKey('the_end'), 'end_stone');
   assert.equal(getThemeFloorTextureKey('creeper_clan'), 'creeper_moss');
   assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'desktop_floor', 'fallback must be desktop_floor');
@@ -1408,7 +1406,7 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   extendCampaignFor3D(stageManager, waveDirector);
   assert.equal(stageManager.maxStage, 34, 'extendCampaignFor3D must set maxStage to 34');
 
-  // Check 3D custom late-game, Stronghold, Ice Caves, Desert Pyramid Interior, Minecraft Overworld, The Far Lands, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
+  // Check 3D custom late-game, Stronghold, Ice Caves, Desert Pyramid Interior, Overworld, The Far Lands, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
   assert.ok(CAMPAIGN_BEATS_3D[18], 'stage 18 (The Stronghold) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[19], 'stage 19 (The End) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[20], 'stage 20 (The Aether) must exist in CAMPAIGN_BEATS_3D');
@@ -1416,7 +1414,7 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.ok(CAMPAIGN_BEATS_3D[22], 'stage 22 (Pale Garden) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[23], 'stage 23 (Ice Caves) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[24], 'stage 24 (Desert Pyramid Interior) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Minecraft Overworld) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Overworld) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[26], 'stage 26 (The Far Lands) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[27], 'stage 27 (The Sift) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (Video Studio) must exist in CAMPAIGN_BEATS_3D');
@@ -1474,7 +1472,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=12.2');
+    speech3dModule = await import('../3d/js/speech3d.js?v=12.3');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -2998,7 +2996,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=10.9');
+  physicsModule = await import('../3d/js/physics3d.js?v=11.0');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -3129,7 +3127,7 @@ function refIsFloatingIslandTheme(theme) {
 }
 
 function refIsOpenEdgeTheme(theme) {
-  return refIsFloatingIslandTheme(theme) || theme === 'minecraft';
+  return refIsFloatingIslandTheme(theme) || theme === 'lava_core';
 }
 
 function refUpdateVoidPhysics(entity, theme, dt = 0.016) {
@@ -3491,15 +3489,15 @@ test('Tier 1 [Void F5.1] Floating Island Theme Identification: isFloatingIslandT
   assert.ok(!refIsFloatingIslandTheme('rocket_corp'));
 });
 
-test('Tier 1 [Void F5.2] Open Edge Theme Identification: isOpenEdgeTheme includes floating islands plus minecraft Nether stage', () => {
-  assert.ok(refIsOpenEdgeTheme('minecraft'), 'minecraft Nether stage must be open-edge');
+test('Tier 1 [Void F5.2] Open Edge Theme Identification: isOpenEdgeTheme includes floating islands plus the Lava Core', () => {
+  assert.ok(refIsOpenEdgeTheme('lava_core'), 'the Lava Core must be open-edge');
   assert.ok(refIsOpenEdgeTheme('the_end'), 'the_end must be open-edge');
   assert.ok(refIsOpenEdgeTheme('aether'), 'aether must be open-edge');
   assert.ok(!refIsOpenEdgeTheme('firewall'), 'firewall must not be open-edge');
 });
 
 test('Tier 1 [Void F5.3] Border Rail Omission: open edge stages do not generate perimeter border rails', () => {
-  const openThemes = ['the_end', 'aether', 'cloud_cache', 'lucky_orb', 'minecraft'];
+  const openThemes = ['the_end', 'aether', 'cloud_cache', 'lucky_orb', 'lava_core'];
   for (const t of openThemes) {
     assert.ok(refIsOpenEdgeTheme(t), `border rails must be omitted for ${t}`);
   }
@@ -3699,7 +3697,7 @@ test('Tier 1 [Void F9.5] Active Enemy Wave Decrement: void eliminated zombies de
 // Feature 10: 3D Animated Lava Sea
 // ----------------------------------------------------------------------------
 
-test('Tier 1 [Lava F10.1] Lava Sea Mesh Instantiation: Nether stage builds lava sea mesh at Y = -8.0', () => {
+test('Tier 1 [Lava F10.1] Lava Sea Mesh Instantiation: the Lava Core builds lava sea mesh at Y = -8.0', () => {
   const lavaGeo = new THREE.PlaneGeometry(140, 90);
   const lavaMat = new THREE.MeshStandardMaterial({
     map: getVoxelTexture('lava', 35, 22),
@@ -3727,7 +3725,7 @@ test('Tier 1 [Lava F10.3] Procedural Lava Texture: lava sea uses getVoxelTexture
   assert.equal(tex.repeat.y, 22, 'texture repeat Y must equal 22');
 });
 
-test('Tier 1 [Lava F10.4] Emissive Glow Profile: lava material has emissive color and intensity for dark Nether ambiance', () => {
+test('Tier 1 [Lava F10.4] Emissive Glow Profile: lava material has emissive color and intensity for a dark place', () => {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xff3300,
     emissive: new THREE.Color(0xff5500),
@@ -4339,23 +4337,23 @@ test('Tier 2 [Boundary B7.4] Disposed Mesh Re-Traversal: calling disposeHierarch
 // TIER 3: CROSS-FEATURE COMBINATIONS (Pairwise Interactions)
 // ============================================================================
 
-test('Tier 3 [Pairwise 1] Lava Sea Fall + Creative Flight Recovery: falling into Nether lava sea, engaging flight, and ascending back to safety', () => {
+test('Tier 3 [Pairwise 1] Lava Sea Fall + Creative Flight Recovery: falling into the lava sea, engaging flight, and ascending back to safety', () => {
   // Player falls past Stage 7 arena bounds towards lava sea at Y = -8.0 (y = 272 in 2D)
   const player = { x: 1020, z: 0, y: 150, vy: 800, hp: 100, isCreativeFlight: false };
   // Step 1: Plunges past island edge
-  refUpdateVoidPhysics(player, 'minecraft', 0.016);
+  refUpdateVoidPhysics(player, 'lava_core', 0.016);
   assert.ok(player.y > 150);
 
   // Step 2: Player activates flight mode before reaching lethal void threshold
   player.isCreativeFlight = true;
   player.vy = -600; // Ascend upward
-  refUpdateVoidPhysics(player, 'minecraft', 0.016);
+  refUpdateVoidPhysics(player, 'lava_core', 0.016);
   assert.ok(player.y < 160, 'flight mode must reverse downward plunge');
 
   // Step 3: Returns to arena footprint
   player.x = 900;
   player.y = 0;
-  const res = refUpdateVoidPhysics(player, 'minecraft', 0.016);
+  const res = refUpdateVoidPhysics(player, 'lava_core', 0.016);
   assert.equal(res.effectiveGroundY, 0, 'safe return to island restores ground');
 });
 
@@ -4469,9 +4467,9 @@ test('Tier 3 [Pairwise 8] Stacked Multi-Level Blocks + Enclosed Wall Clamping: a
 // TIER 4: REAL-WORLD APPLICATION SCENARIOS (Combat & Sandbox Workloads)
 // ============================================================================
 
-test('Tier 4 [Scenario 1] Nether Stage (Stage 7) Lava Hazard Combat: Orange battles zombie wave in Nether Core arena surrounded by lava sea with active floor pools', () => {
-  // Arena setup: Stage 7 Minecraft Nether Core
-  const theme = 'minecraft';
+test('Tier 4 [Scenario 1] Lava Core (Stage 7) Lava Hazard Combat: Orange battles zombie wave in Lava Core arena surrounded by lava sea with active floor pools', () => {
+  // Arena setup: Stage 7 Lava Core
+  const theme = 'lava_core';
   assert.ok(refIsOpenEdgeTheme(theme), 'Stage 7 must have open edges over lava sea');
 
   const floorLavaPools = [
@@ -4873,7 +4871,7 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   assert.ok(arena.paleGardenHeartShrine.heartMat.emissiveIntensity >= 0.4, 'Creaking Heart emissive must pulse');
   assert.notEqual(arena.paleGardenHeartShrine.resinRing.rotation.z, prevRingRot, 'Resin ring around Creaking Heart must rotate');
 
-  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Minecraft Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
+  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
@@ -4881,7 +4879,7 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   stageManager.loadStage(24);
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
   stageManager.loadStage(25);
-  assert.equal(stageManager.stageName, 'Minecraft Overworld');
+  assert.equal(stageManager.stageName, 'Overworld');
   stageManager.loadStage(26);
   assert.equal(stageManager.stageName, 'The Far Lands');
   stageManager.loadStage(27);
@@ -5345,7 +5343,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=15.7"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=15.8"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -5355,10 +5353,10 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   const game3dSrc = readFileSync(fileURLToPath(new URL('../3d/js/game3d.js', import.meta.url)), 'utf8');
   assert.match(game3dSrc, /35: 🏆 Trophy Room Epilogue/, 'game3d.js must expose Option 35 Trophy Room Epilogue');
   assert.match(game3dSrc, /stage === 31/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 31 Slide Deck');
-  assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Minecraft Overworld');
+  assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Overworld');
 });
 
-test('Minecraft Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel Overworld textures, Minecart Rail Track, 3D cottage, river, and drifting clouds', () => {
+test('Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel Overworld textures, Minecart Rail Track, 3D cottage, river, and drifting clouds', () => {
   assert.equal(getThemeFloorTextureKey('overworld'), 'grass_top', 'Overworld floor must use grass_top 16x16 voxel texture');
   for (const texKey of ['grass_top', 'grass_block', 'cobblestone', 'oak_planks', 'crafting_table', 'oak_log', 'oak_leaves', 'water_still']) {
     const tex = getVoxelTexture(texKey);
@@ -5410,7 +5408,7 @@ test('Minecraft Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with
 
   stageManager.loadStage(25);
   waveDirector.generateWaveQueue(25);
-  assert.equal(stageManager.stageName, 'Minecraft Overworld');
+  assert.equal(stageManager.stageName, 'Overworld');
   assert.equal(stageManager.theme, 'overworld');
   assert.equal(stageManager.platforms.length, 3, 'Overworld must build 3 static terrain/village platforms');
   assert.equal(stageManager.movingPlatforms.length, 1, 'Overworld must feature 1 Minecart Rail Track moving platform');
@@ -5572,12 +5570,12 @@ test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, pr
     assert.equal(game.player.isDead, true);
     assert.equal(game.lastDeathReason, 'The Second Coming stepped onto a molten Lava Block');
 
-    // 2c. Open-edge Nether Lava Sea vs End Void Fall
+    // 2c. Open-edge lava sea vs End Void Fall
     game.player = new Player(0, 520);
     game.player.z = 0;
     game.player.hp = 25;
     game.decoratePlayer3D(game.player);
-    game.stageManager.theme = 'minecraft';
+    game.stageManager.theme = 'lava_core';
     game.checkPlayerVoidFall();
     assert.equal(game.lastDeathReason, 'The Second Coming tried to swim in lava');
 
@@ -5806,7 +5804,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
       'Respawned 3D player must land on guaranteed hole-free ground'
     );
 
-    // 5. Lethal 3D crater plunge at 30 HP records exact "How You Died" attribution on Overworld & Stage 7 Nether!
+    // 5. Lethal 3D crater plunge at 30 HP records exact "How You Died" attribution on Overworld & Stage 7!
     game.player.x = 100;
     game.player.y = 0;
     game.player.z = 0;
@@ -5818,13 +5816,13 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     assert.equal(game.player.isDead, true, '30 HP 3D player plunging into crater must die');
     assert.equal(game.lastDeathReason, 'The Second Coming fell out of the world');
 
-    // Stage 7 Nether crater plunge -> lava death attribution
+    // Stage 7 crater plunge -> lava death attribution
     game.player = new Player(100, 0);
     game.player.z = 0;
     game.player.hp = 30;
     game.decoratePlayer3D(game.player);
-    game.stageManager.theme = 'minecraft';
-    arena3D.rebuildForStage(game.stageManager, 'minecraft');
+    game.stageManager.theme = 'lava_core';
+    arena3D.rebuildForStage(game.stageManager, 'lava_core');
     game.clearGroundHoles3D();
     game.carveGroundCrater3D(100, 0, 0);
     for (let step = 0; step < 25 && !game.player.isDead; step++) {
@@ -6104,9 +6102,9 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'tnt_block' && b.fuseTimer === null), 'Desert Pyramid TNT trap must wait unlit until struck');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 
-  // 4. Transition from Stage 24 (Desert Pyramid Interior) to Stage 25 (Minecraft Overworld Village) clears refs cleanly
+  // 4. Transition from Stage 24 (Desert Pyramid Interior) to Stage 25 (Overworld Village) clears refs cleanly
   stageManager.loadStage(25);
-  assert.equal(stageManager.stageName, 'Minecraft Overworld');
+  assert.equal(stageManager.stageName, 'Overworld');
   assert.equal(stageManager.theme, 'overworld');
   arena.rebuildForStage();
   assert.equal(arena.desertPyramidSunbeams.length, 0, 'Desert Pyramid sunbeam refs must clear on rebuild');
@@ -6405,7 +6403,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.2');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.3');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6464,7 +6462,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.2');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.3');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6592,7 +6590,7 @@ test('Audit regression 3D: lava burns grant under a second of i-frames (seconds,
   assert.ok(physicsModule.checkLavaHazard(burned, pool, 0.016));
   assert.ok(burned.iFrames > 0 && burned.iFrames <= 1, `physics3d lava i-frames must be seconds (got ${burned.iFrames})`);
 
-  const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('lava_core');
   withHeadlessDocument(getOrMakeNode, () => {
     game.stageManager.lavaHazards = [pool];
     Object.assign(game.player, { x: 0, y: 0, z: 0, hp: 100, iFrames: 0, isRolling: false });
@@ -6675,7 +6673,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=12.2');
+  const mod = await import('../3d/js/speech3d.js?v=12.3');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6726,7 +6724,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=15.7');
+  const game3dModule = await import('../3d/js/game3d.js?v=15.8');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6757,7 +6755,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.4');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.5');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6805,10 +6803,10 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.4');
-  const { combat } = await import('../js/systems/combat.js?v=11.1');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.1');
-  const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.5');
+  const { combat } = await import('../js/systems/combat.js?v=11.2');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('lava_core');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
     game.comboCam = new ComboCam({ getPlayer: () => game.player });
@@ -6833,9 +6831,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.1');
-  const { audio } = await import('../js/engine/audio.js?v=11.1');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.1');
+  const { particles } = await import('../js/engine/particles.js?v=11.2');
+  const { audio } = await import('../js/engine/audio.js?v=11.2');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6922,7 +6920,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.1');
+  const { particles } = await import('../js/engine/particles.js?v=11.2');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6991,7 +6989,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.1');
+  const { particles } = await import('../js/engine/particles.js?v=11.2');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7044,7 +7042,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.2');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.3');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7078,9 +7076,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.1');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.2');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.3');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.4');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7312,85 +7310,72 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
   const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
   assert.ok(css3d.includes('.mutated-enderman-boss'), '3d/css/style3d.css must style mutated-enderman-boss health bar');
   assert.ok(css2d.includes('.mutated-enderman-boss'), '2d/style2d.css must style mutated-enderman-boss health bar');
-  assert.equal(BOSS_RUSH_ROSTER.length, 15, 'BOSS_RUSH_ROSTER must include 15 rounds with Mutated Enderman & Bowsy Mario');
+  assert.equal(BOSS_RUSH_ROSTER.length, 15, 'BOSS_RUSH_ROSTER must include 15 rounds with Mutated Enderman & Chef Scorch');
   assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'mutated_enderman' && r.stage === 26));
-  assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'bowsy_mario' && r.stage === 18));
+  assert.ok(BOSS_RUSH_ROSTER.some((r) => r.bossType === 'chef_scorch' && r.stage === 18));
 
   // Death message attribution & speech3d badges
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=12.2');
+  const speechMod = await import('../3d/js/speech3d.js?v=12.3');
   assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
   assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 });
 
-test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, spinning axe & bouncing fireball meshes, hit flash, telegraphs & clean disposal', async () => {
-  resetBowsyMarioWorld();
+test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & meatball meshes, hit flash, telegraphs & clean disposal', async () => {
+  resetChefWorld();
   try {
-    const rig = new BowsyMarioRig3D();
-    assert.ok(rig.root && rig.hornL && rig.hornR, 'must build curved Bowser horns piercing red M cap');
-    assert.ok(rig.shellGroup && rig.tailGroup, 'must build green spiked Bowser shell and tail');
-    assert.ok(rig.faceScales && rig.armScaleGroups.length === 2, 'must build mottled green scaly patches on face and arms');
-    assert.equal(rig.cuffGroups.length, 2, 'must build black spiked wrist cuffs on both arms');
-    assert.equal(rig.clawGroups.length, 2, 'must build voxel Bowser claws on both hands');
-    assert.ok(rig.bowsyEyesGroup.visible && !rig.marioEyesGroup.visible, 'mutated form shows fierce yellow/red eyes');
-    assert.ok(rig.fangGroup.visible && !rig.marioSmile.visible, 'mutated form shows fangs');
-    assert.ok(rig.handAxe && rig.mouthFire, 'must include held battle-axe and mouth fireball glow');
+    const rig = new ChefScorchRig3D();
+    assert.ok(rig.potGroup.visible && rig.sausageGroup.visible && rig.hatFire.visible, 'a pot on his back, sausages behind him, his hat on fire');
+    assert.ok(rig.emberEyes.visible && !rig.kindEyes.visible && rig.teeth.visible && !rig.smile.visible, 'glowing eyes and gritted teeth');
+    assert.equal(rig.sootGroups.length, 2, 'soot on both arms');
+    assert.ok(rig.flames.length >= 9, 'and fire in most places');
+    assert.equal(rig.ladle.visible, false);
 
-    // Animate jump-stomp, axe windup, fire windup
-    rig.update({ pose: 'jump', isGrounded: false, animTimer: 0.4, actionKind: 'bowsy_stomp', actionPhase: 0.5 });
-    rig.update({ pose: 'idle', animTimer: 0.7, actionKind: 'bowsy_axe', holdingAxe: true });
-    assert.equal(rig.handAxe.visible, true, 'holdingAxe must reveal 3D battle-axe in right hand');
-    rig.update({ pose: 'idle', animTimer: 1.0, actionKind: 'bowsy_fire', mouthFireCharge: 0.85, jawOpen: 0.95 });
-    assert.equal(rig.mouthFire.visible, true, 'mouthFireCharge must reveal fiery mouth ember');
+    // Animate the mash, the cleaver windup and the meatballs
+    rig.update({ pose: 'jump', isGrounded: false, animTimer: 0.4, actionKind: 'chef_stomp', actionPhase: 0.5 });
+    rig.update({ pose: 'idle', animTimer: 0.7, actionKind: 'chef_cleaver', holdingCleaver: true });
+    assert.equal(rig.handCleaver.visible, true, 'holdingCleaver shows the cleaver in his mitt');
+    rig.update({ pose: 'idle', animTimer: 1.0, actionKind: 'chef_fire', mouthFireCharge: 0.85, jawOpen: 0.95 });
+    assert.equal(rig.mouthFire.visible, true, 'mouthFireCharge lights his mouth');
 
     // Hit flash stays lit during rig.update
     const { setRigFlash } = await import('../3d/js/rig_feel3d.js?v=1.1');
     setRigFlash(rig, true);
     rig.update({ pose: 'idle', animTimer: 1.2, hitFlash: true, isHurt: true });
-    assert.equal(rig.shellGreenMat.emissive.getHex(), hitFlashColor(rig.shellGreenMat), 'active hitFlash must survive rig.update');
+    assert.equal(rig.potMat.emissive.getHex(), hitFlashColor(rig.potMat), 'active hitFlash must survive rig.update');
     setRigFlash(rig, false);
 
-    // Seamless transformation into Normal Mario!
+    // Put out: nothing burns any more
     rig.update({ animTimer: 1.5, isCured: true, transformProgress: 1.0 });
     assert.equal(rig.isCured, true);
-    assert.equal(rig.hornL.visible, false, 'cured Mario hides Bowser horns');
-    assert.equal(rig.hornR.visible, false);
-    assert.equal(rig.shellGroup.visible, false, 'cured Mario hides Bowser shell');
-    assert.equal(rig.tailGroup.visible, false, 'cured Mario hides Bowser tail');
-    assert.equal(rig.faceScales.visible, false, 'cured Mario hides green face scales');
-    assert.ok(rig.armScaleGroups.every((g) => !g.visible), 'cured Mario hides green arm scales');
-    assert.ok(rig.cuffGroups.every((g) => !g.visible), 'cured Mario hides spiked wrist cuffs');
-    assert.ok(rig.clawGroups.every((g) => !g.visible), 'cured Mario hides Bowser claws');
-    assert.equal(rig.bowsyEyesGroup.visible, false);
-    assert.equal(rig.marioEyesGroup.visible, true, 'cured Mario reveals bright blue friendly eyes');
-    assert.equal(rig.marioSmile.visible, true, 'cured Mario reveals cheerful smile');
-    assert.equal(rig.handMat.color.getHex(), 0xf8fafc, 'cured Mario wears white Mario gloves');
-    assert.equal(rig.starGroup.visible, true, 'cured Mario shows golden celebration stars');
+    for (const part of ['potGroup', 'sausageGroup', 'charGroup', 'faceSoot', 'emberEyes', 'teeth', 'hatFire', 'mouthFire', 'handCleaver']) assert.equal(rig[part].visible, false, `the cook has no ${part}`);
+    assert.ok(rig.sootGroups.every((g) => !g.visible));
+    for (const part of ['kindEyes', 'smile', 'ladle', 'starGroup']) assert.equal(rig[part].visible, true, `the cook has his ${part}`);
 
-    // Clean disposal in BOTH mutated & cured modes (frees one-off M-cap canvas texture too)
+    // Clean disposal, burning or not
     verifyDisposeHierarchy(rig.root, false);
-    const mutatedRig = new BowsyMarioRig3D();
-    verifyDisposeHierarchy(mutatedRig.root, false);
+    const burning = new ChefScorchRig3D();
+    verifyDisposeHierarchy(burning.root, false);
 
-    // Custom 3D spinning axe & bouncing fireball meshes
-    const axeMesh = createBowsyAxeMesh3D();
-    const fbMesh = createBowsyFireballMesh3D();
+    // What he throws
+    const axeMesh = createCleaverMesh3D();
+    const fbMesh = createMeatballMesh3D();
     assert.ok(axeMesh.children.length >= 6 && fbMesh.children.length >= 4);
     verifyDisposeHierarchy(axeMesh, false);
     verifyDisposeHierarchy(fbMesh, false);
 
-    // Game3D factory + syncBowsyMarioExtras3D + stomp telegraph ring + trophy miniature
+    // Game3D factory + syncChefExtras3D + stomp telegraph ring + trophy miniature
     const { game } = createHeadlessGame3DHarness('stronghold');
-    const boss = new BowsyMarioBoss(260, 0);
+    const boss = new ChefScorchBoss(260, 0);
     const built = game.createEnemyRig3D(boss);
-    assert.ok(built instanceof BowsyMarioRig3D, 'Game3D.createEnemyRig3D must return BowsyMarioRig3D');
+    assert.ok(built instanceof ChefScorchRig3D, 'Game3D.createEnemyRig3D must return ChefScorchRig3D');
     verifyDisposeHierarchy(built.root, false);
 
     const arena = new Arena3DBuilder(new THREE.Scene(), game.stageManager);
-    const mini = arena.createBossMiniature('BOWSY MARIO');
+    const mini = arena.createBossMiniature('CHEF SCORCH');
     assert.ok(mini && mini.children.length > 0);
     verifyDisposeHierarchy(mini, false);
 
@@ -7410,33 +7395,33 @@ test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, s
       game.syncTelegraphs3D();
     }
 
-    // syncBowsyMarioExtras3D spawns & cleans up 3D axe, fireball, and cured normal Mario rig
-    const axe = spawnBowsyAxe({ x: 40, y: -90, vx: 320, vy: -400 });
-    const fb = spawnBowsyFireball({ x: 80, y: -60, vx: 380, vy: -200 });
-    game.syncBowsyMarioExtras3D(0.016);
-    assert.equal(game.bowsyProjMeshes3D.size, 2, 'must spawn 3D meshes for axe & fireball');
-    assert.ok(game.bowsyProjMeshes3D.has(axe) && game.bowsyProjMeshes3D.has(fb));
+    // syncChefExtras3D spawns & cleans up the cleaver, the meatball and the cured cook
+    const axe = spawnChefCleaver({ x: 40, y: -90, vx: 320, vy: -400 });
+    const fb = spawnChefMeatball({ x: 80, y: -60, vx: 380, vy: -200 });
+    game.syncChefExtras3D(0.016);
+    assert.equal(game.chefShotMeshes3D.size, 2, 'a mesh each for the cleaver and the meatball');
+    assert.ok(game.chefShotMeshes3D.has(axe) && game.chefShotMeshes3D.has(fb));
 
     boss.die(true);
-    game.syncBowsyMarioExtras3D(0.016);
-    assert.equal(game.bowsyProjMeshes3D.size, 0, 'defeating Bowsy Mario clears 3D projectile meshes');
-    assert.equal(game.curedMarioRigs3D.size, 1, 'defeating Bowsy Mario spawns cured Normal Mario 3D rig');
-    const [curedRig] = game.curedMarioRigs3D.values();
+    game.syncChefExtras3D(0.016);
+    assert.equal(game.chefShotMeshes3D.size, 0, 'beating him clears what he threw');
+    assert.equal(game.curedChefRigs3D.size, 1, 'and brings the cook back');
+    const [curedRig] = game.curedChefRigs3D.values();
     assert.equal(curedRig.isCured, true);
 
     // HTML option, CSS classes & BOSS_WEIGHT_TURN_RATES entry
     const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
-    assert.ok(html3d.includes('value="bowsy_mario"'), '3d/index.html must include bowsy_mario in Creative spawn select');
+    assert.ok(html3d.includes('value="chef_scorch"'), '3d/index.html must include chef_scorch in Creative spawn select');
     const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
-    assert.ok(css3d.includes('.bowsy-mario-boss') && css3d.includes('.bowsy-boss-pill'));
-    assert.ok(css2d.includes('.bowsy-mario-boss') && css2d.includes('.bowsy-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.7');
-    assert.ok(BOSS_WEIGHT_TURN_RATES.bowsy_mario > 0, 'BOSS_WEIGHT_TURN_RATES must define bowsy_mario');
+    assert.ok(css3d.includes('.chef-scorch-boss') && css3d.includes('.chef-boss-pill'));
+    assert.ok(css2d.includes('.chef-scorch-boss') && css2d.includes('.chef-boss-pill'));
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.8');
+    assert.ok(BOSS_WEIGHT_TURN_RATES.chef_scorch > 0, 'BOSS_WEIGHT_TURN_RATES must define chef_scorch');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);
   } finally {
-    resetBowsyMarioWorld();
+    resetChefWorld();
   }
 });
 

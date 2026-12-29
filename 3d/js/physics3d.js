@@ -29,17 +29,17 @@ export function isFloatingIslandTheme(theme) {
 }
 
 /**
- * Returns true if the stage theme has open edges (floating islands or Stage 7 Nether).
+ * Returns true if the stage theme has open edges (floating islands or Stage 7 Lava Core).
  */
 export function isOpenEdgeTheme(theme) {
-  return isFloatingIslandTheme(theme) || theme === 'minecraft';
+  return isFloatingIslandTheme(theme) || theme === 'lava_core';
 }
 
 /**
  * Returns true if the stage theme has a lava sea below the arena.
  */
 export function isLavaSeaTheme(theme) {
-  return theme === 'minecraft';
+  return theme === 'lava_core';
 }
 
 /**
@@ -354,7 +354,7 @@ export function checkPlatformStepOff(entity) {
  *   - Player: |x| <= 966, |z| <= 360
  *   - Enemies: |x| <= 960, |z| <= 350
  * Prevents walking through perimeter walls at X = +-980.
- * On open edge stages (floating islands / Nether), allows free passage past edges into the void.
+ * On open edge stages (floating islands / Lava Core), allows free passage past edges into the void.
  */
 export function clampEnclosedWalls(entity, isEnclosedStage = true) {
   if (!entity || typeof entity !== 'object') return;

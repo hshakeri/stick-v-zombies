@@ -31,7 +31,7 @@ const scenes = [
   ['Blue Screen', 'A giant hand grips the first piece. Open it.', 'Roll as the fist lands. Strike when it lifts.', ending(), guard(25)],
 
   ['Recycle Bin', 'One piece safe. In the trash, a deleted sketch is still waving.', 'Back off when a bug swells. Let it burst away from you.', mix(6), guard(15)],
-  ['Nether Core', 'The sketch points down. Under the lava, a second cursor moves.', 'Grab the staff near the entrance. Take the ledges over the lava.', dodge(1), arena(2)],
+  ['Lava Core', 'The sketch points down. Under the lava, a second cursor moves.', 'Grab the staff near the entrance. Take the ledges over the lava.', dodge(1), arena(2)],
   ['Terminal', 'Two cursors. One keyboard. The other user signs in as H4C3R.', 'Draw the pack away from the laser before you turn to fight.', mix(7), guard(20)],
   ['ViraBot Nexus', 'Every little spider carries the same picture of a lake.', 'Watch for “!” and roll as the runner lunges.', dodge(2), answer(3)],
   ['Showdown Lake', 'The lake reflects a second key piece. Something reaches up first.', 'Save a roll for the beam. Close the gap after it passes.', ending(), guard(30)],

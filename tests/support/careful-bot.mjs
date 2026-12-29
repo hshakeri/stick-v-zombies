@@ -12,7 +12,7 @@
 // frame, so a small misjudgement does not cost a hit.
 //
 // What it reads is what the screen shows: the floor rings and lanes (dropXs,
-// pillarXs, rollTargetX, H4C3R's bracket gap and beam height, Bowsy's landing
+// pillarXs, rollTargetX, H4C3R's bracket gap and beam height, the chef's landing
 // ring), shots in flight, stage lasers and their firing rhythm, acid pools,
 // floor lava and holes in the floor. It only reacts to a threat once it has
 // been visible for a human reaction time (0.25 s). How long each wind-up
@@ -357,12 +357,12 @@ const READERS = {
     return false;
   },
 
-  bowsy_mario(z, out, ctx) {
+  chef_scorch(z, out, ctx) {
     const p2 = z.phase === 2;
     if (z.state === 'fire_windup' || z.state === 'fire_attack') {
-      // "SPICY FIREBALLS!!": 3 (4 in phase 2) bouncing fireballs 0.14 s (0.12 s) apart, each aimed when fired.
+      // "MEATBALLS!": 3 (4 in phase 2) bouncing meatballs 0.14 s (0.12 s) apart, each aimed when fired.
       const total = p2 ? 4 : 3;
-      const fired = z.state === 'fire_attack' ? (z.fireballsShot || 0) : 0;
+      const fired = z.state === 'fire_attack' ? (z.meatballsShot || 0) : 0;
       const next = z.state === 'fire_windup' ? z.stateTimer : Math.max(0, z.fireTimer || 0);
       const gap = p2 ? 0.12 : 0.14;
       for (let i = fired; i < total; i++) {
@@ -626,7 +626,7 @@ function genericTell(z, out, ctx) {
 
 /**
  * Every threat on screen right now.
- * @param {object} ctx  { groundY, playerX, zombies, shots, bowsyShots, pools, lasers,
+ * @param {object} ctx  { groundY, playerX, zombies, shots, chefShots, pools, lasers,
  *   holes, lava, inLava(hazard, x, h), openEdgeHalfX, hasTell(z), windupLeft(z) }
  */
 export function readThreats(ctx) {
@@ -655,9 +655,9 @@ export function readThreats(ctx) {
       life: Math.max(0, p.life ?? PLAN_HORIZON), land: p.type === 'virabot', centerY: BODY_CENTER, damage: p.damage || 15
     });
   }
-  for (const p of ctx.bowsyShots) {
+  for (const p of ctx.chefShots) {
     if (!p || p.dead || p.isDead) continue;
-    flight(out, p, p.kind || 'bowsy_shot', ctx, {
+    flight(out, p, p.kind || 'chef_shot', ctx, {
       x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, gravity: p.gravity || 0, radius: p.radius || 20,
       delay: p.delay || 0, life: Math.max(0, p.life ?? PLAN_HORIZON), centerY: 34, damage: p.damage || 17,
       bounce: p.bouncesLeft > 0 ? { floorY: ctx.groundY - (p.radius || 20) * 0.65, vy: p.bounceVy || -440, count: p.bouncesLeft } : null

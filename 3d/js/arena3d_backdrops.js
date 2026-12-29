@@ -5,8 +5,8 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=2.2';
-import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.0';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=2.3';
+import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.1';
 
 const SCREEN_CHART = Object.freeze([88, 128, 104, 150]);
 function fill(ctx, x, y, w, h, color) {
@@ -73,7 +73,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#67e8f9';
     ctx.font = 'bold 22px monospace';
-    ctx.fillText('CHAPTER 05 // MINECRAFT DEEP DARK — ANCIENT CITY SANCTUM', w / 2, 74);
+    ctx.fillText('CHAPTER 05 // DEEP DARK — ANCIENT CITY SANCTUM', w / 2, 74);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px monospace';
@@ -155,7 +155,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 22px monospace';
-    ctx.fillText('CHAPTER 05 // MINECRAFT PALE GARDEN — CREAKING HEART GROVE', w / 2, 74);
+    ctx.fillText('CHAPTER 05 // PALE GARDEN — CREAKING HEART GROVE', w / 2, 74);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 34px monospace';
@@ -590,7 +590,7 @@ export const MONITOR_BACKDROPS = {
   },
 
   drawOverworldMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Bright Minecraft Overworld Daylight Sky Gradient
+    // 1. Bright Overworld Daylight Sky Gradient
     const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(0, 0, 0, h) : null;
     if (grad && typeof grad.addColorStop === 'function') {
       grad.addColorStop(0, '#1d4ed8');
@@ -603,7 +603,7 @@ export const MONITOR_BACKDROPS = {
     }
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Classic Square Pixel Minecraft Sun & Glow Halo
+    // 2. Classic Square Pixel Sun & Glow Halo
     const sunX = w - 165;
     const sunY = 48;
     ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
@@ -668,7 +668,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#86efac';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('CHAPTER 06 // STAGE 25: MINECRAFT OVERWORLD — SUNLIT PLAINS & VILLAGE', w / 2, 52);
+    ctx.fillText('CHAPTER 06 // STAGE 25: OVERWORLD — SUNLIT PLAINS & VILLAGE', w / 2, 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
@@ -690,7 +690,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText('⛏ MINECRAFT OVERWORLD // DAYLIGHT BIOME  •  TNT BLOCK BLASTING ACTIVE', 28, h - 22);
+    ctx.fillText('🏡 OVERWORLD // BROAD DAYLIGHT  •  TNT BLOCK BLASTING ACTIVE', 28, h - 22);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#86efac';
     ctx.fillText(sm.isObjectiveComplete ? 'VILLAGE STATUS: SAFE' : 'HOSTILE RAID: ACTIVE', w - 28, h - 22);

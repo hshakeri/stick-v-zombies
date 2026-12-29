@@ -23,7 +23,7 @@ function scene(extra = {}) {
     playerX: 0,
     zombies: [],
     shots: [],
-    bowsyShots: [],
+    chefShots: [],
     pools: [],
     lasers: [],
     holes: [],

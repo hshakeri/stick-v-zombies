@@ -12,12 +12,12 @@
 //   Hazard Sign    the shock jumps on to the next one
 //   Vira-Blades    quick cuts that charge the Awakening
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { weapons } from '../../js/entities/weapons.js?v=11.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.1';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { bowsyMarioState } from './bowsy_mario.js?v=2.7';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { weapons } from '../../js/entities/weapons.js?v=11.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { chefState } from './chef_scorch.js?v=2.7';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 
 const arm = (name, job, note, damage, range, knockback, cooldown, more = {}) => Object.freeze({ name, job, note, damage, range, knockback, cooldown, slashArc: Math.PI, stun: 0, ...more });
@@ -123,7 +123,7 @@ export function stepArsenal(dt, zombies) {
     p.pendingRemoval = true;
     n++;
   }
-  for (const p of bowsyMarioState.projectiles) if (!p.isDead && near(p)) { p.isDead = true; n++; }
+  for (const p of chefState.projectiles) if (!p.isDead && near(p)) { p.isDead = true; n++; }
   for (const h of projectiles.hazards || []) if (h.duration > 0 && Math.abs(h.x - player.x) < 150) { h.duration = 0; n++; }
   if (n) {
     jobCounts.wiped += n;

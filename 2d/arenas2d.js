@@ -7,10 +7,10 @@ import {
   ISLAND_FLOOR_BOUNDS,
   getHazardBurnTopY,
   isOpenEdgeTheme
-} from '../3d/js/physics3d.js?v=10.9';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.2';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.6';
-import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.0';
+} from '../3d/js/physics3d.js?v=11.0';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.3';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.7';
+import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.1';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
@@ -101,7 +101,7 @@ function shadeHex2D(hex, factor) {
   return `rgb(${r},${g},${b})`;
 }
 
-// Paints an authentic 16x16 Minecraft / AvM / AvA pixel-art voxel face into [ox, oy, size, size]
+// Paints an 16x16 pixel-art voxel face into [ox, oy, size, size]
 export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) {
   const p = size / 16;
   const px = (tx, ty, tw = 1, th = 1, col = null) => {
@@ -157,7 +157,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'obsidian': {
-      // Authentic Minecraft volcanic obsidian: interlocking dark-indigo/black glass boulders + violet/amethyst glints
+      // Voxel volcanic obsidian: interlocking dark-indigo/black glass boulders + violet/amethyst glints
       paintMap([
         '2233112233112210',
         '2453101245310120',
@@ -187,7 +187,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'gold_block': {
-      // Authentic Minecraft Block of Gold: lustrous diagonal metallic bullion sheen + beveled ingot rim
+      // Block of Gold: lustrous diagonal metallic bullion sheen + beveled ingot rim
       const bandCols = ['#b45309', '#ca8a04', '#eab308', '#facc15', '#fde047', '#fef08a', '#ffffff'];
       for (let ty = 0; ty < 16; ty++) {
         for (let tx = 0; tx < 16; tx++) {
@@ -275,7 +275,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'stone_bricks': {
-      // Authentic Minecraft Stronghold Stone Bricks: 2 staggered courses, dark mortar, bevels, cracks & moss
+      // Voxel Stronghold Stone Bricks: 2 staggered courses, dark mortar, bevels, cracks & moss
       fillNoise('#78828f', 0.1, 219);
       // Horizontal mortar seams (y = 0, y = 8) + vertical offset joints (x = 0 on top course, x = 8 on bottom course)
       px(0, 0, 16, 1, '#374151');
@@ -336,7 +336,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'sandstone': {
-      // Warm layered Minecraft Desert Sandstone with smooth cap & sedimentary strata
+      // Warm layered Desert Sandstone with smooth cap & sedimentary strata
       fillNoise('#e2c78c', 0.09, 485);
       px(0, 0, 16, 4, '#ebd5a3');
       px(0, 4, 16, 1, '#c9a66b');
@@ -352,7 +352,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'chiseled_sandstone': {
-      // Iconic Minecraft Chiseled Sandstone featuring the carved Creeper-face temple relief
+      // Carved Chiseled Sandstone featuring the carved Creeper-face temple relief
       fillNoise('#dfc184', 0.07, 495);
       px(0, 0, 16, 2, '#f3e2b7');
       px(0, 14, 16, 1, '#f3e2b7');
@@ -370,7 +370,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'terracotta_orange': {
-      // Classic Minecraft Desert Pyramid Orange Terracotta ceramic tile
+      // Classic Desert Pyramid Orange Terracotta ceramic tile
       fillNoise('#b95826', 0.09, 505);
       px(1, 1, 14, 2, '#d47138');
       px(2, 6, 5, 1, '#d47138');
@@ -382,7 +382,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'far_lands_stone': {
-      // Glitched Minecraft Far Lands Swiss-Cheese Strata: fractured stone/dirt/grass + cyan/magenta overflow seams
+      // Glitched Far Lands Swiss-Cheese Strata: fractured stone/dirt/grass + cyan/magenta overflow seams
       fillNoise('#64707d', 0.14, 525);
       px(0, 0, 10, 3, '#4d9b2a');
       px(12, 0, 4, 2, '#4d9b2a');
@@ -467,7 +467,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'purpur_block': {
-      // Authentic Minecraft Purpur Block: 4x4 grid of 4x4 End City chorus-lavender tiles
+      // Voxel Purpur Block: 4x4 grid of 4x4 End City chorus-lavender tiles
       fillNoise('#a879a8', 0.1, 235);
       for (let qy = 0; qy < 16; qy += 4) {
         for (let qx = 0; qx < 16; qx += 4) {
@@ -544,7 +544,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'sculk': {
-      // Authentic Minecraft Deep Dark Sculk: organic abyssal biomass + scattered non-collinear soul-cyan stars
+      // Voxel Deep Dark Sculk: organic abyssal biomass + scattered non-collinear soul-cyan stars
       paintMap([
         '2100122100121001',
         '1231011002310012',
@@ -574,7 +574,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'deepslate_tiles': {
-      // Authentic Minecraft Deepslate Tiles: 4 staggered courses of chiseled slate tiles
+      // Voxel Deepslate Tiles: 4 staggered courses of chiseled slate tiles
       fillNoise('#2f3744', 0.1, 265);
       const courses = [
         { y: 0, joints: [7, 15] },
@@ -718,7 +718,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'lava': {
-      // Authentic Minecraft Molten Lava: curving bright yellow/white magma rivers around dark crust islands
+      // Voxel Molten Lava: curving bright yellow/white magma rivers around dark crust islands
       paintMap([
         '1234543210012332',
         '0124654210001243',
@@ -748,7 +748,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'grass_block': {
-      // Authentic Minecraft Grass Block side face: rich dirt pebbles + overhanging lush Overworld grass turf
+      // Voxel Grass Block side face: rich dirt pebbles + overhanging lush Overworld grass turf
       fillNoise('#86592d', 0.14, 301);
       for (const [dx, dy, dc] of [
         [2, 7, '#5c3c1e'], [6, 9, '#a3703e'], [11, 8, '#5c3c1e'],
@@ -768,7 +768,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'cobblestone': {
-      // Authentic Minecraft Cobblestone: interlocking grey stone boulders + dark mortar crevices
+      // Voxel Cobblestone: interlocking grey stone boulders + dark mortar crevices
       paintMap([
         '2332023432023320',
         '3442034431034421',
@@ -796,7 +796,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'oak_planks': {
-      // Authentic Minecraft Oak Planks: 4 horizontal wood boards with staggered vertical joints & grain
+      // Voxel Oak Planks: 4 horizontal wood boards with staggered vertical joints & grain
       fillNoise('#b88b4a', 0.1, 312);
       for (let board = 0; board < 4; board++) {
         const by = board * 4;
@@ -811,7 +811,7 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       break;
     }
     case 'crafting_table': {
-      // Authentic Minecraft Crafting Table front/side: crimson workbench cloth rim, dark oak pillars & iron saw/hammer tools
+      // Voxel Crafting Table front/side: crimson workbench cloth rim, dark oak pillars & iron saw/hammer tools
       fillNoise('#b88b4a', 0.1, 325);
       // Dark Oak corner pillars & bottom base trim
       px(0, 0, 2, 16, '#5c3a18');
@@ -888,7 +888,7 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
 
   ctx.save();
 
-  // TNT active fuse flash (classic Minecraft white ignition blink)
+  // TNT active fuse flash (classic white ignition blink)
   const fuseFlash = key === 'tnt_block' && block.fuseTimer !== undefined && Math.floor(block.fuseTimer * 10) % 2 === 0;
   if (fuseFlash) {
     ctx.fillStyle = '#ffffff';
@@ -1129,9 +1129,9 @@ export function drawHazardPoolCues2D(ctx, hazard, baseY, liquidTopY, style, t = 
 }
 
 // ----------------------------------------------------------------------------
-// Stage 7 (Minecraft Nether Core): Lava Sea & Glowing Lava Hazard Pools
+// Stage 7 (Lava Core): Lava Sea & Glowing Lava Hazard Pools
 // ----------------------------------------------------------------------------
-export function drawMinecraftLavaFeatures2D(stageManager, ctx, groundY) {
+export function drawLavaCoreFeatures2D(stageManager, ctx, groundY) {
   const t = stageManager.stageTime || 0;
   const halfX = ISLAND_FLOOR_BOUNDS.halfX;
   const seaMinX = stageManager.bounds.minX - 1600;
@@ -1139,7 +1139,7 @@ export function drawMinecraftLavaFeatures2D(stageManager, ctx, groundY) {
 
   ctx.save();
 
-  // 1. Deep Bubbling Lava Sea below the Nether Fortress Island
+  // 1. Deep Bubbling Lava Sea below the basalt bridge Island
   const lavaTop = groundY + 135;
   ctx.fillStyle = '#991b1b';
   ctx.fillRect(seaMinX, lavaTop, seaMaxX - seaMinX, 900);
@@ -1158,7 +1158,7 @@ export function drawMinecraftLavaFeatures2D(stageManager, ctx, groundY) {
   ctx.fillRect(seaMinX, groundY + 18, (-halfX) - seaMinX, lavaTop - groundY);
   ctx.fillRect(halfX, groundY + 18, seaMaxX - halfX, lavaTop - groundY);
 
-  // Nether Fortress Bridge Island (-980..+980)
+  // basalt bridge Bridge Island (-980..+980)
   drawFloatingIslandBody2D(ctx, groundY, '#581c28', '#2b1019', '#fb923c', t);
 
   // 2. Floor Lava Hazard Pools (x = -360, x = +360)
@@ -1971,7 +1971,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(528, groundY - 64, 16, 18);
     ctx.fillRect(754, groundY - 64, 16, 18);
 
-    // 7. Centerpiece: Iconic Minecraft Desert Temple Orange & Blue Terracotta Mosaic & Creeper-Glyph Shrine
+    // 7. Centerpiece: Carved Desert Temple Orange & Blue Terracotta Mosaic & Creeper-Glyph Shrine
     ctx.fillStyle = '#c8a466';
     ctx.strokeStyle = '#f5e6bf';
     ctx.lineWidth = 3;
@@ -2023,7 +2023,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.save();
     paintFullVoid(cachedVGradient2D(ctx, VGRAD_OVERWORLD_SKY, minY - 300, groundY + 120, '#38bdf8'));
 
-    // Classic Square Minecraft Sun & Golden Halo
+    // Classic Square Sun & Golden Halo
     const sunX = 590;
     const sunY = minY + 88;
     ctx.fillStyle = 'rgba(254, 240, 138, 0.34)';
@@ -2213,7 +2213,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('BIOME://MINECRAFT_OVERWORLD — VILLAGE PLAINS & TNT OUTPOST', minX + 60, minY + 58);
+    ctx.fillText('PLACE://OVERWORLD — VILLAGE PLAINS & TNT OUTPOST', minX + 60, minY + 58);
     ctx.restore();
     return true;
   }
@@ -2249,7 +2249,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       ctx.fillRect(minX + shift, sy, maxX - minX, 3);
     }
 
-    // 2. Iconic Towering Minecraft Far Lands Swiss-Cheese Monolith Wall across the Horizon
+    // 2. Towering Far Lands Swiss-Cheese Monolith Wall across the Horizon
     const wallColumns = [
       { x: -1020, w: 230, top: groundY - 495 },
       { x: -790, w: 215, top: groundY - 460 },
@@ -3585,8 +3585,8 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.restore();
     }
 
-    // 2c. Bowsy Mario Jump & Stomp landing ring + dashed arc preview
-    if (z.type === 'bowsy_mario' && (z.state === 'stomp_windup' || z.state === 'stomp_leap')) {
+    // 2c. Chef Scorch's landing ring + dashed arc preview
+    if (z.type === 'chef_scorch' && (z.state === 'stomp_windup' || z.state === 'stomp_leap')) {
       const tx = Number.isFinite(z.leapTargetX) ? z.leapTargetX : z.x;
       ctx.save();
       ctx.globalAlpha = pulse * 0.28;
@@ -4031,7 +4031,7 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#2e2438';
     strataMid = '#134e4a';
     strataDeep = '#130e1c';
-  } else if (theme === 'minecraft') {
+  } else if (theme === 'lava_core') {
     voidTop = '#2a080c';
     voidDeep = '#120307';
     lipCol = '#f97316';
@@ -4108,8 +4108,8 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
       ctx.fillRect(x0 + 12, sy, Math.max(8, w - 24), 3);
     }
 
-    // 2. Stage 7 Nether Lava Sea glowing at the bottom of the blasted breach
-    if (theme === 'minecraft') {
+    // 2. Stage 7 Lava Core Lava Sea glowing at the bottom of the blasted breach
+    if (theme === 'lava_core') {
       const lavaY = groundY + 148 + Math.sin(t * 4.2 + i) * 3;
       const lavaH = Math.max(24, groundY + shaftH - lavaY);
       ctx.fillStyle = '#ea580c';

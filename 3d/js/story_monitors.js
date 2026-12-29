@@ -175,8 +175,8 @@ function recycle(ctx, w, h) {
   }
 }
 
-// The Nether: basalt teeth over a lava sea.
-function minecraft(ctx, w, h) {
+// The Lava Core: basalt teeth over a lava sea.
+function lavaCore(ctx, w, h) {
   ctx.fillStyle = '#ff6a1c';
   ctx.fillRect(0, h - 70, w, 70);
   ctx.fillStyle = '#ffb03a';
@@ -433,7 +433,7 @@ export const STORY_MONITORS = Object.freeze({
   firewall: { back: '#1c0709', frame: 0x5a1518, air: 0x1d0709, title: '#ffb089', paint: firewall },
   bsod: { back: '#0047b3', frame: 0x9fc0ff, air: 0x002b7a, title: '#ffffff', paint: bsod },
   recycle: { back: '#1c3b44', frame: 0x6f959c, air: 0x12282f, title: '#d8eef0', paint: recycle },
-  minecraft: { back: '#421420', frame: 0x1b0b12, air: 0x220c12, title: '#ffb03a', paint: minecraft },
+  lava_core: { back: '#421420', frame: 0x1b0b12, air: 0x220c12, title: '#ffb03a', paint: lavaCore },
   terminal: { back: '#020c05', frame: 0x0b3a1c, air: 0x031008, title: '#33ff77', paint: terminal },
   virabot: { back: '#2a0720', frame: 0x4a0c3c, air: 0x1e0619, title: '#ff8ab5', paint: virabot },
   command_realm: { back: '#3a1d08', frame: 0x8c5021, air: 0x1f1105, title: '#ffd873', paint: commandRealm },

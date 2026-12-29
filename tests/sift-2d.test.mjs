@@ -9,26 +9,26 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.1';
-import { Camera } from '../js/engine/camera.js?v=11.1';
-import { input } from '../js/engine/input.js?v=11.1';
-import { particles } from '../js/engine/particles.js?v=11.1';
-import { Player } from '../js/entities/player.js?v=11.1';
-import { projectiles } from '../js/entities/projectiles.js?v=11.1';
-import { Zombie } from '../js/entities/zombies.js?v=11.1';
-import { StageManager } from '../js/systems/stages.js?v=11.1';
-import { waves } from '../js/systems/waves.js?v=11.1';
+import { Game } from '../js/main.js?v=11.2';
+import { Camera } from '../js/engine/camera.js?v=11.2';
+import { input } from '../js/engine/input.js?v=11.2';
+import { particles } from '../js/engine/particles.js?v=11.2';
+import { Player } from '../js/entities/player.js?v=11.2';
+import { projectiles } from '../js/entities/projectiles.js?v=11.2';
+import { Zombie } from '../js/entities/zombies.js?v=11.2';
+import { StageManager } from '../js/systems/stages.js?v=11.2';
+import { waves } from '../js/systems/waves.js?v=11.2';
 
 import {
   THE_SIFT_SANCTUM_BLOCKS,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=13.5';
+} from '../3d/js/campaign3d.js?v=13.6';
 import {
   getHazardBurnTopY,
   isInHazardFootprint
-} from '../3d/js/physics3d.js?v=10.9';
+} from '../3d/js/physics3d.js?v=11.0';
 import { clampShadowBlur } from '../3d/js/quality.js?v=1.1';
-import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.2';
+import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.3';
 import {
   SIFT_FERRY_BODY_2D,
   SIFT_FERRY_FRAME_2D,
@@ -36,9 +36,9 @@ import {
   SIFT_NOTE_BLOCK_XS_2D,
   drawCustomStagePlatforms2D,
   drawExpandedStageBackground2D,
-  drawMinecraftLavaFeatures2D
-} from '../2d/arenas2d.js?v=13.2';
-import { Depth2DRenderer } from '../2d/depth2d.js?v=11.6';
+  drawLavaCoreFeatures2D
+} from '../2d/arenas2d.js?v=13.3';
+import { Depth2DRenderer } from '../2d/depth2d.js?v=11.7';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TURF = '#ec4899';
@@ -331,7 +331,7 @@ test('Sift 2D: the hazard proximity cue (hazard.cue) brightens the vapour column
 test('Sift 2D: each pool draws a translucent vapour column spanning exactly the burn band (Stage 7 and Stage 18 lava too)', () => {
   const cases = [
     { stage: 27, draw: (sm, rec) => drawSiftBackground(sm, rec), liquidOffset: -5 },
-    { stage: 7, draw: (sm, rec) => drawMinecraftLavaFeatures2D(sm, rec.ctx, 0), liquidOffset: -4 },
+    { stage: 7, draw: (sm, rec) => drawLavaCoreFeatures2D(sm, rec.ctx, 0), liquidOffset: -4 },
     { stage: 18, draw: (sm, rec) => drawSiftBackground(sm, rec), liquidOffset: -6 }
   ];
   for (const c of cases) {
@@ -376,17 +376,17 @@ test('Sift 2D: at quality tier 0 each pool blurs exactly one draw (its body), an
   }
   sift.crowdedRender = false;
 
-  const nether = makeStage(7);
+  const lava7 = makeStage(7);
   const rec7 = createRecordingCtx();
-  drawMinecraftLavaFeatures2D(nether, rec7.ctx, 0);
+  drawLavaCoreFeatures2D(lava7, rec7.ctx, 0);
   const lavaBlur = blurred(rec7);
-  assert.equal(lavaBlur.length, nether.lavaHazards.length, `Stage 7: ${lavaBlur.length} blurred draws, want 1 per pool`);
+  assert.equal(lavaBlur.length, lava7.lavaHazards.length, `Stage 7: ${lavaBlur.length} blurred draws, want 1 per pool`);
   assert.ok(lavaBlur.every((op) => op.fillStyle === '#ea580c'), 'only the magma body may glow');
 
   // From quality tier 1 nothing blurs, even before clampShadowBlur is applied to the canvas
-  nether.qualityTier2D = 1;
+  lava7.qualityTier2D = 1;
   const rec7t1 = createRecordingCtx();
-  drawMinecraftLavaFeatures2D(nether, rec7t1.ctx, 0);
+  drawLavaCoreFeatures2D(lava7, rec7t1.ctx, 0);
   assert.equal(blurred(rec7t1).length, 0, 'Stage 7 lava must not blur at tier 1');
 });
 
@@ -695,7 +695,7 @@ test('Sift 2D: depth planes bake once per stage (no per-frame key) and rebake wh
 // 10. Full 2D frame: governor tier 1 + 8 enemies through game.render()
 // ----------------------------------------------------------------------------
 test('Sift 2D: a full 2D frame at governor tier 1 with 8 enemies keeps the Ichor cues and draws no blur', async () => {
-  const { install2DExpansion } = await import('../2d/expansion2d.js?v=14.6');
+  const { install2DExpansion } = await import('../2d/expansion2d.js?v=14.7');
   input.resetHeldInputs();
   waves.stopWave();
   waves.zombies.length = 0;

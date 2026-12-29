@@ -4,18 +4,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems, runStageToClear, withSeededRandom } from './support/fight-sim.mjs';
-import { Zombie } from '../js/entities/zombies.js?v=11.1';
-import { allies } from '../js/entities/allies.js?v=11.1';
-import { waves } from '../js/systems/waves.js?v=11.1';
-import { stageLog } from '../3d/js/choices.js?v=1.2';
-import { ANSWERS, answerCounts, withStrike } from '../3d/js/fight_questions.js?v=1.4';
-import { copied, NEW_FOES, PLATFORM_GONE, resetFoes, WIPE_TIME, WIPE_WARNING } from '../3d/js/new_foes.js?v=1.1';
-import { pencil } from '../3d/js/pencil.js?v=1.3';
-import { ROUTE } from '../3d/js/route.js?v=1.3';
-import { GOAL_STAGES, PLAYER_MOVES, RULES, RULE_STAGES } from '../3d/js/rule_book.js?v=1.1';
-import { SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.5';
-import { PROP_CARD, PROP_KINDS, drawFloor, drawProp, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.1';
-import { LATE_INK, stageRules as R } from '../3d/js/stage_rules.js?v=1.1';
+import { Zombie } from '../js/entities/zombies.js?v=11.2';
+import { allies } from '../js/entities/allies.js?v=11.2';
+import { waves } from '../js/systems/waves.js?v=11.2';
+import { SECRET_BOSSES } from '../3d/js/boss_registry.js?v=1.3';
+import { stageLog } from '../3d/js/choices.js?v=1.3';
+import { ANSWERS, answerCounts, withStrike } from '../3d/js/fight_questions.js?v=1.5';
+import { copied, NEW_FOES, PLATFORM_GONE, resetFoes, WIPE_TIME, WIPE_WARNING } from '../3d/js/new_foes.js?v=1.2';
+import { pencil } from '../3d/js/pencil.js?v=1.4';
+import { ROUTE } from '../3d/js/route.js?v=1.4';
+import { GOAL_STAGES, PLAYER_MOVES, RULES, RULE_STAGES } from '../3d/js/rule_book.js?v=1.2';
+import { SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.6';
+import { PROP_CARD, PROP_KINDS, drawFloor, drawProp, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.2';
+import { LATE_INK, stageRules as R } from '../3d/js/stage_rules.js?v=1.2';
 import { createCanvasMock } from './support/stub-dom.mjs';
 
 const sim = createFightSim({ dom: true });
@@ -577,4 +578,29 @@ test('Both new enemies come in alone the first time, with their answer over thei
     assert.ok(ANSWERS[type].lesson);
     assert.ok(SCENES[`foe_${type}`]);
   }, { crowd: true });
+});
+
+test('A secret boss fights without the rule of the stage it borrows, and the rule is back the next time', () => {
+  const { log, warn } = console;
+  console.log = console.warn = () => {};
+  try {
+    for (const { type, stage } of SECRET_BOSSES) {
+      resetGlobalSystems();
+      controller.mega.mode = 'campaign';
+      controller.launchSecretBoss(type);
+      const boss = waves.zombies.find((z) => z.type === type);
+      seconds(3);
+      assert.equal(game.stageManager.currentStage, stage);
+      assert.equal(R.rule, null, `${type} fights without "${RULES[stage]?.name}"`);
+      assert.equal(R.props.length, 0);
+      assert.equal(R.open, true, 'and its exit waits for nobody but the boss');
+      assert.equal(boss.isDead, false);
+      if (!RULES[stage]) continue;
+      controller.jumpToStage(stage, { freshStart: true, creative: false });
+      seconds(0.2);
+      assert.equal(R.rule, RULES[stage]);
+    }
+  } finally {
+    Object.assign(console, { log, warn });
+  }
 });

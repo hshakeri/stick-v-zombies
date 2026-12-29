@@ -157,7 +157,7 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 | 3 | Downloads | **Guard the download** | Keep them off the file until it is complete. |
 | 4 | Firewall | The alarm | The beam comes to you. Step off and let them walk in. |
 | 6 | Recycle Bin | **Out of the trash** | Walk the sketch to the door. Knock paper balls into the bin. |
-| 7 | Nether Core | The lava breathes | When the floor glows, get off it. They will not. |
+| 7 | Lava Core | The lava breathes | When the floor glows, get off it. They will not. |
 | 8 | Terminal | The prompt | Do what the prompt says and the command hits everyone near. |
 | 9 | ViraBot Nexus | One wire | They are wired together. Hit one and its neighbour feels it. |
 | 12 | Glitch Browser | Close the tabs | They climb out of open tabs. Hit the tab until it shuts. |
@@ -177,7 +177,9 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 
 The rules are in [rule_book.js](3d/js/rule_book.js), one entry each, on top of [stage_rules.js](3d/js/stage_rules.js). [stage_rules_art.js](3d/js/stage_rules_art.js) draws them for both editions. The Smudge and the Copycat are in [new_foes.js](3d/js/new_foes.js).
 
-Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share. A test keeps the names of real apps out.
+Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share.
+
+The Stronghold hides a secret boss of our own: Chef Scorch, the castle's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft and Mario out of the game.
 
 ### Today's page
 
@@ -201,7 +203,7 @@ The acts are in [boss_acts.js](3d/js/boss_acts.js): one row per boss with its he
 
 ### Drawing
 
-On Downloads (3), Nether Core (7), the Stronghold (18) and in the last fight (34) the block button draws. The world slows down while the pencil moves.
+On Downloads (3), Lava Core (7), the Stronghold (18) and in the last fight (34) the block button draws. The world slows down while the pencil moves.
 
 | Hold the button and | You get |
 | --- | --- |
@@ -225,7 +227,7 @@ Look for a portrait on the campaign map. These creatures take existing enemy slo
 | --- | --- | --- |
 | 2 · Animate Timeline | Flipbook | Its pages fold together just before it dashes. |
 | 6 · Recycle Bin | Tin Tick | The lid rattles before it bursts. Back away. |
-| 7 · Nether Core | Cinder Newt | Jump over its low leap. |
+| 7 · Lava Core | Cinder Newt | Jump over its low leap. |
 | 12 · Glitch Browser | Tab Moth | Roll under the glide and turn for a counter. |
 | 23 · Ice Caves | Frost Pup | Dodge the dash, then catch it skidding. |
 | 30 · Music Player | Bass Bat | Hit Skip while it’s close and follow with an uppercut. |

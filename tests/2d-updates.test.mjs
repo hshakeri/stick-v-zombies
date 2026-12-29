@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.4';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.5';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.1';
-import { Camera } from '../js/engine/camera.js?v=11.1';
-import { input } from '../js/engine/input.js?v=11.1';
-import { particles } from '../js/engine/particles.js?v=11.1';
-import { audio } from '../js/engine/audio.js?v=11.1';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.1';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.1';
-import { projectiles } from '../js/entities/projectiles.js?v=11.1';
-import { allies } from '../js/entities/allies.js?v=11.1';
-import { weapons } from '../js/entities/weapons.js?v=11.1';
-import { StageManager } from '../js/systems/stages.js?v=11.1';
-import { waves } from '../js/systems/waves.js?v=11.1';
-import { combat } from '../js/systems/combat.js?v=11.1';
-import { shop } from '../js/systems/shop.js?v=11.1';
-import { save } from '../js/systems/save.js?v=11.1';
+import { Game } from '../js/main.js?v=11.2';
+import { Camera } from '../js/engine/camera.js?v=11.2';
+import { input } from '../js/engine/input.js?v=11.2';
+import { particles } from '../js/engine/particles.js?v=11.2';
+import { audio } from '../js/engine/audio.js?v=11.2';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.2';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.2';
+import { projectiles } from '../js/entities/projectiles.js?v=11.2';
+import { allies } from '../js/entities/allies.js?v=11.2';
+import { weapons } from '../js/entities/weapons.js?v=11.2';
+import { StageManager } from '../js/systems/stages.js?v=11.2';
+import { waves } from '../js/systems/waves.js?v=11.2';
+import { combat } from '../js/systems/combat.js?v=11.2';
+import { shop } from '../js/systems/shop.js?v=11.2';
+import { save } from '../js/systems/save.js?v=11.2';
 
 import {
   EnderDragonBoss,
@@ -34,19 +34,19 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.5';
+} from '../3d/js/campaign3d.js?v=13.6';
 import {
-  BowsyMarioBoss,
-  bowsyMarioState,
-  updateBowsyMarioWorld,
-  resetBowsyMarioWorld,
-  MARIO_CURED_LINE,
-  MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=2.7';
-import { clipFor } from '../3d/js/voice_fx.js?v=1.5';
+  ChefScorchBoss,
+  chefState,
+  updateChefWorld,
+  resetChefWorld,
+  CHEF_CURED_LINE,
+  CHEF_CURED_BUBBLE
+} from '../3d/js/chef_scorch.js?v=2.7';
+import { clipFor } from '../3d/js/voice_fx.js?v=1.6';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=1.2';
-import { speech3d } from '../3d/js/speech3d.js?v=12.2';
+import { ACTS } from '../3d/js/boss_acts.js?v=1.3';
+import { speech3d } from '../3d/js/speech3d.js?v=12.3';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -56,30 +56,27 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=13.2';
-import {
-  drawBowsyMarioProjectiles2D,
-  drawCuredMarios2D
-} from '../2d/bosses2d.js?v=13.0';
+} from '../2d/arenas2d.js?v=13.3';
+import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.0';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.6';
+} from '../2d/depth2d.js?v=11.7';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.6';
+} from '../2d/expansion2d.js?v=14.7';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=12.5';
+} from '../3d/js/purple_ally.js?v=12.6';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.1';
+} from '../3d/js/secret_bosses.js?v=13.2';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -89,10 +86,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.8';
+} from '../3d/js/gameplay_features.js?v=13.9';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.1';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.1';
+import { Zombie } from '../js/entities/zombies.js?v=11.2';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.2';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -106,7 +103,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=3.3';
+} from '../3d/js/game_feel.js?v=3.4';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -131,7 +128,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.4';
+} from '../3d/js/combo_cam.js?v=2.5';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -222,7 +219,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
     '3d/js/speech3d.js',
     '3d/js/purple_ally.js',
     '3d/js/secret_bosses.js',
-    '3d/js/bowsy_mario.js',
+    '3d/js/chef_scorch.js',
     '3d/js/gameplay_features.js',
     '3d/js/game_feel.js',
     '3d/js/quality.js',
@@ -256,8 +253,8 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.6"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=11\.3"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.7"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -312,7 +309,7 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Hanging_Moss_Bough must move horizontally in 2D');
   assert.ok(waves.zombies.some((z) => z instanceof CreakingBoss), 'Stage 22 must spawn CreakingBoss');
 
-  // Verify Stage 23: Ice Caves & Stage 24: Desert Pyramid Interior immediately precede Stage 25: Minecraft Overworld (Village)
+  // Verify Stage 23: Ice Caves & Stage 24: Desert Pyramid Interior immediately precede Stage 25: Overworld (Village)
   controller.jumpToStage(23);
   assert.equal(game.stageManager.currentStage, 23);
   assert.equal(game.stageManager.theme, 'ice_caves');
@@ -323,7 +320,7 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.theme, 'desert_pyramid');
   assert.equal(game.stageManager.stageName, 'Desert Pyramid Interior');
 
-  // Verify Stage 25: Minecraft Overworld (Village) & Stage 26: The Far Lands
+  // Verify Stage 25: Overworld (Village) & Stage 26: The Far Lands
   controller.jumpToStage(25);
   assert.equal(game.stageManager.currentStage, 25);
   assert.equal(game.stageManager.theme, 'overworld');
@@ -591,7 +588,7 @@ test('2D Expansion [6] Swept Platform CCD, Floating Island Void Plunge & Stage 7
   assert.equal(game.player.y, 0);
   assert.ok(!waves.zombies.includes(walker), 'non-flying enemy falling off the island cliff must be eliminated');
 
-  // 3. Stage 7 (Minecraft Nether) Floor Lava Hazard Pool burns for 20 HP with normalized 0.75s 2D iFrames
+  // 3. Stage 7 (Lava Core) Floor Lava Hazard Pool burns for 20 HP with normalized 0.75s 2D iFrames
   controller.jumpToStage(7, { freshStart: true, creative: false });
   assert.equal(game.stageManager.lavaHazards.length, 2, 'Stage 7 must feature 2 floor lava pools');
   game.player.x = -360;
@@ -652,7 +649,7 @@ test('2D Expansion [8] Depth-of-Field, Cached Offscreen Far/Mid Blur, Parallax, 
   resetGlobalSystems();
 
   // 1. Theme depth profiles cover classic, open-edge, Stronghold, App Gauntlet, Outside Rocket Corp, and expanded biomes cleanly
-  for (const theme of ['desktop', 'minecraft', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp', 'zero_day', 'trophy']) {
+  for (const theme of ['desktop', 'lava_core', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp', 'zero_day', 'trophy']) {
     const profile = getDepthProfile2D(theme);
     assert.ok(profile.farTint && profile.midTint && profile.bokehTint, `theme ${theme} must provide full depth palette`);
   }
@@ -902,11 +899,11 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
 
   // 2. Every single Creative spawn roster option + legacy aliases spawns visibly near Orange and updates/renders cleanly
   const allSpawnTypes = [
-    'creaking_boss', 'bowsy_mario', 'mutated_enderman', 'warden_boss', 'ender_dragon', 'mercenary_squad',
+    'creaking_boss', 'chef_scorch', 'mutated_enderman', 'warden_boss', 'ender_dragon', 'mercenary_squad',
     'mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard',
     'h4c3r', 'king_orange', 'dark_lord', 'lucky_orb', 'creeper_lord', 'giant_cat', 'titan_boss',
     'walker', 'runner', 'brute', 'shieldbearer', 'crawler', 'boom_bug', 'spitter', 'stalker', 'warden',
-    'basic', 'necromancer', 'creeking', 'mutant_enderman', 'glitched_enderman', 'bowser_mario', 'bowsymario'
+    'basic', 'necromancer', 'creeking', 'mutant_enderman', 'glitched_enderman', 'chef_boss'
   ];
 
   for (const spawnType of allSpawnTypes) {
@@ -1297,13 +1294,13 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Aja
   resetGlobalSystems();
 });
 
-test('2D Expansion [14] Stage 25 Minecraft Overworld Level: Sunny Grasslands, Minecart Rail Track, Destructible Outpost Voxel Blocks & Block Staff Pickup', () => {
+test('2D Expansion [14] Stage 25 Overworld Level: Sunny Grasslands, Minecart Rail Track, Destructible Outpost Voxel Blocks & Block Staff Pickup', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
 
   // 1. Selector option & depth-of-field motif
   const stage25Opt = STAGE_OPTIONS_2D.find((o) => o.value === 25);
-  assert.ok(stage25Opt && stage25Opt.label.includes('Minecraft Overworld'), 'Stage 25 option must advertise Minecraft Overworld');
+  assert.ok(stage25Opt && stage25Opt.label.includes('Overworld'), 'Stage 25 option must advertise Overworld');
   const depthProfile = getDepthProfile2D('overworld');
   assert.equal(depthProfile.motif, 'overworld_hills', 'overworld theme must map to overworld_hills depth motif');
 
@@ -1311,7 +1308,7 @@ test('2D Expansion [14] Stage 25 Minecraft Overworld Level: Sunny Grasslands, Mi
   controller.jumpToStage(25, { freshStart: true, creative: false });
   assert.equal(game.stageManager.currentStage, 25);
   assert.equal(game.stageManager.theme, 'overworld');
-  assert.equal(game.stageManager.stageName, 'Minecraft Overworld');
+  assert.equal(game.stageManager.stageName, 'Overworld');
   assert.equal(game.stageManager.platforms.length, 3, 'Overworld must have 3 static terrain/canopy ledges');
   assert.equal(game.stageManager.movingPlatforms.length, 1, 'Overworld must have 1 moving Minecart_Rail_Track platform');
   assert.equal(game.stageManager.movingPlatforms[0].title, 'Minecart_Rail_Track');
@@ -1336,8 +1333,8 @@ test('2D Expansion [14] Stage 25 Minecraft Overworld Level: Sunny Grasslands, Mi
   assert.equal(calls.save, calls.restore, 'Stage 25 Overworld must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 25 Overworld must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('MINECRAFT_OVERWORLD')),
-    'Stage 25 Overworld must paint the MINECRAFT_OVERWORLD header'
+    calls.fillText.some((t) => t.includes('PLACE://OVERWORLD')),
+    'Stage 25 Overworld must paint its header'
   );
   assert.ok(
     !calls.fillText.some((t) => t.includes('🪟 START') || t.includes('Stick_vs_Zombies.exe')),
@@ -1400,7 +1397,7 @@ test('2D Expansion [15] How You Died Attribution & Game Over Death Banner: Zombi
   assert.equal(
     controller.getLastDeathReason(),
     'The Second Coming was slain by Basic Zombie',
-    'Zombie kill must record exact Minecraft-style death cause'
+    'Zombie kill must record the exact cause of death'
   );
   assert.ok(
     particles.damageTexts.some((ft) => String(ft.text || '').toUpperCase().includes('WAS SLAIN BY BASIC ZOMBIE')),
@@ -1449,7 +1446,7 @@ test('2D Expansion [15] How You Died Attribution & Game Over Death Banner: Zombi
     'The Second Coming was vaporized by a Skip-Ad Laser'
   );
 
-  // 4. End-to-end Stage 7 Nether Lava Pool kill -> records "tried to swim in lava"
+  // 4. End-to-end Stage 7 Lava Pool kill -> records "tried to swim in lava"
   controller.jumpToStage(7, { freshStart: true, creative: false });
   controller.nukeAllEnemies();
   game.player.x = -360;
@@ -1485,7 +1482,7 @@ test('2D Expansion [16] TNT Blows Up Blocks: Destroys Creative & Sketch Blocks, 
   resetGlobalSystems();
   const { game, controller } = create2DGameHarness();
 
-  // 1. Jump to Stage 25 (Minecraft Overworld) and smack the outpost TNT crate with Orange's attack!
+  // 1. Jump to Stage 25 (Overworld) and smack the outpost TNT crate with Orange's attack!
   controller.jumpToStage(25, { freshStart: true, creative: false });
   controller.nukeAllEnemies();
   const initialOutpostCount = controller.sandbox.blocks.length;
@@ -1565,7 +1562,7 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Stage 25 (Minecraft Overworld): ground-level TNT carves a crater, sky TNT does not, and entrance/exit portals stay protected!
+  // 1. Stage 25 (Overworld): ground-level TNT carves a crater, sky TNT does not, and entrance/exit portals stay protected!
   controller.jumpToStage(25, { freshStart: true, creative: false });
   controller.nukeAllEnemies();
   controller.clearCreativeBlocks();
@@ -1596,11 +1593,11 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   assert.equal(controller.sandbox.groundHoles.length, 1, 'Ground-level TNT must carve a crater in sandbox.groundHoles');
   assert.equal(controller.isOverGroundHole2D(120), true, 'Center of blasted ground crater must report as an open hole');
 
-  // 2. Verify 2D rendering of ground craters on both enclosed (overworld) and lava-sea (minecraft) themes with balanced save/restore
+  // 2. Verify 2D rendering of ground craters on both enclosed (overworld) and lava-sea (lava_core) themes with balanced save/restore
   calls.save = 0;
   calls.restore = 0;
   drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'overworld', 1.25);
-  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'minecraft', 2.5);
+  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'lava_core', 2.5);
   assert.equal(calls.save, calls.restore, 'drawGroundCraters2D must strictly balance ctx.save() and ctx.restore()');
 
   game.reportedLayerErrors.clear();
@@ -1643,7 +1640,7 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   assert.equal(game.player.y, 0, 'Respawned player must be placed back at groundY = 0');
   assert.equal(controller.isOverGroundHole2D(game.player.x), false, 'Respawned player must land on hole-free solid ground');
 
-  // 5. Lethal crater plunge at <= 40 HP records exact "How You Died" cause on Overworld AND on Stage 7 Nether Lava Sea!
+  // 5. Lethal crater plunge at <= 40 HP records exact "How You Died" cause on Overworld AND on Stage 7 Lava Sea!
   game.player.x = 120;
   game.player.y = 0;
   game.player.hp = 30;
@@ -1658,7 +1655,7 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
     'Lethal plunge into an Overworld TNT crater must attribute death to falling out of the world'
   );
 
-  // Stage 7 Nether Fortress crater plunge -> lava death message!
+  // Stage 7 crater plunge -> lava death message!
   controller.jumpToStage(7, { freshStart: true, creative: false });
   controller.nukeAllEnemies();
   assert.equal(controller.sandbox.groundHoles.length, 0, 'Stage transition must automatically clear previous stage craters');
@@ -1677,7 +1674,7 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   assert.equal(
     controller.getLastDeathReason(),
     'The Second Coming tried to swim in lava',
-    'Lethal plunge into a Stage 7 Nether TNT crater must attribute death to trying to swim in lava'
+    'Lethal plunge into a Stage 7 TNT crater must attribute death to trying to swim in lava'
   );
 
   // 6. clearCreativeBlocks() repairs all blasted ground holes immediately
@@ -2123,10 +2120,10 @@ test('2D Expansion [22] Boss Rush (13 Bosses incl. Herobrine & Victim), Endless 
   assert.equal(computeStageRank(55, 50, 2).rank, 'B');
   assert.equal(computeStageRank(95, 110, 0).rank, 'C');
 
-  // 2. Boss Rush Mode: 15 rounds including Mutated Enderman (10), Bowsy Mario (13), Herobrine (14) & Victim (15)
+  // 2. Boss Rush Mode: 15 rounds including Mutated Enderman (10), Chef Scorch (13), Herobrine (14) & Victim (15)
   assert.equal(BOSS_RUSH_ROSTER.length, 15);
   assert.equal(BOSS_RUSH_ROSTER[9].bossType, 'mutated_enderman');
-  assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'bowsy_mario');
+  assert.equal(BOSS_RUSH_ROSTER[12].bossType, 'chef_scorch');
   assert.equal(BOSS_RUSH_ROSTER[13].bossType, 'herobrine_boss');
   assert.equal(BOSS_RUSH_ROSTER[14].bossType, 'victim_boss');
 
@@ -2442,7 +2439,7 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Verify exact campaign order: Pale Garden (22) -> Ice Caves (23) -> Desert Pyramid Interior (24) -> Minecraft Overworld Village (25)
+  // 1. Verify exact campaign order: Pale Garden (22) -> Ice Caves (23) -> Desert Pyramid Interior (24) -> Overworld Village (25)
   const opt22 = STAGE_OPTIONS_2D.find((o) => o.value === 22);
   const opt23 = STAGE_OPTIONS_2D.find((o) => o.value === 23);
   const opt24 = STAGE_OPTIONS_2D.find((o) => o.value === 24);
@@ -2450,7 +2447,7 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   assert.ok(opt22 && opt22.label.includes('Pale Garden'));
   assert.ok(opt23 && opt23.label.includes('Ice Caves'), 'Stage 23 must be Ice Caves');
   assert.ok(opt24 && opt24.label.includes('Desert Pyramid Interior'), 'Stage 24 must be Desert Pyramid Interior');
-  assert.ok(opt25 && opt25.label.includes('Minecraft Overworld'), 'Stage 25 must be Minecraft Overworld Village right after the 2 new levels');
+  assert.ok(opt25 && opt25.label.includes('Overworld'), 'Stage 25 must be Overworld Village right after the 2 new levels');
 
   // Verify depth-of-field profiles & offscreen plane baking for both new biomes
   assert.equal(getDepthProfile2D('ice_caves').motif, 'ice_cavern');
@@ -2561,7 +2558,7 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   const opt25 = STAGE_OPTIONS_2D.find((o) => o.value === 25);
   const opt26 = STAGE_OPTIONS_2D.find((o) => o.value === 26);
   const opt27 = STAGE_OPTIONS_2D.find((o) => o.value === 27);
-  assert.ok(opt25 && opt25.label.includes('Minecraft Overworld'));
+  assert.ok(opt25 && opt25.label.includes('Overworld'));
   assert.ok(opt26 && opt26.label.includes('The Far Lands'), 'Stage 26 must be The Far Lands');
   assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift right after The Far Lands');
 
@@ -3686,19 +3683,19 @@ test('Mutated Enderman 2D (AvM 38–39): AI attacks, snatch pull, Phase 2 overdr
   }
 });
 
-test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 Overdrive, Normal Mario transformation & Italian accent voice', () => {
+test('Chef Scorch 2D: Potato Mash, cleavers, meatballs, the kitchen fire in phase 2, and the cook he turns back into', () => {
   resetGlobalSystems();
-  resetBowsyMarioWorld();
+  resetChefWorld();
   const { game, controller, ctx, calls } = create2DGameHarness();
   try {
-    // 1. launchSecretBoss spawns Bowsy Mario on Stage 18 (Stronghold lava dungeon)
-    controller.launchSecretBoss('bowsy_mario');
+    // 1. launchSecretBoss spawns Chef Scorch on Stage 18 (Stronghold lava dungeon)
+    controller.launchSecretBoss('chef_scorch');
     assert.equal(game.stageManager.currentStage, 18);
     assert.equal(game.stageManager.theme, 'stronghold');
-    const boss = waves.zombies.find((z) => z instanceof BowsyMarioBoss);
-    assert.ok(boss, 'launchSecretBoss must spawn BowsyMarioBoss');
-    assert.equal(boss.type, 'bowsy_mario');
-    assert.equal(boss.name, 'BOWSY MARIO');
+    const boss = waves.zombies.find((z) => z instanceof ChefScorchBoss);
+    assert.ok(boss, 'launchSecretBoss must spawn ChefScorchBoss');
+    assert.equal(boss.type, 'chef_scorch');
+    assert.equal(boss.name, 'CHEF SCORCH');
     assert.equal(boss.isBoss, true);
     assert.equal(boss.maxHp, 2300);
 
@@ -3729,111 +3726,111 @@ test('Bowsy Mario 2D: Jump & Stomp, Spinning Axes, Bouncing Fireballs, Phase 2 O
       }
       if (boss.state === 'stomp_slam') break;
     }
-    assert.equal(sawAirborne, true, 'Jump & Stomp must launch Bowsy Mario high into the air');
+    assert.equal(sawAirborne, true, 'Jump & Stomp must launch Chef Scorch high into the air');
     assert.ok(peakY < -180, `Jump arc must peak well above ground (got ${peakY})`);
     assert.equal(boss.isGrounded, true, 'stomp_slam must land cleanly on groundY');
     assert.ok(game.player.hp < 200, 'stomp landing on stationary player must deal stomp damage');
-    assert.match(String(game.player.lastDamageCause || ''), /ground-stomped by Bowsy Mario/);
+    assert.match(String(game.player.lastDamageCause || ''), /flattened by Chef Scorch/);
 
     // 3. Axe Throwing (2 spinning arcing axes in Phase 1)
-    resetBowsyMarioWorld();
+    resetChefWorld();
     boss.x = -300;
     game.player.x = 240;
-    boss.startAxeThrow(game.player, game.camera);
-    assert.equal(boss.state, 'axe_windup');
-    assert.equal(boss.holdingAxe, true);
+    boss.startCleaverThrow(game.player, game.camera);
+    assert.equal(boss.state, 'cleaver_windup');
+    assert.equal(boss.holdingCleaver, true);
     assert.equal(isAttackThreat(boss), true);
     calls.save = 0;
     calls.restore = 0;
     boss.draw(ctx, false);
-    assert.equal(calls.save, calls.restore, 'axe_windup draw with held axe must balance save/restore');
+    assert.equal(calls.save, calls.restore, 'cleaver_windup draw with held axe must balance save/restore');
     for (let i = 0; i < 30; i++) boss.update(0.035, 0, game.player, [], game.camera);
-    const axes = bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_axe');
+    const axes = chefState.projectiles.filter((p) => p.kind === 'chef_cleaver');
     assert.equal(axes.length, 2, 'Phase 1 Axe Throw must spawn 2 spinning battle-axes');
     const prevAngle = axes[0].angle;
-    updateBowsyMarioWorld(0.04, 0, { x: 900, y: 0, isDead: true }, game.camera);
+    updateChefWorld(0.04, 0, { x: 900, y: 0, isDead: true }, game.camera);
     assert.notEqual(axes[0].angle, prevAngle, 'thrown axe must spin continuously in flight');
     calls.save = 0;
     calls.restore = 0;
-    drawBowsyMarioProjectiles2D(ctx, false);
-    assert.equal(calls.save, calls.restore, 'drawBowsyMarioProjectiles2D must balance save/restore');
+    drawChefShots2D(ctx, false);
+    assert.equal(calls.save, calls.restore, 'drawChefShots2D must balance save/restore');
 
     // 4. Bouncing Fireballs (3 in Phase 1, bounce cleanly off groundY!)
-    resetBowsyMarioWorld();
+    resetChefWorld();
     boss.state = 'idle';
-    boss.startFireballs(game.player, game.camera);
+    boss.startMeatballs(game.player, game.camera);
     assert.equal(boss.state, 'fire_windup');
     assert.equal(isAttackThreat(boss), true);
     for (let i = 0; i < 32; i++) boss.update(0.035, 0, game.player, [], game.camera);
-    const fireballs = bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_fireball');
+    const fireballs = chefState.projectiles.filter((p) => p.kind === 'chef_meatball');
     assert.equal(fireballs.length, 3, 'Phase 1 Fireballs must spawn 3 bouncing fireballs');
     const probeFb = fireballs[0];
     for (let i = 0; i < 60; i++) {
-      updateBowsyMarioWorld(0.03, 0, { x: 900, y: 0, isDead: true }, game.camera);
+      updateChefWorld(0.03, 0, { x: 900, y: 0, isDead: true }, game.camera);
       if (probeFb.bounceCount >= 2) break;
     }
     assert.ok(probeFb.bounceCount >= 2, `fireball must bounce multiple times off groundY (bounced ${probeFb.bounceCount}x)`);
     calls.save = 0;
     calls.restore = 0;
-    drawBowsyMarioProjectiles2D(ctx, true); // crowded mode
+    drawChefShots2D(ctx, true); // crowded mode
     assert.equal(calls.save, calls.restore, 'crowded fireball draw must balance save/restore');
 
     // 5. Phase 2 Overdrive at <= 50% HP + twin bouncing stomp embers
     boss.takeDamage(Math.ceil(boss.maxHp * 0.52), 1, 200, true);
     boss.update(0.016, 0, game.player, [], game.camera);
-    assert.equal(boss.phase, 2, 'Bowsy Mario must enter Phase 2 at <= 50% HP');
+    assert.equal(boss.phase, 2, 'Chef Scorch must enter Phase 2 at <= 50% HP');
     assert.equal(boss.state, 'phase_shift');
-    assert.equal(boss.vx, 0, 'phase_shift must hold Bowsy Mario still');
-    resetBowsyMarioWorld();
+    assert.equal(boss.vx, 0, 'phase_shift must hold Chef Scorch still');
+    resetChefWorld();
     boss.stompResolved = false;
     boss.resolveJumpStomp({ x: 900, y: 0, isDead: true }, game.camera);
-    assert.equal(bowsyMarioState.projectiles.filter((p) => p.kind === 'bowsy_fireball').length, 2, 'Phase 2 stomp must burst 2 outward bouncing fireballs');
+    assert.equal(chefState.projectiles.filter((p) => p.kind === 'chef_meatball').length, 2, 'Phase 2 stomp must burst 2 outward bouncing fireballs');
 
-    // 7. Defeating Bowsy Mario turns him into normal cheerful Mario & says "I am a Mario again!" in Italian accent
+    // 7. Defeating Chef Scorch puts him out: the cook is back and offers soup
     game.comboCam.cancel();
     speech3d.reset();
     boss.takeDamage(5000, 1, 400, true);
     assert.equal(boss.isDead, true);
     assert.equal(boss.isCured, true);
     assert.equal(boss.state, 'cured');
-    assert.equal(bowsyMarioState.projectiles.length, 0, 'defeating Bowsy Mario must clear hazardous projectiles');
-    assert.equal(bowsyMarioState.curedMarios.length, 1, 'defeating Bowsy Mario must spawn normal cured Mario');
-    assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Bowsy Mario must trigger Combo Cam boss shot');
-    assert.ok(clipFor('cured_mario', MARIO_CURED_LINE), 'his line is recorded');
-    assert.equal(CAST.cured_mario[0], CAST.bowsy_mario[0], 'by the same Italian voice that played the monster');
-    assert.ok(CAST.cured_mario[1] > CAST.bowsy_mario[1] + 5, 'bright and playful again');
+    assert.equal(chefState.projectiles.length, 0, 'defeating Chef Scorch must clear hazardous projectiles');
+    assert.equal(chefState.curedChefs.length, 1, 'defeating Chef Scorch must spawn the cured cook');
+    assert.equal(game.comboCam.shot?.kind, 'boss', 'defeating Chef Scorch must trigger Combo Cam boss shot');
+    assert.ok(clipFor('cured_chef', CHEF_CURED_LINE), 'his line is recorded');
+    assert.equal(CAST.cured_chef[0], CAST.chef_scorch[0], 'by the same voice that played the fire');
+    assert.ok(CAST.cured_chef[1] > CAST.chef_scorch[1] + 5, 'bright and playful again');
     speech3d.update(1 / 60); // a scene starts with the next frame
     assert.ok(
-      speech3d.activeBubbles.some((b) => String(b.text || '').includes('I am a Mario again!')),
-      `speech3d must display "${MARIO_CURED_BUBBLE}" bubble`
+      speech3d.activeBubbles.some((b) => String(b.text || '').includes('The fire is out!')),
+      `speech3d must display "${CHEF_CURED_BUBBLE}" bubble`
     );
 
-    // Step normal Mario hop & render cleanly
-    updateBowsyMarioWorld(0.05, 0, game.player, game.camera);
+    // Step the cook hop & render cleanly
+    updateChefWorld(0.05, 0, game.player, game.camera);
     calls.save = 0;
     calls.restore = 0;
-    drawCuredMarios2D(ctx, false);
-    assert.equal(calls.save, calls.restore, 'drawCuredMarios2D during transform must balance save/restore');
-    for (let i = 0; i < 20; i++) updateBowsyMarioWorld(0.04, 0, game.player, game.camera);
-    assert.equal(bowsyMarioState.curedMarios[0].transformProgress, 1);
+    drawCuredChefs2D(ctx, false);
+    assert.equal(calls.save, calls.restore, 'drawCuredChefs2D during transform must balance save/restore');
+    for (let i = 0; i < 20; i++) updateChefWorld(0.04, 0, game.player, game.camera);
+    assert.equal(chefState.curedChefs[0].transformProgress, 1);
     calls.save = 0;
     calls.restore = 0;
-    drawCuredMarios2D(ctx, false);
-    assert.equal(calls.save, calls.restore, 'drawCuredMarios2D post-transform must balance save/restore');
+    drawCuredChefs2D(ctx, false);
+    assert.equal(calls.save, calls.restore, 'drawCuredChefs2D post-transform must balance save/restore');
 
     // 8. Death messages, badges & Boss Rush Round 13
-    assert.match(formatAttackerDeathMessage({ type: 'bowsy_mario', state: 'stomp_slam' }), /ground-stomped/);
-    assert.match(formatAttackerDeathMessage({ type: 'bowsy_mario', state: 'axe_attack' }), /Spinning Axe/);
-    assert.match(formatAttackerDeathMessage({ type: 'bowsy_mario', state: 'fire_attack' }), /Bouncing Fireball/);
-    assert.equal(speech3d.resolveBadge('bowsy_mario'), '🍄🔥 BOWSY MARIO');
-    assert.equal(speech3d.resolveBadge('cured_mario'), '🍄 MARIO');
-    assert.equal(speech3d.resolveStyle('bowsy_mario'), 'shout');
+    assert.match(formatAttackerDeathMessage({ type: 'chef_scorch', state: 'stomp_slam' }), /flattened/);
+    assert.match(formatAttackerDeathMessage({ type: 'chef_scorch', state: 'cleaver_attack' }), /Spinning Cleaver/);
+    assert.match(formatAttackerDeathMessage({ type: 'chef_scorch', state: 'fire_attack' }), /Bouncing Meatball/);
+    assert.equal(speech3d.resolveBadge('chef_scorch'), '🍳🔥 CHEF SCORCH');
+    assert.equal(speech3d.resolveBadge('cured_chef'), '🥣 CHEF');
+    assert.equal(speech3d.resolveStyle('chef_scorch'), 'shout');
 
     controller.mega.loadBossRushRound(12, controller.jumpToStage, waves, () => game.player, game.groundY, game.camera);
     assert.equal(game.stageManager.currentStage, 18);
-    assert.ok(waves.zombies.some((z) => z instanceof BowsyMarioBoss), 'Boss Rush Round 13 must spawn Bowsy Mario');
+    assert.ok(waves.zombies.some((z) => z instanceof ChefScorchBoss), 'Boss Rush Round 13 must spawn Chef Scorch');
   } finally {
-    resetBowsyMarioWorld();
+    resetChefWorld();
     resetGlobalSystems();
   }
 });

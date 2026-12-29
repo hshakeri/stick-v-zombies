@@ -6,13 +6,13 @@
 // There is no streak to keep up. A page that was missed is just gone, and the
 // next one is waiting.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { shop } from '../../js/systems/shop.js?v=11.1';
-import { PERK_PAIRS, bestCounter, stageLog } from './choices.js?v=1.2';
-import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=13.8';
-import { ROUTE } from './route.js?v=1.3';
-import { RULES } from './rule_book.js?v=1.1';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { shop } from '../../js/systems/shop.js?v=11.2';
+import { PERK_PAIRS, bestCounter, stageLog } from './choices.js?v=1.3';
+import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=13.9';
+import { ROUTE } from './route.js?v=1.4';
+import { RULES } from './rule_book.js?v=1.2';
 
 /** One stage of each group, in this order. The last is a boss. */
 const GROUPS = [[1, 2, 3, 4, 6, 7, 8, 9], [12, 13, 14, 18], [20, 23, 24, 25], [27, 28, 29, 30, 31, 32], [5, 10, 11, 15, 16, 17, 19, 21, 22, 26]];

@@ -662,11 +662,11 @@ const PORTRAITS = {
   ballista: (c, col, o) => { block(c, '#e9eef7'); block(c, '#3f8cff', -0.68, -0.62, 1.36, 0.42); eyes(c, INK, 0.26, 0.12, 0.13); mouth(c, INK, o, 0, 0.5); },
   primal: (c, col, o) => { poly(c, [-0.7, 0, -0.9, -0.7, -0.46, -0.6, -0.2, -1.04, 0.1, -0.62, 0.5, -0.94, 0.68, -0.1]); paint(c, '#5a2c12', INK, 0.1); face(c, '#c2703a', o); line(c, '#ffffff', 0.16, -0.24, -0.02, 0.4, -0.06); },
   hazard: (c) => { poly(c, [0, -0.92, 0.94, 0.72, -0.94, 0.72]); paint(c, '#ffd21f', INK, 0.16); line(c, INK, 0.2, 0, -0.3, 0, 0.2); disc(c, 0, 0.46, 0.12); paint(c, INK); },
-  bowsy_mario: (c, col, o) => { poly(c, [-0.5, -0.4, -0.94, -0.96, -0.2, -0.6, 0.2, -0.6, 0.94, -0.96, 0.5, -0.4]); paint(c, '#f4e6c0', INK, 0.1); face(c, '#e7a36b', o); poly(c, [-0.72, -0.12, -0.5, -0.66, 0.4, -0.68, 0.98, -0.12]); paint(c, '#c21d1d', INK, 0.12); line(c, INK, 0.16, -0.06, 0.24, 0.5, 0.24); },
-  cured_mario: (c, col, o) => { face(c, '#ffc79b', o); poly(c, [-0.72, -0.12, -0.5, -0.74, 0.4, -0.76, 1, -0.12]); paint(c, '#e52521', INK, 0.12); line(c, INK, 0.16, -0.06, 0.24, 0.5, 0.24); },
+  chef_scorch: (c, col, o) => { poly(c, [-0.4, -0.7, -0.5, -1.12, -0.16, -0.88, 0.04, -1.24, 0.24, -0.88, 0.52, -1.1, 0.42, -0.7]); paint(c, '#ff8a2b', INK, 0.08); face(c, '#d9996a', o); poly(c, [-0.62, -0.24, -0.72, -0.7, -0.3, -0.86, 0, -0.74, 0.3, -0.88, 0.72, -0.7, 0.62, -0.24]); paint(c, '#f4efe2', INK, 0.11); eyes(c, '#ff5a1f', 0.26, 0.04, 0.15); line(c, INK, 0.14, -0.24, 0.5, 0.36, 0.5); },
+  cured_chef: (c, col, o) => { face(c, '#f3bd92', o); poly(c, [-0.62, -0.24, -0.76, -0.74, -0.34, -0.98, 0, -0.84, 0.34, -0.98, 0.76, -0.74, 0.62, -0.24]); paint(c, '#ffffff', INK, 0.11); eyes(c, INK, 0.26, 0.04, 0.11); mouth(c, INK, o, 0, 0.4); },
   herobrine: (c, col, o) => { block(c, '#b98a68'); block(c, '#3b2616', -0.68, -0.62, 1.36, 0.36); eyes(c, '#ffffff', 0.28, 0.04, 0.17); mouth(c, '#3b2616', o, 0, 0.46); }
 };
-const PORTRAIT_ALIASES = { player: 'orange', mario: 'cured_mario' };
+const PORTRAIT_ALIASES = { player: 'orange', chef: 'cured_chef' };
 
 /** The portrait drawn for a normalized speaker id, or '' when there is none. */
 export const portraitFor = (id) => (PORTRAITS[id] ? id : (PORTRAITS[PORTRAIT_ALIASES[id]] ? PORTRAIT_ALIASES[id] : ''));

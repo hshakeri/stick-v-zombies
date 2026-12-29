@@ -18,17 +18,17 @@
 // frame_pipeline.js steps this with the world. stage_rules_art.js draws it, and
 // stage_rules3d.js stands the props up in the 3D arena.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.1';
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { waves } from '../../js/systems/waves.js?v=11.1';
-import { allies } from '../../js/entities/allies.js?v=11.1';
-import { Zombie } from '../../js/entities/zombies.js?v=11.1';
-import { speech3d } from './speech3d.js?v=12.2';
-import { hasLearned } from './fight_questions.js?v=1.4';
-import { hurtByArena } from './world_play.js?v=1.4';
-import { kindOf } from './choices.js?v=1.2';
-import { RULES, clamp } from './rule_book.js?v=1.1';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { waves } from '../../js/systems/waves.js?v=11.2';
+import { allies } from '../../js/entities/allies.js?v=11.2';
+import { Zombie } from '../../js/entities/zombies.js?v=11.2';
+import { speech3d } from './speech3d.js?v=12.3';
+import { hasLearned } from './fight_questions.js?v=1.5';
+import { hurtByArena } from './world_play.js?v=1.5';
+import { kindOf } from './choices.js?v=1.3';
+import { RULES, clamp } from './rule_book.js?v=1.2';
 
 export const ZONE_HEIGHT = 26;     // px: a player this high above the floor is out of it
 export const ZONE_DEPTH = 210;     // 3D: half depth of a zone, as for the beams
@@ -95,6 +95,13 @@ export class StageRules {
     this.order = waves.spawnQueue.map((q) => q.packIndex);
     if (rule.slow) waves.spawnQueue.forEach((q, i, all) => { if (all[i + 1]?.packIndex === q.packIndex) q.delay = Math.max(q.delay || 0, rule.slow); });
     rule.begin?.(this, this.s);
+  }
+
+  /** This visit is somebody else's fight (a secret boss): no rule until the stage starts again. */
+  sitOut(stageManager) {
+    this.reset();
+    this.stage = stageManager.currentStage;
+    this.clock = stageManager.stageTime || 0;
   }
 
   /** May the exit open once the room is empty? */

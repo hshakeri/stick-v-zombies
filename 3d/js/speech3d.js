@@ -17,16 +17,16 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=11.1';
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.5';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.5';
-import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.5';
+} from '../../js/engine/speech.js?v=11.2';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.3';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.6';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.6';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.6';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
-} from './bubble_art.js?v=1.1';
+} from './bubble_art.js?v=1.2';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
@@ -708,7 +708,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         s.includes('slam') || s.includes('clutch')) {
       return 'shout';
     }
-    if (s.includes('pixel') || s.includes('minecraft') || s.includes('block') ||
+    if (s.includes('pixel') || s.includes('block') ||
         s.includes('agent') || s.includes('ballista') || s.includes('primal') || s.includes('hazard')) {
       return 'pixel';
     }

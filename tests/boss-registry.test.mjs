@@ -5,8 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
-import { SCENES } from '../3d/js/story.js?v=1.5';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.5';
+import { SCENES } from '../3d/js/story.js?v=1.6';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.6';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,16 +27,16 @@ import {
   resolveBossType,
   secretBossPillLabel,
   secretBossStage
-} from '../3d/js/boss_registry.js?v=1.2';
+} from '../3d/js/boss_registry.js?v=1.3';
 import {
   BOSS_RUSH_ROSTER,
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=13.8';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.7';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.2';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.5';
+} from '../3d/js/gameplay_features.js?v=13.9';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.8';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.3';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.6';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -75,7 +75,7 @@ test('Registry: Boss Rush, trophies and turn rates keep their old shapes and val
   assert.equal(BOSS_RUSH_ROSTER, BOSS_RUSH_ROWS, 'gameplay_features re-exports the derived roster');
   assert.equal(BOSS_RUSH_ROSTER.length, 15);
   assert.deepEqual(BOSS_RUSH_ROSTER.map((r) => r.round), Array.from({ length: 15 }, (_, i) => i + 1));
-  assert.deepEqual(BOSS_RUSH_ROSTER.slice(-3).map((r) => r.label), ['SECRET: BOWSY MARIO', 'SECRET: HEROBRINE', 'SECRET FINALE: VICTIM']);
+  assert.deepEqual(BOSS_RUSH_ROSTER.slice(-3).map((r) => r.label), ['SECRET: CHEF SCORCH', 'SECRET: HEROBRINE', 'SECRET FINALE: VICTIM']);
   assert.deepEqual(BOSS_RUSH_ROSTER[0], { round: 1, stage: 5, bossType: 'titan_boss', label: 'TITAN UNDEAD' });
   assert.ok(BOSS_RUSH_ROSTER.every((r) => !getBossRow(r.bossType).group), 'squad members have no round of their own');
 
@@ -109,19 +109,19 @@ test('Registry: speech badges, priorities and voices come from the rows', () => 
     }
     if (row.voice) assert.equal(speech3d.resolveStyle(row.type), row.voice, `${row.type} speaks in its voice`);
   }
-  assert.equal(BOSS_SPEAKER_BADGES.cured_mario, '🍄 MARIO', 'a boss cast member keeps its own badge');
-  assert.equal(bossVoice('cured_mario'), null, 'a cast member does not inherit the boss voice');
+  assert.equal(BOSS_SPEAKER_BADGES.cured_chef, '🥣 CHEF', 'a boss cast member keeps its own badge');
+  assert.equal(bossVoice('cured_chef'), null, 'a cast member does not inherit the boss voice');
   assert.equal(speech3d._getSpeakerPriority('mercenary_agent'), 2);
   assert.equal(speech3d._getSpeakerPriority('titan_boss'), 5, 'boss types rank like their speaker ids');
   assert.equal(speech3d._getSpeakerPriority('campaign'), 5);
   assert.equal(speech3d._getSpeakerPriority('red'), 2);
-  assert.equal(bossVoice('BOWSY MARIO'), 'shout', 'voice lookup ignores case and spaces');
+  assert.equal(bossVoice('CHEF SCORCH'), 'shout', 'voice lookup ignores case and spaces');
 });
 
 test('Registry: secret bosses launch on their stage with their own pill, class and intro', () => {
-  assert.deepEqual(SECRET_BOSSES.map((r) => r.type), ['bowsy_mario', 'herobrine_boss', 'victim_boss']);
+  assert.deepEqual(SECRET_BOSSES.map((r) => r.type), ['chef_scorch', 'herobrine_boss', 'victim_boss']);
   assert.equal(secretBossStage('herobrine_boss'), 25);
-  assert.equal(secretBossStage('bowsy_mario'), 18);
+  assert.equal(secretBossStage('chef_scorch'), 18);
   assert.equal(secretBossStage('victim_boss'), 33);
   assert.equal(secretBossPillLabel(getBossRow('herobrine_boss')), '👁️ SECRET: Herobrine');
 
@@ -171,7 +171,7 @@ test('Registry: both editions offer every boss in the creative spawn list and re
   };
   for (const [file, src] of Object.entries(sources)) {
     assert.match(src, /from '(?:\.\/|\.\.\/3d\/js\/)boss_registry\.js\?v=/, `${file} imports the registry`);
-    assert.doesNotMatch(src, /'bowser_mario'|'mutant_enderman'/, `${file} has no hand-copied boss aliases`);
+    assert.doesNotMatch(src, /'mutant_enderman'/, `${file} has no hand-copied boss aliases`);
     assert.doesNotMatch(src, /bossType === 'herobrine_boss'\s*\?\s*25/, `${file} has no hand-written secret stage`);
   }
 });

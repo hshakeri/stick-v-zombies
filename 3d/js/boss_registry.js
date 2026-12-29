@@ -147,16 +147,16 @@ const BOSS_ROWS = [
     death: 'The Second Coming was deleted from the system by H4C3R'
   },
   {
-    type: 'bowsy_mario', name: 'BOWSY MARIO', title: 'Bowsy Mario', stage: 18, secret: true,
-    badge: '🍄🔥 BOWSY MARIO', color: '#ff5a36', speakers: ['bowser_mario', 'bowsymario', 'BOWSY MARIO'],
-    cast: { cured_mario: '🍄 MARIO', mario: '🍄 MARIO', MARIO: '🍄 MARIO' },
-    aliases: ['bowser_mario', 'bowsymario', 'mario_boss'], speechPriority: 5, voice: 'shout', turnRate: 10.5,
-    weapons: ['staff', 'stone_spear'], pillClass: 'bowsy-boss-pill',
-    intro: { banner: '🍄🔥 SECRET BOSS: BOWSY MARIO! 🔥🍄' },
-    death: 'The Second Coming was ground-stomped by Bowsy Mario',
+    type: 'chef_scorch', name: 'CHEF SCORCH', title: 'Chef Scorch', stage: 18, secret: true,
+    badge: '🍳🔥 CHEF SCORCH', color: '#ff7a3c', speakers: ['CHEF SCORCH'],
+    cast: { cured_chef: '🥣 CHEF', chef: '🥣 CHEF', CHEF: '🥣 CHEF' },
+    aliases: ['chef_boss'], speechPriority: 5, voice: 'shout', turnRate: 10.5,
+    weapons: ['staff', 'stone_spear'], pillClass: 'chef-boss-pill',
+    intro: { banner: '🍳🔥 SECRET BOSS: CHEF SCORCH! 🔥🍳' },
+    death: 'The Second Coming was flattened by Chef Scorch',
     deathBy: [
-      [/axe/, "The Second Coming was chopped by Bowsy Mario's Spinning Axe"],
-      [/fire/, "The Second Coming was scorched by Bowsy Mario's Bouncing Fireball"]
+      [/cleaver/, "The Second Coming was chopped by Chef Scorch's Spinning Cleaver"],
+      [/fire/, "The Second Coming was fried by Chef Scorch's Bouncing Meatball"]
     ]
   },
   {

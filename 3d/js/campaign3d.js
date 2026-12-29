@@ -1,15 +1,15 @@
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { speech3d as speech } from './speech3d.js?v=12.2';
-import { STORY_BEATS } from './story.js?v=1.5';
-import { speakerKey } from './story_cast.js?v=1.5';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.1';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.1';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.1';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { speech3d as speech } from './speech3d.js?v=12.3';
+import { STORY_BEATS } from './story.js?v=1.6';
+import { speakerKey } from './story_cast.js?v=1.6';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.2';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.2';
 import { paceEncounter } from './encounters.js?v=1.3';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.3';
-import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.2';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.4';
+import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.3';
 import {
   dampVx,
   stridePulse,
@@ -22,7 +22,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=2.7';
+} from './boss_motion.js?v=2.8';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2771,9 +2771,9 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     { x: 360, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 }
   ] : [];
 
-  const origBuildStage7 = stageManager.buildStage7Minecraft?.bind(stageManager);
+  const origBuildStage7 = stageManager.buildStage7LavaCore?.bind(stageManager);
   if (origBuildStage7) {
-    stageManager.buildStage7Minecraft = () => {
+    stageManager.buildStage7LavaCore = () => {
       origBuildStage7();
       stageManager.lavaHazards = [
         { x: -360, y: 0, z: 0, width: 160, height: 10, depth3d: 220, damage: 20 },
@@ -2874,9 +2874,9 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       stageManager.stageName = 'The End';
       stageManager.theme = 'the_end';
       stageManager.platforms = [
-        { x: -620, y: -170, width: 240, height: 22, title: 'Obsidian_Pillar_W', appType: 'minecraft' },
-        { x: 0, y: -270, width: 300, height: 24, title: 'End_Crystal_Altar', appType: 'minecraft' },
-        { x: 620, y: -170, width: 240, height: 22, title: 'Obsidian_Pillar_E', appType: 'minecraft' }
+        { x: -620, y: -170, width: 240, height: 22, title: 'Obsidian_Pillar_W', appType: 'lava_core' },
+        { x: 0, y: -270, width: 300, height: 24, title: 'End_Crystal_Altar', appType: 'lava_core' },
+        { x: 620, y: -170, width: 240, height: 22, title: 'Obsidian_Pillar_E', appType: 'lava_core' }
       ];
       stageManager.desktopIcons = [
         { x: -780, y: -130, label: 'End_Crystal', icon: '❖', color: '#e879f9' },
@@ -2920,9 +2920,9 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       stageManager.stageName = 'Ancient City';
       stageManager.theme = 'ancient_city';
       stageManager.platforms = [
-        { x: -620, y: -170, width: 250, height: 22, title: 'Deepslate_Catwalk_W', appType: 'minecraft' },
-        { x: 0, y: -285, width: 320, height: 24, title: 'Sculk_Portal_Altar', appType: 'minecraft' },
-        { x: 620, y: -170, width: 250, height: 22, title: 'Deepslate_Catwalk_E', appType: 'minecraft' }
+        { x: -620, y: -170, width: 250, height: 22, title: 'Deepslate_Catwalk_W', appType: 'lava_core' },
+        { x: 0, y: -285, width: 320, height: 24, title: 'Sculk_Portal_Altar', appType: 'lava_core' },
+        { x: 620, y: -170, width: 250, height: 22, title: 'Deepslate_Catwalk_E', appType: 'lava_core' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -2931,7 +2931,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           width: 200,
           height: 20,
           title: 'Soul_Lantern_Bridge',
-          appType: 'minecraft',
+          appType: 'lava_core',
           minX: -290,
           maxX: 290,
           speed: 115,
@@ -2950,9 +2950,9 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       stageManager.stageName = 'Pale Garden';
       stageManager.theme = 'pale_garden';
       stageManager.platforms = [
-        { x: -620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_W', appType: 'minecraft' },
-        { x: 0, y: -285, width: 320, height: 24, title: 'Creaking_Heart_Canopy', appType: 'minecraft' },
-        { x: 620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_E', appType: 'minecraft' }
+        { x: -620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_W', appType: 'lava_core' },
+        { x: 0, y: -285, width: 320, height: 24, title: 'Creaking_Heart_Canopy', appType: 'lava_core' },
+        { x: 620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_E', appType: 'lava_core' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -2961,7 +2961,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           width: 205,
           height: 20,
           title: 'Hanging_Moss_Bough',
-          appType: 'minecraft',
+          appType: 'lava_core',
           minX: -295,
           maxX: 295,
           speed: 120,
@@ -3036,8 +3036,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -125, label: 'Pharaoh_Chest', icon: '💰', color: '#facc15' }
       ];
     } else if (stage === 25) {
-      // STAGE 25: MINECRAFT OVERWORLD (Sunlit Plains, Oak Village, Crafting Outpost & TNT Quarry)
-      stageManager.stageName = 'Minecraft Overworld';
+      // STAGE 25: OVERWORLD (Sunlit Plains, Oak Village, Crafting Outpost & TNT Quarry)
+      stageManager.stageName = 'Overworld';
       stageManager.theme = 'overworld';
       stageManager.platforms = [
         { x: -580, y: -160, width: 235, height: 22, title: 'Oak_Canopy_West', appType: 'overworld' },
@@ -3109,7 +3109,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 810, y: -125, label: 'World_Edge', icon: '👾', color: '#c084fc' }
       ];
     } else if (stage === 27) {
-      // STAGE 27: THE SIFT (Minecraft's Surreal Fourth Dimension — Teal Tides Sky, Pink/Coral Singer's Meadow, White Trees & Glowing Ichor Pools!)
+      // STAGE 27: THE SIFT (The Surreal Fourth Dimension — Teal Tides Sky, Pink/Coral Singer's Meadow, White Trees & Glowing Ichor Pools!)
       stageManager.stageName = 'The Sift';
       stageManager.theme = 'the_sift';
       stageManager.platforms = [

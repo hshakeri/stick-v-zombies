@@ -13,9 +13,9 @@
 //                   talk at a time, puts them where they stand, and moves the
 //                   music and the fight back while they do.
 // ============================================================================
-import { speakerKey } from './story_cast.js?v=1.5';
-import { chapterOf } from './story.js?v=1.5';
-import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.1';
+import { speakerKey } from './story_cast.js?v=1.6';
+import { chapterOf } from './story.js?v=1.6';
+import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.2';
 
 /** Characters typed per second in a line without a recording. */
 export const DEFAULT_CPS = 35;
@@ -40,7 +40,7 @@ export const VOICES = Object.freeze({
   // Friends
   orange: voice(215), red: voice(255, 42), blue: voice(178, 32), yellow: voice(292, 40), green: voice(233, 34),
   purple: voice(330, 42), chosen: voice(108, 26), king: voice(126, 30), cursor: voice(520, 46, { fx: { ring: 0.16 } }),
-  player2: voice(270, 38), cured_mario: voice(300, 34),
+  player2: voice(270, 38), cured_chef: voice(300, 34),
   // Bosses
   titan: voice(58, 22, { level: 1.15, fx: { drive: 1.6, echo: 0.12 } }),
   dark_lord: voice(84, 27, { level: 1.15, fx: { echo: 0.2 } }),
@@ -55,7 +55,7 @@ export const VOICES = Object.freeze({
   h4c3r: voice(172, 44, { level: 1.1, fx: { ring: 0.26 } }),
   h4c3r_small: voice(285, 24),
   virabot: voice(210, 48, { level: 1.1, fx: { ring: 0.35 } }),
-  bowsy_mario: voice(92, 30, { level: 1.1, fx: { drive: 1.3 } }),
+  chef_scorch: voice(92, 30, { level: 1.1, fx: { drive: 1.3 } }),
   herobrine: voice(74, 20, { level: 1.1, fx: { echo: 0.28 } }),
   // Rocket Corp and the crowd
   victim: voice(128, 25, { level: 1.1, fx: { echo: 0.14 } }),

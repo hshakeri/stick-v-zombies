@@ -211,10 +211,10 @@ export const SCENES = {
   ],
   trophy_visit: [['orange', '?', 'ROOM FOR EVERYONE. ONCE WE FINISH.']],
 
-  boss_bowsy_mario_intro: [['bowsy_mario', '💀', "GWAHAHA! IT'S-A ME... BOWSY MARIO!"], ['orange', '!', 'MARIO?! LET US BREAK THE CURSE!']],
-  boss_bowsy_mario_phase: [['bowsy_mario', '⚡', 'MAMA MIA! FEEL THE FIRE!'], ['blue', '⚡', 'WATCH THE BOUNCING FIREBALLS!']],
-  boss_bowsy_mario_last: [['bowsy_mario', '⚡', 'ONE LAST STOMP! BIG ONE!']],
-  boss_bowsy_mario_defeat: [['cured_mario', '★', 'I am a Mario again! Wahoo!'], ['orange', '★', 'WELCOME BACK, MARIO!']],
+  boss_chef_scorch_intro: [['chef_scorch', '💀', 'ORDER UP! TONIGHT WE SERVE ORANGE, WELL DONE!'], ['orange', '!', "CHEF?! HOLD STILL, YOU'RE ON FIRE!"]],
+  boss_chef_scorch_phase: [['chef_scorch', '⚡', 'TOO MANY COOKS! FEEL THE HEAT!'], ['blue', '⚡', 'WATCH THE BOUNCING MEATBALLS!']],
+  boss_chef_scorch_last: [['chef_scorch', '⚡', 'LAST ORDERS! ONE BIG STOMP!']],
+  boss_chef_scorch_defeat: [['cured_chef', '★', 'The fire is out! Who wants soup?'], ['orange', '★', 'WELCOME BACK, CHEF!']],
 
   boss_herobrine_intro: [['herobrine', '💀', 'I WAS NEVER IN THE PATCH NOTES.'], ['orange', '!', "THEN YOU WON'T BE MISSED!"]],
   boss_herobrine_phase: [['herobrine', '⚡', 'YOU CANNOT DELETE A LEGEND.'], ['blue', '💧', "IT BLINKS! WATCH YOUR BACK!"]],

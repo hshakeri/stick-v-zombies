@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=2.1';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=2.2';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { input } from '../../js/engine/input.js?v=11.1';
-import { Camera } from '../../js/engine/camera.js?v=11.1';
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { Player } from '../../js/entities/player.js?v=11.1';
-import { waves } from '../../js/systems/waves.js?v=11.1';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { shop } from '../../js/systems/shop.js?v=11.1';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=11.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.1';
-import { allies } from '../../js/entities/allies.js?v=11.1';
-import { speech3d as speech } from './speech3d.js?v=12.2';
-import { save } from '../../js/systems/save.js?v=11.1';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { input } from '../../js/engine/input.js?v=11.2';
+import { Camera } from '../../js/engine/camera.js?v=11.2';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { Player } from '../../js/entities/player.js?v=11.2';
+import { waves } from '../../js/systems/waves.js?v=11.2';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { shop } from '../../js/systems/shop.js?v=11.2';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=11.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.2';
+import { allies } from '../../js/entities/allies.js?v=11.2';
+import { speech3d as speech } from './speech3d.js?v=12.3';
+import { save } from '../../js/systems/save.js?v=11.2';
 
 import {
   Arena3DBuilder,
@@ -21,9 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=13.6';
-import { getStoryMonitor } from './story_monitors.js?v=1.0';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.7';
+} from './arena3d.js?v=13.7';
+import { getStoryMonitor } from './story_monitors.js?v=1.1';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.8';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -44,28 +44,28 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint,
   isInHazardFootprint
-} from './physics3d.js?v=10.9';
+} from './physics3d.js?v=11.0';
 import {
   applyHazardAvoidance,
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=2.6';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.4';
-import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.2';
-import { bossActs } from './boss_acts.js?v=1.2';
-import { installStageRules, stageRules } from './stage_rules.js?v=1.1';
-import { installDaily } from './daily_ui.js?v=1.1';
-import { outline } from './outline.js?v=1.1';
-import { drawCopied, installNewFoes } from './new_foes.js?v=1.1';
-import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.1';
-import { StageRules3D } from './stage_rules3d.js?v=1.1';
-import { forkTime, installForks } from './choices.js?v=1.2';
-import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.2';
-import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.3';
-import { drawPencilFront } from './pencil_art.js?v=1.3';
-import { Pencil3D } from './pencil3d.js?v=1.3';
-import { noteBurn, withArena } from './world_play.js?v=1.4';
+} from './hazard_ai.js?v=2.7';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.5';
+import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.3';
+import { bossActs } from './boss_acts.js?v=1.3';
+import { installStageRules, stageRules } from './stage_rules.js?v=1.2';
+import { installDaily } from './daily_ui.js?v=1.2';
+import { outline } from './outline.js?v=1.2';
+import { drawCopied, installNewFoes } from './new_foes.js?v=1.2';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.2';
+import { StageRules3D } from './stage_rules3d.js?v=1.2';
+import { forkTime, installForks } from './choices.js?v=1.3';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.3';
+import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.4';
+import { drawPencilFront } from './pencil_art.js?v=1.4';
+import { Pencil3D } from './pencil3d.js?v=1.4';
+import { noteBurn, withArena } from './world_play.js?v=1.5';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -73,7 +73,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=2.2';
+} from './stage_toy_fx.js?v=2.3';
 import { installMenuInput } from './menu_input.js?v=1.5';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
@@ -85,15 +85,12 @@ import {
   WardenBossRig3D,
   CreakingBossRig3D,
   MutatedEndermanRig3D,
-  BowsyMarioRig3D,
-  createBowsyAxeMesh3D,
-  createBowsyFireballMesh3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=12.6';
-import { getVoxelTexture } from './textures3d.js?v=11.3';
-import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.2';
+} from './models3d.js?v=12.7';
+import { getVoxelTexture } from './textures3d.js?v=11.4';
+import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.3';
 import {
   extendCampaignFor3D,
   OVERWORLD_OUTPOST_BLOCKS,
@@ -103,18 +100,19 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=13.5';
+} from './campaign3d.js?v=13.6';
 import {
-  bowsyMarioState,
-  updateBowsyMarioWorld,
-  resetBowsyMarioWorld
-} from './bowsy_mario.js?v=2.7';
+  chefState,
+  updateChefWorld,
+  resetChefWorld
+} from './chef_scorch.js?v=2.7';
+import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.0';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=12.5';
+} from './purple_ally.js?v=12.6';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -129,7 +127,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=13.8';
+} from './gameplay_features.js?v=13.9';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -147,32 +145,32 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=3.3';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.3';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.7';
-import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
+} from './game_feel.js?v=3.4';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.4';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.8';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.3';
 import { installMusicDirector } from './music_director.js?v=1.6';
-import { installVoices } from './voice_fx.js?v=1.5';
+import { installVoices } from './voice_fx.js?v=1.6';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=1.5';
+import { createCast } from './story_cast.js?v=1.6';
 import { createHudSpace } from './hud_space.js?v=1.0';
-import { dressRig } from './characters3d.js?v=1.5';
-import { FightTalk, nextLine } from './fight_talk.js?v=1.7';
+import { dressRig } from './characters3d.js?v=1.6';
+import { FightTalk, nextLine } from './fight_talk.js?v=1.8';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=2.3';
+} from './combat_juice.js?v=2.4';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.5';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.3';
-import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.2';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.4';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.3';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
-import { DoorSign } from './stage_logos.js?v=1.3';
+import { DoorSign } from './stage_logos.js?v=1.4';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.0';
-import { OcclusionFader } from './occlusion_fade.js?v=1.0';
+import { OcclusionFader } from './occlusion_fade.js?v=1.1';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -201,7 +199,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=2.4';
+} from './combo_cam.js?v=2.5';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -249,7 +247,7 @@ const _waveLanePlatforms = [];
 // Per-theme sky/fog colour and fog density (denser fog in caves gives the arena depth).
 const THEME_BG_HEX = {
   bsod: 0x002b7a,
-  minecraft: 0x220c12,
+  lava_core: 0x220c12,
   overworld: 0x78b9ff,
   dark_core: 0x0c4a6e,
   command_realm: 0x1f1105,
@@ -1048,8 +1046,8 @@ export class Game3D {
     this._teleportRings = new Map();
     this.stageToyMeshes3D = new Map();
     this.lootDropMeshes3D = new Map();
-    this.bowsyProjMeshes3D = new Map();
-    this.curedMarioRigs3D = new Map();
+    this.chefShotMeshes3D = new Map();
+    this.curedChefRigs3D = new Map();
     this.p2Rig3D = null;
     this.p2RigCharId = null;
     // Zero-allocation persistent scratch structures (F2.1)
@@ -1598,7 +1596,7 @@ export class Game3D {
       '4: Firewall Grid',
       '5: BSOD (Titan Boss)',
       '6: Recycle Bin',
-      '7: Minecraft Nether',
+      '7: 🔥 Lava Core',
       '8: Terminal Matrix',
       '9: ViraBot Nexus',
       '10: Showdown Lake (Dark Lord)',
@@ -1616,7 +1614,7 @@ export class Game3D {
       '22: Pale Garden (The Creaking)',
       '23: 🧊 Ice Caves (Glacial Cavern)',
       '24: 🏜️ Desert Pyramid Interior',
-      '25: ⛏️ Minecraft Overworld',
+      '25: 🏡 Overworld',
       '26: 🌀 The Far Lands (Mutated Enderman)',
       '27: ✨ The Sift (Fourth Dimension)',
       '28: 👁️ Video Studio',
@@ -1685,7 +1683,7 @@ export class Game3D {
     if (this.player) this.player.laneMiss = null;
     this.doorMotif?.begin();
     this.mega.lootDrops.length = 0;
-    resetBowsyMarioWorld();
+    resetChefWorld();
     this.mega.spawnStageToys(this.stageManager, this.groundY);
     if (this.player) this.mega.applyCharacterToPlayer(this.player);
     if (this.mega.p2.active && this.mega.p2.mode === 'coop') {
@@ -1708,6 +1706,7 @@ export class Game3D {
     waves.isWaveActive = true;
     waves.isWaveClearing = false;
     this.route?.stop();
+    stageRules.sitOut(this.stageManager);
     waves.spawnZombie(bossType, this.player, this.groundY, this.camera2D);
     const spawned = waves.zombies[waves.zombies.length - 1];
     if (spawned) {
@@ -3042,8 +3041,8 @@ export class Game3D {
     this.inkMeshes.clear();
     this.stageToyMeshes3D?.clear();
     this.lootDropMeshes3D?.clear();
-    this.bowsyProjMeshes3D?.clear();
-    this.curedMarioRigs3D?.clear();
+    this.chefShotMeshes3D?.clear();
+    this.curedChefRigs3D?.clear();
     // Pooled shockwave rings and the slide-wipe wall lived in dynamicGroup: rebuild lazily.
     this.shockRings3D = null;
     this.slideWipeMesh3D = null;
@@ -3607,7 +3606,7 @@ export class Game3D {
     }
 
     // Feature 6: Dynamic Void Falling Physics
-    // On open-edge stages (floating islands / Nether), determine whether the player is over
+    // On open-edge stages (floating islands / Lava Core), determine whether the player is over
     // the island floor footprint. If stepping off into the void, supply effectiveGroundY = 99999
     // so 2D gravity naturally plunges the 3D rig below 0 into the void.
     const isOpenStage = isOpenEdgeTheme(this.stageManager?.theme);
@@ -3764,7 +3763,7 @@ export class Game3D {
 
       // Update Enemy & Boss 3D Z-positions and separation
       this.updateEnemies3DMovement(simDt);
-      updateBowsyMarioWorld(
+      updateChefWorld(
         simDt,
         this.groundY,
         this.player,
@@ -3776,8 +3775,8 @@ export class Game3D {
       for (let i = waves.zombies.length - 1; i >= 0; i--) {
         if (waves.zombies[i].isDead) waves.zombies.splice(i, 1);
       }
-      if (bowsyMarioState.curedMarios.length > 0) {
-        updateBowsyMarioWorld(simDt, this.groundY, this.player, this.camera2D);
+      if (chefState.curedChefs.length > 0) {
+        updateChefWorld(simDt, this.groundY, this.player, this.camera2D);
       }
     }
 
@@ -3877,7 +3876,7 @@ export class Game3D {
     const hazards = this._activeLavaHazards;
     hazards.length = 0;
 
-    // 1. Stage Floor Lava Hazard Pools & Channels (e.g. Stage 7 Nether Core)
+    // 1. Stage Floor Lava Hazard Pools & Channels (e.g. Stage 7 Lava Core)
     const stageHazards = this.stageManager?.lavaHazards;
     if (stageHazards && Array.isArray(stageHazards)) {
       for (let i = 0; i < stageHazards.length; i++) {
@@ -4496,8 +4495,8 @@ export class Game3D {
     for (const [enemy, rig] of this.enemyRigs.entries()) {
       if (!activeEnemies.has(enemy) || enemy.isDead) {
         this.enemyRigs.delete(enemy);
-        if (enemy.isDead && enemy.type === 'bowsy_mario') {
-          // Bowsy Mario purifies straight into Normal Mario instead of collapsing as a corpse!
+        if (enemy.isDead && enemy.type === 'chef_scorch') {
+          // Chef Scorch turns straight back into the cook: no body on the floor
           if (!enemy._deathBurst3D) {
             enemy._deathBurst3D = true;
             this.spawnVoxelBurst(enemy.x, enemy.y - 68, enemy.z || 0, '#facc15', DEATH_VOXELS);
@@ -4587,7 +4586,7 @@ export class Game3D {
       _enemyRigUpdateScratch.hoverOffsetY = enemy.hoverOffsetY || 0;
       _enemyRigUpdateScratch.swellScale = enemy.swellScale || 0;
       _enemyRigUpdateScratch.coilCharge = enemy.coilCharge || 0;
-      _enemyRigUpdateScratch.holdingAxe = Boolean(enemy.holdingAxe);
+      _enemyRigUpdateScratch.holdingCleaver = Boolean(enemy.holdingCleaver);
       _enemyRigUpdateScratch.mouthFireCharge = enemy.mouthFireCharge || 0;
       _enemyRigUpdateScratch.isCured = Boolean(enemy.isCured);
       _enemyRigUpdateScratch.dt = dt;
@@ -4740,8 +4739,8 @@ export class Game3D {
     // 9b. Sync 3D Player 2 Rig, Stage Toys & Rare Power-Up Loot Drops
     this.syncMega3DEntities(dt);
 
-    // 9c. Sync Bowsy Mario's 3D Spinning Axes, Bouncing Fireballs & Cured Normal Mario!
-    this.syncBowsyMarioExtras3D(dt);
+    // 9c. Chef Scorch's cleavers and meatballs, and the cured cook
+    this.syncChefExtras3D(dt);
 
     // 10. Update 3D Camera
     this.updateCamera3D(dt);
@@ -4893,33 +4892,33 @@ export class Game3D {
     }
   }
 
-  syncBowsyMarioExtras3D(dt = 0.016) {
-    if (!this.bowsyProjMeshes3D) this.bowsyProjMeshes3D = new Map();
-    if (!this.curedMarioRigs3D) this.curedMarioRigs3D = new Map();
+  syncChefExtras3D(dt = 0.016) {
+    if (!this.chefShotMeshes3D) this.chefShotMeshes3D = new Map();
+    if (!this.curedChefRigs3D) this.curedChefRigs3D = new Map();
     const activeSet = this._scratchEntitySet || (this._scratchEntitySet = new Set());
 
-    // 1. Spinning battle-axes & bouncing fireballs
+    // 1. Cleavers and meatballs
     activeSet.clear();
-    const projList = bowsyMarioState.projectiles;
+    const projList = chefState.projectiles;
     for (let i = 0; i < projList.length; i++) activeSet.add(projList[i]);
-    for (const [p, mesh] of this.bowsyProjMeshes3D.entries()) {
+    for (const [p, mesh] of this.chefShotMeshes3D.entries()) {
       if (!activeSet.has(p) || p.isDead) {
         this.dynamicGroup.remove(mesh);
         disposeHierarchy(mesh, true);
-        this.bowsyProjMeshes3D.delete(p);
+        this.chefShotMeshes3D.delete(p);
       }
     }
     for (let i = 0; i < projList.length; i++) {
       const p = projList[i];
       if (!p || p.isDead) continue;
-      let mesh = this.bowsyProjMeshes3D.get(p);
+      let mesh = this.chefShotMeshes3D.get(p);
       if (!mesh) {
-        mesh = p.kind === 'bowsy_axe' ? createBowsyAxeMesh3D() : createBowsyFireballMesh3D();
+        mesh = p.kind === 'chef_cleaver' ? createCleaverMesh3D() : createMeatballMesh3D();
         this.dynamicGroup.add(mesh);
-        this.bowsyProjMeshes3D.set(p, mesh);
+        this.chefShotMeshes3D.set(p, mesh);
       }
       mesh.position.set(to3DX(p.x), Math.max(0.18, to3DY(p.y)), to3DZ(p.z || 0));
-      if (p.kind === 'bowsy_axe') {
+      if (p.kind === 'chef_cleaver') {
         mesh.rotation.z = -(p.angle || 0);
       } else {
         mesh.rotation.set(p.angle || 0, (p.angle || 0) * 0.7, 0);
@@ -4928,26 +4927,26 @@ export class Game3D {
       }
     }
 
-    // 2. Purified cheerful Normal Mario celebration actors ("I am a Mario again!")
+    // 2. The cured cook
     activeSet.clear();
-    const curedList = bowsyMarioState.curedMarios;
+    const curedList = chefState.curedChefs;
     for (let i = 0; i < curedList.length; i++) activeSet.add(curedList[i]);
-    for (const [m, rig] of this.curedMarioRigs3D.entries()) {
+    for (const [m, rig] of this.curedChefRigs3D.entries()) {
       if (!activeSet.has(m) || m.isDead) {
         this.dynamicGroup.remove(rig.root);
         disposeHierarchy(rig.root, true);
-        this.curedMarioRigs3D.delete(m);
+        this.curedChefRigs3D.delete(m);
       }
     }
     for (let i = 0; i < curedList.length; i++) {
       const m = curedList[i];
       if (!m || m.isDead) continue;
-      let rig = this.curedMarioRigs3D.get(m);
+      let rig = this.curedChefRigs3D.get(m);
       if (!rig) {
-        rig = new BowsyMarioRig3D();
+        rig = new ChefScorchRig3D();
         rig.setCuredMode(true);
         this.dynamicGroup.add(rig.root);
-        this.curedMarioRigs3D.set(m, rig);
+        this.curedChefRigs3D.set(m, rig);
       }
       rig.root.position.set(to3DX(m.x), Math.max(0, to3DY(m.y)), to3DZ(m.z || 0));
       rig.root.rotation.y = m.facing >= 0 ? Math.PI * 0.25 : -Math.PI * 0.25;
@@ -4963,7 +4962,7 @@ export class Game3D {
   createEnemyRig3D(enemy) {
     const resident = createCreatureRig(enemy);
     if (resident) return resident;
-    if (enemy.type === 'bowsy_mario') return new BowsyMarioRig3D();
+    if (enemy.type === 'chef_scorch') return new ChefScorchRig3D();
     if (enemy.type === 'mutated_enderman') return new MutatedEndermanRig3D();
     if (enemy.type === 'creaking_boss') return new CreakingBossRig3D();
     if (enemy.type === 'warden_boss') return new WardenBossRig3D();
@@ -5107,7 +5106,7 @@ export class Game3D {
         z.state?.includes('telegraph') ||
         z.state === 'command_windup' ||
         z.state === 'drop_windup' ||
-        (z.type === 'bowsy_mario' && z.state === 'stomp_leap')
+        (z.type === 'chef_scorch' && z.state === 'stomp_leap')
       );
       if (!isHeavyWindup && !isBossTelegraph) continue;
       activeSources.add(z);
@@ -5147,7 +5146,7 @@ export class Game3D {
       const blinkOrRollX = z.state === 'blink_windup'
         ? (Number.isFinite(z.rollTargetX) ? z.rollTargetX : (Number.isFinite(z.blinkTargetX) ? z.blinkTargetX : z.x))
         : z.rollTargetX;
-      const tx = z.leapTargetX !== undefined && (z.actionKind?.includes('leap') || z.actionKind === 'cat_pounce' || z.actionKind === 'mercenary_lunge' || z.actionKind === 'bowsy_stomp')
+      const tx = z.leapTargetX !== undefined && (z.actionKind?.includes('leap') || z.actionKind === 'cat_pounce' || z.actionKind === 'mercenary_lunge' || z.actionKind === 'chef_stomp')
         ? z.leapTargetX
         : (z.state === 'lasso_windup' && Number.isFinite(z.lassoTargetX)
           ? z.lassoTargetX

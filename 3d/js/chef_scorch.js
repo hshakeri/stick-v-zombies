@@ -1,58 +1,52 @@
 // ============================================================================
-// Stick vs Zombies — BOWSY MARIO Boss (Mutated Mario → Bowser Hybrid)
-// Zero Three.js — Shared by both 2D Canvas and 3D Voxel editions!
+// Stick vs Zombies — CHEF SCORCH (secret boss of the Stronghold)
+// Zero Three.js: shared by the 2D canvas and the 3D edition. The drawings are in
+// 2d/chef2d.js and chef_rig3d.js.
 //
-// Moveset:
-//   1. Jump & Stomp (`stomp_windup` -> `stomp_leap` -> `stomp_slam`):
-//      High parabolic Mario/Bowser ground-pound with telegraphed landing ring;
-//      Phase 2 bursts twin low bouncing fireballs outward on impact.
-//   2. Spinning Axe Throw (`axe_windup` -> `axe_attack`):
-//      Classic Bowser-bridge arcing spinning battle-axes (2 in P1, 3 in P2).
-//   3. Bouncing Fireballs (`fire_windup` -> `fire_attack`):
-//      Fire-Flower × Koopa fireballs that bounce up to 4× across the floor
-//      with fiery ember bursts (3 in P1, 4 in P2).
+// The castle's cook caught fire one service and never noticed. Three dishes:
+//   1. Potato Mash (`stomp_windup` -> `stomp_leap` -> `stomp_slam`):
+//      a high jump that lands flat, with a telegraphed ring; in phase 2 two
+//      flaming meatballs roll out of the landing.
+//   2. Chop Chop (`cleaver_windup` -> `cleaver_attack`):
+//      spinning cleavers in a high arc (2, then 3 in phase 2).
+//   3. Hot Meatballs (`fire_windup` -> `fire_attack`):
+//      flaming meatballs that bounce up to 4 times (3, then 4 in phase 2).
 //
-// Defeat Transformation:
-//   When defeated, Bowsy Mario purifies back into normal cheerful Mario,
-//   waves & joy-hops in the arena, shows "I am a Mario again! Wahoo! 🍄",
-//   plays a retro victory fanfare, and speaks the line with an Italian accent
-//   via Web Speech Synthesis (preferring an it-IT voice when available).
+// Beaten, he is put out: he turns back into the cheerful cook he was, hops,
+// waves his ladle and offers everyone soup.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.1';
-import { audio } from '../../js/engine/audio.js?v=11.1';
-import { speech3d as speech } from './speech3d.js?v=12.2';
-import { combat } from '../../js/systems/combat.js?v=11.1';
-import { FACING_DEADZONE } from './crowd_motion.js?v=2.3';
+import { particles } from '../../js/engine/particles.js?v=11.2';
+import { audio } from '../../js/engine/audio.js?v=11.2';
+import { speech3d as speech } from './speech3d.js?v=12.3';
+import { combat } from '../../js/systems/combat.js?v=11.2';
+import { FACING_DEADZONE } from './crowd_motion.js?v=2.4';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=2.7';
+} from './boss_motion.js?v=2.8';
 
 const LEFT = -960;
 const RIGHT = 960;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-const _BOWSY_KEYS = Object.freeze(['jump_stomp', 'axe_throw', 'bouncing_fireballs']);
-const _BOWSY_WEIGHTS = [0, 0, 0];
+const _CHEF_KEYS = Object.freeze(['jump_stomp', 'cleaver_throw', 'bouncing_meatballs']);
+const _CHEF_WEIGHTS = [0, 0, 0];
 
-export const MARIO_CURED_LINE = 'I am a Mario again! Wahoo!';
-export const MARIO_CURED_BUBBLE = 'I am a Mario again! Wahoo!';
-export const MARIO_CURED_DURATION = 8.0;
-export const MARIO_TRANSFORM_SECONDS = 0.58;
-export const BOWSY_MAX_PROJECTILES = 24;
+export const CHEF_CURED_LINE = 'The fire is out! Who wants soup?';
+export const CHEF_CURED_BUBBLE = CHEF_CURED_LINE;
+export const CHEF_CURED_DURATION = 8.0;
+export const CHEF_TRANSFORM_SECONDS = 0.58;
+export const CHEF_MAX_PROJECTILES = 24;
 
-// Shared world container for Bowsy Mario's custom physics projectiles (spinning
-// battle-axes & bouncing fireballs) and purified normal Mario actors.
-export const bowsMarioState = {
+// What the chef leaves in the world: his cleavers and meatballs, and the cook he turns back into.
+export const chefState = {
   projectiles: [],
-  curedMarios: []
+  curedChefs: []
 };
-// Friendly alias matching exact boss spelling
-export const bowsyMarioState = bowsMarioState;
 
 function canHitPlayer(player) {
   return Boolean(
@@ -69,7 +63,7 @@ function canHitPlayer(player) {
 // ----------------------------------------------------------------------------
 const _sfxCooldowns = Object.create(null);
 
-function beginBowsySfx(key, minGap = 0.05) {
+function beginChefSfx(key, minGap = 0.05) {
   if (!audio.enabled || !audio.ctx || !audio.sfxGain) return null;
   const now = audio.ctx.currentTime;
   if (_sfxCooldowns[key] !== undefined && now - _sfxCooldowns[key] < minGap) return null;
@@ -95,49 +89,49 @@ function playTone(ctx, type, startFreq, endFreq, start, dur, peak) {
   osc.stop(start + dur + 0.02);
 }
 
-export function playBowsyJumpSfx() {
-  const ctx = beginBowsySfx('jump', 0.08);
+export function playChefJumpSfx() {
+  const ctx = beginChefSfx('jump', 0.08);
   if (!ctx) return;
   const t = ctx.currentTime;
-  // Classic rising Mario jump sweep pitched lower for Bowser's heft
+  // A heavy man leaving the ground
   playTone(ctx, 'square', 145, 420, t, 0.24, 0.14);
   playTone(ctx, 'triangle', 95, 210, t, 0.22, 0.16);
 }
 
-export function playBowsyStompSfx() {
-  const ctx = beginBowsySfx('stomp', 0.08);
+export function playChefStompSfx() {
+  const ctx = beginChefSfx('stomp', 0.08);
   if (!ctx) return;
   const t = ctx.currentTime;
   playTone(ctx, 'sawtooth', 140, 38, t, 0.3, 0.24);
   playTone(ctx, 'sine', 96, 28, t, 0.34, 0.28);
 }
 
-export function playBowsyAxeSfx() {
-  const ctx = beginBowsySfx('axe', 0.06);
+export function playChefCleaverSfx() {
+  const ctx = beginChefSfx('axe', 0.06);
   if (!ctx) return;
   const t = ctx.currentTime;
   playTone(ctx, 'triangle', 520, 220, t, 0.12, 0.14);
   playTone(ctx, 'square', 780, 390, t + 0.04, 0.09, 0.08);
 }
 
-export function playBowsyFireSfx() {
-  const ctx = beginBowsySfx('fire', 0.05);
+export function playChefFireSfx() {
+  const ctx = beginChefSfx('fire', 0.05);
   if (!ctx) return;
   const t = ctx.currentTime;
-  // Classic snappy Fire-Flower spit pop
+  // A meatball leaving a hot pan
   playTone(ctx, 'square', 680, 240, t, 0.1, 0.12);
   playTone(ctx, 'sawtooth', 320, 120, t + 0.02, 0.11, 0.1);
 }
 
-export function playBowsyFireBounceSfx() {
-  const ctx = beginBowsySfx('bounce', 0.07);
+export function playChefFireBounceSfx() {
+  const ctx = beginChefSfx('bounce', 0.07);
   if (!ctx) return;
   const t = ctx.currentTime;
   playTone(ctx, 'triangle', 260, 440, t, 0.065, 0.07);
 }
 
-export function playMarioCuredFanfare() {
-  const ctx = beginBowsySfx('cured', 0.25);
+export function playChefCuredFanfare() {
+  const ctx = beginChefSfx('cured', 0.25);
   if (!ctx) return;
   const t = ctx.currentTime;
   // Joyful retro purification / power-up arpeggio (5 tones = 10 nodes)
@@ -148,14 +142,14 @@ export function playMarioCuredFanfare() {
 }
 
 // ----------------------------------------------------------------------------
-// Shared Projectiles (Spinning Battle-Axes & Bouncing Fireballs) + Cured Mario
+// Cleavers, meatballs and the cured cook
 // ----------------------------------------------------------------------------
-export function spawnBowsyAxe({ x, y, z = 0, vx, vy, damage = 20, owner = null }) {
-  if (bowsyMarioState.projectiles.length >= BOWSY_MAX_PROJECTILES) {
-    bowsyMarioState.projectiles.shift();
+export function spawnChefCleaver({ x, y, z = 0, vx, vy, damage = 20, owner = null }) {
+  if (chefState.projectiles.length >= CHEF_MAX_PROJECTILES) {
+    chefState.projectiles.shift();
   }
   const proj = {
-    kind: 'bowsy_axe',
+    kind: 'chef_cleaver',
     x,
     y,
     z,
@@ -173,22 +167,22 @@ export function spawnBowsyAxe({ x, y, z = 0, vx, vy, damage = 20, owner = null }
     sparkTimer: 0,
     facing: vx >= 0 ? 1 : -1,
     owner,
-    deathCause: "The Second Coming was chopped by Bowsy Mario's Spinning Axe",
+    deathCause: "The Second Coming was chopped by Chef Scorch's Spinning Cleaver",
     isDead: false
   };
-  bowsyMarioState.projectiles.push(proj);
+  chefState.projectiles.push(proj);
   return proj;
 }
 
 /** s the fire of a landing flickers on the spot before it rolls out: time to finish the roll that dodged the landing. */
 export const STOMP_FIRE_DELAY = 0.6;
 
-export function spawnBowsyFireball({ x, y, z = 0, vx, vy = -120, bounceVy = -440, bounces = 4, damage = 17, delay = 0, owner = null }) {
-  if (bowsyMarioState.projectiles.length >= BOWSY_MAX_PROJECTILES) {
-    bowsyMarioState.projectiles.shift();
+export function spawnChefMeatball({ x, y, z = 0, vx, vy = -120, bounceVy = -440, bounces = 4, damage = 17, delay = 0, owner = null }) {
+  if (chefState.projectiles.length >= CHEF_MAX_PROJECTILES) {
+    chefState.projectiles.shift();
   }
   const proj = {
-    kind: 'bowsy_fireball',
+    kind: 'chef_meatball',
     x,
     y,
     z,
@@ -209,17 +203,17 @@ export function spawnBowsyFireball({ x, y, z = 0, vx, vy = -120, bounceVy = -440
     sparkTimer: 0,
     facing: vx >= 0 ? 1 : -1,
     owner,
-    deathCause: "The Second Coming was scorched by Bowsy Mario's Bouncing Fireball",
+    deathCause: "The Second Coming was fried by Chef Scorch's Bouncing Meatball",
     isDead: false
   };
-  bowsyMarioState.projectiles.push(proj);
+  chefState.projectiles.push(proj);
   return proj;
 }
 
-export function spawnCuredMario({ x, y, z = 0, facing = 1 }) {
+export function spawnCuredChef({ x, y, z = 0, facing = 1 }) {
   const actor = {
-    type: 'cured_mario',
-    name: 'MARIO',
+    type: 'cured_chef',
+    name: 'CHEF',
     x,
     y,
     groundY: y,
@@ -228,44 +222,44 @@ export function spawnCuredMario({ x, y, z = 0, facing = 1 }) {
     height: 108,
     speechOffsetY: -124,
     age: 0,
-    duration: MARIO_CURED_DURATION,
+    duration: CHEF_CURED_DURATION,
     transformProgress: 0,
     hopY: 0,
     wavePhase: 0,
     alpha: 1,
-    line: MARIO_CURED_LINE,
+    line: CHEF_CURED_LINE,
     isCured: true,
     isDead: false
   };
-  bowsyMarioState.curedMarios.push(actor);
+  chefState.curedChefs.push(actor);
   return actor;
 }
 
-export function clearBowsyMarioProjectiles() {
-  for (let i = 0; i < bowsyMarioState.projectiles.length; i++) {
-    bowsyMarioState.projectiles[i].isDead = true;
+export function clearChefProjectiles() {
+  for (let i = 0; i < chefState.projectiles.length; i++) {
+    chefState.projectiles[i].isDead = true;
   }
-  bowsyMarioState.projectiles.length = 0;
+  chefState.projectiles.length = 0;
 }
 
-export function resetBowsyMarioWorld() {
-  clearBowsyMarioProjectiles();
-  for (let i = 0; i < bowsyMarioState.curedMarios.length; i++) {
-    bowsyMarioState.curedMarios[i].isDead = true;
+export function resetChefWorld() {
+  clearChefProjectiles();
+  for (let i = 0; i < chefState.curedChefs.length; i++) {
+    chefState.curedChefs[i].isDead = true;
   }
-  bowsyMarioState.curedMarios.length = 0;
+  chefState.curedChefs.length = 0;
 }
 
 /**
- * Steps all active Bowsy Mario spinning axes, bouncing fireballs, and cured
- * normal Mario celebration actors. Called once per gameplay frame in 2D and 3D.
+ * Steps the cleavers, the meatballs and the cured cook. Called once per gameplay
+ * frame in 2D and 3D.
  */
-export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraTargets = null) {
+export function updateChefWorld(dt, groundY, player, camera = null, extraTargets = null) {
   const safeDt = clamp(Number(dt) || 0, 0, 0.05);
   if (safeDt <= 0) return;
 
-  // 1. Update spinning battle-axes & bouncing fireballs
-  const list = bowsyMarioState.projectiles;
+  // 1. Cleavers and meatballs
+  const list = chefState.projectiles;
   for (let i = list.length - 1; i >= 0; i--) {
     const p = list[i];
     if (!p || p.isDead) {
@@ -297,25 +291,25 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
       continue;
     }
 
-    // Floor contact: axes shatter on clang; fireballs bounce merrily across floor!
+    // Floor contact: a cleaver breaks, a meatball bounces on
     const floorHitY = groundY - p.radius * 0.65;
     if (p.y >= floorHitY && p.vy > 0) {
-      if (p.kind === 'bowsy_fireball' && p.bouncesLeft > 0) {
+      if (p.kind === 'chef_meatball' && p.bouncesLeft > 0) {
         p.y = floorHitY;
         p.vy = p.bounceVy;
         p.bouncesLeft--;
         p.bounceCount++;
         p.squashTimer = 0.14;
         particles.createHitSparks?.(p.x, groundY - 8, 4, '#f97316');
-        playBowsyFireBounceSfx();
+        playChefFireBounceSfx();
       } else {
         particles.createHitSparks?.(
           p.x,
           groundY - 10,
-          p.kind === 'bowsy_axe' ? 8 : 6,
-          p.kind === 'bowsy_axe' ? '#e2e8f0' : '#f97316'
+          p.kind === 'chef_cleaver' ? 8 : 6,
+          p.kind === 'chef_cleaver' ? '#e2e8f0' : '#f97316'
         );
-        if (p.kind === 'bowsy_axe') {
+        if (p.kind === 'chef_cleaver') {
           particles.addShockwave?.(p.x, groundY - 8, 52, '#facc15', 4);
         }
         p.isDead = true;
@@ -332,7 +326,7 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
         p.x,
         p.y,
         1,
-        p.kind === 'bowsy_fireball' ? '#fde047' : '#cbd5e1'
+        p.kind === 'chef_meatball' ? '#fde047' : '#cbd5e1'
       );
     }
 
@@ -351,15 +345,15 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
         target.takeDamage(
           p.damage,
           p.vx >= 0 ? 1 : -1,
-          p.kind === 'bowsy_axe' ? 440 : 380
+          p.kind === 'chef_cleaver' ? 440 : 380
         );
         particles.createHitSparks?.(
           p.x,
           p.y,
           10,
-          p.kind === 'bowsy_axe' ? '#facc15' : '#f97316'
+          p.kind === 'chef_cleaver' ? '#facc15' : '#f97316'
         );
-        camera?.addShake?.(p.kind === 'bowsy_axe' ? 0.22 : 0.16);
+        camera?.addShake?.(p.kind === 'chef_cleaver' ? 0.22 : 0.16);
         return true;
       }
       return false;
@@ -376,8 +370,8 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
     }
   }
 
-  // 2. Update cured normal Mario celebration actors
-  const cured = bowsyMarioState.curedMarios;
+  // 2. The cured cook
+  const cured = chefState.curedChefs;
   for (let i = cured.length - 1; i >= 0; i--) {
     const m = cured[i];
     if (!m || m.isDead) {
@@ -386,7 +380,7 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
     }
     m.age += safeDt;
     m.groundY = groundY;
-    m.transformProgress = clamp(m.age / MARIO_TRANSFORM_SECONDS, 0, 1);
+    m.transformProgress = clamp(m.age / CHEF_TRANSFORM_SECONDS, 0, 1);
     m.wavePhase = m.age * 8.5;
 
     // Face happily toward the player once transformed
@@ -394,8 +388,8 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
       m.facing = player.x >= m.x ? 1 : -1;
     }
 
-    // Two joyful "Wahoo!" Mario hops after transforming, then gentle cheerful bounce
-    const post = Math.max(0, m.age - MARIO_TRANSFORM_SECONDS);
+    // Two hops for joy, then a gentle bounce
+    const post = Math.max(0, m.age - CHEF_TRANSFORM_SECONDS);
     if (post > 0 && post < 1.35) {
       m.hopY = -Math.abs(Math.sin(post * Math.PI * 2.2)) * 46;
     } else if (post >= 1.35) {
@@ -417,9 +411,9 @@ export function updateBowsyMarioWorld(dt, groundY, player, camera = null, extraT
 }
 
 // ----------------------------------------------------------------------------
-// BOWSY MARIO BOSS CLASS
+// THE BOSS
 // ----------------------------------------------------------------------------
-export class BowsyMarioBoss {
+export class ChefScorchBoss {
   constructor(x, y) {
     Object.assign(this, {
       x,
@@ -429,11 +423,11 @@ export class BowsyMarioBoss {
       vy: 0,
       vz: 0,
       groundY: y,
-      type: 'bowsy_mario',
-      name: 'BOWSY MARIO',
+      type: 'chef_scorch',
+      name: 'CHEF SCORCH',
       hookClass: 'anchor',
-      speechOffsetY: -146,
-      bannerOffsetY: -178,
+      speechOffsetY: -168,
+      bannerOffsetY: -196,
       isBoss: true,
       isSecretBoss: true,
       isDead: false,
@@ -459,12 +453,12 @@ export class BowsyMarioBoss {
       attackIndex: 0,
       attackHit: false,
       stompResolved: false,
-      axesThrown: 0,
-      axesTotal: 2,
-      axeTimer: 0,
-      holdingAxe: false,
-      fireballsShot: 0,
-      fireballsTotal: 3,
+      cleaversThrown: 0,
+      cleaversTotal: 2,
+      cleaverTimer: 0,
+      holdingCleaver: false,
+      meatballsShot: 0,
+      meatballsTotal: 3,
       fireTimer: 0,
       mouthFireCharge: 0,
       jawOpen: 0.14,
@@ -483,7 +477,7 @@ export class BowsyMarioBoss {
       stunTimer: 0,
       facing: -1,
       camera: null,
-      curedMario: null
+      curedChef: null
     });
     this.friendlyTargets = [];
   }
@@ -508,18 +502,18 @@ export class BowsyMarioBoss {
     this.camera = camera || this.camera;
     this.friendlyTargets = friendlyTargets;
 
-    // Phase 2: KOOPA FIRE OVERDRIVE at <= 50% HP (holds boss still during phase shift)
+    // Phase 2, the kitchen fire, at <= 50% HP (holds boss still during phase shift)
     if (this.phase === 1 && this.hp <= this.maxHp * 0.5) {
       this.phase = 2;
       this.isAwakened = true;
       this.state = 'phase_shift';
-      this.actionKind = 'bowsy_roar';
+      this.actionKind = 'chef_roar';
       this.stateDuration = this.stateTimer = 0.85;
       this.vx = 0;
       this.vy = 0;
       this.y = groundY;
       this.isGrounded = true;
-      this.holdingAxe = false;
+      this.holdingCleaver = false;
       this.mouthFireCharge = 0.65;
       this.jawOpen = 1;
       this.coilCharge = 0;
@@ -529,8 +523,8 @@ export class BowsyMarioBoss {
       camera?.addShake?.(0.62);
       particles.addShockwave(this.x, groundY - 68, 285, '#ef4444', 12);
       particles.addShockwave(this.x, groundY - 68, 200, '#facc15', 8);
-      particles.addTextBanner(this.x, groundY - 168, '🔥 BOWSY MARIO // KOOPA FIRE OVERDRIVE! 🔥', '#fbbf24');
-      speech.triggerNamedBanter('boss_bowsy_mario_phase', { anchor: this });
+      particles.addTextBanner(this.x, groundY - 168, '🔥 CHEF SCORCH // KITCHEN FIRE! 🔥', '#fbbf24');
+      speech.triggerNamedBanter('boss_chef_scorch_phase', { anchor: this });
     }
 
     this.hurtTimer = Math.max(0, this.hurtTimer - safeDt);
@@ -574,7 +568,7 @@ export class BowsyMarioBoss {
     const flinch = stepBossFlinch(this, dt);
     if (!player || player.isDead) {
       this.vx = dampVx(this.vx, 0, 8, dt);
-      this.holdingAxe = false;
+      this.holdingCleaver = false;
       this.mouthFireCharge = 0;
       this.coilCharge = 0;
       return;
@@ -587,11 +581,11 @@ export class BowsyMarioBoss {
       case 'idle': {
         this._faceTarget(player);
         this.actionKind = null;
-        this.holdingAxe = false;
+        this.holdingCleaver = false;
         this.mouthFireCharge = 0;
         this.coilCharge = 0;
 
-        // Heavy swaggering Bowser-Mario stomp walk with gait pulse
+        // A heavy, swaggering walk with a gait pulse
         const baseSpeed = this.phase === 2 ? 235 : 185;
         const gait = stridePulse(this.stridePhase, 0.58, 1.15, 1.25);
         if (adx < Math.max(FACING_DEADZONE, 28) && player.y < this.groundY - 40) {
@@ -608,30 +602,30 @@ export class BowsyMarioBoss {
         if (this.actionCooldown <= 0) {
           let moveKey;
           if (this.attackIndex < 3) {
-            // Showcase all 3 iconic moves on the opening rotation
-            moveKey = _BOWSY_KEYS[this.attackIndex];
+            // Every dish once before any second helping
+            moveKey = _CHEF_KEYS[this.attackIndex];
             this._lastAttackKey = moveKey;
             this._attackRepeatCount = 1;
           } else {
             if (adx < 220) {
-              _BOWSY_WEIGHTS[0] = 0.55; // jump_stomp
-              _BOWSY_WEIGHTS[1] = 0.20; // axe_throw
-              _BOWSY_WEIGHTS[2] = 0.25; // bouncing_fireballs
+              _CHEF_WEIGHTS[0] = 0.55; // jump_stomp
+              _CHEF_WEIGHTS[1] = 0.20; // cleaver_throw
+              _CHEF_WEIGHTS[2] = 0.25; // bouncing_meatballs
             } else if (adx <= 460) {
-              _BOWSY_WEIGHTS[0] = 0.35;
-              _BOWSY_WEIGHTS[1] = 0.35;
-              _BOWSY_WEIGHTS[2] = 0.30;
+              _CHEF_WEIGHTS[0] = 0.35;
+              _CHEF_WEIGHTS[1] = 0.35;
+              _CHEF_WEIGHTS[2] = 0.30;
             } else {
-              _BOWSY_WEIGHTS[0] = 0.20;
-              _BOWSY_WEIGHTS[1] = 0.42;
-              _BOWSY_WEIGHTS[2] = 0.38;
+              _CHEF_WEIGHTS[0] = 0.20;
+              _CHEF_WEIGHTS[1] = 0.42;
+              _CHEF_WEIGHTS[2] = 0.38;
             }
-            moveKey = pickBossAttack(this, _BOWSY_WEIGHTS, _BOWSY_KEYS);
+            moveKey = pickBossAttack(this, _CHEF_WEIGHTS, _CHEF_KEYS);
           }
           this.attackIndex++;
           if (moveKey === 'jump_stomp') this.startJumpStomp(player, camera);
-          else if (moveKey === 'axe_throw') this.startAxeThrow(player, camera);
-          else this.startFireballs(player, camera);
+          else if (moveKey === 'cleaver_throw') this.startCleaverThrow(player, camera);
+          else this.startMeatballs(player, camera);
         }
         break;
       }
@@ -639,17 +633,17 @@ export class BowsyMarioBoss {
       case 'phase_shift': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_roar';
+        this.actionKind = 'chef_roar';
         this.mouthFireCharge = 0.4 + 0.5 * Math.sin(this.animTimer * 20);
         if (this.stateTimer <= 0) this.recover(0.45);
         break;
       }
 
-      // --- 1. JUMP & STOMP ---
+      // --- 1. POTATO MASH ---
       case 'stomp_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_stomp';
+        this.actionKind = 'chef_stomp';
         this.coilCharge = this.getActionRenderPhase();
         if (this.stateTimer <= 0) {
           this.state = 'stomp_leap';
@@ -659,17 +653,17 @@ export class BowsyMarioBoss {
           this.coilCharge = 0;
           this.stompResolved = false;
           particles.createHitSparks(this.x, this.groundY - 12, 10, '#facc15');
-          playBowsyJumpSfx();
+          playChefJumpSfx();
         }
         break;
       }
 
       case 'stomp_leap': {
         this.stateTimer -= dt;
-        this.actionKind = 'bowsy_stomp';
+        this.actionKind = 'chef_stomp';
         const p = this.getActionRenderPhase();
         this.x = this.leapStartX + (this.leapTargetX - this.leapStartX) * p;
-        // High crisp Mario/Bowser arc that slams steeply down on the last third
+        // A high arc that comes down steeply in the last third
         const arc = p < 0.72
           ? Math.sin((p / 0.72) * Math.PI * 0.65)
           : Math.max(0, Math.sin(Math.PI * 0.65) * (1 - Math.pow((p - 0.72) / 0.28, 2)));
@@ -689,7 +683,7 @@ export class BowsyMarioBoss {
       case 'stomp_slam': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_stomp';
+        this.actionKind = 'chef_stomp';
         this.coilCharge = Math.max(0, this.stateTimer / (this.stateDuration || 0.36)) * 0.65;
         if (this.stateTimer <= 0) {
           this.coilCharge = 0;
@@ -698,52 +692,52 @@ export class BowsyMarioBoss {
         break;
       }
 
-      // --- 2. SPINNING AXE THROW ---
-      case 'axe_windup': {
+      // --- 2. CHOP CHOP ---
+      case 'cleaver_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_axe';
-        this.holdingAxe = true;
+        this.actionKind = 'chef_cleaver';
+        this.holdingCleaver = true;
         this._faceTarget(player);
         if (this.stateTimer <= 0) {
-          this.state = 'axe_attack';
-          this.axesTotal = this.phase === 2 ? 3 : 2;
-          this.axesThrown = 0;
-          this.axeTimer = 0;
+          this.state = 'cleaver_attack';
+          this.cleaversTotal = this.phase === 2 ? 3 : 2;
+          this.cleaversThrown = 0;
+          this.cleaverTimer = 0;
           this.stateDuration = this.stateTimer = this.phase === 2 ? 0.56 : 0.46;
         }
         break;
       }
 
-      case 'axe_attack': {
+      case 'cleaver_attack': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_axe';
-        this.axeTimer -= dt;
-        if (this.axesThrown < this.axesTotal && this.axeTimer <= 0) {
-          this.throwSingleAxe(player, this.axesThrown);
-          this.axesThrown++;
-          this.axeTimer = this.phase === 2 ? 0.15 : 0.18;
-          this.holdingAxe = this.axesThrown < this.axesTotal;
+        this.actionKind = 'chef_cleaver';
+        this.cleaverTimer -= dt;
+        if (this.cleaversThrown < this.cleaversTotal && this.cleaverTimer <= 0) {
+          this.throwCleaver(player, this.cleaversThrown);
+          this.cleaversThrown++;
+          this.cleaverTimer = this.phase === 2 ? 0.15 : 0.18;
+          this.holdingCleaver = this.cleaversThrown < this.cleaversTotal;
         }
         if (this.stateTimer <= 0) {
-          this.holdingAxe = false;
+          this.holdingCleaver = false;
           this.recover(this.phase === 2 ? 0.44 : 0.58);
         }
         break;
       }
 
-      // --- 3. BOUNCING FIREBALLS ---
+      // --- 3. HOT MEATBALLS ---
       case 'fire_windup': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_fire';
+        this.actionKind = 'chef_fire';
         this.mouthFireCharge = this.getActionRenderPhase();
         this._faceTarget(player);
         if (this.stateTimer <= 0) {
           this.state = 'fire_attack';
-          this.fireballsTotal = this.phase === 2 ? 4 : 3;
-          this.fireballsShot = 0;
+          this.meatballsTotal = this.phase === 2 ? 4 : 3;
+          this.meatballsShot = 0;
           this.fireTimer = 0;
           this.stateDuration = this.stateTimer = this.phase === 2 ? 0.62 : 0.52;
         }
@@ -753,12 +747,12 @@ export class BowsyMarioBoss {
       case 'fire_attack': {
         this.stateTimer -= dt;
         this.vx = 0;
-        this.actionKind = 'bowsy_fire';
+        this.actionKind = 'chef_fire';
         this.fireTimer -= dt;
-        this.mouthFireCharge = this.fireballsShot < this.fireballsTotal ? 0.9 : 0.2;
-        if (this.fireballsShot < this.fireballsTotal && this.fireTimer <= 0) {
-          this.shootSingleFireball(player, this.fireballsShot);
-          this.fireballsShot++;
+        this.mouthFireCharge = this.meatballsShot < this.meatballsTotal ? 0.9 : 0.2;
+        if (this.meatballsShot < this.meatballsTotal && this.fireTimer <= 0) {
+          this.shootMeatball(player, this.meatballsShot);
+          this.meatballsShot++;
           this.fireTimer = this.phase === 2 ? 0.12 : 0.14;
         }
         if (this.stateTimer <= 0) {
@@ -773,7 +767,7 @@ export class BowsyMarioBoss {
         this.vx = dampVx(this.vx, flinch, 10, dt);
         this._faceTarget(player);
         this.actionKind = null;
-        this.holdingAxe = false;
+        this.holdingCleaver = false;
         this.mouthFireCharge = 0;
         this.coilCharge = 0;
         if (this.stateTimer <= 0) {
@@ -790,7 +784,7 @@ export class BowsyMarioBoss {
 
   startJumpStomp(player, camera) {
     this.state = 'stomp_windup';
-    this.actionKind = 'bowsy_stomp';
+    this.actionKind = 'chef_stomp';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.46 : 0.56;
     this.leapStartX = this.x;
     const target = clamp(player.x, LEFT + 76, RIGHT - 76);
@@ -799,7 +793,7 @@ export class BowsyMarioBoss {
     this.facing = target >= this.x ? 1 : -1;
     this.coilCharge = 0;
     this.stompResolved = false;
-    speech.spawnBubble(this.x, this.y - 142, '*GWAH-HAH!*\nSTOMP TIME!', 'bowsyMario:stomp', 1.15, {
+    speech.spawnBubble(this.x, this.y - 142, '*CLANG!*\nPOTATO MASH!', 'chefScorch:stomp', 1.15, {
       anchor: this,
       cooldownMs: 3200
     });
@@ -812,14 +806,14 @@ export class BowsyMarioBoss {
     particles.addShockwave(this.x, this.groundY - 12, 165, '#f97316', 11);
     particles.addShockwave(this.x, this.groundY - 10, 110, '#facc15', 7);
     particles.createHitSparks(this.x, this.groundY - 18, 16, '#fb923c');
-    playBowsyStompSfx();
+    playChefStompSfx();
     audio.playBruteStomp?.();
     camera?.addShake?.(0.5);
 
-    // Phase 2 ground-pound erupts twin low bouncing fireballs outward!
+    // Phase 2 ground-pound erupts twin low bouncing meatballs outward!
     if (this.phase === 2) {
       for (const dir of [-1, 1]) {
-        spawnBowsyFireball({
+        spawnChefMeatball({
           x: this.x + dir * 32,
           y: this.groundY - 26,
           z: this.z || 0,
@@ -840,38 +834,38 @@ export class BowsyMarioBoss {
       const inZ = Math.abs((player.z || 0) - (this.z || 0)) <= 185;
       if (inX && inY && inZ) {
         const knockDir = player.x >= this.x ? 1 : -1;
-        player._pendingDamageCause = 'The Second Coming was ground-stomped by Bowsy Mario';
+        player._pendingDamageCause = 'The Second Coming was flattened by Chef Scorch';
         player.takeDamage(this.phase === 2 ? 34 : 28, knockDir, 580);
         particles.createHitSparks(player.x, player.y - 38, 14, '#facc15');
       }
     }
   }
 
-  startAxeThrow(player, camera) {
-    this.state = 'axe_windup';
-    this.actionKind = 'bowsy_axe';
+  startCleaverThrow(player, camera) {
+    this.state = 'cleaver_windup';
+    this.actionKind = 'chef_cleaver';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.44 : 0.54;
-    this.holdingAxe = true;
+    this.holdingCleaver = true;
     this._faceTarget(player);
-    speech.spawnBubble(this.x, this.y - 142, 'CATCH-A MY AXE!', 'bowsyMario:axe', 1.15, {
+    speech.spawnBubble(this.x, this.y - 142, 'SLICE AND DICE!', 'chefScorch:cleaver', 1.15, {
       anchor: this,
       cooldownMs: 3200
     });
     camera?.addShake?.(0.12);
   }
 
-  throwSingleAxe(player, index) {
+  throwCleaver(player, index) {
     const dir = player.x >= this.x ? 1 : -1;
     this.facing = dir;
     const dist = clamp(Math.abs(player.x - this.x), 160, 680);
-    // Spread lob speed & arc across axes so dodging/jumping feels awesome
+    // Each cleaver flies at its own speed and arc
     const speedOffsets = this.phase === 2 ? [0.78, 1.04, 1.28] : [0.85, 1.18];
     const vyTable = this.phase === 2 ? [-560, -470, -640] : [-540, -440];
     const mult = speedOffsets[index % speedOffsets.length];
     const vx = dir * clamp((dist * 0.92 + 120) * mult, 270, 640);
     const vy = vyTable[index % vyTable.length];
 
-    const axe = spawnBowsyAxe({
+    const axe = spawnChefCleaver({
       x: this.x + dir * 34,
       y: this.y - 108,
       z: this.z || 0,
@@ -881,31 +875,31 @@ export class BowsyMarioBoss {
       owner: this
     });
     particles.createHitSparks(axe.x, axe.y, 6, '#e2e8f0');
-    playBowsyAxeSfx();
+    playChefCleaverSfx();
     return axe;
   }
 
-  startFireballs(player, camera) {
+  startMeatballs(player, camera) {
     this.state = 'fire_windup';
-    this.actionKind = 'bowsy_fire';
+    this.actionKind = 'chef_fire';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.42 : 0.52;
     this.mouthFireCharge = 0;
     this._faceTarget(player);
     audio.playDoomLaserCharge?.();
-    speech.spawnBubble(this.x, this.y - 142, 'SPICY FIREBALLS!', 'bowsyMario:fire', 1.15, {
+    speech.spawnBubble(this.x, this.y - 142, 'MEATBALLS! SERVED HOT!', 'chefScorch:fire', 1.15, {
       anchor: this,
       cooldownMs: 3200
     });
     camera?.addShake?.(0.14);
   }
 
-  shootSingleFireball(player, index) {
+  shootMeatball(player, index) {
     const dir = player.x >= this.x ? 1 : -1;
     this.facing = dir;
     const baseSpeed = this.phase === 2 ? 430 : 370;
     const speedStep = (index % 2 === 0 ? 1 : 0.84) + index * 0.08;
     const bounceVy = -(410 + (index % 2) * 65);
-    const fb = spawnBowsyFireball({
+    const fb = spawnChefMeatball({
       x: this.x + dir * 38,
       y: this.y - 96,
       z: this.z || 0,
@@ -917,7 +911,7 @@ export class BowsyMarioBoss {
       owner: this
     });
     particles.createHitSparks(fb.x, fb.y, 7, '#f97316');
-    playBowsyFireSfx();
+    playChefFireSfx();
     return fb;
   }
 
@@ -925,7 +919,7 @@ export class BowsyMarioBoss {
     this.state = 'recovery';
     this.stateDuration = this.stateTimer = duration;
     this.actionKind = null;
-    this.holdingAxe = false;
+    this.holdingCleaver = false;
     this.mouthFireCharge = 0;
     this.coilCharge = 0;
   }
@@ -955,7 +949,7 @@ export class BowsyMarioBoss {
       this.vx += knockbackDir * Math.min(72, knockbackPower * 0.12);
     }
     particles.addDamageText(this.x, this.y - 138, applied, isCrit);
-    particles.createHitSparks(this.x, this.y - 78, isCrit ? 12 : 7, isCrit ? '#facc15' : '#4ade80');
+    particles.createHitSparks(this.x, this.y - 78, isCrit ? 12 : 7, isCrit ? '#facc15' : '#7fd6c8');
     audio.playPunch?.(isCrit ? 'heavy' : 'light');
     if (this.hp <= 0) this.die();
     return applied;
@@ -970,44 +964,44 @@ export class BowsyMarioBoss {
     this.vy = 0;
     this.y = this.groundY;
     this.isGrounded = true;
-    this.holdingAxe = false;
+    this.holdingCleaver = false;
     this.mouthFireCharge = 0;
     this.state = 'cured';
 
-    // Clear active fireballs & axes so Mario's heartwarming rescue is safe
-    clearBowsyMarioProjectiles();
+    // Nothing still in the air may hurt anyone now
+    clearChefProjectiles();
 
-    // Transform into normal cheerful Mario right where Bowsy Mario stood!
-    const mario = spawnCuredMario({
+    // The cook comes back right where the fire stood
+    const chef = spawnCuredChef({
       x: this.x,
       y: this.groundY,
       z: this.z || 0,
       facing: this.facing
     });
-    this.curedMario = mario;
+    this.curedChef = chef;
 
     combat.registerKill(this);
     audio.playFinisherImpact?.();
     if (!silent) {
-      playMarioCuredFanfare();
+      playChefCuredFanfare();
     }
 
     particles.addShockwave(this.x, this.groundY - 64, 240, '#facc15', 11);
-    particles.addShockwave(this.x, this.groundY - 64, 170, '#4ade80', 7);
-    particles.addTextBanner(this.x, this.groundY - 168, '🍄 CURSE BROKEN — MARIO IS BACK! 🍄', '#fde047');
+    particles.addShockwave(this.x, this.groundY - 64, 170, '#7fd6c8', 7);
+    particles.addTextBanner(this.x, this.groundY - 168, '🥣 FIRE OUT! THE CHEF IS BACK! 🥣', '#fde047');
     particles.emitBossExplosion({
       x: this.x,
       y: this.groundY - 68,
       bodyY: this.groundY,
       groundY: this.groundY,
-      color: '#4ade80',
+      color: '#7fd6c8',
       accent: '#facc15',
       radius: 215,
       stickFigure: false,
       seed: 0x0a10
     });
 
-    speech.triggerNamedBanter('boss_bowsy_mario_defeat', { anchor: mario });
+    speech.triggerNamedBanter('boss_chef_scorch_defeat', { anchor: chef });
     this.camera?.addShake?.(0.65);
   }
 

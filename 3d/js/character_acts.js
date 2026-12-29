@@ -3,8 +3,8 @@
 // played every few seconds while they stand idle. Both editions read the same
 // script and pose their own figure from it.
 // ============================================================================
-import { save } from '../../js/systems/save.js?v=11.1';
-import { speech3d } from './speech3d.js?v=12.2';
+import { save } from '../../js/systems/save.js?v=11.2';
+import { speech3d } from './speech3d.js?v=12.3';
 
 export const LAST_STAGE = 34;
 /** The pencil Orange carries turns gold once the drawing is finished. */
