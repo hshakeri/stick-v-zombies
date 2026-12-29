@@ -13,8 +13,8 @@
 //                   talk at a time, puts them where they stand, and moves the
 //                   music and the fight back while they do.
 // ============================================================================
-import { speakerKey } from './story_cast.js?v=1.4';
-import { chapterOf } from './story.js?v=1.4';
+import { speakerKey } from './story_cast.js?v=1.5';
+import { chapterOf } from './story.js?v=1.5';
 import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.1';
 
 /** Characters typed per second in a line without a recording. */

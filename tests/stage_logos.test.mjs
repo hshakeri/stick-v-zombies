@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOSS_STAGES, DoorSign, EPILOGUE_LOGO, drawLogo, drawMural, drawWallBand, logoSVG, logoShapes } from '../3d/js/stage_logos.js?v=1.2';
+import { BOSS_STAGES, DoorSign, EPILOGUE_LOGO, drawLogo, drawMural, drawWallBand, logoSVG, logoShapes } from '../3d/js/stage_logos.js?v=1.3';
 import { CHAPTERS, ROUTE } from '../3d/js/route.js?v=1.3';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.2';
 
@@ -114,7 +114,7 @@ test('a 2D arena with its own landmark keeps the wall clear', () => {
   globalThis.document = { createElement: () => canvas };
   try {
     assert.equal(at(4, 'firewall'), true);
-    assert.equal(at(29, 'chrome'), false);
+    assert.equal(at(29, 'browser_cache'), false);
     assert.equal(at(4, 'firewall', { isTrophyRoom: true }), false);
   } finally { globalThis.document = before; }
 });

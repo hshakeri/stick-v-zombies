@@ -14,7 +14,7 @@
 // This module must never import Three.js (the 2D edition imports it).
 // ============================================================================
 
-import { audio } from '../../js/engine/audio.js?v=11.0';
+import { audio } from '../../js/engine/audio.js?v=11.1';
 
 export const TOY_PRESS_TIME = 0.22;       // seconds of press-in squash after a toy is struck
 export const TOY_READY_PULSE_TIME = 0.7;  // seconds of "ready" pulse when a cooldown finishes
@@ -106,7 +106,7 @@ export const toySfx = {
     return true;
   },
 
-  /** YouTube Pause [8]: a tape-stop pitch dive through a closing filter, then the click of the button. */
+  /** Video Pause [8]: a tape-stop pitch dive through a closing filter, then the click of the button. */
   videoPause() {
     const ctx = beginSfx('videoPause');
     if (!ctx) return false;
@@ -125,7 +125,7 @@ export const toySfx = {
     return true;
   },
 
-  /** YouTube Pause ending [5]: the play-button click, then a tape-start pitch rise (~0.28 s). */
+  /** Video Pause ending [5]: the play-button click, then a tape-start pitch rise (~0.28 s). */
   videoResume() {
     const ctx = beginSfx('videoResume');
     if (!ctx) return false;
@@ -143,7 +143,7 @@ export const toySfx = {
     return true;
   },
 
-  /** Spotify Skip [7]: a quick record scratch, a skip click, then a sub-bass drop. */
+  /** Track Skip [7]: a quick record scratch, a skip click, then a sub-bass drop. */
   trackSkip() {
     const ctx = beginSfx('trackSkip');
     if (!ctx) return false;

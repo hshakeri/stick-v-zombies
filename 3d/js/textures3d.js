@@ -754,53 +754,54 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(4, 4, 2, 1);
       break;
     }
-    case 'youtube_floor': {
-      fillNoisyPixels(ctx, '#18181b', 0.08, 305);
-      drawBevelBorder(ctx, '#27272a', '#09090b');
-      ctx.fillStyle = '#ff0033';
+    // Stages 28 to 31, in the colours of our_apps.js
+    case 'video_studio_floor': {
+      fillNoisyPixels(ctx, '#241c40', 0.07, 305);
+      drawBevelBorder(ctx, '#3b3066', '#17122a');
+      ctx.fillStyle = '#8f7ad6';
       ctx.fillRect(1, 14, 10, 1);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#fff6dc';
       ctx.fillRect(11, 14, 2, 1);
-      ctx.fillStyle = '#3f3f46';
+      ctx.fillStyle = '#4a3d78';
       ctx.fillRect(13, 14, 2, 1);
       break;
     }
-    case 'chrome_floor': {
-      fillNoisyPixels(ctx, '#292a2d', 0.06, 315);
-      drawBevelBorder(ctx, '#3c4043', '#171717');
-      ctx.fillStyle = '#4285f4';
-      ctx.fillRect(2, 2, 2, 2);
-      ctx.fillStyle = '#ea4335';
-      ctx.fillRect(12, 2, 2, 2);
-      ctx.fillStyle = '#fbbc05';
-      ctx.fillRect(12, 12, 2, 2);
-      ctx.fillStyle = '#34a853';
-      ctx.fillRect(2, 12, 2, 2);
+    case 'browser_cache_floor': {
+      fillNoisyPixels(ctx, '#213157', 0.06, 315);
+      drawBevelBorder(ctx, '#33487c', '#152038');
+      // A row of doors, one of them open
+      ctx.fillStyle = '#2c4070';
+      ctx.fillRect(3, 5, 4, 7);
+      ctx.fillRect(9, 5, 4, 7);
+      ctx.fillStyle = '#d9a640';
+      ctx.fillRect(12, 6, 1, 6);
+      ctx.fillStyle = '#152038';
+      ctx.fillRect(6, 8, 1, 1);
       break;
     }
-    case 'spotify_floor': {
-      fillNoisyPixels(ctx, '#121212', 0.07, 325);
-      drawBevelBorder(ctx, '#27272a', '#09090b');
+    case 'music_player_floor': {
+      fillNoisyPixels(ctx, '#1c1133', 0.07, 325);
+      drawBevelBorder(ctx, '#33225e', '#120a22');
       const eqHeights = [4, 9, 6, 11];
       for (let i = 0; i < 4; i++) {
         const bx = 2 + i * 3;
         const bh = eqHeights[i];
-        ctx.fillStyle = '#1db954';
+        ctx.fillStyle = '#3f2a7d';
         ctx.fillRect(bx, 14 - bh, 2, bh);
-        ctx.fillStyle = '#86efac';
+        ctx.fillStyle = '#a98448';
         ctx.fillRect(bx, 13 - bh, 2, 1);
       }
       break;
     }
     case 'slides_floor': {
-      fillNoisyPixels(ctx, '#f8f9fa', 0.03, 335);
-      drawBevelBorder(ctx, '#ffffff', '#dadce0');
-      ctx.fillStyle = '#e8eaed';
+      fillNoisyPixels(ctx, '#fbf6ea', 0.03, 335);
+      drawBevelBorder(ctx, '#ffffff', '#ded3ba');
+      ctx.fillStyle = '#ebe2cd';
       ctx.fillRect(0, 7, 16, 1);
       ctx.fillRect(7, 0, 1, 16);
-      ctx.fillStyle = '#fbbc04';
+      ctx.fillStyle = '#ffc24a';
       ctx.fillRect(2, 2, 3, 2);
-      ctx.fillStyle = '#4285f4';
+      ctx.fillStyle = '#9b7bff';
       ctx.fillRect(12, 12, 2, 2);
       break;
     }
@@ -1299,9 +1300,9 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'desert_pyramid': return 'sandstone';
     case 'far_lands': return 'far_lands_stone';
     case 'the_sift': return 'sift_grass';
-    case 'youtube': return 'youtube_floor';
-    case 'chrome': return 'chrome_floor';
-    case 'spotify': return 'spotify_floor';
+    case 'video_studio': return 'video_studio_floor';
+    case 'browser_cache': return 'browser_cache_floor';
+    case 'music_player': return 'music_player_floor';
     case 'slides': return 'slides_floor';
     case 'rocket_corp_exterior': return 'rocket_plaza_asphalt';
     case 'rocket_corp': return 'rocket_corp_floor';

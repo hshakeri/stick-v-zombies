@@ -4,7 +4,7 @@
 //   - 34-Stage Campaign + 11-Boss Trophy Room (Stages 18–34: Stronghold,
 //     The End, Aether, Ancient City + Warden, Pale Garden + Creaking,
 //     Ice Caves, Desert Pyramid Interior, Minecraft Overworld, The Far Lands,
-//     The Sift, YouTube Studio, Google Chrome, Spotify Player, Google Slides,
+//     The Sift, Video Studio, Browser Cache, Music Player, Slide Deck,
 //     Outside Rocket Corp, Rocket Corp HQ + Mercenaries, Zero-Day + H4C3R)
 //   - Prominent Level Selector (Title Screen, Top HUD & Pause Menu)
 //   - Full 2D Creative Sandbox Mode (God Mode, 2D Flight, Freeze AI, 8 Weapons,
@@ -16,19 +16,19 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.0';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.1';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=11.0';
-import { input } from '../js/engine/input.js?v=11.0';
-import { particles } from '../js/engine/particles.js?v=11.0';
-import { Player } from '../js/entities/player.js?v=11.0';
-import { waves } from '../js/systems/waves.js?v=11.0';
-import { combat } from '../js/systems/combat.js?v=11.0';
-import { shop } from '../js/systems/shop.js?v=11.0';
-import { projectiles } from '../js/entities/projectiles.js?v=11.0';
-import { allies } from '../js/entities/allies.js?v=11.0';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.0';
-import { save } from '../js/systems/save.js?v=11.0';
+import { audio } from '../js/engine/audio.js?v=11.1';
+import { input } from '../js/engine/input.js?v=11.1';
+import { particles } from '../js/engine/particles.js?v=11.1';
+import { Player } from '../js/entities/player.js?v=11.1';
+import { waves } from '../js/systems/waves.js?v=11.1';
+import { combat } from '../js/systems/combat.js?v=11.1';
+import { shop } from '../js/systems/shop.js?v=11.1';
+import { projectiles } from '../js/entities/projectiles.js?v=11.1';
+import { allies } from '../js/entities/allies.js?v=11.1';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.1';
+import { save } from '../js/systems/save.js?v=11.1';
 
 import {
   OVERWORLD_OUTPOST_BLOCKS,
@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=13.4';
+} from '../3d/js/campaign3d.js?v=13.5';
 import {
   bowsyMarioState,
   updateBowsyMarioWorld,
   resetBowsyMarioWorld
-} from '../3d/js/bowsy_mario.js?v=2.6';
+} from '../3d/js/bowsy_mario.js?v=2.7';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,14 +61,14 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=10.9';
-import { speech3d } from '../3d/js/speech3d.js?v=12.1';
+import { speech3d } from '../3d/js/speech3d.js?v=12.2';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=12.4';
+} from '../3d/js/purple_ally.js?v=12.5';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=13.7';
+} from '../3d/js/gameplay_features.js?v=13.8';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -98,12 +98,12 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=13.1';
+} from './arenas2d.js?v=13.2';
 import {
   install2DBossAndWeaponRenderers,
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from './bosses2d.js?v=12.9';
+} from './bosses2d.js?v=13.0';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -116,7 +116,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=3.2';
+} from '../3d/js/game_feel.js?v=3.3';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -129,49 +129,49 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=2.3';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.5';
+} from '../3d/js/combo_cam.js?v=2.4';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.6';
 import { drawStageFloor2D } from './floors2d.js?v=1.0';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.5';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.3';
-import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.1';
-import { bossActs } from '../3d/js/boss_acts.js?v=1.1';
-import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=1.0';
-import { installDaily } from '../3d/js/daily_ui.js?v=1.0';
-import { outline } from '../3d/js/outline.js?v=1.0';
-import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=1.0';
-import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.0';
-import { forkTime, installForks } from '../3d/js/choices.js?v=1.1';
-import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=1.1';
-import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.2';
-import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=1.2';
-import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.3';
+} from '../3d/js/hazard_ai.js?v=2.6';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.4';
+import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.2';
+import { bossActs } from '../3d/js/boss_acts.js?v=1.2';
+import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=1.1';
+import { installDaily } from '../3d/js/daily_ui.js?v=1.1';
+import { outline } from '../3d/js/outline.js?v=1.1';
+import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=1.1';
+import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.1';
+import { forkTime, installForks } from '../3d/js/choices.js?v=1.2';
+import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=1.2';
+import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.3';
+import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=1.3';
+import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.4';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.5';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.6';
-import { installVoices } from '../3d/js/voice_fx.js?v=1.4';
+import { installVoices } from '../3d/js/voice_fx.js?v=1.5';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
-import { createCast } from '../3d/js/story_cast.js?v=1.4';
+import { createCast } from '../3d/js/story_cast.js?v=1.5';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.0';
-import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.4';
-import { FightTalk } from '../3d/js/fight_talk.js?v=1.6';
+import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.5';
+import { FightTalk } from '../3d/js/fight_talk.js?v=1.7';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=2.2';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.6';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.2';
+} from '../3d/js/combat_juice.js?v=2.3';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.7';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.3';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.2';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
-import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.2';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.3';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.5';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
@@ -179,7 +179,7 @@ import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.0';
 // Backgrounds in arenas2d.js that paint their own ground.
 const OWN_GROUND_THEMES_2D = new Set([
   'dark_core', 'stronghold', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands',
-  'the_sift', 'youtube', 'chrome', 'spotify', 'slides', 'rocket_corp_exterior', 'rocket_corp'
+  'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp'
 ]);
 
 // Fighters within this many px of a pool edge light up its warning cue.
@@ -213,10 +213,10 @@ export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 25, label: '25: ⛏️ Minecraft Overworld' },
   { value: 26, label: '26: 👾 The Far Lands — Mutated Enderman' },
   { value: 27, label: '27: ✨ The Sift — Fourth Dimension' },
-  { value: 28, label: '28: ▶️ YouTube Studio' },
-  { value: 29, label: '29: 🌐 Google Chrome' },
-  { value: 30, label: '30: 🎧 Spotify Player' },
-  { value: 31, label: '31: 📊 Google Slides' },
+  { value: 28, label: '28: 👁️ Video Studio' },
+  { value: 29, label: '29: 🚪 Browser Cache' },
+  { value: 30, label: '30: 🎧 Music Player' },
+  { value: 31, label: '31: 📊 Slide Deck' },
   { value: 32, label: '32: 🏢 Outside Rocket Corp' },
   { value: 33, label: '33: 🕶️ Rocket Corp HQ — The Mercenaries' },
   { value: 34, label: '34: ⌁ Zero-Day Mainframe — H4C3R' },
@@ -258,10 +258,10 @@ function ensure2DExpansionDOM() {
       { stage: '25', label: '⛏️ 25: Overworld' },
       { stage: '26', label: '🌀 26: Far Lands (Mutated Enderman)' },
       { stage: '27', label: '✨ 27: The Sift' },
-      { stage: '28', label: '▶️ 28: YouTube' },
-      { stage: '29', label: '🌐 29: Chrome' },
-      { stage: '30', label: '🎧 30: Spotify' },
-      { stage: '31', label: '📊 31: Slides' },
+      { stage: '28', label: '👁️ 28: Video Studio' },
+      { stage: '29', label: '🚪 29: Browser Cache' },
+      { stage: '30', label: '🎧 30: Music Player' },
+      { stage: '31', label: '📊 31: Slide Deck' },
       { stage: '32', label: '🏢 32: Outside Rocket Corp' }
     ];
     for (const entry of extraPills) {
@@ -604,8 +604,8 @@ export function install2DExpansion(game) {
     if (player?._activeAttacker) return formatAttackerDeathMessage(player._activeAttacker);
 
     if (sandbox.activeDamagePhase === 'stage_hazards') {
-      return stageManager.theme === 'youtube'
-        ? 'The Second Coming was vaporized by a YouTube Skip-Ad Laser'
+      return stageManager.theme === 'video_studio'
+        ? 'The Second Coming was vaporized by a Skip-Ad Laser'
         : 'The Second Coming was vaporized by a Security Laser';
     }
 
@@ -727,9 +727,9 @@ export function install2DExpansion(game) {
         stageManager.theme === 'overworld' ||
         stageManager.theme === 'far_lands' ||
         stageManager.theme === 'the_sift' ||
-        stageManager.theme === 'youtube' ||
-        stageManager.theme === 'chrome' ||
-        stageManager.theme === 'spotify' ||
+        stageManager.theme === 'video_studio' ||
+        stageManager.theme === 'browser_cache' ||
+        stageManager.theme === 'music_player' ||
         stageManager.theme === 'slides' ||
         stageManager.theme === 'rocket_corp_exterior';
       if (!suppressLegacyMotifs) {
@@ -2171,7 +2171,7 @@ export function install2DExpansion(game) {
       return;
     }
 
-    // 5. Enemy Waves Update (with Freeze AI, YouTube Pause Freeze, Attacker Death Tracking, Void Fall & Lava Burn)
+    // 5. Enemy Waves Update (with Freeze AI, Video Pause Freeze, Attacker Death Tracking, Void Fall & Lava Burn)
     try {
       if (!sandbox.freezeAI && mega.videoPauseTimer <= 0) {
         for (let i = 0; i < waves.zombies.length; i++) {

@@ -9,19 +9,19 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.0';
-import { installArsenal } from '../3d/js/arsenal.js?v=1.1';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.1';
+import { installArsenal } from '../3d/js/arsenal.js?v=1.2';
 import {
   EnderDragonBoss,
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=13.4';
+} from '../3d/js/campaign3d.js?v=13.5';
 import {
   BowsyMarioBoss,
   bowsyMarioState
-} from '../3d/js/bowsy_mario.js?v=2.6';
+} from '../3d/js/bowsy_mario.js?v=2.7';
 
 let installed2DBosses = false;
 

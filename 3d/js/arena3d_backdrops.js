@@ -5,7 +5,20 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=2.1';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=2.2';
+import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.0';
+
+const SCREEN_CHART = Object.freeze([88, 128, 104, 150]);
+function fill(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+function write(ctx, text, x, y, color, font, align = 'left') {
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  ctx.font = font;
+  ctx.fillText(text, x, y);
+}
 
 export const MONITOR_BACKDROPS = {
   drawAncientCityCavernBackdrop(ctx, w, h, sm) {
@@ -240,333 +253,138 @@ export const MONITOR_BACKDROPS = {
     ctx.fillText(sm.isObjectiveComplete ? 'VIRABOTS: NEUTRALIZED' : 'VIRABOT CANISTERS: ARMED', w - 32, h - 21);
   },
 
-  drawYouTubeMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Dark Mode YouTube Chrome
-    ctx.fillStyle = '#0f0f0f';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#181818';
-    ctx.fillRect(0, 0, w, 58);
+  // Stages 28 to 31: the screens of the four apps (names, colours and marks in our_apps.js).
+  drawVideoStudioBackdrop(ctx, w, h, sm) {
+    const a = APPS[28];
+    fill(ctx, 0, 0, w, h, a.back);
+    fill(ctx, 0, 0, w, 58, a.panel);
+    drawWordmark(ctx, 28, 24, 29, 42);
+    fill(ctx, 384, 12, 420, 34, a.back);
+    write(ctx, `🔍 ${a.search}`, 400, 35, a.soft, '16px monospace');
 
-    // YouTube Red Logo Pill + Title + Search Bar
-    ctx.fillStyle = '#ff0033';
-    ctx.fillRect(28, 13, 52, 32);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(48, 20);
-    ctx.lineTo(48, 38);
-    ctx.lineTo(66, 29);
-    ctx.closePath();
-    ctx.fill();
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('YouTube Studio', 90, 37);
-
-    ctx.fillStyle = '#121212';
-    ctx.fillRect(320, 12, 420, 34);
-    ctx.strokeStyle = '#303030';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(320, 12, 420, 34);
-    ctx.fillStyle = '#aaaaaa';
-    ctx.font = '16px monospace';
-    ctx.fillText('🔍 stickman vs zombies — live stream', 336, 35);
-
-    // 2. Central 16:9 Video Frame + Up Next Sidebar
-    ctx.fillStyle = '#050505';
-    ctx.fillRect(28, 72, 668, 292);
-    ctx.strokeStyle = '#272727';
+    // The player, and who is watching
+    fill(ctx, 28, 72, 668, 292, '#0e0a1c');
+    ctx.strokeStyle = a.line;
+    ctx.lineWidth = 3;
     ctx.strokeRect(28, 72, 668, 292);
-
-    // Red Progress Bar & Playhead
-    ctx.fillStyle = '#3f3f3f';
-    ctx.fillRect(42, 344, 640, 6);
-    ctx.fillStyle = '#ff0033';
-    ctx.fillRect(42, 344, sm.isObjectiveComplete ? 640 : 410, 6);
+    const done = sm.isObjectiveComplete;
+    fill(ctx, 42, 344, 640, 6, a.line);
+    fill(ctx, 42, 344, done ? 640 : 410, 6, a.soft);
+    ctx.fillStyle = PAPER;
     ctx.beginPath();
-    ctx.arc(42 + (sm.isObjectiveComplete ? 640 : 410), 347, 8, 0, Math.PI * 2);
+    ctx.arc(42 + (done ? 640 : 410), 347, 8, 0, Math.PI * 2);
     ctx.fill();
+    write(ctx, done ? '✓ THE STREAM IS CUT' : '● LIVE: THE MISSING FRAME', 362, 128, done ? '#8ff0b0' : a.main, 'bold 24px monospace', 'center');
+    write(ctx, done ? 'PORTAL OPEN' : 'VIEWERS: ONE', 362, 172, PAPER, 'bold 34px monospace', 'center');
+    write(ctx, 'STAY WITH THE RED DOT. JUMP THE SKIP-AD LASER.', 362, 214, '#ffd166', 'bold 18px monospace', 'center');
 
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff0033';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText('● LIVE PREMIERE // 1080p60 HD', 362, 138);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 30px monospace';
-    ctx.fillText(
-      sm.isObjectiveComplete ? '✓ STREAM STABILIZED — PORTAL OPEN' : '▶ STICKMAN VS VIRAL UPLOAD HORDE',
-      362,
-      192
-    );
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('WATCH OUT FOR SKIP-AD LASER & BUFFERING SCRUBBER!', 362, 236);
+    for (let i = 0; i < a.next.length; i++) {
+      const [color, title, length] = a.next[i];
+      const y = 72 + i * 98;
+      fill(ctx, 714, y, 282, 86, a.panel);
+      fill(ctx, 722, y + 10, 88, 66, color);
+      drawEye(ctx, 766, y + 43, 52, 0.6);
+      write(ctx, title, 820, y + 36, PAPER, 'bold 15px sans-serif');
+      write(ctx, `${length}  ${i ? '1 view' : '1 viewer'}`, 820, y + 58, a.soft, '13px monospace');
+    }
 
-    // Up Next Sidebar Cards
-    const cards = [
-      { title: 'Animation vs. YouTube', views: '48M views', col: '#ff0033' },
-      { title: 'Orange Combo Guide', views: '12M views', col: '#f97316' },
-      { title: 'Next App: Chrome ➔', views: 'Autoplay ON', col: '#38bdf8' }
-    ];
-    cards.forEach((c, idx) => {
-      const cy = 72 + idx * 98;
-      ctx.fillStyle = '#1f1f1f';
-      ctx.fillRect(714, cy, 282, 86);
-      ctx.fillStyle = c.col;
-      ctx.fillRect(722, cy + 10, 88, 66);
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.font = 'bold 15px sans-serif';
-      ctx.fillText(c.title, 820, cy + 36);
-      ctx.fillStyle = '#aaaaaa';
-      ctx.font = '13px monospace';
-      ctx.fillText(c.views, 820, cy + 58);
-    });
-
-    // 3. Subscribe & Like Bar Footer
-    ctx.fillStyle = '#181818';
-    ctx.fillRect(0, h - 60, w, 60);
-    ctx.fillStyle = '#ff0033';
-    ctx.fillRect(28, h - 46, 178, 34);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 17px sans-serif';
-    ctx.fillText('🔔 SUBSCRIBED 10M', 117, h - 23);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('👍 998K  •  AUTOPLAY: CHROME.EXE', w - 28, h - 23);
+    fill(ctx, 0, h - 60, w, 60, a.panel);
+    fill(ctx, 28, h - 46, 178, 34, a.soft);
+    write(ctx, 'STAY A MINUTE?', 117, h - 23, INK, 'bold 17px sans-serif', 'center');
+    write(ctx, '1 LIKE  •  0 FRIENDS  •  UP NEXT: AJAR', w - 28, h - 23, a.soft, 'bold 18px monospace', 'right');
   },
 
-  drawChromeMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Chrome Tab Strip + Omnibox Toolbar
-    ctx.fillStyle = '#202124';
-    ctx.fillRect(0, 0, w, 46);
-    const tabs = [
-      { label: '🔵 New Tab', col: '#4285f4', active: true },
-      { label: '🔴 YouTube', col: '#ea4335', active: false },
-      { label: '🟡 Extensions', col: '#fbbc05', active: false },
-      { label: '🟢 Downloads', col: '#34a853', active: false }
-    ];
-    tabs.forEach((t, idx) => {
-      const tx = 18 + idx * 212;
-      ctx.fillStyle = t.active ? '#35363a' : '#292a2d';
-      ctx.fillRect(tx, 8, 202, 38);
-      ctx.fillStyle = t.col;
-      ctx.fillRect(tx, 8, 202, 4);
-      ctx.fillStyle = '#e8eaed';
-      ctx.textAlign = 'left';
-      ctx.font = 'bold 15px sans-serif';
-      ctx.fillText(t.label, tx + 14, 33);
-    });
+  drawBrowserCacheBackdrop(ctx, w, h, sm) {
+    const a = APPS[29];
+    fill(ctx, 0, 0, w, 46, a.panel);
+    for (let i = 0; i < 4; i++) {
+      const x = 18 + i * 212;
+      fill(ctx, x, 8, 202, 38, i ? a.back : a.line);
+      fill(ctx, x, 8, 202, 4, a.accents[i]);
+      write(ctx, a.tabs[i], x + 14, 33, PAPER, 'bold 15px sans-serif');
+    }
+    fill(ctx, 0, 46, w, 48, a.line);
+    fill(ctx, 126, 54, w - 210, 32, a.back);
+    write(ctx, '←  →  ↻', 24, 77, a.soft, 'bold 18px sans-serif');
+    write(ctx, a.address, 144, 76, a.soft, '16px monospace');
 
-    ctx.fillStyle = '#35363a';
-    ctx.fillRect(0, 46, w, 48);
-    ctx.fillStyle = '#202124';
-    ctx.fillRect(126, 54, w - 210, 32);
-    ctx.fillStyle = '#9aa0a6';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('←  →  ↻', 24, 77);
-    ctx.fillStyle = '#8ab4f8';
-    ctx.font = '16px monospace';
-    ctx.fillText('🔒 https://chrome.google.com/stick-vs-zombies/arena', 144, 76);
+    // The page: no network, and an hourglass that stopped waiting (the open door stands in front of it, in 3D)
+    fill(ctx, 0, 94, w, h - 144, a.back);
+    write(ctx, sm.isObjectiveComplete ? '✓ EVERY TAB IS CLOSED. PORTAL OPEN' : 'SOMEBODY LEFT A TAB OPEN', w / 2, 264, PAPER, 'bold 32px sans-serif', 'center');
+    write(ctx, 'NO INTERNET. STILL RUNNING. MIND THE PLUGS.', w / 2, 298, a.soft, 'bold 18px monospace', 'center');
+    fill(ctx, 60, h - 78, w - 120, 3, a.accents[0]);
+    drawHourglass(ctx, 160, h - 78, 0.95, 0.12, 14);
+    drawPlug(ctx, 300, h - 78, 0.8);
+    drawPlug(ctx, 850, h - 78, 0.8, -1);
 
-    // 2. Browser Viewport + Offline Dino Horizon (the four-colour ring hangs in front of it, in 3D)
-    ctx.fillStyle = '#f8f9fa';
-    ctx.fillRect(0, 94, w, h - 144);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#202124';
-    ctx.font = 'bold 30px sans-serif';
-    ctx.fillText(
-      sm.isObjectiveComplete ? '✓ ALL ROGUE TABS CLOSED — PORTAL OPEN' : '🌐 GOOGLE CHROME // MULTI-TAB SANDBOX',
-      w / 2,
-      264
-    );
-    ctx.fillStyle = '#5f6368';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('ERR_ZOMBIE_OVERFLOW  •  DINO RUNNER ACTIVE  •  RIDE THE DOWNLOAD BAR', w / 2, 298);
-
-    // Pixel Desert Ground Line + T-Rex Silhouette
-    ctx.fillStyle = '#535353';
-    ctx.fillRect(60, h - 78, w - 120, 3);
-    ctx.fillRect(140, h - 110, 22, 32);
-    ctx.fillRect(148, h - 122, 24, 16);
-    ctx.fillRect(830, h - 106, 12, 28);
-    ctx.fillRect(862, h - 114, 14, 36);
-
-    // 3. Chrome Downloads Shelf Footer
-    ctx.fillStyle = '#202124';
-    ctx.fillRect(0, h - 50, w, 50);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#8ab4f8';
-    ctx.font = 'bold 17px monospace';
-    ctx.fillText('⬇ spotify_setup.exe — Complete', 28, h - 19);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#34a853';
-    ctx.fillText('SANDBOX: PROTECTED', w - 28, h - 19);
+    fill(ctx, 0, h - 50, w, 50, a.panel);
+    write(ctx, '⬇ humdinger_setup.exe: done', 28, h - 19, a.soft, 'bold 17px monospace');
+    write(ctx, 'DOORS SHUT: 0 OF 4', w - 28, h - 19, a.accents[2], 'bold 17px monospace', 'right');
   },
 
-  drawSpotifyMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Matte Black & Electric Green Spotify Desktop App
-    ctx.fillStyle = '#121212';
-    ctx.fillRect(0, 0, w, h);
+  drawMusicPlayerBackdrop(ctx, w, h, sm) {
+    const a = APPS[30];
+    fill(ctx, 0, 0, w, h, '#1c1133');
+    fill(ctx, 0, 0, 236, h - 68, '#120a22');
+    drawWordmark(ctx, 30, 14, 38, 36);
+    for (let i = 0; i < 6; i++) write(ctx, a.lists[i], 24, 96 + i * 38, i === 4 ? a.peak : a.soft, i === 4 ? 'bold 16px sans-serif' : '15px sans-serif');
 
-    // Left Library Sidebar
-    ctx.fillStyle = '#090909';
-    ctx.fillRect(0, 0, 236, h - 68);
-    ctx.fillStyle = '#1db954';
-    ctx.beginPath();
-    ctx.arc(42, 38, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('Spotify', 70, 46);
-
-    const playlists = ['🏠 Home', '🔍 Search', '📚 Your Library', '🔥 Stickman Beats', '⚡ Boss Fight Mix', '🎧 AvM Lo-Fi'];
-    playlists.forEach((pl, idx) => {
-      ctx.fillStyle = idx === 3 ? '#1db954' : '#b3b3b3';
-      ctx.font = idx === 3 ? 'bold 16px sans-serif' : '15px sans-serif';
-      ctx.fillText(pl, 24, 96 + idx * 38);
-    });
-
-    // 2. Main Playlist Header + 20-Bar Green Spectrum Equalizer
     const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(236, 0, 236, 220) : null;
     if (grad && typeof grad.addColorStop === 'function') {
-      grad.addColorStop(0, '#1db954');
-      grad.addColorStop(1, '#121212');
-      ctx.fillStyle = grad;
-    } else {
-      ctx.fillStyle = '#15803d';
+      grad.addColorStop(0, '#6a43d6');
+      grad.addColorStop(1, '#1c1133');
     }
-    ctx.fillRect(236, 0, w - 236, 178);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 16px monospace';
-    ctx.fillText('VERIFIED PLAYLIST • STAGE 30', 268, 46);
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(
-      sm.isObjectiveComplete ? '✓ TRACK CLEARED — PORTAL OPEN' : '🎧 STICKMAN BASS DROP MIX',
-      268,
-      94
-    );
-    ctx.fillStyle = '#dcfce7';
-    ctx.font = 'bold 17px monospace';
-    ctx.fillText('RIDE THE GREEN EQUALIZER LIFTS  •  DROP THE BEAT ON ZOMBIES', 268, 132);
-
-    // Spectrum Visualizer Bars
+    fill(ctx, 236, 0, w - 236, 178, grad || '#43307a');
+    write(ctx, 'HUMMED BY ZOMBIES • STAGE 30', 268, 46, PAPER, 'bold 16px monospace');
+    write(ctx, sm.isObjectiveComplete ? '✓ TRACK CLEARED. PORTAL OPEN' : 'STICKMAN BASS DROP MIX', 268, 94, PAPER, 'bold 34px sans-serif');
+    write(ctx, 'RIDE THE LIFTS  •  THEY STRIKE ON THE BEAT', 268, 132, a.peak, 'bold 17px monospace');
     for (let i = 0; i < 20; i++) {
-      const bx = 268 + i * 36;
+      const x = 268 + i * 36;
       const bh = 36 + ((i * 43 + 19) % 130);
-      ctx.fillStyle = i % 3 === 0 ? '#4ade80' : '#1db954';
-      ctx.fillRect(bx, h - 84 - bh, 24, bh);
+      fill(ctx, x, h - 84 - bh, 24, bh, i % 3 ? '#5b3bb0' : a.main);
+      fill(ctx, x, h - 90 - bh, 24, 5, a.peak);
     }
 
-    // 3. Bottom Now-Playing Transport Bar
-    ctx.fillStyle = '#181818';
-    ctx.fillRect(0, h - 68, w, 68);
-    ctx.fillStyle = '#1db954';
-    ctx.fillRect(0, h - 68, w, 3);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('♫ DJ Second Coming — Bassline Brawl', 28, h - 34);
-    ctx.fillStyle = '#1db954';
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText('⏮   ⏸   ⏭   🔀   🔁', 28, h - 12);
-    ctx.textAlign = 'right';
-    ctx.fillText('🔊 100%  •  NEXT: GOOGLE SLIDES', w - 28, h - 24);
+    fill(ctx, 0, h - 68, w, 68, a.panel);
+    fill(ctx, 0, h - 68, w, 3, a.main);
+    write(ctx, '♫ DJ Second Coming: Bassline Brawl', 28, h - 34, PAPER, 'bold 18px sans-serif');
+    write(ctx, '⏮   ⏸   ⏭   🔀   🔁', 28, h - 12, a.soft, 'bold 15px monospace');
+    write(ctx, '🔊 100%  •  NEXT: WOBBLY EASEL', w - 28, h - 24, a.peak, 'bold 15px monospace', 'right');
   },
 
-  drawSlidesMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Google Slides Gold Header & Workspace Toolbar
-    ctx.fillStyle = '#f8f9fa';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#fbbc04';
-    ctx.fillRect(0, 0, w, 52);
+  drawSlideDeckBackdrop(ctx, w, h, sm) {
+    const a = APPS[31];
+    fill(ctx, 0, 0, w, h, a.back);
+    fill(ctx, 0, 0, w, 52, a.main);
+    write(ctx, `${a.name}: ${a.file}`, 24, 34, INK, 'bold 23px sans-serif');
+    fill(ctx, w - 208, 10, 182, 32, INK);
+    write(ctx, '▶ PRESENT', w - 117, 32, a.main, 'bold 16px sans-serif', 'center');
+    fill(ctx, 0, 52, w, 34, a.panel);
+    write(ctx, `${a.menu}   |   Marker 18pt`, 24, 74, a.soft, 'bold 15px monospace');
 
-    ctx.fillStyle = '#202124';
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 23px sans-serif';
-    ctx.fillText('📊 Stickman_vs_Zombies_Q4_Deck.slides', 24, 34);
-
-    // Slideshow Button Pill
-    ctx.fillStyle = '#202124';
-    ctx.fillRect(w - 208, 10, 182, 32);
-    ctx.fillStyle = '#fbbc04';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.fillText('▶ SLIDESHOW', w - 117, 32);
-
-    // Secondary Editor Ribbon
-    ctx.fillStyle = '#edf2fa';
-    ctx.fillRect(0, 52, w, 34);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#444746';
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText('File  Edit  View  Insert  Slide  Arrange  Tools   |   B  I  U  ⊞  🎨  Transition: Slide', 24, 74);
-
-    // 2. Left Filmstrip Thumbnails
-    ctx.fillStyle = '#e8eaed';
-    ctx.fillRect(0, 86, 178, h - 86);
+    fill(ctx, 0, 86, 178, h - 86, '#ded3ba');
+    ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) {
-      const ty = 100 + i * 82;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(26, ty, 132, 68);
-      ctx.strokeStyle = i === 1 ? '#fbbc04' : '#bdc1c6';
-      ctx.lineWidth = i === 1 ? 4 : 2;
-      ctx.strokeRect(26, ty, 132, 68);
-      ctx.fillStyle = '#3c4043';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText(`${i + 1}`, 10, ty + 38);
+      const y = 100 + i * 82;
+      fill(ctx, 26, y, 132, 68, '#ffffff');
+      ctx.strokeStyle = i === 1 ? '#a86a1c' : a.line;
+      ctx.strokeRect(26, y, 132, 68);
+      write(ctx, `${i + 1}`, 10, y + 38, a.soft, 'bold 13px monospace');
     }
 
-    // 3. Central 16:9 Presentation Canvas with Selection Handles & 4-Color Chart
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(212, 104, 774, 314);
-    ctx.strokeStyle = '#dadce0';
-    ctx.lineWidth = 3;
+    fill(ctx, 212, 104, 774, 314, '#ffffff');
+    ctx.strokeStyle = INK;
     ctx.strokeRect(212, 104, 774, 314);
-
-    // Blue Free-Transform Title Box
-    ctx.strokeStyle = '#1a73e8';
-    ctx.lineWidth = 2;
+    fill(ctx, 200, 418, 798, 12, a.wood);
+    ctx.setLineDash?.([12, 7]);
+    ctx.strokeStyle = a.accents[3];
     ctx.strokeRect(244, 124, 710, 74);
-    [244, 599, 954].forEach((hx) => {
-      [124, 198].forEach((hy) => {
-        ctx.fillStyle = '#1a73e8';
-        ctx.fillRect(hx - 4, hy - 4, 8, 8);
-      });
-    });
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#202124';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.fillText(
-      sm.isObjectiveComplete ? '✓ PRESENTATION COMPLETE — PORTAL OPEN' : 'SLIDE 02: HOW TO ERASE ZOMBIES',
-      264,
-      170
-    );
-
-    const bullets = [
-      '• Grab the Giant Pink Eraser pickup!',
-      '• Jump across Text Boxes & Chart Bars',
-      '• Next Stop: Outside Rocket Corp HQ'
-    ];
-    bullets.forEach((b, idx) => {
-      ctx.fillStyle = '#3c4043';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(b, 256, 242 + idx * 42);
-    });
-
-    // 4-Color Bar Chart on Right Side of Slide
-    const chartCols = ['#4285f4', '#ea4335', '#fbbc04', '#34a853'];
-    const chartHeights = [88, 128, 104, 162];
-    chartCols.forEach((col, idx) => {
-      const bx = 742 + idx * 52;
-      const bh = chartHeights[idx];
-      ctx.fillStyle = col;
-      ctx.fillRect(bx, 392 - bh, 36, bh);
-    });
+    ctx.setLineDash?.([]);
+    write(ctx, sm.isObjectiveComplete ? '✓ LAST SLIDE. PORTAL OPEN' : 'SLIDE 02: HOW TO ERASE ZOMBIES', 264, 170, INK, 'bold 28px sans-serif');
+    write(ctx, '• Grab the Giant Pink Eraser!', 256, 242, '#3a3f5c', 'bold 18px sans-serif');
+    write(ctx, '• Read the title, then mind the floor', 256, 284, '#3a3f5c', 'bold 18px sans-serif');
+    write(ctx, '• Next stop: outside Rocket Corp HQ', 256, 326, '#3a3f5c', 'bold 18px sans-serif');
+    drawTowerChart(ctx, 742, 400, 36, 16, SCREEN_CHART);
   },
 
   drawRocketCorpControlRoom(ctx, w, h, sm) {
@@ -1193,7 +1011,7 @@ export const MONITOR_BACKDROPS = {
 
     ctx.fillStyle = '#f9a8d4';
     ctx.font = 'bold 18px monospace';
-    ctx.fillText('SONOROUS NOTE BLOCK PORTAL  •  WHITE SIFT TREES & ICHOR POOLS  •  NEXT: YOUTUBE', w / 2, 128);
+    ctx.fillText('SONOROUS NOTE BLOCK PORTAL  •  WHITE SIFT TREES & ICHOR POOLS  •  NEXT: LONELYVISION', w / 2, 128);
 
     // 4. Siftslate Footer Bar
     ctx.fillStyle = '#1b1326';

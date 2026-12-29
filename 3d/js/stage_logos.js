@@ -160,19 +160,19 @@ const MARKS = {
   ],
   // 7. The last edit ---------------------------------------------------------------
   28: [ // one viewer
-    solid('M6 50Q26 20 50 20Q74 20 94 50Q74 80 50 80Q26 80 6 50Z', PAPER), solid(circle(50, 50, 23), '#ff3b5e', 4), flat('M42 37L64 50L42 63Z', '#ffffff')
+    solid('M6 50Q26 20 50 20Q74 20 94 50Q74 80 50 80Q26 80 6 50Z', PAPER), solid(circle(50, 50, 23), '#ff3b5e', 4), flat(circle(50, 50, 10), INK), flat(circle(54, 45, 4), '#ffffff')
   ],
   29: [ // a tab left open, with music leaking out
     solid('M10 24H40L46 34H86V84H10Z', '#4a86ff'), flat('M14 42H82V80H14Z', '#dcebff'), solid('M30 80V50H56V80Z', INK, 2), solid('M30 50L50 44V74L30 80Z', '#ffc24a', 4),
     ...wire('M66 62V40L80 36V54', '#ff5d8f', 5), solid(circle(62, 63, 5.5) + circle(76, 56, 5.5), '#ff5d8f', 3.5)
   ],
   30: [ // the record that counts down
-    solid(circle(46, 54, 36), '#1a1c2b'), stroke(circle(46, 54, 26) + circle(46, 54, 19), '#4b5070', 2.5), solid(circle(46, 54, 12), '#3ddc7a', 3.5), flat(circle(46, 54, 3), INK),
+    solid(circle(46, 54, 36), '#1a1c2b'), stroke(circle(46, 54, 26) + circle(46, 54, 19), '#4b5070', 2.5), solid(circle(46, 54, 12), '#8f63ff', 3.5), flat(circle(46, 54, 3), INK),
     ...wire('M84 12V38L66 58', '#e8ecf6', 5), solid(circle(84, 14, 7), '#ff5d8f', 3.5)
   ],
   31: [ // the slide with the tower on it
     stroke('M50 74L32 94M50 74L68 94', INK, 9), stroke('M50 74L32 94M50 74L68 94', '#c98a4a', 4), solid('M10 16H90V74H10Z', PAPER), flat('M12.5 18.5H87.5V27H12.5Z', '#ffc24a'),
-    solid('M22 66V52H34V66Z', '#4a86ff', 3.5), solid('M40 66V44H52V66Z', '#53c96f', 3.5), solid('M58 66V38L67 28L76 38V66Z', '#ff4c69', 3.5)
+    solid('M22 66V52H34V66Z', '#4a86ff', 3.5), solid('M40 66V44H52V66Z', '#9b7bff', 3.5), solid('M58 66V38L67 28L76 38V66Z', '#ff4c69', 3.5)
   ],
   32: [ // the rocket behind the barrier
     solid('M50 6Q70 24 66 58H34Q30 24 50 6Z', '#eef1f8'), solid('M34 42L20 62L34 60ZM66 42L80 62L66 60Z', '#ff6b2e', 4), solid(circle(50, 34, 8), '#45c2ff', 4), solid('M42 58H58L50 76Z', '#ffb02e', 4),
@@ -300,7 +300,7 @@ export class DoorSign {
 
 /** 2D themes that already have a landmark of their own to look at. */
 const HAS_LANDMARK = new Set(['dark_core', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid',
-  'overworld', 'far_lands', 'the_sift', 'youtube', 'chrome', 'spotify', 'slides', 'rocket_corp_exterior', 'rocket_corp']);
+  'overworld', 'far_lands', 'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp']);
 const MURAL_SIZE = 380;
 let mural = null;
 /** A large, faint mark far behind the fight, so a 2D arena has something to be remembered by. */

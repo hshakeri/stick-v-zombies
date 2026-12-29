@@ -4,7 +4,7 @@
 // the field, as a call-in when they are elsewhere, and not at all before they
 // have joined.
 // ============================================================================
-import { FRIEND_JOINS } from './story.js?v=1.4';
+import { FRIEND_JOINS } from './story.js?v=1.5';
 
 const SAME_PERSON = {
   chosen_one: 'chosen', creeking: 'creaking', mutant_enderman: 'mutated_enderman',

@@ -9,9 +9,9 @@
 // `at(x, y, z)` turns a place in the arena into a point to draw at; the 2D arena
 // is already in place, so it needs none.
 // ============================================================================
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.0';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.1';
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
-import { stageRules, ZONE_DEPTH } from './stage_rules.js?v=1.0';
+import { stageRules, ZONE_DEPTH } from './stage_rules.js?v=1.1';
 
 const stay = (x, y) => ({ x, y, scale: 1 });
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -170,7 +170,7 @@ const PROPS = {
     path(c, [-46, -3, 46, -3], INK, 9); path(c, [-46, -3, 46, -3], 'rgba(255,255,255,.75)', 4);
     disc(c, 0, -26, r + 8, p.on ? 'rgba(255, 59, 94, .3)' : 'rgba(255,255,255,.14)', null);
     disc(c, 0, -26, r, p.on ? '#ff2f55' : '#9aa1b5', INK, 5);
-    path(c, [-6, -36, 11, -26, -6, -16, -6, -36], null, 0, '#ffffff');
+    disc(c, -7, -34, 5, 'rgba(255, 255, 255, .85)', null);
   },
   switch(c, p) {
     box(c, -6, -44, 12, 44, 3, '#5b6178');

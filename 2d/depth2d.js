@@ -12,6 +12,9 @@
 // ============================================================================
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=10.9';
+import { APPS } from '../3d/js/our_apps.js?v=1.0';
+
+const AJAR_TABS = APPS[29].accents;
 
 export const DEPTH_PARALLAX = Object.freeze({
   FAR: 0.28,
@@ -256,37 +259,37 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     bokehTint: '#5eead4',
     motif: 'sift_meadow'
   },
-  youtube: {
-    farTint: '#ff0033',
-    midTint: '#f87171',
-    hazeTop: 'rgba(15, 15, 15, 0)',
-    hazeMid: 'rgba(69, 10, 10, 0.16)',
-    hazeBottom: 'rgba(24, 24, 27, 0.30)',
-    bokehTint: '#fca5a5',
-    motif: 'youtube_ui'
+  video_studio: {
+    farTint: '#6f58b8',
+    midTint: '#b9a5ff',
+    hazeTop: 'rgba(23, 18, 42, 0)',
+    hazeMid: 'rgba(74, 61, 120, 0.18)',
+    hazeBottom: 'rgba(36, 28, 64, 0.30)',
+    bokehTint: '#ffb3c4',
+    motif: 'video_cards'
   },
-  chrome: {
-    farTint: '#4285f4',
-    midTint: '#34a853',
-    hazeTop: 'rgba(32, 33, 36, 0)',
+  browser_cache: {
+    farTint: '#4a86ff',
+    midTint: '#ffc24a',
+    hazeTop: 'rgba(21, 32, 56, 0)',
     hazeMid: 'rgba(30, 58, 138, 0.14)',
     hazeBottom: 'rgba(23, 37, 84, 0.24)',
-    bokehTint: '#93c5fd',
-    motif: 'chrome_tabs'
+    bokehTint: '#ffe28c',
+    motif: 'browser_tabs'
   },
-  spotify: {
-    farTint: '#1db954',
-    midTint: '#4ade80',
-    hazeTop: 'rgba(10, 14, 12, 0)',
-    hazeMid: 'rgba(6, 78, 59, 0.18)',
-    hazeBottom: 'rgba(5, 46, 22, 0.30)',
-    bokehTint: '#86efac',
-    motif: 'spotify_eq'
+  music_player: {
+    farTint: '#5b3bb0',
+    midTint: '#8f63ff',
+    hazeTop: 'rgba(18, 10, 34, 0)',
+    hazeMid: 'rgba(67, 48, 122, 0.20)',
+    hazeBottom: 'rgba(31, 20, 56, 0.32)',
+    bokehTint: '#ffd166',
+    motif: 'equalizer'
   },
   slides: {
-    farTint: '#fbbc04',
-    midTint: '#f59e0b',
-    hazeTop: 'rgba(248, 249, 250, 0)',
+    farTint: '#ffc24a',
+    midTint: '#c98a4a',
+    hazeTop: 'rgba(236, 228, 210, 0)',
     hazeMid: 'rgba(254, 243, 199, 0.14)',
     hazeBottom: 'rgba(226, 232, 240, 0.22)',
     bokehTint: '#fde08a',
@@ -518,33 +521,35 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fillStyle = tint;
         ctx.fillRect(cx - 7, groundLocalY - h * 0.8, 14, h * 0.82);
       }
-    } else if (motif === 'youtube_ui') {
-      // Distant blurred 16:9 video recommendation cards & glowing Play button badges
+    } else if (motif === 'video_cards') {
+      // Distant blurred video cards, each with one pair of eyes on it
       const cardY = 125 + ((hash >> 2) % 290);
       const cardW = w * 0.92;
       const cardH = Math.round(cardW * 0.56);
-      ctx.fillStyle = isMidLayer ? '#27272a' : '#18181b';
+      ctx.fillStyle = isMidLayer ? '#3b3066' : '#241c40';
       ctx.fillRect(cx - cardW * 0.5, cardY, cardW, cardH);
-      ctx.fillStyle = '#ff0033';
+      ctx.fillStyle = '#b9a5ff';
       ctx.fillRect(cx - cardW * 0.5, cardY + cardH - 5, cardW * 0.65, 5);
-      ctx.fillRect(cx - 16, cardY + cardH * 0.5 - 11, 32, 22);
-    } else if (motif === 'chrome_tabs') {
-      // Distant blurred multi-tab browser windows accented with Google's 4 brand colors
-      const googlePalette = ['#4285f4', '#ea4335', '#fbbc05', '#34a853'];
-      const accent = googlePalette[i % 4];
+      ctx.fillStyle = '#fff6dc';
+      ctx.beginPath();
+      ctx.arc(cx, cardY + cardH * 0.45, 13, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (motif === 'browser_tabs') {
+      // Distant blurred browser windows, their tabs in Ajar's colours
+      const accent = AJAR_TABS[i % 4];
       const winY = 115 + ((hash >> 2) % 295);
       const winH = 95 + (hash % 75);
-      ctx.fillStyle = isMidLayer ? '#3c4043' : '#292a2d';
+      ctx.fillStyle = isMidLayer ? '#3d5490' : '#213157';
       ctx.fillRect(cx - w * 0.48, winY, w * 0.96, winH);
       ctx.fillStyle = accent;
       ctx.fillRect(cx - w * 0.48, winY, w * 0.52, 14);
-    } else if (motif === 'spotify_eq') {
-      // Distant blurred #1db954 equalizer spectrum columns & floating vinyl halos
+    } else if (motif === 'equalizer') {
+      // Distant blurred equalizer columns & floating vinyl halos
       const bars = 4;
       const barW = Math.max(12, Math.floor((w * 0.68) / bars) - 5);
       for (let b = 0; b < bars; b++) {
         const bh = 70 + (((hash + b * 43) % 190));
-        ctx.fillStyle = b % 2 === 0 ? '#1db954' : tint;
+        ctx.fillStyle = b % 2 === 0 ? '#5b3bb0' : tint;
         ctx.fillRect(cx - w * 0.34 + b * (barW + 6), groundLocalY - bh, barW, bh + 20);
       }
       if (i % 3 === 0) {
@@ -559,13 +564,13 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
       const slideH = Math.round(slideW * 0.56);
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(cx - slideW * 0.5, slideY, slideW, slideH);
-      ctx.fillStyle = '#fbbc04';
+      ctx.fillStyle = '#ffc24a';
       ctx.fillRect(cx - slideW * 0.5, slideY, slideW, 13);
-      ctx.fillStyle = '#4285f4';
+      ctx.fillStyle = '#4a86ff';
       ctx.fillRect(cx - slideW * 0.3, slideY + slideH - 36, 16, 26);
-      ctx.fillStyle = '#ea4335';
+      ctx.fillStyle = '#ff5d8f';
       ctx.fillRect(cx - slideW * 0.08, slideY + slideH - 46, 16, 36);
-      ctx.fillStyle = '#34a853';
+      ctx.fillStyle = '#9b7bff';
       ctx.fillRect(cx + slideW * 0.14, slideY + slideH - 30, 16, 20);
     } else if (motif === 'stronghold_vault') {
       // Distant blurred stone-brick dungeon arches, iron grates & flickering torch/Eye-of-Ender glimmers

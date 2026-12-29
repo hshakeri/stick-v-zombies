@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.7';
-import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.2';
-import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.3';
-import { SaveSystem } from '../js/systems/save.js?v=11.0';
-import { Player } from '../js/entities/player.js?v=11.0';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=2.0';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.8';
+import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.3';
+import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.4';
+import { SaveSystem } from '../js/systems/save.js?v=11.1';
+import { Player } from '../js/entities/player.js?v=11.1';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=2.1';
 import { ENCORES } from '../3d/js/encore.js?v=1.0';
 import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.3';
 
@@ -208,7 +208,7 @@ test('the cart and wipe need confirmed damage within a single pass', () => {
 
 test('Pause requires two different victims in the same freeze', () => {
   const { mega } = start(28);
-  mega.spawnStageToys({ theme: 'youtube' });
+  mega.spawnStageToys({ theme: 'video_studio' });
   const toy = mega.stageToys[0], z = foe();
   mega.triggerStageToy(toy, {}, []);
   mega.encore.strike('combo_1', z, {});
@@ -223,7 +223,7 @@ test('Pause requires two different victims in the same freeze', () => {
 });
 
 test('Skip and Chime follow-ups need a survivor of this pulse, before its stun expires', () => {
-  for (const [stage, theme] of [[30,'spotify'],[27,'the_sift']]) {
+  for (const [stage, theme] of [[30,'music_player'],[27,'the_sift']]) {
     for (const id of ['uppercut', 'weapon_pencil']) {
       const { mega, route, clear } = start(stage);
       mega.spawnStageToys({ theme });

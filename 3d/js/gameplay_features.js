@@ -4,33 +4,33 @@
 //   2. Playable Stickman Character Select (8 Fighters w/ Unique Passives)
 //   3. Boss Rush Mode (13 Bosses), Endless Horde Mode (Mutators) & Stage Ranks
 //   4. Tag-Team Ally Combo Synergies (Purple+King, Blue+Yellow, Red+Green, TCO+Orange)
-//   5. Interactive Stage Toys (Slime Pads, Minecart, YouTube Pause, Spotify Skip,
+//   5. Interactive Stage Toys (Slime Pads, Minecart, Video Pause, Track Skip,
 //      Slides Wipe & Interactive Trophy Room Rematch)
 //   6. Combat Depth: Perfect Dodge ("FRAME PERFECT!"), Rare Loot Drops & 1-of-3 Perks
 //   7. Secret Boss Integration (Herobrine & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.0';
-import { particles } from '../../js/engine/particles.js?v=11.0';
-import { audio } from '../../js/engine/audio.js?v=11.0';
-import { combat } from '../../js/systems/combat.js?v=11.0';
-import { save } from '../../js/systems/save.js?v=11.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
-import { speech3d } from './speech3d.js?v=12.1';
-import { speakerKey } from './story_cast.js?v=1.4';
-import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.4';
-import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=13.0';
-import { ARSENAL } from './arsenal.js?v=1.1';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.1';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.1';
+import { particles } from '../../js/engine/particles.js?v=11.1';
+import { audio } from '../../js/engine/audio.js?v=11.1';
+import { combat } from '../../js/systems/combat.js?v=11.1';
+import { save } from '../../js/systems/save.js?v=11.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.1';
+import { speech3d } from './speech3d.js?v=12.2';
+import { speakerKey } from './story_cast.js?v=1.5';
+import { drawPurpleElytraWings2D } from './purple_ally.js?v=12.5';
+import { HerobrineBoss, VictimBoss } from './secret_bosses.js?v=13.1';
+import { ARSENAL } from './arsenal.js?v=1.2';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.2';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { BowsyMarioBoss } from './bowsy_mario.js?v=2.6';
-import { getComboCam } from './combo_cam.js?v=2.3';
+import { BowsyMarioBoss } from './bowsy_mario.js?v=2.7';
+import { getComboCam } from './combo_cam.js?v=2.4';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.3';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.2';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.4';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.3';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=1.6';
+import { SquadArrivals } from './progression.js?v=1.7';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -53,7 +53,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=2.1';
+} from './stage_toy_fx.js?v=2.2';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -89,7 +89,7 @@ const LOOT_ICONS_2D = Object.freeze({
 });
 const TOY_ACCENT_2D = Object.freeze({
   app_pause_btn: '#ef4444',
-  app_skip_btn: '#22c55e',
+  app_skip_btn: '#8f63ff',
   app_sift_chime: '#2dd4bf',
   app_present_btn: '#facc15'
 });
@@ -982,12 +982,12 @@ export class MegaFeaturesController {
     } else if (theme === 'the_sift') {
       // 100 wide so the 'TIDE CHIME' label clears the 3 px frame.
       this.stageToys.push(createAppConsoleToy('sift_chime', 'app_sift_chime', groundY, 100, '🎵 TIDE CHIME'));
-    } else if (theme === 'youtube') {
-      this.stageToys.push(createAppConsoleToy('yt_pause', 'app_pause_btn', groundY, 78, '⏸️ PAUSE'));
-    } else if (theme === 'spotify') {
-      this.stageToys.push(createAppConsoleToy('sp_skip', 'app_skip_btn', groundY, 78, '⏭️ SKIP'));
+    } else if (theme === 'video_studio') {
+      this.stageToys.push(createAppConsoleToy('app_pause', 'app_pause_btn', groundY, 78, '⏸️ PAUSE'));
+    } else if (theme === 'music_player') {
+      this.stageToys.push(createAppConsoleToy('app_skip', 'app_skip_btn', groundY, 78, '⏭️ SKIP'));
     } else if (theme === 'slides') {
-      this.stageToys.push(createAppConsoleToy('sl_present', 'app_present_btn', groundY, 96, '▶ PRESENT'));
+      this.stageToys.push(createAppConsoleToy('app_present', 'app_present_btn', groundY, 96, '▶ PRESENT'));
     }
   }
 
@@ -1332,7 +1332,7 @@ export class MegaFeaturesController {
     this._toyQuality2D = (stageManager?.qualityTier2D | 0);
     if (this._slideWipePunchCd > 0) this._slideWipePunchCd = Math.max(0, this._slideWipePunchCd - dt);
 
-    // YouTube Pause: count down, then one play cue on the frame it runs out.
+    // Video Pause: count down, then one play cue on the frame it runs out.
     if (this.videoPauseTimer > 0) {
       this.videoPauseTimer = Math.max(0, this.videoPauseTimer - dt);
       if (this.videoPauseTimer <= 0) this.onVideoPauseEnded(groundY);

@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.0';
-import { audio } from '../engine/audio.js?v=11.0';
-import { projectiles } from '../entities/projectiles.js?v=11.0';
-import { speech } from '../engine/speech.js?v=11.0';
-import { combat } from './combat.js?v=11.0';
-import { save } from './save.js?v=11.0';
+import { particles } from '../engine/particles.js?v=11.1';
+import { audio } from '../engine/audio.js?v=11.1';
+import { projectiles } from '../entities/projectiles.js?v=11.1';
+import { speech } from '../engine/speech.js?v=11.1';
+import { combat } from './combat.js?v=11.1';
+import { save } from './save.js?v=11.1';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -212,7 +212,7 @@ buildStage1Desktop() {
 	this.desktopIcons = [
 		{ x: -850, y: -80, label: 'Recycle Bin', icon: '🗑️' },
 		{ x: -850, y: -200, label: 'My Computer', icon: '💻' },
-		{ x: -850, y: -320, label: 'Chrome.exe', icon: '🌐' },
+		{ x: -850, y: -320, label: 'Ajar.exe', icon: '🚪' },
 		{ x: -500, y: -420, label: 'Minecraft.exe', icon: '⛏️' },
 		{ x: 200, y: -420, label: 'Stickman_v2.fla', icon: '🎬' },
 		{ x: 850, y: -80, label: 'Exit_Portal.exe', icon: '🚪' },

@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.3';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.4';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.0';
-import { Camera } from '../js/engine/camera.js?v=11.0';
-import { input } from '../js/engine/input.js?v=11.0';
-import { particles } from '../js/engine/particles.js?v=11.0';
-import { audio } from '../js/engine/audio.js?v=11.0';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.0';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.0';
-import { projectiles } from '../js/entities/projectiles.js?v=11.0';
-import { allies } from '../js/entities/allies.js?v=11.0';
-import { weapons } from '../js/entities/weapons.js?v=11.0';
-import { StageManager } from '../js/systems/stages.js?v=11.0';
-import { waves } from '../js/systems/waves.js?v=11.0';
-import { combat } from '../js/systems/combat.js?v=11.0';
-import { shop } from '../js/systems/shop.js?v=11.0';
-import { save } from '../js/systems/save.js?v=11.0';
+import { Game } from '../js/main.js?v=11.1';
+import { Camera } from '../js/engine/camera.js?v=11.1';
+import { input } from '../js/engine/input.js?v=11.1';
+import { particles } from '../js/engine/particles.js?v=11.1';
+import { audio } from '../js/engine/audio.js?v=11.1';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.1';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.1';
+import { projectiles } from '../js/entities/projectiles.js?v=11.1';
+import { allies } from '../js/entities/allies.js?v=11.1';
+import { weapons } from '../js/entities/weapons.js?v=11.1';
+import { StageManager } from '../js/systems/stages.js?v=11.1';
+import { waves } from '../js/systems/waves.js?v=11.1';
+import { combat } from '../js/systems/combat.js?v=11.1';
+import { shop } from '../js/systems/shop.js?v=11.1';
+import { save } from '../js/systems/save.js?v=11.1';
 
 import {
   EnderDragonBoss,
@@ -34,7 +34,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.4';
+} from '../3d/js/campaign3d.js?v=13.5';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
@@ -42,11 +42,11 @@ import {
   resetBowsyMarioWorld,
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
-} from '../3d/js/bowsy_mario.js?v=2.6';
-import { clipFor } from '../3d/js/voice_fx.js?v=1.4';
+} from '../3d/js/bowsy_mario.js?v=2.7';
+import { clipFor } from '../3d/js/voice_fx.js?v=1.5';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=1.1';
-import { speech3d } from '../3d/js/speech3d.js?v=12.1';
+import { ACTS } from '../3d/js/boss_acts.js?v=1.2';
+import { speech3d } from '../3d/js/speech3d.js?v=12.2';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -56,30 +56,30 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=13.1';
+} from '../2d/arenas2d.js?v=13.2';
 import {
   drawBowsyMarioProjectiles2D,
   drawCuredMarios2D
-} from '../2d/bosses2d.js?v=12.9';
+} from '../2d/bosses2d.js?v=13.0';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.5';
+} from '../2d/depth2d.js?v=11.6';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.5';
+} from '../2d/expansion2d.js?v=14.6';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=12.4';
+} from '../3d/js/purple_ally.js?v=12.5';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.0';
+} from '../3d/js/secret_bosses.js?v=13.1';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -89,10 +89,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=13.7';
+} from '../3d/js/gameplay_features.js?v=13.8';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.0';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.0';
+import { Zombie } from '../js/entities/zombies.js?v=11.1';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.1';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -106,7 +106,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=3.2';
+} from '../3d/js/game_feel.js?v=3.3';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -131,7 +131,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.3';
+} from '../3d/js/combo_cam.js?v=2.4';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -257,7 +257,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.2"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.5"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.6"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -652,7 +652,7 @@ test('2D Expansion [8] Depth-of-Field, Cached Offscreen Far/Mid Blur, Parallax, 
   resetGlobalSystems();
 
   // 1. Theme depth profiles cover classic, open-edge, Stronghold, App Gauntlet, Outside Rocket Corp, and expanded biomes cleanly
-  for (const theme of ['desktop', 'minecraft', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands', 'youtube', 'chrome', 'spotify', 'slides', 'rocket_corp_exterior', 'rocket_corp', 'zero_day', 'trophy']) {
+  for (const theme of ['desktop', 'minecraft', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp', 'zero_day', 'trophy']) {
     const profile = getDepthProfile2D(theme);
     assert.ok(profile.farTint && profile.midTint && profile.bokehTint, `theme ${theme} must provide full depth palette`);
   }
@@ -1146,48 +1146,48 @@ test('2D Expansion [12] All 30 Placed Block Voxel Textures, KeyV Isolation & E-K
   resetGlobalSystems();
 });
 
-test('2D Expansion [13] Dedicated App Levels (Stages 28–31): YouTube, Chrome, Spotify & Slides Arenas, Vertical Equalizer Lifts, Eraser Pickup & Depth Motifs', () => {
+test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Ajar, Humdinger & Wobbly Easel, Vertical Equalizer Lifts, Eraser Pickup & Depth Motifs', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
 
   const expectedApps = [
     {
       stage: 28,
-      theme: 'youtube',
-      stageName: 'YouTube Studio',
-      motif: 'youtube_ui',
+      theme: 'video_studio',
+      stageName: 'Video Studio',
+      motif: 'video_cards',
       staticCount: 3,
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 16,
-      uiSnippet: 'YouTube'
+      uiSnippet: 'Lonelyvision'
     },
     {
       stage: 29,
-      theme: 'chrome',
-      stageName: 'Google Chrome',
-      motif: 'chrome_tabs',
+      theme: 'browser_cache',
+      stageName: 'Browser Cache',
+      motif: 'browser_tabs',
       staticCount: 4,
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 16,
-      uiSnippet: 'chrome.google.com/stick-vs-zombies/arena'
+      uiSnippet: 'ajar://left-open/stick-vs-zombies'
     },
     {
       stage: 30,
-      theme: 'spotify',
-      stageName: 'Spotify Player',
-      motif: 'spotify_eq',
+      theme: 'music_player',
+      stageName: 'Music Player',
+      motif: 'equalizer',
       staticCount: 3,
       movingCount: 2,
       movingAxis: 'y',
       waveTotal: 16,
-      uiSnippet: 'Spotify'
+      uiSnippet: 'Humdinger'
     },
     {
       stage: 31,
       theme: 'slides',
-      stageName: 'Google Slides',
+      stageName: 'Slide Deck',
       motif: 'slides_deck',
       staticCount: 4,
       movingCount: 1,
@@ -1241,10 +1241,10 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): YouTube, Chrome, 
     assert.equal(totalQueuedAndActive, app.waveTotal, `${app.stageName} must queue ${app.waveTotal} enemies`);
 
     if (app.stage === 28) {
-      assert.equal(game.stageManager.laserHazards.length, 1, 'Stage 28 YouTube must feature the red skip-ad/buffering laser hazard');
+      assert.equal(game.stageManager.laserHazards.length, 1, 'Stage 28 Lonelyvision must feature the red skip-ad/buffering laser hazard');
     }
     if (app.stage === 31) {
-      assert.ok(game.weaponPickup && game.weaponPickup.type === 'eraser', 'Stage 31 Google Slides must spawn the Giant Pink Eraser pickup');
+      assert.ok(game.weaponPickup && game.weaponPickup.type === 'eraser', 'Stage 31 Slide Deck must spawn the Giant Pink Eraser pickup');
     }
 
     calls.save = 0;
@@ -1257,7 +1257,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): YouTube, Chrome, 
     assert.equal(game.reportedLayerErrors.size, 0, `Stage ${app.stage} (${app.theme}) must render with zero 2D layer errors`);
     assert.ok(
       calls.fillText.some((t) => t.includes(app.uiSnippet)),
-      `Stage ${app.stage} (${app.theme}) must render authentic ${app.uiSnippet} app chrome`
+      `Stage ${app.stage} (${app.theme}) must sign itself ${app.uiSnippet}`
     );
     assert.ok(
       !calls.fillText.some((t) => t.includes('🪟 START') || t.includes('Stick_vs_Zombies.exe')),
@@ -1265,7 +1265,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): YouTube, Chrome, 
     );
   }
 
-  // 3. Verify Stage 30 Spotify's vertical bouncing equalizer lift (`axis: 'y'`) carries Orange smoothly upward & downward
+  // 3. Verify Stage 30 Humdinger's vertical bouncing equalizer lift (`axis: 'y'`) carries Orange smoothly upward & downward
   controller.jumpToStage(30);
   const bassLift = game.stageManager.movingPlatforms[0];
   assert.equal(bassLift.title, 'Equalizer_Bass_W');
@@ -1287,11 +1287,11 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): YouTube, Chrome, 
   assert.equal(
     game.player.standingPlatform,
     bassLift,
-    'Orange must stay grounded on the vertically bouncing Spotify equalizer lift'
+    'Orange must stay grounded on the vertically bouncing Humdinger equalizer lift'
   );
   assert.ok(
     Math.abs(game.player.y - (bassLift.y - bassLift.height)) <= 6,
-    'Orange y position must ride flush with the moving Spotify equalizer lift top'
+    'Orange y position must ride flush with the moving Humdinger equalizer lift top'
   );
 
   resetGlobalSystems();
@@ -1432,7 +1432,7 @@ test('2D Expansion [15] How You Died Attribution & Game Over Death Banner: Zombi
     else globalThis.document = prevDoc;
   }
 
-  // 3. End-to-end Stage 28 YouTube Skip-Ad Laser kill -> records YouTube Skip-Ad Laser death cause
+  // 3. End-to-end Stage 28 Lonelyvision Skip-Ad Laser kill -> records Lonelyvision Skip-Ad Laser death cause
   controller.jumpToStage(28, { freshStart: true, creative: false });
   controller.nukeAllEnemies();
   const laser = game.stageManager.laserHazards[0];
@@ -1446,7 +1446,7 @@ test('2D Expansion [15] How You Died Attribution & Game Over Death Banner: Zombi
   assert.equal(game.player.isDead, true);
   assert.equal(
     controller.getLastDeathReason(),
-    'The Second Coming was vaporized by a YouTube Skip-Ad Laser'
+    'The Second Coming was vaporized by a Skip-Ad Laser'
   );
 
   // 4. End-to-end Stage 7 Nether Lava Pool kill -> records "tried to swim in lava"
@@ -2265,22 +2265,22 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   assert.ok(Math.abs(cart.vx) > 200, 'Minecart must roll forward when kicked');
   assert.ok(bowlingTarget.hp < hpBeforeCart, 'Rolling Minecart must bowl through zombies');
 
-  // 3. Stage 28 YouTube Pause, Stage 30 Spotify Skip, Stage 31 Slides Present
+  // 3. Stage 28 Video Pause, Stage 30 Track Skip, Stage 31 Slides Present
   controller.jumpToStage(28);
   const ytPause = mega.stageToys.find((t) => t.kind === 'app_pause_btn');
-  assert.ok(ytPause, 'Stage 28 YouTube must spawn interactive Pause button');
+  assert.ok(ytPause, 'Stage 28 Lonelyvision must spawn interactive Pause button');
   const frozenFoe = controller.spawnCreativeEntity('walker');
   mega.triggerStageToy(ytPause, game.player, [frozenFoe], game.camera, 0);
-  assert.equal(mega.videoPauseTimer, 3.5, 'Hitting YouTube Pause must set 3.5s video freeze timer');
-  assert.ok(frozenFoe.freezeTimer > 0, 'YouTube Pause must freeze enemies');
+  assert.equal(mega.videoPauseTimer, 3.5, 'Hitting Video Pause must set 3.5s video freeze timer');
+  assert.ok(frozenFoe.freezeTimer > 0, 'Video Pause must freeze enemies');
 
   controller.jumpToStage(30);
   const spSkip = mega.stageToys.find((t) => t.kind === 'app_skip_btn');
-  assert.ok(spSkip, 'Stage 30 Spotify must spawn interactive Skip button');
+  assert.ok(spSkip, 'Stage 30 Humdinger must spawn interactive Skip button');
   const stunnedFoe = controller.spawnCreativeEntity('brute');
   mega.triggerStageToy(spSkip, game.player, [stunnedFoe], game.camera, 0);
   for (let i = 0; i < 40; i++) mega.updateStageToys(1 / 60, game.player, [stunnedFoe], game.camera, game.stageManager, 0); // the pulse expands
-  assert.ok(stunnedFoe.stunTimer > 0, 'Spotify Skip must stun enemies with a bass drop');
+  assert.ok(stunnedFoe.stunTimer > 0, 'Track Skip must stun enemies with a bass drop');
 
   controller.jumpToStage(31);
   const slPresent = mega.stageToys.find((t) => t.kind === 'app_present_btn');
@@ -2651,13 +2651,13 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, 
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Verify campaign placement: The Far Lands (26) -> The Sift (27) -> YouTube Studio (28)
+  // 1. Verify campaign placement: The Far Lands (26) -> The Sift (27) -> Video Studio (28)
   const opt26 = STAGE_OPTIONS_2D.find((o) => o.value === 26);
   const opt27 = STAGE_OPTIONS_2D.find((o) => o.value === 27);
   const opt28 = STAGE_OPTIONS_2D.find((o) => o.value === 28);
   assert.ok(opt26 && opt26.label.includes('The Far Lands'));
   assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift');
-  assert.ok(opt28 && opt28.label.includes('YouTube Studio'), 'Stage 28 must be YouTube Studio right after The Sift');
+  assert.ok(opt28 && opt28.label.includes('Video Studio'), 'Stage 28 must be Video Studio right after The Sift');
 
   // Verify Depth-of-Field profile & offscreen plane baking for sift_meadow motif
   assert.equal(getDepthProfile2D('the_sift').motif, 'sift_meadow');
@@ -2686,7 +2686,7 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, 
   assert.equal(game.stageManager.currentStage, 27);
   assert.equal(game.stageManager.theme, 'the_sift');
   assert.equal(game.stageManager.stageName, 'The Sift');
-  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /YOUTUBE/i);
+  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /LONELYVISION/i);
   assert.equal(game.stageManager.platforms.length, 3);
   assert.equal(game.stageManager.movingPlatforms.length, 1);
   assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Tides_Ichor_Ferry');

@@ -5,7 +5,7 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.2';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.3';
 import {
   StickRig3D,
   CreeperLordRig3D,
@@ -16,12 +16,12 @@ import {
   CreakingBossRig3D,
   MutatedEndermanRig3D,
   BowsyMarioRig3D
-} from './models3d.js?v=12.5';
+} from './models3d.js?v=12.6';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.1';
-import { laserWarmup } from './hazard_ai.js?v=2.5';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.2';
+import { laserWarmup } from './hazard_ai.js?v=2.6';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 import {
   EMPTY_MONITOR_BEAT,
@@ -42,12 +42,13 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.1';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.1';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.2';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.2';
+} from './arena3d_shared.js?v=2.2';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.2';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.3';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.3';
 import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.0';
-import { drawWallBand } from './stage_logos.js?v=1.2';
+import { drawWallBand } from './stage_logos.js?v=1.3';
+import { lidAt } from './our_apps.js?v=1.0';
 
 export {
   WORLD_TO_3D,
@@ -61,7 +62,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=2.1';
+} from './arena3d_shared.js?v=2.2';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -393,11 +394,12 @@ export class Arena3DBuilder {
     this._siftSporeClock = 0;
     this._siftRiftPhase = 0;
     this._siftPortalFlash = 0;
-    this.youtubePlayMonument = null;
-    this.chromeLogoGroup = null;
-    this.spotifyEqualizerBars = [];
-    this.spotifyVinylDisc = null;
+    this.lonelyEye = null;
+    this.ajarDoor = null;
+    this.equalizerBars = [];
+    this.vinylDisc = null;
     this.slidesChartBars = [];
+    this.wobblyEasel = null;
     this.overworldClouds = [];
     this.overworldWaterMesh = null;
     this.groundHoles = [];
@@ -656,10 +658,10 @@ export class Arena3DBuilder {
       overworld: 0x4ade80,
       far_lands: 0xe879f9,
       the_sift: 0x2dd4bf,
-      youtube: 0xff0033,
-      chrome: 0x4285f4,
-      spotify: 0x1db954,
-      slides: 0xfbbc04,
+      video_studio: 0xb9a5ff,
+      browser_cache: 0x4a86ff,
+      music_player: 0x8f63ff,
+      slides: 0xffc24a,
       rocket_corp_exterior: 0xff6b00,
       rocket_corp: 0xff6b00,
       zero_day: 0x00f5ff,
@@ -890,9 +892,9 @@ export class Arena3DBuilder {
       : (theme === 'aether' ? 'holystone'
       : (theme === 'ancient_city' ? 'deepslate_tiles'
       : (theme === 'pale_garden' ? 'pale_oak_log'
-      : (theme === 'youtube' ? 'youtube_floor'
-      : (theme === 'chrome' ? 'chrome_floor'
-      : (theme === 'spotify' ? 'spotify_floor'
+      : (theme === 'video_studio' ? 'video_studio_floor'
+      : (theme === 'browser_cache' ? 'browser_cache_floor'
+      : (theme === 'music_player' ? 'music_player_floor'
       : (theme === 'slides' ? 'slides_floor'
       : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
       : (theme === 'lucky_orb' ? 'lucky_block'
@@ -915,7 +917,7 @@ export class Arena3DBuilder {
     slab.receiveShadow = true;
     group.add(slab);
 
-    const isAppTheme = theme === 'youtube' || theme === 'chrome' || theme === 'spotify' || theme === 'slides';
+    const isAppTheme = theme === 'video_studio' || theme === 'browser_cache' || theme === 'music_player' || theme === 'slides';
     const accentHex = p.accent
       ? new THREE.Color(p.accent).getHex()
       : (isMoving && !isAppTheme ? 0x38bdf8 : this.getThemeAccentColor(theme));
@@ -1219,14 +1221,14 @@ export class Arena3DBuilder {
       this.drawOverworldMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'dark_core') {
       this.drawAvA8LakeBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'youtube') {
-      this.drawYouTubeMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'chrome') {
-      this.drawChromeMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'spotify') {
-      this.drawSpotifyMonitorBackdrop(ctx, w, h, sm);
+    } else if (sm.theme === 'video_studio') {
+      this.drawVideoStudioBackdrop(ctx, w, h, sm);
+    } else if (sm.theme === 'browser_cache') {
+      this.drawBrowserCacheBackdrop(ctx, w, h, sm);
+    } else if (sm.theme === 'music_player') {
+      this.drawMusicPlayerBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'slides') {
-      this.drawSlidesMonitorBackdrop(ctx, w, h, sm);
+      this.drawSlideDeckBackdrop(ctx, w, h, sm);
     } else if (getStoryMonitor(sm.theme, sm.currentStage)) {
       drawStoryMonitor(ctx, w, h, sm, keyPieces);
     } else {
@@ -1597,21 +1599,30 @@ export class Arena3DBuilder {
       this.overworldWaterMesh.material.map.offset.x = (this.overworldWaterMesh.material.map.offset.x + dt * 0.09) % 1;
     }
 
-    // Animate App Gauntlet 3D Props (YouTube, Chrome, Spotify, Slides)
+    // Stages 28 to 31: the eye looks around, the door swings, the record turns, the easel wobbles
     const appTime = stageT;
-    if (this.youtubePlayMonument?.playPrism) {
-      const pulse = 1 + Math.sin(appTime * 4.5) * 0.08;
-      this.youtubePlayMonument.playPrism.scale.set(pulse, 1, pulse);
+    if (this.lonelyEye) {
+      this.lonelyEye.iris.position.x = Math.sin(appTime * 0.7) * 1.25;
+      this.lonelyEye.ball.scale.y = 1 - lidAt(appTime) * 0.9;
     }
-    if (this.chromeLogoGroup) {
-      this.chromeLogoGroup.rotation.z -= dt * 1.15;
+    if (this.ajarDoor) {
+      this.ajarDoor.hinge.rotation.y = -0.85 + Math.sin(appTime * 0.9) * 0.4;
+      const notes = this.ajarDoor.notes;
+      for (let i = 0; i < notes.length; i++) {
+        const k = (appTime * 0.16 + i / notes.length) % 1;
+        notes[i].position.set(0.6 + k * 4.4, 3 + k * 4.6, 1.3 + Math.sin(k * 7 + i) * 0.3);
+        notes[i].scale.setScalar(Math.max(0.01, Math.sin(k * Math.PI)));
+      }
     }
-    if (this.spotifyVinylDisc) {
-      this.spotifyVinylDisc.rotation.y += dt * 2.4;
+    if (this.wobblyEasel) {
+      this.wobblyEasel.rotation.z = Math.sin(appTime * 2.2) * 0.022;
     }
-    if (this.spotifyEqualizerBars && this.spotifyEqualizerBars.length > 0) {
-      for (let i = 0; i < this.spotifyEqualizerBars.length; i++) {
-        const entry = this.spotifyEqualizerBars[i];
+    if (this.vinylDisc) {
+      this.vinylDisc.rotation.y += dt * 2.4;
+    }
+    if (this.equalizerBars && this.equalizerBars.length > 0) {
+      for (let i = 0; i < this.equalizerBars.length; i++) {
+        const entry = this.equalizerBars[i];
         const wave = 0.5 + 0.5 * Math.sin(appTime * 7.5 + entry.index * 0.72) * Math.cos(appTime * 3.1 + entry.index * 0.35);
         const h = 1.1 + wave * 5.2;
         entry.barMesh.scale.y = h;
@@ -1625,6 +1636,7 @@ export class Arena3DBuilder {
         const dynH = Math.max(1.2, entry.baseH + Math.sin(appTime * 2.8 + entry.index * 1.1) * 0.45);
         entry.bar.scale.y = dynH;
         entry.bar.position.y = 0.6 + dynH * 0.5;
+        if (entry.roof) entry.roof.position.y = 1.45 + dynH;
       }
     }
 

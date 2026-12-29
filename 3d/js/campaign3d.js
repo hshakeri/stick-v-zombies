@@ -1,14 +1,14 @@
-import { particles } from '../../js/engine/particles.js?v=11.0';
-import { audio } from '../../js/engine/audio.js?v=11.0';
-import { speech3d as speech } from './speech3d.js?v=12.1';
-import { STORY_BEATS } from './story.js?v=1.4';
-import { speakerKey } from './story_cast.js?v=1.4';
-import { combat } from '../../js/systems/combat.js?v=11.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.0';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.0';
+import { particles } from '../../js/engine/particles.js?v=11.1';
+import { audio } from '../../js/engine/audio.js?v=11.1';
+import { speech3d as speech } from './speech3d.js?v=12.2';
+import { STORY_BEATS } from './story.js?v=1.5';
+import { speakerKey } from './story_cast.js?v=1.5';
+import { combat } from '../../js/systems/combat.js?v=11.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.1';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.1';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.1';
 import { paceEncounter } from './encounters.js?v=1.3';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.2';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.3';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.2';
 import {
   dampVx,
@@ -22,7 +22,7 @@ import {
   ENDERMAN_STARE_DWELL,
   ENDERMAN_STARE_RANGE,
   ENDERMAN_STARE_COOLDOWN
-} from './boss_motion.js?v=2.6';
+} from './boss_motion.js?v=2.7';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2701,8 +2701,8 @@ export function resolvePlayerDeathCause(player, fallbackOrOptions = '') {
     wavesMgr = null
   } = fallbackOrOptions || {};
   if (phase === 'stage_hazards') {
-    if (stageTheme === 'youtube') {
-      return 'The Second Coming was vaporized by a YouTube Skip-Ad Laser';
+    if (stageTheme === 'video_studio') {
+      return 'The Second Coming was vaporized by a Skip-Ad Laser';
     }
     return 'The Second Coming was vaporized by a Security Laser';
   }
@@ -3143,13 +3143,13 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 805, y: -125, label: 'Blub_Grove', icon: '🫧', color: '#f9a8d4' }
       ];
     } else if (stage === 28) {
-      // STAGE 28: YOUTUBE STUDIO (Animation vs. YouTube — Viral Player Arena)
-      stageManager.stageName = 'YouTube Studio';
-      stageManager.theme = 'youtube';
+      // STAGE 28: VIDEO STUDIO (Lonelyvision, the video site with one viewer)
+      stageManager.stageName = 'Video Studio';
+      stageManager.theme = 'video_studio';
       stageManager.platforms = [
-        { x: -640, y: -165, width: 250, height: 22, title: 'Up_Next_Queue_01', appType: 'youtube' },
-        { x: 0, y: -275, width: 330, height: 24, title: '1080p_60fps_Player', appType: 'youtube' },
-        { x: 640, y: -165, width: 250, height: 22, title: 'Subscribe_Bell_CTA', appType: 'youtube' }
+        { x: -640, y: -165, width: 250, height: 22, title: 'Watch_Next_01', appType: 'video_studio' },
+        { x: 0, y: -275, width: 330, height: 24, title: 'Front_Row_Player', appType: 'video_studio' },
+        { x: 640, y: -165, width: 250, height: 22, title: 'Please_Stay_Button', appType: 'video_studio' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -3158,7 +3158,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           width: 215,
           height: 20,
           title: 'Timeline_Scrubber',
-          appType: 'youtube',
+          appType: 'video_studio',
           minX: -340,
           maxX: 340,
           speed: 145,
@@ -3170,20 +3170,20 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: -190, y: -36, width: 380, height: 10, timer: 0, cycleDuration: 3.4, activeDuration: 1.35, damage: 18 }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Play_Button', icon: '▶', color: '#ff0033' },
-        { x: -320, y: -340, label: '10M_Diamond', icon: '💎', color: '#38bdf8' },
-        { x: 320, y: -340, label: 'Live_Chat', icon: '💬', color: '#f8fafc' },
-        { x: 800, y: -125, label: 'Skip_Ad_5s', icon: '⏭', color: '#facc15' }
+        { x: -800, y: -125, label: 'Empty_Seat', icon: '🪑', color: '#ff3b5e' },
+        { x: -320, y: -340, label: 'Viewer_No_1', icon: '👁', color: '#b9a5ff' },
+        { x: 320, y: -340, label: 'Quiet_Chat', icon: '💬', color: '#f8fafc' },
+        { x: 800, y: -125, label: 'Skip_In_5s', icon: '⏭', color: '#facc15' }
       ];
     } else if (stage === 29) {
-      // STAGE 29: GOOGLE CHROME (Multi-Tab Browser & Offline Dino Arena)
-      stageManager.stageName = 'Google Chrome';
-      stageManager.theme = 'chrome';
+      // STAGE 29: BROWSER CACHE (Ajar, the browser that never quite closes a tab)
+      stageManager.stageName = 'Browser Cache';
+      stageManager.theme = 'browser_cache';
       stageManager.platforms = [
-        { x: -660, y: -160, width: 240, height: 22, title: 'Tab_01_Search', appType: 'chrome', accent: '#4285f4' },
-        { x: -220, y: -275, width: 235, height: 22, title: 'Omnibox_URL_Bar', appType: 'chrome', accent: '#ea4335' },
-        { x: 230, y: -275, width: 235, height: 22, title: 'Incognito_Window', appType: 'chrome', accent: '#fbbc05' },
-        { x: 660, y: -160, width: 240, height: 22, title: 'DevTools_Console', appType: 'chrome', accent: '#34a853' }
+        { x: -660, y: -160, width: 240, height: 22, title: 'Tab_01_Front_Door', appType: 'browser_cache', accent: '#4a86ff' },
+        { x: -220, y: -275, width: 235, height: 22, title: 'Address_Bar', appType: 'browser_cache', accent: '#ff5d8f' },
+        { x: 230, y: -275, width: 235, height: 22, title: 'Do_Not_Open_Tab', appType: 'browser_cache', accent: '#ffc24a' },
+        { x: 660, y: -160, width: 240, height: 22, title: 'Engine_Room', appType: 'browser_cache', accent: '#9b7bff' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -3192,8 +3192,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           width: 210,
           height: 20,
           title: 'Download_Bar_Chip',
-          appType: 'chrome',
-          accent: '#4285f4',
+          appType: 'browser_cache',
+          accent: '#4a86ff',
           minX: -330,
           maxX: 330,
           speed: 150,
@@ -3202,19 +3202,19 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Offline_Dino', icon: '🦖', color: '#9aa0a6' },
-        { x: -330, y: -345, label: 'Bookmarks_Bar', icon: '★', color: '#fbbc05' },
-        { x: 330, y: -345, label: 'Extensions', icon: '🧩', color: '#34a853' },
-        { x: 810, y: -125, label: 'New_Tab (+)', icon: '🌐', color: '#4285f4' }
+        { x: -810, y: -125, label: 'Still_Waiting', icon: '⏳', color: '#dcebff' },
+        { x: -330, y: -345, label: 'Bookmarks', icon: '★', color: '#ffc24a' },
+        { x: 330, y: -345, label: 'Spare_Keys', icon: '🔑', color: '#9b7bff' },
+        { x: 810, y: -125, label: 'One_More_Tab', icon: '🚪', color: '#4a86ff' }
       ];
     } else if (stage === 30) {
-      // STAGE 30: SPOTIFY PLAYER (Equalizer Spectrum & Vinyl Turntable Arena)
-      stageManager.stageName = 'Spotify Player';
-      stageManager.theme = 'spotify';
+      // STAGE 30: MUSIC PLAYER (Humdinger: equalizer lifts and a turntable)
+      stageManager.stageName = 'Music Player';
+      stageManager.theme = 'music_player';
       stageManager.platforms = [
-        { x: -640, y: -165, width: 245, height: 22, title: 'Liked_Songs_Queue', appType: 'spotify' },
-        { x: 0, y: -290, width: 320, height: 24, title: 'Now_Playing_Vinyl', appType: 'spotify' },
-        { x: 640, y: -165, width: 245, height: 22, title: 'Bass_Boost_Mixer', appType: 'spotify' }
+        { x: -640, y: -165, width: 245, height: 22, title: 'Stuck_In_Your_Head', appType: 'music_player' },
+        { x: 0, y: -290, width: 320, height: 24, title: 'Now_Playing_Vinyl', appType: 'music_player' },
+        { x: 640, y: -165, width: 245, height: 22, title: 'Bass_Boost_Mixer', appType: 'music_player' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -3223,7 +3223,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           width: 175,
           height: 20,
           title: 'Equalizer_Bass_W',
-          appType: 'spotify',
+          appType: 'music_player',
           minY: -265,
           maxY: -115,
           speed: 118,
@@ -3236,7 +3236,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           width: 175,
           height: 20,
           title: 'Equalizer_Treble_E',
-          appType: 'spotify',
+          appType: 'music_player',
           minY: -265,
           maxY: -115,
           speed: 126,
@@ -3245,14 +3245,14 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Shuffle_Mode', icon: '🔀', color: '#1db954' },
-        { x: -330, y: -350, label: 'Stick_Beats_FM', icon: '🎧', color: '#4ade80' },
-        { x: 330, y: -350, label: 'Audio_Spectrum', icon: 'ılı', color: '#1db954' },
-        { x: 810, y: -125, label: 'Loop_Track', icon: '🔁', color: '#86efac' }
+        { x: -810, y: -125, label: 'Shuffle_Mode', icon: '🔀', color: '#8f63ff' },
+        { x: -330, y: -350, label: 'Stick_Beats_FM', icon: '🎧', color: '#ffd166' },
+        { x: 330, y: -350, label: 'Audio_Spectrum', icon: 'ılı', color: '#8f63ff' },
+        { x: 810, y: -125, label: 'Loop_Track', icon: '🔁', color: '#d9ccff' }
       ];
     } else if (stage === 31) {
-      // STAGE 31: GOOGLE SLIDES (Presentation Deck & Live Chart Arena)
-      stageManager.stageName = 'Google Slides';
+      // STAGE 31: SLIDE DECK (Wobbly Easel, where the last slide shows a tower)
+      stageManager.stageName = 'Slide Deck';
       stageManager.theme = 'slides';
       stageManager.platforms = [
         { x: -650, y: -160, width: 245, height: 22, title: 'Slide_01_Title_Card', appType: 'slides' },
@@ -3276,10 +3276,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Slideshow_F5', icon: '📊', color: '#fbbc04' },
-        { x: -330, y: -345, label: 'Text_Box_Tool', icon: 'T', color: '#ea4335' },
-        { x: 330, y: -345, label: 'Shape_Insert', icon: '◇', color: '#4285f4' },
-        { x: 810, y: -125, label: 'Laser_Pointer', icon: '✦', color: '#34a853' }
+        { x: -810, y: -125, label: 'Short_Leg', icon: '📐', color: '#c98a4a' },
+        { x: -330, y: -345, label: 'Marker_Pen', icon: '🖍', color: '#ff5d8f' },
+        { x: 330, y: -345, label: 'Shape_Insert', icon: '◇', color: '#4a86ff' },
+        { x: 810, y: -125, label: 'Pointer_Stick', icon: '✦', color: '#9b7bff' }
       ];
     } else if (stage === 32) {
       // STAGE 32: OUTSIDE ROCKET CORP (Outernet Perimeter Plaza & Towering Rocket Corp HQ Exterior!)

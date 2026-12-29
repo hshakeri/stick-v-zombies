@@ -7,11 +7,11 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.2';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.3';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.1';
+} from './arena3d_shared.js?v=2.2';
 
 export const WORLD_THEME_BUILDERS = {
   buildAncientCityRuins() {
@@ -1687,20 +1687,20 @@ export const WORLD_THEME_BUILDERS = {
       this.buildAvA8ShowdownLake();
       return;
     }
-    if (theme === 'youtube') {
-      this.buildYouTubeStudioArena();
+    if (theme === 'video_studio') {
+      this.buildVideoStudioArena();
       return;
     }
-    if (theme === 'chrome') {
-      this.buildChromeBrowserArena();
+    if (theme === 'browser_cache') {
+      this.buildBrowserCacheArena();
       return;
     }
-    if (theme === 'spotify') {
-      this.buildSpotifyPlayerArena();
+    if (theme === 'music_player') {
+      this.buildMusicPlayerArena();
       return;
     }
     if (theme === 'slides') {
-      this.buildSlidesPresentationArena();
+      this.buildSlideDeckArena();
       return;
     }
 

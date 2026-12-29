@@ -1,281 +1,302 @@
 // ============================================================================
-// The 3D arena's desktop-app and Rocket Corp stage builders: Chrome, YouTube,
-// Spotify, Slides, the Rocket Corp exterior and facility, and their props.
+// The 3D arena's desktop-app and Rocket Corp stage builders: the four apps of
+// stages 28 to 31, the Rocket Corp exterior and facility, and their props.
 //
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.2';
-import { StickRig3D } from './models3d.js?v=12.5';
+import { getVoxelTexture } from './textures3d.js?v=11.3';
+import { StickRig3D } from './models3d.js?v=12.6';
+import { APPS, APP_INK, APP_PAPER } from './our_apps.js?v=1.0';
 import {
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.1';
+} from './arena3d_shared.js?v=2.2';
+
+/** A material that glows a little in its own colour. */
+function glow(color, strength) {
+  return new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: strength, roughness: 0.3 });
+}
+/** The outline of an eye, as a slab. */
+function almond(halfWidth, halfHeight, depth) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfWidth, 0);
+  shape.quadraticCurveTo(-halfWidth * 0.55, halfHeight, 0, halfHeight);
+  shape.quadraticCurveTo(halfWidth * 0.55, halfHeight, halfWidth, 0);
+  shape.quadraticCurveTo(halfWidth * 0.55, -halfHeight, 0, -halfHeight);
+  shape.quadraticCurveTo(-halfWidth * 0.55, -halfHeight, -halfWidth, 0);
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
+}
 
 export const DESKTOP_THEME_BUILDERS = {
-  buildYouTubeStudioArena() {
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.42, metalness: 0.35 });
-    const redGlow = new THREE.MeshStandardMaterial({
-      color: 0xff0033,
-      emissive: 0xff0033,
-      emissiveIntensity: 0.72,
-      roughness: 0.28
-    });
-    const whiteMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0xf8fafc,
-      emissiveIntensity: 0.35,
-      roughness: 0.2
-    });
+  // Stage 28, Lonelyvision: the only viewer, larger than life, and its awards.
+  buildVideoStudioArena() {
+    const a = APPS[28];
+    const wall = new THREE.MeshStandardMaterial({ color: 0x3b3066, roughness: 0.5, metalness: 0.2 });
+    const ink = new THREE.MeshStandardMaterial({ color: APP_INK, roughness: 0.6 });
+    const paper = glow(APP_PAPER, 0.42);
 
-    // 1. Center Monumental 3D YouTube Play Button Sculpture
-    const monument = new THREE.Group();
-    monument.position.set(0, 0, -10.8);
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.85, 2.4), darkMat);
+    const eye = new THREE.Group();
+    eye.position.set(0, 0, -10.8);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.85, 2.4), wall);
     plinth.position.y = 0.42;
-    const playBlock = new THREE.Mesh(new THREE.BoxGeometry(6.4, 4.2, 1.15), redGlow);
-    playBlock.position.y = 3.2;
-    playBlock.castShadow = true;
-
-    const triangleGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.42, 3);
-    const playPrism = new THREE.Mesh(triangleGeo, whiteMat);
-    playPrism.rotation.x = Math.PI / 2;
-    playPrism.rotation.y = Math.PI / 2;
-    playPrism.position.set(0.15, 3.2, 0.55);
-
-    const subSignTex = makeTextSignTexture('SUBSCRIBE // 10M', 'YOUTUBE STUDIO ARENA', '#09090b', '#ff0033', '#ffffff');
-    const subSign = new THREE.Mesh(
+    const ball = new THREE.Group();
+    ball.position.y = 3.45;
+    const rim = new THREE.Mesh(almond(4.55, 2.95, 0.9), ink);
+    rim.position.z = -0.12;
+    const white = new THREE.Mesh(almond(4.1, 2.5, 0.9), paper);
+    ball.add(rim, white);
+    const iris = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.72, 1.72, 0.22, 28), ink);
+    const color = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.48, 0.3, 28), glow(a.main, 0.7));
+    const pupil = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.38, 20), ink);
+    const glint = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.46, 14), glow('#ffffff', 0.9));
+    glint.position.set(0.42, 0, -0.42);
+    iris.add(ring, color, pupil, glint);
+    iris.rotation.x = Math.PI / 2;
+    iris.position.z = 0.98;
+    ball.add(iris);
+    const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(4.4, 1.05),
-      new THREE.MeshBasicMaterial({ map: subSignTex })
+      new THREE.MeshBasicMaterial({ map: makeTextSignTexture('VIEWERS: ONE', a.name.toUpperCase(), a.back, a.soft, APP_PAPER) })
     );
-    subSign.position.set(0, 5.95, 0.2);
+    sign.position.set(0, 6.85, 0.2);
+    eye.add(plinth, ball, sign);
+    this.lonelyEye = { root: eye, ball, iris };
+    this.group.add(eye);
 
-    monument.add(plinth, playBlock, playPrism, subSign);
-    this.youtubePlayMonument = { root: monument, playPrism };
-    this.group.add(monument);
-
-    // 2. Creator Award Columns (Silver, Gold, Diamond Play Plaques)
-    const awardSpecs = [
-      { x: -23.5, col: 0xcbd5e1, h: 6.2 },
-      { x: -13.5, col: 0xfacc15, h: 7.4 },
-      { x: 13.5, col: 0x38bdf8, h: 7.4 },
-      { x: 23.5, col: 0xff0033, h: 6.2 }
-    ];
-    for (let i = 0; i < awardSpecs.length; i++) {
-      const sp = awardSpecs[i];
-      const colGroup = new THREE.Group();
-      colGroup.position.set(sp.x, 0, -11.6);
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.1, sp.h, 1.8), darkMat);
-      pillar.position.y = sp.h * 0.5;
-      pillar.castShadow = true;
-      const plaqueMat = new THREE.MeshStandardMaterial({
-        color: sp.col,
-        emissive: sp.col,
-        emissiveIntensity: 0.45,
-        metalness: 0.65,
-        roughness: 0.22
-      });
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 0.35), plaqueMat);
-      plaque.position.set(0, sp.h - 1.2, 0.9);
-      colGroup.add(pillar, plaque);
-      this.group.add(colGroup);
-    }
-  },
-
-  buildChromeBrowserArena() {
-    const slateMat = new THREE.MeshStandardMaterial({ color: 0x292a2d, roughness: 0.45, metalness: 0.3 });
-    const dinoMat = new THREE.MeshStandardMaterial({ color: 0xbdc1c6, roughness: 0.55 });
-    const cactusMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.6 });
-    const googleHex = [0x4285f4, 0xea4335, 0xfbbc05, 0x34a853];
-
-    // 1. Center Spinning 4-Color Google Chrome Ring Sculpture
-    const logoGroup = new THREE.Group();
-    logoGroup.position.set(0, 4.6, -10.8);
-    const outerArcs = [0xea4335, 0xfbbc05, 0x34a853];
-    for (let s = 0; s < 3; s++) {
-      const arcMat = new THREE.MeshStandardMaterial({
-        color: outerArcs[s],
-        emissive: outerArcs[s],
-        emissiveIntensity: 0.45,
-        roughness: 0.28
-      });
-      const arcMesh = new THREE.Mesh(
-        new THREE.TorusGeometry(2.55, 0.52, 12, 24, (Math.PI * 2) / 3 - 0.08),
-        arcMat
-      );
-      arcMesh.rotation.z = (s * Math.PI * 2) / 3;
-      logoGroup.add(arcMesh);
-    }
-    const whiteRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.48, 0.22, 10, 24),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
-    );
-    const blueCore = new THREE.Mesh(
-      new THREE.SphereGeometry(1.22, 18, 18),
-      new THREE.MeshStandardMaterial({ color: 0x4285f4, emissive: 0x4285f4, emissiveIntensity: 0.55, roughness: 0.25 })
-    );
-    logoGroup.add(whiteRing, blueCore);
-    this.chromeLogoGroup = logoGroup;
-    this.group.add(logoGroup);
-
-    // 2. Iconic 3D Voxel Chrome Offline T-Rex Dino + Desert Cacti
-    const dino = new THREE.Group();
-    dino.position.set(-18.5, 0, -9.8);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.9), dinoMat);
-    head.position.set(0.45, 2.75, 0);
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.45, 0.85), dinoMat);
-    torso.position.set(0, 1.55, 0);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.65), dinoMat);
-    tail.position.set(-0.95, 1.65, 0);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 0.45), dinoMat);
-    arm.position.set(0.82, 1.85, 0);
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.85, 0.38), dinoMat);
-    legL.position.set(-0.28, 0.42, 0.18);
-    const legR = legL.clone();
-    legR.position.set(0.32, 0.42, -0.18);
-    dino.add(head, torso, tail, arm, legL, legR);
-    this.group.add(dino);
-
-    for (const cx of [-11.5, 13.5, 20.5]) {
-      const cactus = new THREE.Group();
-      cactus.position.set(cx, 0, -9.8);
-      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.48, 2.3, 0.48), cactusMat);
-      stem.position.y = 1.15;
-      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.36, 0.36), cactusMat);
-      armL.position.set(-0.5, 1.35, 0);
-      const tipL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.75, 0.36), cactusMat);
-      tipL.position.set(-0.78, 1.72, 0);
-      const armR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.36, 0.36), cactusMat);
-      armR.position.set(0.5, 1.1, 0);
-      const tipR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.75, 0.36), cactusMat);
-      tipR.position.set(0.78, 1.48, 0);
-      cactus.add(stem, armL, tipL, armR, tipR);
-      this.group.add(cactus);
-    }
-
-    // 3. Four Google-Colored Browser Tab Pillars
-    const tabXs = [-25.5, -8.5, 8.5, 25.5];
+    // One award per milestone. There have been three, and the wall came with four hooks.
     for (let i = 0; i < 4; i++) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(2.0, 5.8, 1.6), slateMat);
-      col.position.set(tabXs[i], 2.9, -11.8);
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(2.15, 0.42, 1.75),
-        new THREE.MeshStandardMaterial({ color: googleHex[i], emissive: googleHex[i], emissiveIntensity: 0.65 })
-      );
-      cap.position.set(tabXs[i], 6.0, -11.8);
-      this.group.add(col, cap);
+      const h = i % 3 ? 7.4 : 6.2;
+      const column = new THREE.Group();
+      column.position.set([-23.5, -13.5, 13.5, 23.5][i], 0, -11.6);
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.1, h, 1.8), wall);
+      pillar.position.y = h * 0.5;
+      pillar.castShadow = true;
+      column.add(pillar);
+      if (i < a.awards.length) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2, 0.35), glow(a.awards[i][0], 0.4));
+        frame.position.set(0, h - 1.3, 0.9);
+        const small = new THREE.Mesh(almond(0.95, 0.62, 0.1), paper);
+        small.position.set(0, h - 1.3, 1.08);
+        const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16), glow(a.main, 0.6));
+        dot.rotation.x = Math.PI / 2;
+        dot.position.set(0, h - 1.3, 1.24);
+        column.add(frame, small, dot);
+      }
+      this.group.add(column);
     }
   },
 
-  buildSpotifyPlayerArena() {
-    const matteDark = new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.5, metalness: 0.3 });
-    const greenGlow = new THREE.MeshStandardMaterial({
-      color: 0x1db954,
-      emissive: 0x1db954,
-      emissiveIntensity: 0.78,
-      roughness: 0.25
-    });
-    const peakGlow = new THREE.MeshStandardMaterial({
-      color: 0x86efac,
-      emissive: 0x4ade80,
-      emissiveIntensity: 0.85,
-      roughness: 0.2
-    });
+  // Stage 29, Ajar: the tab somebody left open, with music leaking out of the door.
+  buildBrowserCacheArena() {
+    const a = APPS[29];
+    const slate = new THREE.MeshStandardMaterial({ color: 0x33487c, roughness: 0.5, metalness: 0.2 });
+    const ink = new THREE.MeshStandardMaterial({ color: APP_INK, roughness: 0.6 });
+    const paper = glow(a.soft, 0.3);
+    const amber = glow(a.accents[2], 0.45);
+    const wood = new THREE.MeshStandardMaterial({ color: APPS[31].wood, roughness: 0.6 });
 
-    // 1. Live Animated 12-Bar 3D Audio Spectrum Equalizer Wall
-    this.spotifyEqualizerBars = [];
-    for (let i = 0; i < 12; i++) {
-      const bx = -22 + i * 4.0;
-      const barRoot = new THREE.Group();
-      barRoot.position.set(bx, 0.1, -11.6);
-      const pedestal = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.4, 1.5), matteDark);
-      pedestal.position.y = 0.2;
-      const barMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.2), greenGlow);
-      barMesh.position.y = 0.9;
-      const capMesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.28, 1.3), peakGlow);
-      capMesh.position.y = 1.65;
-      barRoot.add(pedestal, barMesh, capMesh);
-      this.group.add(barRoot);
-      this.spotifyEqualizerBars.push({ barMesh, capMesh, index: i });
+    const tab = new THREE.Group();
+    tab.position.set(0, 0, -11.2);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(8.4, 6, 1), glow(a.main, 0.3));
+    body.position.y = 3;
+    body.castShadow = true;
+    const ear = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1), glow(a.main, 0.3));
+    ear.position.set(-2.5, 6.4, 0);
+    const page = new THREE.Mesh(new THREE.BoxGeometry(7.5, 5, 0.1), paper);
+    page.position.set(0, 2.9, 0.53);
+    const hole = new THREE.Mesh(new THREE.BoxGeometry(3, 4.5, 0.12), ink);
+    hole.position.set(-0.9, 2.5, 0.56);
+    const light = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.2, 0.14), glow('#ffe28c', 0.95));
+    light.position.set(-0.9, 2.4, 0.57);
+    const hinge = new THREE.Group();
+    hinge.position.set(-2.35, 2.45, 0.68);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.9, 4.4, 0.2), amber);
+    door.position.x = 1.45;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), ink);
+    knob.position.set(2.5, 0, 0.18);
+    hinge.add(door, knob);
+    hinge.rotation.y = -0.8;
+    tab.add(body, ear, page, hole, light, hinge);
+    const notes = [];
+    for (let i = 0; i < 3; i++) {
+      const note = new THREE.Group();
+      const pink = glow(a.accents[1], 0.6);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), pink);
+      head.scale.set(1.15, 0.85, 0.7);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 0.12), pink);
+      stem.position.set(0.32, 0.6, 0);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 0.12), pink);
+      flag.position.set(0.58, 1.14, 0);
+      note.add(head, stem, flag);
+      notes.push(note);
+      tab.add(note);
+    }
+    this.ajarDoor = { root: tab, hinge, notes };
+    this.group.add(tab);
+
+    // No network: the hourglass got up and left, past a row of unplugged plugs.
+    const glass = new THREE.Group();
+    glass.position.set(-18.5, 0, -9.8);
+    const bulb = new THREE.ConeGeometry(1.05, 1.5, 14);
+    const upper = new THREE.Mesh(bulb, paper);
+    upper.rotation.x = Math.PI;
+    upper.position.y = 3.55;
+    const lower = new THREE.Mesh(bulb, paper);
+    lower.position.y = 2.15;
+    const sand = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.5, 14), amber);
+    sand.position.set(0, 1.68, 0.42);
+    glass.add(upper, lower, sand);
+    for (const y of [1.3, 4.4]) {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.28, 18), wood);
+      plate.position.y = y;
+      glass.add(plate);
+    }
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.35, 8), paper);
+      leg.position.set(side * 0.55, 0.65, 0);
+      leg.rotation.z = side * 0.42;
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), ink);
+      eye.position.set(0.25 + side * 0.2, 3.8, 0.82);
+      glass.add(leg, eye);
+    }
+    glass.rotation.z = -0.12;
+    this.group.add(glass);
+
+    for (const x of [-11.5, 13.5, 20.5]) {
+      const plug = new THREE.Group();
+      plug.position.set(x, 0, -9.8);
+      const block = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 0.9), glow('#8fa9e0', 0.2));
+      block.position.y = 1.5;
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1, 8), slate);
+      cable.position.y = 0.5;
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.4, 8), slate);
+      lead.rotation.z = Math.PI / 2;
+      lead.position.set(1.2, 0.14, 0);
+      plug.add(block, cable, lead);
+      for (const side of [-1, 1]) {
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.7, 0.16), paper);
+        pin.position.set(side * 0.36, 2.4, 0);
+        plug.add(pin);
+      }
+      this.group.add(plug);
     }
 
-    // 2. Center Spinning 3D Vinyl Turntable Plinth
+    for (let i = 0; i < 4; i++) {
+      const x = [-25.5, -8.5, 8.5, 25.5][i];
+      const column = new THREE.Mesh(new THREE.BoxGeometry(2, 5.8, 1.6), slate);
+      column.position.set(x, 2.9, -11.8);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.42, 1.75), glow(a.accents[i], 0.65));
+      cap.position.set(x, 6, -11.8);
+      this.group.add(column, cap);
+    }
+  },
+
+  // Stage 30, Humdinger: an equalizer wall and a turntable.
+  buildMusicPlayerArena() {
+    const a = APPS[30];
+    const dark = new THREE.MeshStandardMaterial({ color: 0x241743, roughness: 0.5, metalness: 0.3 });
+    const violet = glow(a.main, 0.55);
+    const gold = glow(a.peak, 0.6);
+
+    this.equalizerBars = [];
+    for (let i = 0; i < 12; i++) {
+      const root = new THREE.Group();
+      root.position.set(-22 + i * 4, 0.1, -11.6);
+      const pedestal = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.4, 1.5), dark);
+      pedestal.position.y = 0.2;
+      const barMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 1.2), violet);
+      barMesh.position.y = 0.9;
+      const capMesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.28, 1.3), gold);
+      capMesh.position.y = 1.65;
+      root.add(pedestal, barMesh, capMesh);
+      this.group.add(root);
+      this.equalizerBars.push({ barMesh, capMesh, index: i });
+    }
+
     const deck = new THREE.Group();
     deck.position.set(0, 0, -8.6);
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.65, 5.2), matteDark);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.65, 5.2), dark);
     plinth.position.y = 0.32;
-    const vinylGroup = new THREE.Group();
-    vinylGroup.position.set(0, 0.74, 0);
-    const vinylDisc = new THREE.Mesh(
+    const record = new THREE.Group();
+    record.position.set(0, 0.74, 0);
+    const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(2.25, 2.25, 0.14, 28),
-      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.22, metalness: 0.6 })
+      new THREE.MeshStandardMaterial({ color: 0x1a1c2b, roughness: 0.22, metalness: 0.6 })
     );
-    const vinylLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.17, 20), greenGlow);
-    const grooveMarker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.19, 1.9), peakGlow);
-    grooveMarker.position.z = 0.95;
-    vinylGroup.add(vinylDisc, vinylLabel, grooveMarker);
-    deck.add(plinth, vinylGroup);
-    this.spotifyVinylDisc = vinylGroup;
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.17, 20), violet);
+    const groove = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.19, 1.9), gold);
+    groove.position.z = 0.95;
+    record.add(disc, label, groove);
+    deck.add(plinth, record);
+    this.vinylDisc = record;
     this.group.add(deck);
   },
 
-  buildSlidesPresentationArena() {
-    const whiteCardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.08 });
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbc04,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.38,
-      roughness: 0.3
-    });
-    const handleBlueMat = new THREE.MeshStandardMaterial({
-      color: 0x4285f4,
-      emissive: 0x4285f4,
-      emissiveIntensity: 0.55
-    });
+  // Stage 31, Wobbly Easel: a slide with one short leg, and a chart that ends in a tower.
+  buildSlideDeckArena() {
+    const a = APPS[31];
+    const card = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.08 });
+    const amber = glow(a.main, 0.38);
+    const wood = new THREE.MeshStandardMaterial({ color: a.wood, roughness: 0.6 });
+    const pin = glow(a.accents[1], 0.5);
 
-    // 1. Left 3D Presentation Slide Easel with Free-Transform Handles (□)
     const easel = new THREE.Group();
     easel.position.set(-15.5, 0, -10.8);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(10.5, 6.2, 0.65), whiteCardMat);
-    board.position.y = 3.8;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(10.5, 5.6, 0.5), card);
+    board.position.y = 4.4;
     board.castShadow = true;
-    const header = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.85, 0.72), goldMat);
-    header.position.y = 6.5;
-    easel.add(board, header);
-
-    for (const [hx, hy] of [[-5.25, 0.7], [5.25, 0.7], [-5.25, 6.9], [5.25, 6.9]]) {
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.85), handleBlueMat);
-      handle.position.set(hx, hy, 0);
-      easel.add(handle);
+    const header = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.85, 0.58), amber);
+    header.position.y = 6.8;
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.3, 1), wood);
+    tray.position.set(0, 1.5, 0.2);
+    easel.add(board, header, tray);
+    for (const [x, tilt, length] of [[-3.6, -0.16, 8.2], [3.6, 0.16, 7.7], [0, 0, 8]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.42, length, 0.42), wood);
+      leg.position.set(x, length / 2 - 0.1, x ? -0.5 : -1.3);
+      leg.rotation.z = -tilt;
+      easel.add(leg);
     }
+    for (const x of [-4.85, 4.85]) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), pin);
+      dot.position.set(x, 6.8, 0.36);
+      easel.add(dot);
+    }
+    // The slide on it: the same chart, drawn small
+    for (let i = 0; i < 4; i++) {
+      const h = 1.1 + i * 0.62;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, 0.12), glow(a.accents[i], 0.3));
+      bar.position.set(-2.7 + i * 1.8, 2.3 + h / 2, 0.28);
+      easel.add(bar);
+    }
+    this.wobblyEasel = easel;
     this.group.add(easel);
 
-    // 2. Right 3D Live Rising 4-Color Google Bar-Chart Monument
-    const chartPlinth = new THREE.Group();
-    chartPlinth.position.set(14.5, 0, -10.8);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.6, 2.4), whiteCardMat);
+    const chart = new THREE.Group();
+    chart.position.set(14.5, 0, -10.8);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.6, 2.4), card);
     base.position.y = 0.3;
-    chartPlinth.add(base);
-
-    const chartColors = [0x4285f4, 0xea4335, 0xfbbc04, 0x34a853];
-    const baseHeights = [3.6, 5.2, 4.4, 6.4];
+    chart.add(base);
+    const heights = [3.6, 5.2, 4.4, 6.4];
     this.slidesChartBars = [];
     for (let i = 0; i < 4; i++) {
-      const colMat = new THREE.MeshStandardMaterial({
-        color: chartColors[i],
-        emissive: chartColors[i],
-        emissiveIntensity: 0.28,
-        roughness: 0.32
-      });
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.0, 1.6), colMat);
-      const bx = -4.2 + i * 2.8;
-      bar.scale.y = baseHeights[i];
-      bar.position.set(bx, 0.6 + baseHeights[i] * 0.5, 0);
+      const paint = glow(a.accents[i], 0.28);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1, 1.6), paint);
+      bar.scale.y = heights[i];
+      bar.position.set(-4.2 + i * 2.8, 0.6 + heights[i] * 0.5, 0);
       bar.castShadow = true;
-      chartPlinth.add(bar);
-      this.slidesChartBars.push({ bar, baseH: baseHeights[i], index: i });
+      chart.add(bar);
+      let roof = null;
+      if (i === 3) {
+        roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.7, 4), paint);
+        roof.rotation.y = Math.PI / 4;
+        roof.position.set(bar.position.x, 0.6 + heights[i] + 0.85, 0);
+        chart.add(roof);
+      }
+      this.slidesChartBars.push({ bar, roof, baseH: heights[i], index: i });
     }
-    this.group.add(chartPlinth);
+    this.group.add(chart);
   },
 
   buildRocketCorpExterior() {

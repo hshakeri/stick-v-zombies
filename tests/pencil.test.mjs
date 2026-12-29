@@ -4,16 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { input } from '../js/engine/input.js?v=11.0';
-import { Player } from '../js/entities/player.js?v=11.0';
-import { Zombie } from '../js/entities/zombies.js?v=11.0';
-import { projectiles } from '../js/entities/projectiles.js?v=11.0';
-import { combat } from '../js/systems/combat.js?v=11.0';
-import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=1.3';
+import { input } from '../js/engine/input.js?v=11.1';
+import { Player } from '../js/entities/player.js?v=11.1';
+import { Zombie } from '../js/entities/zombies.js?v=11.1';
+import { projectiles } from '../js/entities/projectiles.js?v=11.1';
+import { combat } from '../js/systems/combat.js?v=11.1';
+import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=1.4';
 import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=10.9';
-import { ribbon } from '../3d/js/pencil3d.js?v=1.2';
-import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=1.2';
-import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.2';
+import { ribbon } from '../3d/js/pencil3d.js?v=1.3';
+import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=1.3';
+import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.3';
 
 createFightSim({ dom: true }); // installs the feel layer once
 installPencil(Player);
@@ -480,7 +480,7 @@ test('Everything the pencil makes can be drawn, in 2D and in 3D', () => {
 
 test('Nobody falls off a platform by using the pencil or a move with down in it (2D game loop)', async () => {
   const { createFightSim } = await import('./support/fight-sim.mjs');
-  const { waves } = await import('../js/systems/waves.js?v=11.0');
+  const { waves } = await import('../js/systems/waves.js?v=11.1');
   const { game, controller } = createFightSim({ dom: true });
   const { log, warn } = console;
   console.log = console.warn = () => {};

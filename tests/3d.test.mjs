@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.3';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.4';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -114,7 +114,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=12.5';
+import * as models3d from '../3d/js/models3d.js?v=12.6';
 const {
   StickRig3D,
   CreeperLordRig3D,
@@ -140,7 +140,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=13.5';
+} from '../3d/js/arena3d.js?v=13.6';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -156,35 +156,35 @@ import {
   WardenBoss,
   CreakingBoss,
   MutatedEndermanBoss
-} from '../3d/js/campaign3d.js?v=13.4';
+} from '../3d/js/campaign3d.js?v=13.5';
 import {
   BowsyMarioBoss,
   bowsyMarioState,
   resetBowsyMarioWorld,
   spawnBowsyAxe,
   spawnBowsyFireball
-} from '../3d/js/bowsy_mario.js?v=2.6';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.2';
-import { Game3D } from '../3d/js/game3d.js?v=15.6';
-import { Player } from '../js/entities/player.js?v=11.0';
-import { allies } from '../js/entities/allies.js?v=11.0';
-import { projectiles } from '../js/entities/projectiles.js?v=11.0';
-import { waves } from '../js/systems/waves.js?v=11.0';
-import { save } from '../js/systems/save.js?v=11.0';
+} from '../3d/js/bowsy_mario.js?v=2.7';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.3';
+import { Game3D } from '../3d/js/game3d.js?v=15.7';
+import { Player } from '../js/entities/player.js?v=11.1';
+import { allies } from '../js/entities/allies.js?v=11.1';
+import { projectiles } from '../js/entities/projectiles.js?v=11.1';
+import { waves } from '../js/systems/waves.js?v=11.1';
+import { save } from '../js/systems/save.js?v=11.1';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=12.4';
+} from '../3d/js/purple_ally.js?v=12.5';
 import {
   HerobrineBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.0';
+} from '../3d/js/secret_bosses.js?v=13.1';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=13.7';
+} from '../3d/js/gameplay_features.js?v=13.8';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1419,10 +1419,10 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Minecraft Overworld) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[26], 'stage 26 (The Far Lands) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[27], 'stage 27 (The Sift) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (YouTube Studio) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[29], 'stage 29 (Google Chrome) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[30], 'stage 30 (Spotify Player) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[31], 'stage 31 (Google Slides) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (Video Studio) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[29], 'stage 29 (Browser Cache) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[30], 'stage 30 (Music Player) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[31], 'stage 31 (Slide Deck) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[32], 'stage 32 (Outside Rocket Corp) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[33], 'stage 33 (Rocket Corp HQ) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[34], 'stage 34 (Zero-Day Mainframe) must exist in CAMPAIGN_BEATS_3D');
@@ -1474,7 +1474,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=12.1');
+    speech3dModule = await import('../3d/js/speech3d.js?v=12.2');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -4873,7 +4873,7 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   assert.ok(arena.paleGardenHeartShrine.heartMat.emissiveIntensity >= 0.4, 'Creaking Heart emissive must pulse');
   assert.notEqual(arena.paleGardenHeartShrine.resinRing.rotation.z, prevRingRot, 'Resin ring around Creaking Heart must rotate');
 
-  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Minecraft Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (YouTube Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
+  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Minecraft Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
@@ -4887,7 +4887,7 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   stageManager.loadStage(27);
   assert.equal(stageManager.stageName, 'The Sift');
   stageManager.loadStage(28);
-  assert.equal(stageManager.stageName, 'YouTube Studio');
+  assert.equal(stageManager.stageName, 'Video Studio');
   stageManager.loadStage(32);
   assert.equal(stageManager.stageName, 'Outside Rocket Corp');
   stageManager.loadStage(33);
@@ -5186,14 +5186,14 @@ test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct 16x16
 });
 
 // ============================================================================
-// Stages 22–25: App Gauntlet 3D Suite (YouTube, Chrome, Spotify, Slides)
+// Stages 22–25: App Gauntlet 3D Suite (Lonelyvision, Ajar, Humdinger, Wobbly Easel)
 // ============================================================================
 
-test('App Gauntlet [1] Floor Textures: youtube_floor, chrome_floor, spotify_floor, and slides_floor generate distinct cached 16x16 CanvasTextures', () => {
+test('App Gauntlet [1] Floor Textures: video_studio_floor, browser_cache_floor, music_player_floor, and slides_floor generate distinct cached 16x16 CanvasTextures', () => {
   const mappings = [
-    ['youtube', 'youtube_floor'],
-    ['chrome', 'chrome_floor'],
-    ['spotify', 'spotify_floor'],
+    ['video_studio', 'video_studio_floor'],
+    ['browser_cache', 'browser_cache_floor'],
+    ['music_player', 'music_player_floor'],
     ['slides', 'slides_floor']
   ];
 
@@ -5226,7 +5226,7 @@ test('App Gauntlet [1] Floor Textures: youtube_floor, chrome_floor, spotify_floo
   assert.equal(sigs.size, 4, 'All 4 App Gauntlet floor textures must be visually distinct');
 });
 
-test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop Animations (YouTube, Chrome, Spotify, Slides)', () => {
+test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop Animations (Lonelyvision, Ajar, Humdinger, Wobbly Easel)', () => {
   const scene = new THREE.Scene();
   const stageManager = {
     currentStage: 1,
@@ -5262,62 +5262,63 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   extendCampaignFor3D(stageManager, waveDirector);
   const arena = new Arena3DBuilder(scene, stageManager);
 
-  // 1. Stage 28: YouTube Studio
+  // 1. Stage 28: Video Studio
   stageManager.loadStage(28);
   waveDirector.generateWaveQueue(28);
-  assert.equal(stageManager.stageName, 'YouTube Studio');
-  assert.equal(stageManager.theme, 'youtube');
-  assert.equal(stageManager.laserHazards.length, 1, 'YouTube Studio must spawn 1 red skip-ad/buffering laser');
-  assert.equal(queuedTotal, 16, 'YouTube Studio wave recipe must queue 16 enemies');
+  assert.equal(stageManager.stageName, 'Video Studio');
+  assert.equal(stageManager.theme, 'video_studio');
+  assert.equal(stageManager.laserHazards.length, 1, 'Video Studio must spawn 1 red skip-ad/buffering laser');
+  assert.equal(queuedTotal, 16, 'Video Studio wave recipe must queue 16 enemies');
   arena.rebuildForStage();
-  assert.ok(arena.youtubePlayMonument?.playPrism, 'YouTube 3D arena must build Play Button monument');
+  assert.ok(arena.lonelyEye?.iris, 'Lonelyvision must build its one viewer');
   stageManager.stageTime = 0.6;
   arena.update(0.2);
-  assert.notEqual(arena.youtubePlayMonument.playPrism.scale.x, 1, 'YouTube Play Button prism must pulse during update');
+  assert.notEqual(arena.lonelyEye.iris.position.x, 0, 'the viewer looks around');
 
-  // 2. Stage 29: Google Chrome
+  // 2. Stage 29: Browser Cache
   stageManager.loadStage(29);
   waveDirector.generateWaveQueue(29);
-  assert.equal(stageManager.stageName, 'Google Chrome');
-  assert.equal(stageManager.theme, 'chrome');
-  assert.equal(stageManager.platforms.length, 4, 'Chrome must feature 4 Google-colored tab platforms');
-  assert.equal(queuedTotal, 16, 'Chrome wave recipe must queue 16 enemies');
+  assert.equal(stageManager.stageName, 'Browser Cache');
+  assert.equal(stageManager.theme, 'browser_cache');
+  assert.equal(stageManager.platforms.length, 4, 'Ajar must feature 4 coloured tab platforms');
+  assert.equal(queuedTotal, 16, 'Ajar wave recipe must queue 16 enemies');
   arena.rebuildForStage();
-  assert.equal(arena.youtubePlayMonument, null, 'YouTube prop ref must clear when rebuilding for Chrome');
-  assert.ok(arena.chromeLogoGroup, 'Chrome 3D arena must build spinning 4-color Chrome ring');
-  const prevChromeRot = arena.chromeLogoGroup.rotation.z;
+  assert.equal(arena.lonelyEye, null, 'Lonelyvision prop ref must clear when rebuilding for Ajar');
+  assert.ok(arena.ajarDoor, 'Ajar must build the tab somebody left open');
+  const doorWas = arena.ajarDoor.hinge.rotation.y;
   stageManager.stageTime = 0.8;
   arena.update(0.25);
-  assert.notEqual(arena.chromeLogoGroup.rotation.z, prevChromeRot, 'Chrome 4-color ring must spin during update');
+  assert.notEqual(arena.ajarDoor.hinge.rotation.y, doorWas, 'the open tab swings in the draught');
 
-  // 3. Stage 30: Spotify Player
+  // 3. Stage 30: Music Player
   stageManager.loadStage(30);
   waveDirector.generateWaveQueue(30);
-  assert.equal(stageManager.stageName, 'Spotify Player');
-  assert.equal(stageManager.theme, 'spotify');
-  assert.equal(stageManager.movingPlatforms.length, 2, 'Spotify must feature 2 vertical equalizer lifts');
+  assert.equal(stageManager.stageName, 'Music Player');
+  assert.equal(stageManager.theme, 'music_player');
+  assert.equal(stageManager.movingPlatforms.length, 2, 'Humdinger must feature 2 vertical equalizer lifts');
   assert.equal(stageManager.movingPlatforms[0].axis, 'y');
-  assert.equal(queuedTotal, 16, 'Spotify wave recipe must queue 16 enemies');
+  assert.equal(queuedTotal, 16, 'Humdinger wave recipe must queue 16 enemies');
   arena.rebuildForStage();
-  assert.equal(arena.chromeLogoGroup, null, 'Chrome prop ref must clear when rebuilding for Spotify');
-  assert.equal(arena.spotifyEqualizerBars.length, 12, 'Spotify 3D arena must build 12-bar live audio equalizer');
-  assert.ok(arena.spotifyVinylDisc, 'Spotify 3D arena must build spinning vinyl turntable');
-  const prevVinylRot = arena.spotifyVinylDisc.rotation.y;
+  assert.equal(arena.ajarDoor, null, 'Ajar prop ref must clear when rebuilding for Humdinger');
+  assert.equal(arena.equalizerBars.length, 12, 'Humdinger 3D arena must build 12-bar live audio equalizer');
+  assert.ok(arena.vinylDisc, 'Humdinger 3D arena must build spinning vinyl turntable');
+  const prevVinylRot = arena.vinylDisc.rotation.y;
   stageManager.stageTime = 1.1;
   arena.update(0.25);
-  assert.notEqual(arena.spotifyVinylDisc.rotation.y, prevVinylRot, 'Spotify vinyl turntable must spin during update');
-  assert.ok(arena.spotifyEqualizerBars[0].barMesh.scale.y > 1.0, 'Spotify 3D equalizer bars must bounce dynamically');
+  assert.notEqual(arena.vinylDisc.rotation.y, prevVinylRot, 'Humdinger vinyl turntable must spin during update');
+  assert.ok(arena.equalizerBars[0].barMesh.scale.y > 1.0, 'Humdinger 3D equalizer bars must bounce dynamically');
 
-  // 4. Stage 31: Google Slides
+  // 4. Stage 31: Slide Deck
   stageManager.loadStage(31);
   waveDirector.generateWaveQueue(31);
-  assert.equal(stageManager.stageName, 'Google Slides');
+  assert.equal(stageManager.stageName, 'Slide Deck');
   assert.equal(stageManager.theme, 'slides');
   assert.equal(stageManager.platforms.length, 4, 'Slides must feature 4 presentation slide platforms');
   assert.equal(queuedTotal, 17, 'Slides wave recipe must queue 17 enemies');
   arena.rebuildForStage();
-  assert.equal(arena.spotifyVinylDisc, null, 'Spotify prop ref must clear when rebuilding for Slides');
-  assert.equal(arena.slidesChartBars.length, 4, 'Slides 3D arena must build 4-color Google bar-chart columns');
+  assert.equal(arena.vinylDisc, null, 'Humdinger prop ref must clear when rebuilding for Slides');
+  assert.ok(arena.wobblyEasel && arena.slidesChartBars[3].roof, 'an easel, and a chart that ends in a tower');
+  assert.equal(arena.slidesChartBars.length, 4, 'Slides 3D arena must build bar-chart columns');
   const prevChartH = arena.slidesChartBars[0].bar.scale.y;
   stageManager.stageTime = 0.7;
   arena.update(0.25);
@@ -5337,14 +5338,14 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="25">⛏️ 25: Overworld'), '3d/index.html must include Stage 25 Overworld pill');
   assert.ok(html.includes('data-jump-stage="26">🌀 26: Far Lands'), '3d/index.html must include Stage 26 Far Lands pill');
   assert.ok(html.includes('data-jump-stage="27">✨ 27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
-  assert.ok(html.includes('data-jump-stage="28">▶️ 28: YouTube'), '3d/index.html must include Stage 28 YouTube pill');
-  assert.ok(html.includes('data-jump-stage="29">🌐 29: Chrome'), '3d/index.html must include Stage 29 Chrome pill');
-  assert.ok(html.includes('data-jump-stage="30">🎧 30: Spotify'), '3d/index.html must include Stage 30 Spotify pill');
-  assert.ok(html.includes('data-jump-stage="31">📊 31: Slides'), '3d/index.html must include Stage 31 Slides pill');
+  assert.ok(html.includes('data-jump-stage="28">👁️ 28: Video Studio'), '3d/index.html must include Stage 28 Lonelyvision pill');
+  assert.ok(html.includes('data-jump-stage="29">🚪 29: Browser Cache'), '3d/index.html must include Stage 29 Ajar pill');
+  assert.ok(html.includes('data-jump-stage="30">🎧 30: Music Player'), '3d/index.html must include Stage 30 Humdinger pill');
+  assert.ok(html.includes('data-jump-stage="31">📊 31: Slide Deck'), '3d/index.html must include Stage 31 Slides pill');
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=15.6"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=15.7"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
@@ -5353,7 +5354,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
 
   const game3dSrc = readFileSync(fileURLToPath(new URL('../3d/js/game3d.js', import.meta.url)), 'utf8');
   assert.match(game3dSrc, /35: 🏆 Trophy Room Epilogue/, 'game3d.js must expose Option 35 Trophy Room Epilogue');
-  assert.match(game3dSrc, /stage === 31/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 31 Google Slides');
+  assert.match(game3dSrc, /stage === 31/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 31 Slide Deck');
   assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Minecraft Overworld');
 });
 
@@ -5429,7 +5430,7 @@ test('Minecraft Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with
   arena.update(0.5);
   assert.ok(arena.overworldClouds[0].mesh.position.x > initialCloudX, 'Overworld 3D clouds must drift across the sky on update');
 
-  // Rebuild to Stage 26 YouTube and confirm Overworld refs clean up cleanly
+  // Rebuild to Stage 26 Lonelyvision and confirm Overworld refs clean up cleanly
   stageManager.loadStage(26);
   arena.rebuildForStage();
   assert.equal(arena.overworldClouds.length, 0, 'Overworld cloud refs must clear on stage rebuild');
@@ -5530,13 +5531,13 @@ test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, pr
   // 2. End-to-end Game3D hazard attribution & #gameover-death-text DOM sync
   const origGetElementById = globalThis.document.getElementById;
   const origQuerySelectorAll = globalThis.document.querySelectorAll;
-  const { game, getOrMakeNode } = createHeadlessGame3DHarness('youtube');
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('video_studio');
   globalThis.document.getElementById = (id) => getOrMakeNode(id);
   globalThis.document.querySelectorAll = () => [];
 
   try {
-    // 2a. YouTube Skip-Ad Laser lethal hit
-    game.stageManager.theme = 'youtube';
+    // 2a. Lonelyvision Skip-Ad Laser lethal hit
+    game.stageManager.theme = 'video_studio';
     game.stageManager.laserHazards = [{ x: -240, width: 120, timer: 0.2, activeDuration: 1.5, damage: 250 }];
     game.player.x = -200;
     game.player.y = 0;
@@ -5544,16 +5545,16 @@ test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, pr
     game.player.hp = 40;
     game.player.iFrames = 0;
     game.check3DLaserDamage();
-    assert.equal(game.player.isDead, true, 'Lethal YouTube laser must kill mortal player');
+    assert.equal(game.player.isDead, true, 'Lethal Lonelyvision laser must kill mortal player');
     assert.equal(
       game.lastDeathReason,
-      'The Second Coming was vaporized by a YouTube Skip-Ad Laser',
-      'YouTube laser death must record exact Skip-Ad Laser cause'
+      'The Second Coming was vaporized by a Skip-Ad Laser',
+      'Lonelyvision laser death must record exact Skip-Ad Laser cause'
     );
     game.gameOver();
     assert.equal(
       getOrMakeNode('gameover-death-text').textContent,
-      'The Second Coming was vaporized by a YouTube Skip-Ad Laser',
+      'The Second Coming was vaporized by a Skip-Ad Laser',
       'gameOver() must populate #gameover-death-text with exact death cause'
     );
     assert.equal(getOrMakeNode('gameover-modal').classList.contains('active'), true);
@@ -6352,10 +6353,10 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   });
   verifyDisposeHierarchy(game.dynamicGroup, false);
 
-  // 5. Transition to Stage 28 (YouTube Studio) clears Sift refs cleanly
+  // 5. Transition to Stage 28 (Video Studio) clears Sift refs cleanly
   stageManager.loadStage(28);
-  assert.equal(stageManager.stageName, 'YouTube Studio');
-  assert.equal(stageManager.theme, 'youtube');
+  assert.equal(stageManager.stageName, 'Video Studio');
+  assert.equal(stageManager.theme, 'video_studio');
   arena.rebuildForStage();
   assert.equal(arena.siftPortalShrine, null, 'Sift portal shrine ref must clear on rebuild');
   assert.equal(arena.siftBlubStack.length, 0, 'Sift Blub stack must clear on rebuild');
@@ -6404,7 +6405,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.1');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.2');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6463,7 +6464,7 @@ test('Purple Elytra Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Herobrine & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.1');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.2');
   assert.equal(speech3dMod.SPEAKER_BADGES.herobrine_boss, '👁️ HEROBRINE');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('herobrine_boss'), 'shout');
@@ -6674,7 +6675,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=12.1');
+  const mod = await import('../3d/js/speech3d.js?v=12.2');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6725,7 +6726,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=15.6');
+  const game3dModule = await import('../3d/js/game3d.js?v=15.7');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6756,7 +6757,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.3');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.4');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6804,9 +6805,9 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.3');
-  const { combat } = await import('../js/systems/combat.js?v=11.0');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.0');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.4');
+  const { combat } = await import('../js/systems/combat.js?v=11.1');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.1');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('minecraft');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
@@ -6832,9 +6833,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.0');
-  const { audio } = await import('../js/engine/audio.js?v=11.0');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.0');
+  const { particles } = await import('../js/engine/particles.js?v=11.1');
+  const { audio } = await import('../js/engine/audio.js?v=11.1');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.1');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6921,7 +6922,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.0');
+  const { particles } = await import('../js/engine/particles.js?v=11.1');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6990,7 +6991,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.0');
+  const { particles } = await import('../js/engine/particles.js?v=11.1');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7043,7 +7044,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.1');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.2');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7077,9 +7078,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.0');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.1');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.2');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.3');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7319,7 +7320,7 @@ test('Mutated Enderman 3D (AvM 38–39): MutatedEndermanRig3D 4-arm anatomy, hin
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'chunk_slam' }), /Far Lands Chunk/);
   assert.match(formatAttackerDeathMessage({ type: 'mutated_enderman', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=12.1');
+  const speechMod = await import('../3d/js/speech3d.js?v=12.2');
   assert.ok(speechMod.SPEAKER_BADGES.mutated_enderman, 'SPEAKER_BADGES must define mutated_enderman');
   assert.ok(speechMod.BANTER_CHAINS.boss_mutated_enderman_intro, 'BANTER_CHAINS must define boss_mutated_enderman_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -7430,7 +7431,7 @@ test('Bowsy Mario 3D: BowsyMarioRig3D voxel anatomy, Cured Normal Mario morph, s
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.bowsy-mario-boss') && css3d.includes('.bowsy-boss-pill'));
     assert.ok(css2d.includes('.bowsy-mario-boss') && css2d.includes('.bowsy-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.6');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.7');
     assert.ok(BOSS_WEIGHT_TURN_RATES.bowsy_mario > 0, 'BOSS_WEIGHT_TURN_RATES must define bowsy_mario');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);

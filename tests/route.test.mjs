@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SaveSystem } from '../js/systems/save.js?v=11.0';
-import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=13.4';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.7';
+import { SaveSystem } from '../js/systems/save.js?v=11.1';
+import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=13.5';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.8';
 import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.3';
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.0';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.1';
 import { PlayerSettings } from '../3d/js/player_settings.js?v=1.5';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';
-import { arenaCounts } from '../3d/js/world_play.js?v=1.3';
+import { arenaCounts } from '../3d/js/world_play.js?v=1.4';
 import { scoreForStage } from '../3d/js/score.js?v=1.1';
 
 const perfect = { damage: 0, time: 10, combo: 20, dodge: 3, toy: 1, variety: 8, answers: 9, arena: 9, lured: 3, endings: 1 };
@@ -208,7 +208,7 @@ test('no stars for sandboxes, a canceled run, side modes, a double KO or a troph
 test('toy challenges have a real interactable in each edition and reset on replay', () => {
   for (const is3D of [false, true]) {
     const mega = new MegaFeaturesController({ is3D });
-    for (const [stage, theme] of [[25,'overworld'], [27,'the_sift'], [28,'youtube'], [30,'spotify'], [31,'slides']]) {
+    for (const [stage, theme] of [[25,'overworld'], [27,'the_sift'], [28,'video_studio'], [30,'music_player'], [31,'slides']]) {
       if (stage !== 28 && stage !== 31) assert.equal(ROUTE[stage - 1].goals[0].type, 'toy');
       mega.spawnStageToys({ theme }, 0);
       const toy = mega.stageToys.find(t => t.kind === 'minecart' || t.kind.startsWith('app_'));

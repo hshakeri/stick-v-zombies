@@ -1,6 +1,6 @@
 // ============================================================================
 // Interactive stage toys (both editions): minecart, slime pads, app consoles
-// (YouTube Pause, Spotify Skip, Slides Present, Sift Tide Chime) and their
+// (Video Pause, Track Skip, Slides Present, Sift Tide Chime) and their
 // shared feel module 3d/js/stage_toy_fx.js. Headless: no Three.js, no DOM.
 // ============================================================================
 
@@ -8,11 +8,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { audio } from '../js/engine/audio.js?v=11.0';
-import { particles } from '../js/engine/particles.js?v=11.0';
-import { Player } from '../js/entities/player.js?v=11.0';
-import { Zombie } from '../js/entities/zombies.js?v=11.0';
-import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=13.0';
+import { audio } from '../js/engine/audio.js?v=11.1';
+import { particles } from '../js/engine/particles.js?v=11.1';
+import { Player } from '../js/entities/player.js?v=11.1';
+import { Zombie } from '../js/entities/zombies.js?v=11.1';
+import { HerobrineBoss } from '../3d/js/secret_bosses.js?v=13.1';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=13.7';
+} from '../3d/js/gameplay_features.js?v=13.8';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -36,7 +36,7 @@ import {
   SIFT_TIDES,
   TOY_SFX_NODE_BUDGET,
   TOY_READY_PULSE_TIME
-} from '../3d/js/stage_toy_fx.js?v=2.1';
+} from '../3d/js/stage_toy_fx.js?v=2.2';
 
 const DT = 1 / 60;
 const GF_SRC = readFileSync(new URL('../3d/js/gameplay_features.js', import.meta.url), 'utf8');
@@ -250,7 +250,7 @@ test('Stage toys [T1]: walking, an awakened sprint and hurt knockback do not kic
 // T3 App consoles: contact edge, facing, grapple
 // ----------------------------------------------------------------------------
 test('Stage toys [T3]: consoles ignore anticipation, facing away, the grapple and stale swings, and fire on contact', () => {
-  const { mega, stageManager } = makeMega('youtube');
+  const { mega, stageManager } = makeMega('video_studio');
   const pause = toyOf(mega, 'app_pause_btn');
   const sfx = spySfx('videoPause');
   const player = idlePlayer(-60);
@@ -312,7 +312,7 @@ test('Stage toys [T2]: in 3D pads, consoles and the cart respect the depth lane;
   assert.equal(deep2D.vy, -780, '2D never gates on z');
 
   // Consoles
-  const yt3 = makeMega('youtube', true);
+  const yt3 = makeMega('video_studio', true);
   const pause3 = toyOf(yt3.mega, 'app_pause_btn');
   const striker = idlePlayer(-60);
   striker.z = 200;
@@ -349,7 +349,7 @@ test('Stage toys [T2]: in 3D pads, consoles and the cart respect the depth lane;
 });
 
 // ----------------------------------------------------------------------------
-// T4 Tide Chime / Spotify Skip expanding pulse
+// T4 Tide Chime / Track Skip expanding pulse
 // ----------------------------------------------------------------------------
 test('Stage toys [T4]: the Tide Chime pulse expands, hits near enemies first, once each, with distance falloff', () => {
   const { mega, stageManager } = makeMega('the_sift');
@@ -381,8 +381,8 @@ test('Stage toys [T4]: the Tide Chime pulse expands, hits near enemies first, on
   assert.equal(chime.pulseLive, false, 'the pulse ends at its max radius');
 });
 
-test('Stage toys [T4]: the Spotify Skip pulse uses true distance in 3D and the same falloff', () => {
-  const { mega, stageManager } = makeMega('spotify', true);
+test('Stage toys [T4]: the Track Skip pulse uses true distance in 3D and the same falloff', () => {
+  const { mega, stageManager } = makeMega('music_player', true);
   const skip = toyOf(mega, 'app_skip_btn');
   const diag = makeTarget(300, { z: 300 });
   const line = makeTarget(-330);
@@ -430,10 +430,10 @@ test('Stage toys [T5]: the Slides wipe hits each enemy as the curtain passes it,
 });
 
 // ----------------------------------------------------------------------------
-// T8 YouTube Pause end cue
+// T8 Video Pause end cue
 // ----------------------------------------------------------------------------
-test('Stage toys [T8]: YouTube Pause warns in its last 0.6 s and plays its resume cue exactly once', () => {
-  const { mega, stageManager } = makeMega('youtube');
+test('Stage toys [T8]: Video Pause warns in its last 0.6 s and plays its resume cue exactly once', () => {
+  const { mega, stageManager } = makeMega('video_studio');
   const pause = toyOf(mega, 'app_pause_btn');
   const foe = makeTarget(300);
   const resume = spySfx('videoResume');
@@ -482,7 +482,7 @@ test('Stage toys [T10]: co-op P2 bounces on pads and strikes consoles and the ca
   ow.mega.updateStageToys(DT, idlePlayer(-800), [], makeCamera(), ow.stageManager, 0);
   assert.equal(cart.vx, 640, 'a P2 roll kicks the cart');
 
-  const yt = makeMega('youtube');
+  const yt = makeMega('video_studio');
   const pause = toyOf(yt.mega, 'app_pause_btn');
   const q = yt.mega.p2;
   q.active = true; q.mode = 'coop'; q.isDead = false;
@@ -495,7 +495,7 @@ test('Stage toys [T10]: co-op P2 bounces on pads and strikes consoles and the ca
   q.facing = 1; q.attackTimer = 0.22; step();
   assert.ok(pause.cooldown > 0, 'a fresh P2 strike facing the console fires it');
 
-  const vs = makeMega('youtube');
+  const vs = makeMega('video_studio');
   const vsPause = toyOf(vs.mega, 'app_pause_btn');
   const r = vs.mega.p2;
   r.active = true; r.mode = 'versus'; r.isDead = false;
@@ -543,7 +543,7 @@ test('Stage toys [T7]: every trigger plays its own toy sound; pads boing at thei
   const names = ['videoPause', 'trackSkip', 'slideWipe', 'tideChime', 'minecartLaunch', 'slimeBoing'];
   const spies = Object.fromEntries(names.map((n) => [n, spySfx(n)]));
   try {
-    for (const [theme, kind] of [['youtube', 'app_pause_btn'], ['spotify', 'app_skip_btn'], ['slides', 'app_present_btn'], ['the_sift', 'app_sift_chime']]) {
+    for (const [theme, kind] of [['video_studio', 'app_pause_btn'], ['music_player', 'app_skip_btn'], ['slides', 'app_present_btn'], ['the_sift', 'app_sift_chime']]) {
       const { mega } = makeMega(theme);
       mega.triggerStageToy(toyOf(mega, kind), idlePlayer(-60), [], makeCamera(), 0);
     }
@@ -659,7 +659,7 @@ test('Stage toys [T7]: every toySfx recipe creates at most 12 WebAudio nodes', (
 // ----------------------------------------------------------------------------
 test('Stage toys [T11]: toy banners fit a phone (<= 22 characters)', () => {
   particles.damageTexts.length = 0;
-  for (const [theme, kind] of [['youtube', 'app_pause_btn'], ['spotify', 'app_skip_btn'], ['slides', 'app_present_btn'], ['the_sift', 'app_sift_chime']]) {
+  for (const [theme, kind] of [['video_studio', 'app_pause_btn'], ['music_player', 'app_skip_btn'], ['slides', 'app_present_btn'], ['the_sift', 'app_sift_chime']]) {
     const { mega } = makeMega(theme);
     mega.triggerStageToy(toyOf(mega, kind), idlePlayer(-60), [], makeCamera(), 0);
   }
@@ -711,13 +711,13 @@ test('Stage toys [T9]: per-frame toy code has no template strings, iterators, cl
 
 test('Stage toys: stage_toy_fx stays Three.js-free and gameplay_features imports it at ?v=1.0', () => {
   assert.doesNotMatch(FX_SRC, /three\.module|from\s+['"][^'"]*three/i);
-  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=2\.1'/);
+  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=2\.2'/);
   assert.match(FX_SRC, /Call once per frame AFTER the toy's\s*\n\s*\* cooldown has been decremented/, 'tickToyFeel documents the call order its edge needs');
 });
 
 test('Stage toys: drawStageToys2D balances save/restore in every toy state, including reduced effects', () => {
   const states = [];
-  for (const theme of ['overworld', 'lucky_orb', 'the_sift', 'youtube', 'spotify', 'slides']) {
+  for (const theme of ['overworld', 'lucky_orb', 'the_sift', 'video_studio', 'music_player', 'slides']) {
     const { mega, stageManager } = makeMega(theme);
     states.push(mega);
     for (const toy of mega.stageToys) {
@@ -731,7 +731,7 @@ test('Stage toys: drawStageToys2D balances save/restore in every toy state, incl
         mega.triggerStageToy(toy, idlePlayer(-60), [], makeCamera(), 0);
       }
     }
-    if (theme === 'youtube') mega.videoPauseTimer = 0.5;
+    if (theme === 'video_studio') mega.videoPauseTimer = 0.5;
   }
   const origReduced = particles.reducedEffects;
   try {
@@ -757,7 +757,7 @@ test('Stage toys: drawStageToys2D balances save/restore in every toy state, incl
 });
 
 test('Stage toys: 2D console visuals show cooldown fill, countdown, ready ring and press-in', () => {
-  const { mega, stageManager } = makeMega('spotify');
+  const { mega, stageManager } = makeMega('music_player');
   const skip = toyOf(mega, 'app_skip_btn');
   mega.triggerStageToy(skip, idlePlayer(-60), [], makeCamera(), 0);
   run(mega, stageManager, idlePlayer(-700), [], 2);

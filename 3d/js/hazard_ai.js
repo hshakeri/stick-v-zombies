@@ -6,7 +6,7 @@
 // constants. The burn footprint itself lives in physics3d.js
 // (isInHazardFootprint / getHazardBurnTopY) so the two cannot drift apart.
 // =============================================================================
-import { particles } from '../../js/engine/particles.js?v=11.0';
+import { particles } from '../../js/engine/particles.js?v=11.1';
 import {
   getHazardBurnBottomY,
   getHazardBurnTopY,
@@ -68,7 +68,7 @@ const HAZARD_FREEZE_SLOW = 0.45;
 const MOVE_EPS = 1;
 
 // applyHazardAvoidance result codes.
-// Stage lasers (Security Lasers, the YouTube Skip-Ad laser) switched on in a single
+// Stage lasers (Security Lasers, the Skip-Ad laser of stage 28) switched on in a single
 // frame, and in 3D an idle laser was invisible, so a player standing in the lane
 // was hit with no warning. For the last LASER_WARMUP seconds before a beam fires,
 // both editions now show it charging (laserWarmup drives both renderers).

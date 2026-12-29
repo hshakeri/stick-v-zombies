@@ -177,6 +177,8 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 
 The rules are in [rule_book.js](3d/js/rule_book.js), one entry each, on top of [stage_rules.js](3d/js/stage_rules.js). [stage_rules_art.js](3d/js/stage_rules_art.js) draws them for both editions. The Smudge and the Copycat are in [new_foes.js](3d/js/new_foes.js).
 
+Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share. A test keeps the names of real apps out.
+
 ### Today's page
 
 The title screen has a page for every date: five stages ending on a boss and three perks, the same for everybody that day. Everyone starts it with the same upgrades. It needs no network and no account, because the date is the seed. Only your own best is kept, on your device, and there is no streak to keep up.

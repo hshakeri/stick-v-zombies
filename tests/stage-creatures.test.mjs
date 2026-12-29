@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WaveDirector } from '../js/systems/waves.js?v=11.0';
-import { Zombie } from '../js/entities/zombies.js?v=11.0';
-import { installSecretBossesOnWaves, MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.7';
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.4';
-import { installGameFeel } from '../3d/js/game_feel.js?v=3.2';
+import { WaveDirector } from '../js/systems/waves.js?v=11.1';
+import { Zombie } from '../js/entities/zombies.js?v=11.1';
+import { installSecretBossesOnWaves, MegaFeaturesController } from '../3d/js/gameplay_features.js?v=13.8';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.5';
+import { installGameFeel } from '../3d/js/game_feel.js?v=3.3';
 import { assignCreature, creatureFor, creaturePose, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.1';
 import { drawCreaturePortrait, dressCreature2D } from '../2d/stage_creatures2d.js?v=1.1';
 import { createCanvasMock } from './support/stub-dom.mjs';
@@ -106,7 +106,7 @@ test('Frost Pup glides harmlessly after missing a dash, brakes on contact or stu
 test('Skip leaves a Bass Bat closer than its regular counterpart with equal damage and stun', () => {
   for (const is3D of [false, true]) {
     const mega = new MegaFeaturesController({ is3D });
-    mega.spawnStageToys({ theme: 'spotify' });
+    mega.spawnStageToys({ theme: 'music_player' });
     const toy = mega.stageToys[0];
     const bat = new Zombie(toy.x + 90, 0, 'runner', 30);
     const other = new Zombie(bat.x, 0, 'runner', 30);
