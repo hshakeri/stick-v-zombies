@@ -22,7 +22,7 @@ import { DIFFICULTIES, setDifficulty } from '../../3d/js/difficulty.js?v=1.0';
 import { attackStage, createFightSim, median, runStageToClear, unreadableHits } from './fight-sim.mjs';
 
 export const STAGE_COUNT = 34;
-export const BOSS_STAGES = Object.freeze([5, 10, 11, 15, 16, 17, 18, 19, 22, 25, 26, 33]);
+export const BOSS_STAGES = Object.freeze([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34]);
 export const BOTS = Object.freeze(['masher', 'careful']);
 /** Stages whose arena can hurt someone: beams, pools or TNT. */
 export const HAZARD_STAGES = Object.freeze([2, 4, 7, 8, 14, 18, 24, 25, 27, 28, 32]);
@@ -33,8 +33,8 @@ const BOT_KIND = { masher: 'brawler', careful: 'dodger', lurer: 'lurer' };
 
 /** Ink the enemies of each stage carry; the bench reports when a stage no longer matches. */
 export const INK_OFFERED = Object.freeze([
-  60, 70, 102, 166, 148, 172, 188, 192, 226, 408, 420, 212, 262, 316, 150, 180, 470, 246, 520,
-  292, 560, 600, 244, 270, 240, 650, 294, 250, 246, 256, 308, 336, 640, 500
+  60, 70, 102, 166, 148, 172, 188, 192, 226, 408, 420, 148, 262, 316, 150, 180, 470, 246, 520,
+  270, 560, 600, 244, 272, 242, 650, 300, 250, 246, 254, 314, 346, 640, 500
 ]);
 export const SPEND_SHARE = 0.6;
 /** What a sensible player buys first; the bot stops at the first upgrade it cannot afford. */
@@ -220,9 +220,9 @@ export async function runWeapons({ seeds = 3, workers = LANES } = {}) {
 
 /** Masher on Normal, medians: [seconds, health bars lost] for stages 1 to 34. */
 export const REFERENCE = Object.freeze([
-  [9, 0.9], [11, 0.8], [14, 0.6], [21, 1.1], [31, 1.3], [17, 1], [14, 1.2], [19, 0.8], [21, 1.6], [23, 0.7], [23, 0.5], [18, 1],
-  [18, 0.7], [21, 1], [22, 0.6], [25, 0.8], [25, 0.2], [20, 1.1], [25, 0.5], [22, 1.3], [24, 0.8], [24, 0.9], [23, 1.3], [20, 1.3],
-  [20, 0.7], [25, 0.7], [17, 0.9], [26, 1.1], [23, 1.5], [24, 1], [28, 2.6], [29, 2.4], [28, 1], [45, 0.9]
+  [9, 0.9], [11, 0.7], [17, 0.7], [22, 1], [31, 1.3], [23, 1.1], [14, 1.1], [18, 1.1], [19, 1], [23, 0.6], [23, 0.5], [16, 0.7],
+  [16, 0.3], [17, 0.6], [22, 0.6], [25, 0.8], [25, 0.2], [25, 1.3], [25, 0.5], [23, 1.4], [24, 0.8], [24, 0.9], [18, 0.7], [17, 0.6],
+  [20, 0.7], [25, 0.7], [24, 1.5], [32, 1.3], [33, 1.3], [26, 0.2], [22, 1.2], [28, 1.1], [28, 1], [45, 0.9]
 ]);
 export const CAMPAIGN_LIMITS = Object.freeze({
   masherSeconds: 850,       // 568 s before enemies asked questions, 15% on top for that, and bosses in three acts

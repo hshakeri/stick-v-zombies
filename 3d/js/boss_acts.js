@@ -22,7 +22,7 @@ import { currentStrike } from './fight_questions.js?v=1.3';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 import { difficulty } from './difficulty.js?v=1.0';
 import { speech3d } from './speech3d.js?v=12.1';
-import { speakerKey } from './story_cast.js?v=1.3';
+import { speakerKey } from './story_cast.js?v=1.4';
 
 export const OPEN_BONUS = 1.6;              // damage taken while dizzy
 export const OPEN_TIME = [1.7, 1.45, 1.2];  // s, by act

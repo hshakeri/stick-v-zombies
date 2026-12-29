@@ -142,7 +142,7 @@ export function offerPerks(all, owned, count = 3, random = Math.random) {
 // ---------------------------------------------------------------------------
 
 const KIND = [[/^combo/, 'punch'], [/^weapon/, 'weapon'], [/^answer_|^return/, 'answer'], [/^air_/, 'air']];
-const kindOf = (move) => KIND.find(([re]) => re.test(move))?.[1] || move;
+export const kindOf = (move) => KIND.find(([re]) => re.test(move))?.[1] || move;
 const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
 
 export class StageLog {

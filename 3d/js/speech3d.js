@@ -20,9 +20,9 @@ import {
 } from '../../js/engine/speech.js?v=11.0';
 import { audio } from '../../js/engine/audio.js?v=11.0';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.2';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.3';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.3';
-import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.3';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.4';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.4';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.4';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
@@ -357,7 +357,7 @@ function styleOf(speaker, mood) {
 
 // [scenes, priority of the lead's lines, priority of the answers]
 const SCENE_PRIORITIES = [
-  [/^boss_/, 5, 4], [/^(join_|epilogue|trophy_|merc_squad_defeat)/, 4, 4], [/^merc_/, 3, 3],
+  [/^boss_/, 5, 4], [/^(join_|epilogue|trophy_|merc_squad_defeat|rule_|foe_)/, 4, 4], [/^merc_/, 3, 3],
   [/^team_allies/, 3, 3], [/^team_/, 2, 2], [/^zombie_/, 1, 2]
 ];
 
@@ -1135,8 +1135,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     if (!chain || !this._hasJoined(chain[0].speaker)) return 0;
     if (this.fightSize > 0 && !options.fightLine) {
       // A boss calling its attack speaks alone; Orange and the friends answer intros, phases and defeats.
-      const kind = !/^(boss_|merc_|join_|epilogue)/.test(chainKey) ? 'chatter'
-        : (/^(join_|epilogue|merc_squad_)|_(intro|phase|defeat|root)$|_(casualty|vs)_/.test(chainKey) ? 'moment' : 'warning');
+      const kind = !/^(boss_|merc_|join_|epilogue|rule_|foe_)/.test(chainKey) ? 'chatter'
+        : (/^(join_|epilogue|merc_squad_|rule_|foe_)|_(intro|phase|defeat|root)$|_(casualty|vs)_/.test(chainKey) ? 'moment' : 'warning');
       if (kind !== 'moment' && !this._fightLineAllowed(kind, chain[0].text, this._now())) return 0;
       if (kind === 'warning') chain = chain.slice(0, 1);
       options = { ...options, fightLine: kind };

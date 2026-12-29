@@ -43,7 +43,7 @@ import {
   MARIO_CURED_LINE,
   MARIO_CURED_BUBBLE
 } from '../3d/js/bowsy_mario.js?v=2.6';
-import { clipFor } from '../3d/js/voice_fx.js?v=1.3';
+import { clipFor } from '../3d/js/voice_fx.js?v=1.4';
 import { CAST } from '../scripts/voice-lines.mjs';
 import { ACTS } from '../3d/js/boss_acts.js?v=1.1';
 import { speech3d } from '../3d/js/speech3d.js?v=12.1';

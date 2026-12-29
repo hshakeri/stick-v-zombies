@@ -29,7 +29,7 @@ export const ARSENAL = Object.freeze({
   pixel_bazooka: arm('8-Bit Pixel Bazooka', 'rocket', 'One big rocket, then it reloads.', 25, 120, 420, 0.42, { reload: 1.25, rocket: 60 }),
   stone_spear: arm('Prehistoric Stone Spear', 'pin', 'Pins: what it hits stays in reach.', 42, 205, 40, 0.36, { stun: 0.35 }),
   hazard_sign: arm('High-Voltage Caution Sign', 'shock', 'The shock jumps to the next one.', 58, 155, 420, 0.38, { shock: 0.7 }),
-  vira_blades: arm('Dual Vira-Blades', 'quick', 'Quick cuts that charge the Awakening.', 30, 150, 300, 0.24, { charge: 2.5 })
+  vira_blades: arm('Dual Vira-Blades', 'quick', 'Quick cuts that charge the Awakening.', 33, 150, 300, 0.24, { charge: 2.5 })
 });
 
 export const LINE_TIME = 1.8;   // s a line of the Pencil lasts

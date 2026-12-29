@@ -26,10 +26,13 @@ import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
 import { waves } from '../../js/systems/waves.js?v=11.0';
 import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.2';
 import { stepWorldPlay } from './world_play.js?v=1.3';
-import { senseCombatMusic } from './music_director.js?v=1.5';
+import { senseCombatMusic } from './music_director.js?v=1.6';
 import { stepArsenal } from './arsenal.js?v=1.1';
 import { stageLog } from './choices.js?v=1.1';
 import { bossActs } from './boss_acts.js?v=1.1';
+import { stageRules } from './stage_rules.js?v=1.0';
+import { stepFoes } from './new_foes.js?v=1.0';
+import { syncRuleChip } from './stage_rules_art.js?v=1.0';
 import { syncBossBar } from './boss_acts_art.js?v=1.1';
 import { pencil, syncPencilHud } from './pencil.js?v=1.2';
 import { senseCombatJuice } from './combat_juice.js?v=2.2';
@@ -71,6 +74,7 @@ export function beginFrame(frame, dt) {
   pencil.sense(dt, frame); // the block button; the world slows while a line is drawn
   syncPencilHud();
   syncBossBar();
+  syncRuleChip();
   const simDt = (camera.isHitstopped() ? dt * HITSTOP_TIME_SCALE : dt) * (comboCam?.timeScale ?? 1) * pencil.timeScale;
   game.hudSyncTimer += dt; // real time: the HUD keeps refreshing through slow motion
   game.updateMissionStrip(simDt);
@@ -94,7 +98,8 @@ export function updateWorld(frame, simDt, opts) {
   guardStep('Stage update', () => {
     setPhase('stage_hazards');
     try {
-      stageManager.update(simDt, player, waves, opts.onStageExit, camera);
+      // With a goal unmet the stage does not get to see that the room is empty.
+      stageManager.update(simDt, player, stageRules.open ? waves : null, opts.onStageExit, camera);
     } finally {
       setPhase(null);
     }
@@ -102,6 +107,8 @@ export function updateWorld(frame, simDt, opts) {
 
   guardStep('Pencil', () => pencil.step(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Stage log', () => stageLog.step(simDt, { player, zombies: waves.zombies, stageManager, mega, allies }), seen);
+  guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
+  guardStep('New foes', () => stepFoes(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Arsenal', () => stepArsenal(simDt, waves.zombies), seen);
   guardStep('Boss acts', () => bossActs.step(simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   if (!(mega?.videoPauseTimer > 0)) guardStep('World play', () => stepWorldPlay(simDt, { player, zombies: waves.zombies, stageManager }), seen);

@@ -22,7 +22,7 @@ import {
   installMusicDirector,
   senseCombatMusic,
   tierForHeat
-} from '../3d/js/music_director.js?v=1.5';
+} from '../3d/js/music_director.js?v=1.6';
 import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.1';
 import { audio } from '../js/engine/audio.js?v=11.0';
 

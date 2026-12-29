@@ -140,6 +140,9 @@ import {
 import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.3';
 import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.1';
 import { bossActs } from '../3d/js/boss_acts.js?v=1.1';
+import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=1.0';
+import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=1.0';
+import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.0';
 import { forkTime, installForks } from '../3d/js/choices.js?v=1.1';
 import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=1.1';
 import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.2';
@@ -148,10 +151,10 @@ import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.3';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.5';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.2';
-import { installMusicDirector } from '../3d/js/music_director.js?v=1.5';
-import { installVoices } from '../3d/js/voice_fx.js?v=1.3';
+import { installMusicDirector } from '../3d/js/music_director.js?v=1.6';
+import { installVoices } from '../3d/js/voice_fx.js?v=1.4';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
-import { createCast } from '../3d/js/story_cast.js?v=1.3';
+import { createCast } from '../3d/js/story_cast.js?v=1.4';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.0';
 import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.4';
 import { FightTalk } from '../3d/js/fight_talk.js?v=1.6';
@@ -546,6 +549,8 @@ export function install2DExpansion(game) {
   installZombieHitFlash2D();
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves, z => dressCreature2D(z, comboCam));
+  installNewFoes(game.stageManager);
+  installStageRules();
   installPurpleAllySystem(allies, input, speech2d, speech3d, shop);
   dressSquad2D(allies);
   ensure2DExpansionDOM();
@@ -873,7 +878,7 @@ export function install2DExpansion(game) {
     }
 
     mega.applyCharacterToPlayer(player);
-    wrapMeleeFeedback(player, { audio });
+    wrapMeleeFeedback(player, { audio, onBlow: (...blow) => stageRules.blow(...blow) });
     wrapDamageFeedback(player, () => game.camera);
     wrapComboCamShield(player);
     wrapComboFinisher(player);
@@ -2425,6 +2430,11 @@ export function install2DExpansion(game) {
         }
         drawBowsyMarioProjectiles2D(layerCtx, crowded);
       });
+      game.renderLayer('rule-floor', (layerCtx) => {
+        drawFloor(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true });
+        drawWiped(layerCtx, stageManager, stageManager.stageTime);
+        drawProps(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true });
+      });
       game.renderLayer('pencil', (layerCtx) => drawPencilBack(layerCtx, stageManager.stageTime, particles.reducedEffects === true));
       game.renderLayer('ink', (layerCtx) => combat.draw(layerCtx));
       game.renderLayer('depth-shadows', (layerCtx) => depth2d.drawEntityContactShadows(
@@ -2471,6 +2481,10 @@ export function install2DExpansion(game) {
       guide = mega.mode === 'campaign' && !(comboCam.blend > 0.05) && !lessonTarget(waves.zombies, game.player)
         ? pencil.guide(game.player, waves.zombies) : null;
       game.renderLayer('ink-lines', (layerCtx) => drawInkLines(layerCtx));
+      game.renderLayer('rule-signs', (layerCtx) => {
+        drawSigns(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true });
+        drawCopied(layerCtx, waves.zombies);
+      });
       game.renderLayer('boss-drops', (layerCtx) => drawDrops(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true }));
       game.renderLayer('pencil-tip', (layerCtx) => drawPencilFront(layerCtx, stageManager.stageTime, guide, game.player,
         { reduced: particles.reducedEffects === true }));
@@ -2496,6 +2510,8 @@ export function install2DExpansion(game) {
       game.renderLayer('door-sign', (layerCtx) => doorSign.draw(layerCtx, cameraAdapter2D, 0, height));
       game.renderLayer('door-sketch', (layerCtx) => doorMotif.draw(layerCtx, cameraAdapter2D, width, height));
       game.renderLayer('stage-guide', (layerCtx) => stageManager.drawScreenGuide?.(layerCtx, game.camera, width, height));
+      const wish = stageRules.wish();
+      if (wish) game.renderLayer('rule-wish', (layerCtx) => drawWish(layerCtx, game.camera.worldToScreen(wish.x, game.groundY).x, width, height, stageManager.stageTime));
     }
     if (comboCam.blend < 0.05) {
       game.renderLayer('speech', (layerCtx) => speech3d.draw(layerCtx, cameraAdapter2D, width, height));

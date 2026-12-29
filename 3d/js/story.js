@@ -282,6 +282,32 @@ export const SCENES = {
     ['blue', '⚡', 'POTIONS FOR ALL!'], ['green', '🎵', 'DROP THE BLOCK BEAT!']
   ],
 
+  // --- The rule of each stage, said by somebody who has seen it (rule_book.js) --
+  rule_1: [['orange', '!', "SOMEONE'S POINTING. HIT THAT ONE!"]],
+  rule_2: [['red', '!', 'THAT LINE FREEZES THEM! GO!']],
+  rule_3: [['red', '!', 'KEEP THEM OFF OUR FILE!']],
+  rule_4: [['blue', '!', 'THE BEAM FOLLOWS YOU. USE IT!']],
+  rule_6: [['yellow', '★', 'WALK THE LITTLE ONE OUT! STAY CLOSE!']],
+  rule_7: [['blue', '!', 'WHEN THE FLOOR GLOWS, MOVE!']],
+  rule_8: [['green', '🎵', 'READ THE PROMPT. PLAY THAT MOVE!']],
+  rule_9: [['yellow', '⚡', "THEY'RE ON ONE WIRE. ZAP ONE, ZAP TWO!"]],
+  rule_12: [['cursor', '!', 'CLOSE THE TAB. THEN THE ZOMBIES.']],
+  rule_13: [['purple', '!', 'LOOK DOWN! ONLY ONE HAS A SHADOW!']],
+  rule_14: [['green', '⚡', 'FIGHT ON THE HASH! IT DOUBLES YOU!']],
+  rule_18: [['yellow', '!', 'THAT ONE HAS A KEY! AFTER IT!']],
+  rule_20: [['purple', '!', 'WAIT FOR THE WIND. THEN HIT!']],
+  rule_23: [['blue', '★', 'ICE FLOOR! LET THEM SLIDE!']],
+  rule_24: [['yellow', '!', 'WATCH THE SAND. HIT WHAT MOVES!']],
+  rule_25: [['red', '!', 'SAVE THE HOUSES!']],
+  rule_27: [['green', '🎵', 'IT PLAYS YOUR MOVES BACK!']],
+  rule_28: [['cursor', '!', 'STAY ON THE RED DOT.']],
+  rule_29: [['cursor', '!', 'TWO TABS. HIT THE SWITCH.']],
+  rule_30: [['green', '🎵', 'THEY MOVE ON THE BEAT. SO DO WE!']],
+  rule_31: [['blue', '?', 'READ THE SLIDE BEFORE YOU STEP ON IT!']],
+  rule_32: [['chosen', '!', "RUN. DON'T LOOK BACK."]],
+  foe_smudge: [['purple', '!', 'IT RUBS OUT LINES! GIVE IT ONE!']],
+  foe_copycat: [['green', '?', 'IT DOES WHAT YOU DO. DO SOMETHING ELSE!']],
+
   // --- Zombies, and whoever is near enough to answer --------------------------
   zombie_retort_ending: [['zombie', '💧', 'NOTHING... EVER... ENDS...'], ['orange', '★', "WE'RE WORKING ON IT!"]],
   zombie_retort_sequel: [['zombie', '?', 'AM I... IN THE SEQUEL?'], ['orange', '!', 'NOT IF I DRAW IT.']],

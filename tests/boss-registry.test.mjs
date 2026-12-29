@@ -5,8 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
-import { SCENES } from '../3d/js/story.js?v=1.3';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.3';
+import { SCENES } from '../3d/js/story.js?v=1.4';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.4';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

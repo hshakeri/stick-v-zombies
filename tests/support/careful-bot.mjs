@@ -584,10 +584,10 @@ const LUNGE_SHAPES = {
   walker: { speed: 700, time: 0.32, reach: 52, h: 60 }, shieldbearer: { speed: 680, time: 0.32, reach: 52, h: 60 },
   brute: { speed: 720, time: 0.32, reach: 52, h: 60 }, warden: { speed: 720, time: 0.32, reach: 52, h: 60 },
   crawler: { gait: 2.65, time: 0.36, reach: 39, h: 39 }, runner: { gait: 1.7, time: 0.7, reach: 54, h: 90 },
-  stalker: { gait: 1.7, time: 0.7, reach: 54, h: 90 }
+  stalker: { gait: 1.7, time: 0.7, reach: 54, h: 90 }, smudge: { speed: 620, time: 0.32, reach: 52, h: 60 }
 };
 function lunge(z, out, ctx) {
-  const shape = LUNGE_SHAPES[z.type];
+  const shape = z._lunge ? { speed: z._lunge.speed, time: 0.32, reach: 52, h: 60 } : LUNGE_SHAPES[z.type];
   if (!shape) return false;
   const tell = z.lungeTell || z._lungeTell;
   const left = z.lungeTimer > 0 ? z.lungeTimer : (z.crawlerDashTimer > 0 ? z.crawlerDashTimer : (z.leapActive ? 0.5 : 0));
@@ -705,6 +705,18 @@ export function readThreats(ctx) {
       key: s, label: 'drop', t0: Math.max(0, s.t - PLAN_STEP), t1: s.t + PLAN_STEP, damage: 14,
       hit: (t, x) => Math.abs(x - s.x) < ctx.dropRadius + margin.x
     });
+  }
+  for (const z of ctx.zones || []) {
+    // Floor marked by the stage's rule: a warning, then it bites whoever stands in it.
+    if (z.hitPlayer) continue;
+    out.push({
+      key: z, label: 'zone', t0: Math.max(0, z.warn - PLAN_STEP), t1: Math.max(0, z.warn) + z.hold + PLAN_STEP, damage: z.damage,
+      hit: (t, x, h) => h < 26 + margin.h && Math.abs(x - z.x) < z.half + margin.x
+    });
+  }
+  if (ctx.eraser) {
+    const { x: from, dir, key } = ctx.eraser;
+    out.push({ key, label: 'eraser', t0: 0, t1: PLAN_HORIZON, damage: 10, hit: (t, x) => (Math.min(420, from * dir + 124 * t) - x * dir) > -30 });
   }
   for (const hole of ctx.holes) {
     out.push({

@@ -5,7 +5,7 @@
 // ============================================================================
 import { audio } from '../../js/engine/audio.js?v=11.0';
 import { speech3d } from './speech3d.js?v=12.1';
-import { FRIEND_JOINS, QUIPS, STORY_BEATS } from './story.js?v=1.3';
+import { FRIEND_JOINS, QUIPS, STORY_BEATS } from './story.js?v=1.4';
 
 const LOW_HP = 0.25;
 const RECOVERED_HP = 0.28;

@@ -54,6 +54,10 @@ import {
 import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.3';
 import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.1';
 import { bossActs } from './boss_acts.js?v=1.1';
+import { installStageRules, stageRules } from './stage_rules.js?v=1.0';
+import { drawCopied, installNewFoes } from './new_foes.js?v=1.0';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.0';
+import { StageRules3D } from './stage_rules3d.js?v=1.0';
 import { forkTime, installForks } from './choices.js?v=1.1';
 import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.1';
 import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.2';
@@ -145,10 +149,10 @@ import {
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.2';
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.6';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.2';
-import { installMusicDirector } from './music_director.js?v=1.5';
-import { installVoices } from './voice_fx.js?v=1.3';
+import { installMusicDirector } from './music_director.js?v=1.6';
+import { installVoices } from './voice_fx.js?v=1.4';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=1.3';
+import { createCast } from './story_cast.js?v=1.4';
 import { createHudSpace } from './hud_space.js?v=1.0';
 import { dressRig } from './characters3d.js?v=1.4';
 import { FightTalk, nextLine } from './fight_talk.js?v=1.6';
@@ -974,6 +978,8 @@ export class Game3D {
     this.stageManager = stages;
     extendCampaignFor3D(this.stageManager, waves);
     installSecretBossesOnWaves(waves);
+    installNewFoes(this.stageManager);
+    installStageRules();
     installPurpleAllySystem(allies, input, null, speech, shop);
     this.mega = new MegaFeaturesController({ is3D: true });
     this.mega.installKillHook(() => this.groundY);
@@ -1140,6 +1146,7 @@ export class Game3D {
     this.dynamicGroup = new THREE.Group();
     this.scene.add(this.dynamicGroup);
     this.pencil3D = new Pencil3D(this.scene);
+    this.rules3D = new StageRules3D(this.scene);
   }
 
   buildPlayer3D() {
@@ -1573,7 +1580,7 @@ export class Game3D {
     }
 
     this.mega?.applyCharacterToPlayer(player);
-    wrapMeleeFeedback(player, { audio, filterTargets: filterTargetsByDepth });
+    wrapMeleeFeedback(player, { audio, filterTargets: filterTargetsByDepth, onBlow: (...blow) => stageRules.blow(...blow) });
     wrapDamageFeedback(player, () => this.camera2D);
     wrapComboCamShield(player);
     wrapComboFinisher(player);
@@ -4721,6 +4728,7 @@ export class Game3D {
     // 9. Sync Sketch Blocks, Anvils, Projectiles, Hazards, and Ink Drops
     this.syncProjectilesAndProps3D();
     this.pencil3D.sync(this.stageManager.stageTime || 0, particles.reducedEffects === true);
+    this.rules3D.sync(this.stageManager.stageTime || 0, particles.reducedEffects === true);
 
     // 9b. Sync 3D Player 2 Rig, Stage Toys & Rare Power-Up Loot Drops
     this.syncMega3DEntities(dt);
@@ -5952,7 +5960,15 @@ export class Game3D {
     // What to draw here, when no enemy has a lesson of its own on show.
     const guide = calm && !pupil ? pencil.guide(this.player, waves.zombies) : null;
     const still = particles.reducedEffects === true;
-    drawInkLines(ctx, { at: (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {}) });
+    const at = (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {});
+    const now = this.stageManager.stageTime || 0;
+    drawFloor(ctx, now, { at, reduced: still });
+    drawWiped(ctx, this.stageManager, now, { at });
+    drawSigns(ctx, now, { at, reduced: still });
+    drawCopied(ctx, waves.zombies, at);
+    const wish = !(this.comboCam?.blend > 0.05) && stageRules.wish();
+    if (wish) drawWish(ctx, at(wish.x, this.groundY, 0).x, width, height, now);
+    drawInkLines(ctx, { at });
     drawDrops(ctx, this.stageManager.stageTime || 0, { reduced: still, at: (x, y, z) => this.projectWorldToOverlay(x, y, z || 0, {}) });
     const dizzy = this.comboCam?.blend > 0.05 ? null : bossActs.prompt()?.boss;
     if (dizzy) {

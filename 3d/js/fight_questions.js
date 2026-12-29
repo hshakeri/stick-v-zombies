@@ -28,7 +28,9 @@ export const LUNGES = Object.freeze({
   walker: Object.freeze({ reach: 255, tell: 0.45, speed: 700, hit: 2.3, rest: 1.1, pose: 'attack_cross' }),
   shieldbearer: Object.freeze({ reach: 260, tell: 0.5, speed: 680, hit: 2, rest: 1.1, pose: 'attack_jab' }),
   brute: Object.freeze({ reach: 270, tell: 0.65, speed: 720, hit: 1.6, rest: 1.3, pose: 'attack_axe_kick' }),
-  warden: Object.freeze({ reach: 275, tell: 0.65, speed: 720, hit: 1.6, rest: 1.3, pose: 'attack_drill_thrust' })
+  warden: Object.freeze({ reach: 275, tell: 0.65, speed: 720, hit: 1.6, rest: 1.3, pose: 'attack_drill_thrust' }),
+  smudge: Object.freeze({ reach: 225, tell: 0.6, speed: 620, hit: 1.8, rest: 1.6, pose: 'attack_slide' }),
+  copycat: Object.freeze({ reach: 215, tell: 0.5, speed: 640, hit: 1.7, rest: 1.2, pose: 'attack_cross' }) // until it has a move to copy
 });
 export const LUNGE_TIME = 0.32;          // how long the dash lasts (s)
 export const LUNGE_REACH = 52;           // px: contact, on the ground
@@ -68,8 +70,12 @@ export const ANSWERS = Object.freeze({
   brute: Object.freeze({ word: 'STUCK!', lesson: 'ROLL AT THE LAST MOMENT', color: '#fb923c', pose: 'attack_axe_kick', squash: 0.82, stun: STUCK_TIME, bonus: 1 }),
   boom_bug: Object.freeze({ word: 'SPECIAL DELIVERY!', lesson: 'LAUNCH IT: ↑ + HIT', color: '#ff9f1c', pose: 'roll', squash: 1, stun: 0, bonus: 1 }),
   stalker: Object.freeze({ word: 'NO HIDING!', lesson: 'IT BLINKS: TURN AND HIT', color: '#e879f9', pose: 'jump_fall', squash: 1, stun: 1.3, bonus: 1.6 }),
-  warden: Object.freeze({ word: 'ACCESS REVOKED!', lesson: 'WEAPON, THEN GRAB', color: '#86efac', pose: 'crouch', squash: 0.9, stun: STAGGER_TIME, bonus: 1.5 })
+  warden: Object.freeze({ word: 'ACCESS REVOKED!', lesson: 'WEAPON, THEN GRAB', color: '#86efac', pose: 'crouch', squash: 0.9, stun: STAGGER_TIME, bonus: 1.5 }),
+  smudge: Object.freeze({ word: 'WRONG WAY ROUND!', lesson: 'DRAW A LINE: IT STOPS TO WIPE IT', color: '#ff9cb8', pose: 'crouch', squash: 0.7, stun: 1.6, bonus: 2.2 }),
+  copycat: Object.freeze({ word: 'NEW MOVE!', lesson: 'USE A MOVE IT IS NOT HOLDING', color: '#7ddcff', pose: 'jump_fall', squash: 1, stun: 1.3, bonus: 1.8 })
 });
+/** What counts as the answer for kinds that bring their own test (new_foes.js): (z, hit, dir) => boolean. */
+export const asks = {};
 
 const ANSWERS_SETTING = 'answersLearned';
 const learned = new Set();
@@ -295,7 +301,7 @@ export function findAnswer(z, hit, dir) {
     case 'boom_bug':
       return z.actionKind === 'boom_burst' && z.actionPhase === 'windup' && hit.heavy ? ANSWERS.boom_bug : null;
     default:
-      return null;
+      return asks[z.type]?.(z, hit, dir) ? ANSWERS[z.type] : null;
   }
 }
 
@@ -441,7 +447,7 @@ export function installFightQuestions(ZombieClass) {
     if (this.vy < 0 && !down && isCommitted(this) && !(this.leapActive || this.crawlerDashTimer > 0)) this.vy = 0;
     // The juggle is over once it stands again: an air chase would teleport the player into its dash.
     if (hero?.airJuggleTarget === this && (isCommitted(this) || (!down && this.isGrounded !== false))) hero.airJuggleTarget = null;
-    const cfg = LUNGES[this.type];
+    const cfg = this._lunge || LUNGES[this.type];
     if (cfg) {
       if (this.lungeRest === undefined) this.lungeRest = 0.3 + (this.gaitScale || 1) % 0.1 * 6; // first come, first served
       if (down) {

@@ -308,6 +308,7 @@ export class MusicDirector {
       step = this.scoreStep;
     }
     const inBar = step % STEPS_PER_BAR;
+    if (step % 8 === 0) a.barClock = { at: t, gap: 120 / a.bgmTempo }; // stage 30 strikes on it (rule_book.js)
 
     const tempoTarget = (this.score?.bpm ?? a.actBaseTempo) + Math.round(this.heat * TEMPO_HEAT_RANGE);
     const gap = tempoTarget - a.bgmTempo;

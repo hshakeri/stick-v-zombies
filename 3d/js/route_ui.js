@@ -1,5 +1,6 @@
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.2';
 import { stageLog } from './choices.js?v=1.1';
+import { StageRules } from './stage_rules.js?v=1.0';
 import { chapterArt } from './route_art.js?v=1.0';
 import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.1';
 import { Encore, ENCORES } from './encore.js?v=1.0';
@@ -33,7 +34,7 @@ function mountMap(save, start) {
         <nav id="map-steps" aria-label="Stages in chapter"></nav>
         <div id="map-detail" aria-live="polite">
           <div class="map-title"><span id="map-logo"></span><h3 id="map-stage"></h3></div><p id="map-story"></p>
-          <ul id="map-goals"></ul><p id="map-encore" hidden></p><p id="map-best"></p>
+          <p id="map-rule" hidden></p><ul id="map-goals"></ul><p id="map-encore" hidden></p><p id="map-best"></p>
         </div>
         <button id="map-play"></button>
       </section></div>
@@ -88,6 +89,9 @@ function mountMap(save, start) {
     el('map-stage').textContent = scene.name;
     el('map-logo').innerHTML = logoSVG(stage);
     el('map-story').textContent = scene.story;
+    const rule = StageRules.ruleOf(stage);
+    el('map-rule').hidden = !rule;
+    if (rule) el('map-rule').innerHTML = `<b>${rule.name}</b> ${rule.brief}`;
     const extra = el('map-encore');
     extra.hidden = !(earned & 1);
     extra.textContent = (best.encore ? '◆ Encore complete' : '◇ Encore') + ' · ' + ENCORES[stage][0];
@@ -388,7 +392,7 @@ export class CampaignRoute {
         (goal.type === 'time' ? Math.ceil(value) + 's' : value) + ')');
     });
     const extra = this.encore?.replay ? (this.encore.done ? '◆ ' : '◇ ') + this.encore.label : '';
-    panel.textContent = [this.scene.tip, details.join('     '), extra].filter(Boolean).join('\n');
+    panel.textContent = [StageRules.ruleOf(this.scene.stage)?.brief, this.scene.tip, details.join('     '), extra].filter(Boolean).join('\n');
     panel.hidden = false;
   }
 

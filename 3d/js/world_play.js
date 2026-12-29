@@ -5,7 +5,7 @@
 //  - Lasers and acid pools hurt an enemy that was knocked, pulled or thrown into
 //    them, or that attacks across them. One that is only walking knows its own
 //    stage: it waits at the beam, ducks under it and steps over acid. So the
-//    arena's kills are the player's kills.
+//    arena's kills are the player's kills. A beam that `roams` catches walkers too.
 //  - A boom bug's burst hurts everyone near it and sets off other bugs.
 //  - A drawn wall stops acid and darts, and a lunge that runs into it ends in a
 //    BONK! and a long stagger.
@@ -78,7 +78,8 @@ export function isExposed(z) {
   return z._shoved > 0 || z.stunTimer > 0 || z.hookPullTimer > 0 || z.bombTimer > 0 || isAttacking(z);
 }
 
-function hurt(z, kind, share, dir, power, player) {
+/** Damage by something on the stage: a share of the target's health, credited to the player. */
+export function hurtByArena(z, kind, share, dir, power, player) {
   const amount = Math.max(12, Math.round((z.maxHp || 60) * share * (z.isBoss ? 0.12 : 1)));
   const applied = withArena(kind, () => z.takeDamage(amount, dir, power, true)) ?? amount;
   combat.registerHit?.(applied, false, kind);
@@ -107,13 +108,13 @@ function stepLasers(lasers, zombies, player) {
     }
     for (const z of zombies) {
       if (!z || z.isDead || z.isBoss || z.isProjectileCombatant || laser._zapped?.has(z)) continue;
-      if (!overBeam(z, laser, 0) || !isExposed(z)) continue;
+      if (!overBeam(z, laser, 0) || !(laser.roams || isExposed(z))) continue;
       (laser._zapped ||= new WeakSet()).add(z);
       const lured = isStriking(z);
       stopLunge(z);
       audio.playLaserZap();
       particles.createHitSparks(z.x, laser.y, 10, '#ffea00');
-      hurt(z, 'laser', ARENA_SHARE.laser, z.x < laser.x + laser.width / 2 ? -1 : 1, 360, player);
+      hurtByArena(z, 'laser', ARENA_SHARE.laser, z.x < laser.x + laser.width / 2 ? -1 : 1, 360, player);
       name(z, lured ? 'LURED!' : 'ZAPPED!', '#ff5a72');
     }
   }
@@ -123,6 +124,7 @@ function stepLasers(lasers, zombies, player) {
 function mindTheBeam(z, lasers, prevX) {
   if (z.isGrounded === false || isExposed(z)) return false;
   for (const laser of lasers) {
+    if (laser.roams) continue; // nobody can learn where a beam is that moves (rule_book.js, stage 4)
     const firing = laser.timer < laser.activeDuration;
     if (!firing && laserWarmup(laser) === null) continue;
     if (!overBeam(z, laser, LASER_EDGE)) continue;
@@ -159,7 +161,7 @@ function stepAcid(pools, zombies, dt, player) {
     z._acidTick = ACID_TICK;
     audio.playAcidSizzle?.();
     particles.createHitSparks(z.x, z.y - 8, 6, '#44ee55');
-    hurt(z, 'acid', ARENA_SHARE.acid, 0, 0, player);
+    hurtByArena(z, 'acid', ARENA_SHARE.acid, 0, 0, player);
     if (!(z._acidNamed > 0)) name(z, 'SIZZLE!', '#4ade80');
     z._acidNamed = 1;
   }
@@ -213,7 +215,7 @@ function meetWall(z, blocks, prevX, player) {
     arenaCounts.bonks++;
     audio.playPunch('heavy');
     particles.createHitSparks(z.x + dir * 16, z.y - 34, 12, '#ffffff');
-    hurt(z, 'wall', ARENA_SHARE.bonk, -dir, 200, player);
+    hurtByArena(z, 'wall', ARENA_SHARE.bonk, -dir, 200, player);
     if (!z.isDead) z.applyStun?.(BONK_STUN);
     name(z, 'BONK!', '#c4b5fd');
     return;
@@ -256,7 +258,7 @@ function burstAmong(bug, player) {
       continue;
     }
     stopLunge(o);
-    hurt(o, bomb ? 'bomb' : 'burst', bomb ? ARENA_SHARE.bomb : ARENA_SHARE.burst, o.x >= bug.x ? 1 : -1, 620, player);
+    hurtByArena(o, bomb ? 'bomb' : 'burst', bomb ? ARENA_SHARE.bomb : ARENA_SHARE.burst, o.x >= bug.x ? 1 : -1, 620, player);
     caught++;
   }
   arenaCounts.chains += chained;

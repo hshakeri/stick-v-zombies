@@ -19,7 +19,7 @@ import { installBossMotion } from './boss_motion.js?v=2.6';
 import { telegraphPalette } from './telegraph_palette.js?v=1.0';
 import { onWeaponLanded } from './arsenal.js?v=1.1';
 import { difficulty, DIFFICULTIES, MIN_TELL, tellTime } from './difficulty.js?v=1.0';
-import { isLesson } from './encounters.js?v=1.2';
+import { isLesson } from './encounters.js?v=1.3';
 import {
   countAttackers, hasLearned, installFightQuestions, isCommitted, isHeavyHit, isHeavyMove, LESSON_HOLD, returnAcid, withStrike
 } from './fight_questions.js?v=1.3';
@@ -553,15 +553,17 @@ function hasLiveBoss(zombies) {
  * connecting hit (the first combo hits used to be silent). `filterTargets` lets
  * 3D restrict hits to the player's depth lane.
  */
-export function wrapMeleeFeedback(player, { audio = null, filterTargets = null } = {}) {
+export function wrapMeleeFeedback(player, { audio = null, filterTargets = null, onBlow = null } = {}) {
   if (!player || player._meleeFeedbackWrapped || typeof player.checkMeleeHits !== 'function') return player;
   player._meleeFeedbackWrapped = true;
   const origCheck = player.checkMeleeHits;
   player.checkMeleeHits = function checkMeleeHitsWithFeedback(zombies, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options) {
-    const targets = filterTargets && Array.isArray(zombies) ? filterTargets(zombies, this) : zombies;
+    let targets = filterTargets && Array.isArray(zombies) ? filterTargets(zombies, this) : zombies;
+    if (Array.isArray(targets) && targets.some((z) => z?._away)) targets = targets.filter((z) => !z?._away); // behind the tab in front
     const move = this.activeMove?.definition?.id;
     range *= 1 + (this.reachBonus || 0);
     returnAcid(this, targets);
+    onBlow?.(this, move, range, damage);
     const hit = withStrike(this, move, isHeavyMove(move, isCrit), () =>
       origCheck.call(this, targets, range, damage, knockback, isCrit, sparkColor, camera, isUppercut, options));
     if (hit && this.activeMove?.action === 'weapon') {

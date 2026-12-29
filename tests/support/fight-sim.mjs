@@ -38,6 +38,7 @@ import { shop } from '../../js/systems/shop.js?v=11.0';
 import { install2DExpansion } from '../../2d/expansion2d.js?v=14.5';
 import { speech3d } from '../../3d/js/speech3d.js?v=12.1';
 import { STRIKE_RADIUS, bossActs } from '../../3d/js/boss_acts.js?v=1.1';
+import { stageRules } from '../../3d/js/stage_rules.js?v=1.0';
 import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=13.7';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.2';
 import { getComboCam } from '../../3d/js/combo_cam.js?v=2.3';
@@ -273,7 +274,7 @@ function pickTarget(player, preferBoss) {
   let best = null;
   let bestScore = Infinity;
   for (const z of waves.zombies) {
-    if (!z || z.isDead || z.isCured || z.isFriendly) continue;
+    if (!z || z.isDead || z.isCured || z.isFriendly || z._away) continue;
     const d = Math.abs(z.x - player.x) + Math.abs((z.y || 0) - player.y) * 0.5;
     const score = preferBoss && isBossEntity(z) ? d * 0.35 : d;
     if (score < bestScore) {
@@ -301,6 +302,8 @@ function threatContext(run, player) {
     lava: game.stageManager?.lavaHazards || [],
     drops: bossActs.strikes,
     dropRadius: STRIKE_RADIUS + 12,
+    zones: stageRules.zones,
+    eraser: stageRules.stage === 32 && stageRules.s.front !== null ? { key: stageRules.s.flag, x: stageRules.s.front, dir: stageRules.s.dir } : null,
     inLava: (hazard, x, h) => isInHazardFootprint({ x, y: groundY - h, z: player.z || 0 }, hazard),
     openEdgeHalfX: isOpenEdgeTheme(theme) ? ARENA_HALF_X : null,
     hasTell: (z) => run.tells.has(z),
@@ -356,8 +359,25 @@ function makeBot(kind, run) {
       const target = pickTarget(player, true);
       if (this.kind === 'dodger' && this.careful(player, target)) return;
       if (this.kind === 'lurer' && this.lure(player, dt)) return;
+      if (this.followRule(player, target)) return;
       // An attack pressed mid-roll turns the roll into a slide; the careful player lets it finish.
       if (target) this.fight(player, target, { swing: !(this.kind === 'dodger' && player.isRolling) });
+    },
+    /** Where the stage's rule wants the player: at once when it says so, otherwise when nobody is close. */
+    followRule(player, target) {
+      const wish = stageRules.wish();
+      if (!wish || (this.kind === 'brawler' && target)) return false; // a masher reads no rules while there is somebody to hit
+      const near = target ? Math.abs(target.x - player.x) : Infinity;
+      if (near < (wish.now ? 150 : 420)) return false;
+      const dx = wish.x - player.x;
+      if (Math.abs(dx) > (wish.hit ? 70 : 24)) input.actions[dx > 0 ? 'right' : 'left'] = true;
+      else if (!wish.hit) return !target || wish.now === true;
+      else if (dx * player.facing < 0) input.actions[dx > 0 ? 'right' : 'left'] = true;
+      else if (this.attackTimer <= 0) {
+        input.actions.attack = input.actions.attackPressed = true;
+        this.attackTimer = ATTACK_INTERVAL;
+      }
+      return true;
     },
     fight(player, target, { swing = true } = {}) {
       const dx = target.x - player.x;
@@ -489,7 +509,7 @@ function makeBot(kind, run) {
       };
       switch (choice.kind) {
         case 'fight':
-          if (target) this.fight(player, target, { swing: !choice.evadeSoon && !player.isRolling });
+          if (!this.followRule(player, target) && target) this.fight(player, target, { swing: !choice.evadeSoon && !player.isRolling });
           break;
         case 'walk':
           press(choice.dir);
@@ -559,6 +579,9 @@ function installHitRecorder(run) {
         const seq = r.tells.get(attacker);
         warning = seq ? hitTime - seq.start : 0;
         fromBoss = isBossEntity(attacker);
+      } else if (stageRules.hitting) {
+        source = `rule:${stageRules.hitting.kind}`;
+        warning = stageRules.hitting.age;
       } else if (bossActs.hitting) {
         source = `drop:${bossActs.hitting.drop}`;
         warning = bossActs.hitting.age;
@@ -597,10 +620,8 @@ function installHitRecorder(run) {
 /** The stage laser whose lane the player is standing in, if any (stages.js hit test). */
 function laserOver(player, run) {
   const lasers = run.game.stageManager?.laserHazards || [];
-  for (const laser of lasers) {
-    if (player.x >= laser.x - 22 && player.x <= laser.x + laser.width + 22) return laser;
-  }
-  return null;
+  const over = lasers.filter((laser) => player.x >= laser.x - 22 && player.x <= laser.x + laser.width + 22);
+  return over.find((laser) => laser.timer < laser.activeDuration) || over[0] || null; // moving beams can cross
 }
 
 /** A body the attacker sent out (a clone) touching the player, if any. */

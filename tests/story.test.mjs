@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.3';
-import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.3';
+import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.4';
+import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.4';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.3';
+import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.4';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.1';
 import { nextLine } from '../3d/js/fight_talk.js?v=1.6';
 import { HABITS, habitAt } from '../3d/js/character_acts.js?v=1.4';

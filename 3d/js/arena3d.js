@@ -1383,7 +1383,11 @@ export class Arena3DBuilder {
       const item = movers[i];
       item.mesh.position.x = to3DX(item.data.x);
       item.mesh.position.y = to3DY(item.data.y - item.data.height / 2);
+      item.mesh.visible = !(item.data._gone > 0);
     }
+    // Platforms a Smudge has rubbed out (new_foes.js).
+    const slabs = this.platformMeshes;
+    for (let i = 0; i < slabs.length; i++) slabs[i].mesh.visible = !(slabs[i].data._gone > 0);
 
     // Sync lasers: firing, charging up (laserWarmup: a blinking beam that brightens), or idle
     // (only a faint lane strip, like the 2D dashed line, so the danger zone always shows).
@@ -1391,6 +1395,8 @@ export class Arena3DBuilder {
     const laserHex = telegraphPalette().laser3D;
     for (let i = 0; i < lasers.length; i++) {
       const l = lasers[i];
+      if (l.x0 === undefined) l.x0 = l.data.x;
+      l.root.position.x = (l.data.x - l.x0) * WORLD_TO_3D; // some stages move their beams (rule_book.js)
       const isActive = l.data.timer < l.data.activeDuration;
       const warm = isActive ? null : laserWarmup(l.data);
       const crossMat = l.crossBeam.material;

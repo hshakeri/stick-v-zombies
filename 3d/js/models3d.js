@@ -678,6 +678,34 @@ export class StickRig3D {
         this.glitchShards.add(shard);
       }
       this.chest.add(this.glitchShards);
+    } else if (type === 'smudge') {
+      // A grey smear at its feet and the eraser it works with.
+      const smear = new THREE.MeshStandardMaterial({ color: 0x8b91a6, transparent: true, opacity: 0.55, roughness: 1 });
+      for (let i = 0; i < 5; i++) {
+        const blob = new THREE.Mesh(new THREE.SphereGeometry(0.3 - i * 0.025, 10, 8), smear);
+        blob.scale.set(1.5, 0.5, 1.1);
+        blob.position.set(Math.cos(i * 1.26) * 0.34, -0.62 + (i % 2) * 0.1, Math.sin(i * 1.26) * 0.3);
+        this.chest.add(blob);
+      }
+      const eraser = new THREE.Group();
+      const rubber = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.3), new THREE.MeshStandardMaterial({ color: 0xff9cb8, roughness: 0.9 }));
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.32, 0.33), new THREE.MeshStandardMaterial({ color: 0x4a86ff, roughness: 0.6 }));
+      rubber.position.y = -0.24;
+      sleeve.position.y = 0.06;
+      eraser.add(rubber, sleeve);
+      this.handR.add(eraser);
+    } else if (type === 'copycat') {
+      // Tracing paper: see-through, inside a dotted outline.
+      const dots = new THREE.MeshBasicMaterial({ color: 0xe6faff });
+      const outline = new THREE.Group();
+      for (let i = 0; i < 16; i++) {
+        const dot = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.07), dots);
+        const a = i / 16 * Math.PI * 2;
+        dot.position.set(0, Math.sin(a) * 1.05 - 0.1, Math.cos(a) * 0.66);
+        dot.rotation.x = -a;
+        outline.add(dot);
+      }
+      this.chest.add(outline);
     } else if (type === 'titan_boss') {
       const hornMat = new THREE.MeshStandardMaterial({
         color: 0xff1744,

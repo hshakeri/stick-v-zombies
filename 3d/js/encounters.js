@@ -31,9 +31,9 @@ const stages = {
 
   // Break up the run of bosses with room to explore new terrain.
   18: [lesson, march, build, pairs],
-  20: [build, lesson, echo, march],
+  20: [build, lesson, echo],
   23: [lesson, pairs, build, pairs],
-  24: [march, pairs, build, echo],
+  24: [march, drop, rush, march, echo],
   25: [march, build, pairs, rush],
   27: [echo, pairs, echo, rush],
 
@@ -50,7 +50,8 @@ const stages = {
 // learns its answer (fight_questions.js). Marked here so endless waves and
 // creative spawns never stop to teach.
 const lessons = {
-  2: ['crawler', 'runner'], 3: ['spitter'], 4: ['shieldbearer', 'brute'], 6: ['boom_bug'], 12: ['stalker', 'warden']
+  2: ['crawler', 'runner'], 3: ['spitter'], 4: ['shieldbearer', 'brute'], 6: ['boom_bug'], 12: ['stalker', 'warden'],
+  20: ['smudge'], 27: ['copycat']
 };
 const taught = new WeakSet();
 export const isLesson = entry => taught.has(entry);

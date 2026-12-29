@@ -1,13 +1,13 @@
 import { particles } from '../../js/engine/particles.js?v=11.0';
 import { audio } from '../../js/engine/audio.js?v=11.0';
 import { speech3d as speech } from './speech3d.js?v=12.1';
-import { STORY_BEATS } from './story.js?v=1.3';
-import { speakerKey } from './story_cast.js?v=1.3';
+import { STORY_BEATS } from './story.js?v=1.4';
+import { speakerKey } from './story_cast.js?v=1.4';
 import { combat } from '../../js/systems/combat.js?v=11.0';
 import { projectiles } from '../../js/entities/projectiles.js?v=11.0';
 import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.0';
 import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.0';
-import { paceEncounter } from './encounters.js?v=1.2';
+import { paceEncounter } from './encounters.js?v=1.3';
 import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.2';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.2';
 import {
@@ -2732,6 +2732,31 @@ export function resolvePlayerDeathCause(player, fallbackOrOptions = '') {
   return 'The Second Coming was defeated in battle';
 }
 
+/** A crowd in packs: one string per pack. */
+function recipe(...packs) {
+  const list = packs.map((names, i) => Object.freeze({ gap: 0.95 + (0.25 * i) / Math.max(1, packs.length - 1), enemies: Object.freeze(names.split(' ')) }));
+  return Object.freeze({ total: list.reduce((n, p) => n + p.enemies.length, 0), bossHelpers: 0, packs: Object.freeze(list) });
+}
+
+/** The crowds of the second half. The Smudge comes in on 20 and the Copycat on 27 (new_foes.js). */
+export const LATE_RECIPES = Object.freeze({
+  18: recipe('crawler stalker walker shieldbearer', 'crawler spitter stalker runner', 'brute crawler shieldbearer boom_bug', 'warden stalker spitter boom_bug'),
+  20: recipe('smudge stalker spitter runner shieldbearer', 'warden stalker boom_bug spitter smudge', 'brute stalker runner boom_bug shieldbearer spitter'),
+  23: recipe('crawler runner spitter shieldbearer', 'stalker runner boom_bug walker', 'brute spitter smudge shieldbearer', 'warden crawler spitter boom_bug'),
+  24: recipe('shieldbearer walker crawler', 'runner spitter boom_bug', 'brute stalker walker', 'smudge shieldbearer boom_bug', 'warden brute spitter boom_bug'),
+  25: recipe('walker runner boom_bug spitter', 'shieldbearer boom_bug walker runner', 'brute spitter smudge crawler', 'warden boom_bug shieldbearer runner'),
+  27: recipe('copycat spitter crawler runner', 'shieldbearer stalker boom_bug spitter', 'warden copycat runner boom_bug', 'brute warden spitter copycat boom_bug'),
+  28: recipe('runner spitter stalker crawler', 'shieldbearer spitter boom_bug runner', 'brute copycat spitter boom_bug', 'warden runner copycat boom_bug'),
+  29: recipe('runner crawler stalker runner', 'spitter shieldbearer crawler smudge', 'warden stalker runner spitter', 'brute copycat boom_bug stalker'),
+  30: recipe('stalker runner boom_bug spitter', 'warden runner stalker boom_bug', 'brute spitter copycat runner', 'runner boom_bug stalker shieldbearer'),
+  31: recipe('walker spitter shieldbearer runner', 'stalker brute crawler smudge', 'warden shieldbearer boom_bug copycat', 'brute warden spitter boom_bug runner'),
+  32: recipe('shieldbearer runner spitter brute', 'warden smudge shieldbearer boom_bug', 'brute copycat stalker runner boom_bug', 'warden runner shieldbearer smudge stalker')
+});
+const LATE_BOSSES = Object.freeze({
+  19: ['ender_dragon'], 21: ['warden_boss'], 22: ['creaking_boss'], 26: ['mutated_enderman'],
+  33: ['mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard']
+});
+
 export function extendCampaignFor3D(stageManager, waveDirector) {
   if (stageManager._extendedFor3D) return;
   stageManager._extendedFor3D = true;
@@ -3324,229 +3349,15 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
   const origSpawnZombie = waveDirector.spawnZombie.bind(waveDirector);
   const origWaveUpdate = waveDirector.update.bind(waveDirector);
 
-  const STRONGHOLD_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.92, enemies: Object.freeze(['crawler', 'stalker', 'walker', 'shieldbearer']) }),
-      Object.freeze({ gap: 1.02, enemies: Object.freeze(['crawler', 'spitter', 'stalker', 'runner']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'crawler', 'shieldbearer', 'boom_bug']) }),
-      Object.freeze({ gap: 1.18, enemies: Object.freeze(['warden', 'stalker', 'spitter', 'boom_bug']) })
-    ])
-  });
-
-  const AETHER_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.95, enemies: Object.freeze(['stalker', 'spitter', 'runner', 'shieldbearer']) }),
-      Object.freeze({ gap: 1.05, enemies: Object.freeze(['warden', 'stalker', 'boom_bug', 'spitter']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'stalker', 'runner', 'boom_bug']) }),
-      Object.freeze({ gap: 1.2, enemies: Object.freeze(['warden', 'shieldbearer', 'spitter', 'boom_bug']) })
-    ])
-  });
-
-  const ICE_CAVES_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.92, enemies: Object.freeze(['crawler', 'runner', 'spitter', 'shieldbearer']) }),
-      Object.freeze({ gap: 1.02, enemies: Object.freeze(['stalker', 'runner', 'boom_bug', 'walker']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'spitter', 'stalker', 'shieldbearer']) }),
-      Object.freeze({ gap: 1.18, enemies: Object.freeze(['warden', 'crawler', 'spitter', 'boom_bug']) })
-    ])
-  });
-
-  const DESERT_PYRAMID_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.92, enemies: Object.freeze(['shieldbearer', 'walker', 'crawler', 'boom_bug']) }),
-      Object.freeze({ gap: 1.02, enemies: Object.freeze(['runner', 'spitter', 'shieldbearer', 'boom_bug']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'stalker', 'boom_bug', 'walker']) }),
-      Object.freeze({ gap: 1.18, enemies: Object.freeze(['warden', 'brute', 'spitter', 'boom_bug']) })
-    ])
-  });
-
-  const OVERWORLD_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.92, enemies: Object.freeze(['walker', 'runner', 'boom_bug', 'spitter']) }),
-      Object.freeze({ gap: 1.02, enemies: Object.freeze(['shieldbearer', 'boom_bug', 'walker', 'runner']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'spitter', 'boom_bug', 'crawler']) }),
-      Object.freeze({ gap: 1.18, enemies: Object.freeze(['warden', 'boom_bug', 'shieldbearer', 'runner']) })
-    ])
-  });
-
-  const THE_SIFT_RECIPE = Object.freeze({
-    total: 17,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.9, enemies: Object.freeze(['stalker', 'spitter', 'crawler', 'runner']) }),
-      Object.freeze({ gap: 1.0, enemies: Object.freeze(['shieldbearer', 'stalker', 'boom_bug', 'spitter']) }),
-      Object.freeze({ gap: 1.08, enemies: Object.freeze(['warden', 'stalker', 'runner', 'boom_bug']) }),
-      Object.freeze({ gap: 1.16, enemies: Object.freeze(['brute', 'warden', 'spitter', 'stalker', 'boom_bug']) })
-    ])
-  });
-
-  const YOUTUBE_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.95, enemies: Object.freeze(['runner', 'spitter', 'stalker', 'crawler']) }),
-      Object.freeze({ gap: 1.05, enemies: Object.freeze(['shieldbearer', 'spitter', 'boom_bug', 'runner']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'stalker', 'spitter', 'boom_bug']) }),
-      Object.freeze({ gap: 1.15, enemies: Object.freeze(['warden', 'runner', 'shieldbearer', 'boom_bug']) })
-    ])
-  });
-
-  const CHROME_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.92, enemies: Object.freeze(['runner', 'crawler', 'stalker', 'runner']) }),
-      Object.freeze({ gap: 1.02, enemies: Object.freeze(['spitter', 'shieldbearer', 'crawler', 'boom_bug']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['warden', 'stalker', 'runner', 'spitter']) }),
-      Object.freeze({ gap: 1.18, enemies: Object.freeze(['brute', 'shieldbearer', 'boom_bug', 'stalker']) })
-    ])
-  });
-
-  const SPOTIFY_RECIPE = Object.freeze({
-    total: 16,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.95, enemies: Object.freeze(['stalker', 'runner', 'boom_bug', 'spitter']) }),
-      Object.freeze({ gap: 1.05, enemies: Object.freeze(['warden', 'runner', 'stalker', 'boom_bug']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['brute', 'spitter', 'shieldbearer', 'runner']) }),
-      Object.freeze({ gap: 1.2, enemies: Object.freeze(['runner', 'boom_bug', 'stalker', 'shieldbearer']) })
-    ])
-  });
-
-  const SLIDES_RECIPE = Object.freeze({
-    total: 17,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.95, enemies: Object.freeze(['walker', 'spitter', 'shieldbearer', 'runner']) }),
-      Object.freeze({ gap: 1.05, enemies: Object.freeze(['stalker', 'brute', 'crawler', 'spitter']) }),
-      Object.freeze({ gap: 1.1, enemies: Object.freeze(['warden', 'shieldbearer', 'boom_bug', 'stalker']) }),
-      Object.freeze({ gap: 1.2, enemies: Object.freeze(['brute', 'warden', 'spitter', 'boom_bug', 'runner']) })
-    ])
-  });
-
-  const ROCKET_EXTERIOR_RECIPE = Object.freeze({
-    total: 18,
-    bossHelpers: 0,
-    packs: Object.freeze([
-      Object.freeze({ gap: 0.9, enemies: Object.freeze(['shieldbearer', 'runner', 'spitter', 'brute']) }),
-      Object.freeze({ gap: 1.0, enemies: Object.freeze(['warden', 'stalker', 'shieldbearer', 'boom_bug']) }),
-      Object.freeze({ gap: 1.08, enemies: Object.freeze(['brute', 'spitter', 'stalker', 'runner', 'boom_bug']) }),
-      Object.freeze({ gap: 1.16, enemies: Object.freeze(['warden', 'runner', 'shieldbearer', 'spitter', 'stalker']) })
-    ])
-  });
-
   const enqueue = (wave) => {
     const stage = Math.max(1, Math.min(34, Math.trunc(Number(wave)) || 1));
-    if (stage <= 17) {
-      origGenerateWaveQueue(stage);
-      return;
-    }
-    if (stage === 18) {
-      // Stage 18: The Stronghold — Silverfish, Endermen-Stalkers & Vault Sentries
-      waveDirector.queueWaveRecipe(STRONGHOLD_RECIPE);
-      return;
-    }
-    if (stage === 19) {
-      // Stage 19: The End — Ender Dragon Boss
+    if (stage <= 17) origGenerateWaveQueue(stage);
+    else if (stage === 34) waveDirector.queueWaveRecipe(WAVE_RECIPES[18]); // H4C3R
+    else if (LATE_RECIPES[stage]) waveDirector.queueWaveRecipe(LATE_RECIPES[stage]);
+    else {
+      const cast = LATE_BOSSES[stage];
       waveDirector.usesAuthoredRecipe = true;
-      waveDirector.spawnQueue.push({ type: 'ender_dragon', delay: 1.1, packIndex: 0, bossHealthGate: null });
-      return;
-    }
-    if (stage === 20) {
-      // Stage 20: The Aether — Skylands Wave
-      waveDirector.queueWaveRecipe(AETHER_RECIPE);
-      return;
-    }
-    if (stage === 21) {
-      // Stage 21: Ancient City — The Warden Boss
-      waveDirector.usesAuthoredRecipe = true;
-      waveDirector.spawnQueue.push({ type: 'warden_boss', delay: 1.1, packIndex: 0, bossHealthGate: null });
-      return;
-    }
-    if (stage === 22) {
-      // Stage 22: Pale Garden — The Creaking Boss
-      waveDirector.usesAuthoredRecipe = true;
-      waveDirector.spawnQueue.push({ type: 'creaking_boss', delay: 1.1, packIndex: 0, bossHealthGate: null });
-      return;
-    }
-    if (stage === 23) {
-      // Stage 23: Ice Caves — Subterranean Glacial Ambush Wave
-      waveDirector.queueWaveRecipe(ICE_CAVES_RECIPE);
-      return;
-    }
-    if (stage === 24) {
-      // Stage 24: Desert Pyramid Interior — Tomb Guardians & TNT Vault Wave
-      waveDirector.queueWaveRecipe(DESERT_PYRAMID_RECIPE);
-      return;
-    }
-    if (stage === 25) {
-      // Stage 25: Minecraft Overworld — Village Raid & Creeper/TNT Wave
-      waveDirector.queueWaveRecipe(OVERWORLD_RECIPE);
-      return;
-    }
-    if (stage === 26) {
-      // Stage 26: The Far Lands (AvM 38–39) — Mutated Enderman Glitch Boss
-      waveDirector.usesAuthoredRecipe = true;
-      waveDirector.spawnQueue.push({ type: 'mutated_enderman', delay: 1.1, packIndex: 0, bossHealthGate: null });
-      return;
-    }
-    if (stage === 27) {
-      // Stage 27: The Sift — Fourth Dimension Sculk-Tides & Echo Sentinels Wave
-      waveDirector.queueWaveRecipe(THE_SIFT_RECIPE);
-      return;
-    }
-    if (stage === 28) {
-      // Stage 28: YouTube Studio — Viral Stream Wave
-      waveDirector.queueWaveRecipe(YOUTUBE_RECIPE);
-      return;
-    }
-    if (stage === 29) {
-      // Stage 29: Google Chrome — Multi-Tab Browser Wave
-      waveDirector.queueWaveRecipe(CHROME_RECIPE);
-      return;
-    }
-    if (stage === 30) {
-      // Stage 30: Spotify Player — Bass Drop Wave
-      waveDirector.queueWaveRecipe(SPOTIFY_RECIPE);
-      return;
-    }
-    if (stage === 31) {
-      // Stage 31: Google Slides — Presentation Deck Wave
-      waveDirector.queueWaveRecipe(SLIDES_RECIPE);
-      return;
-    }
-    if (stage === 32) {
-      // Stage 32: Outside Rocket Corp — Perimeter Security Checkpoint Wave
-      waveDirector.queueWaveRecipe(ROCKET_EXTERIOR_RECIPE);
-      return;
-    }
-    if (stage === 33) {
-      // Stage 33: Rocket Corp HQ — All 4 Mercenaries from AvA Season 3!
-      waveDirector.usesAuthoredRecipe = true;
-      const mercs = ['mercenary_agent', 'mercenary_ballista', 'mercenary_primal', 'mercenary_hazard'];
-      mercs.forEach((type, idx) => {
-        waveDirector.spawnQueue.push({
-          type,
-          delay: idx === mercs.length - 1 ? 1.1 : 0.25,
-          packIndex: 0,
-          bossHealthGate: null
-        });
-      });
-      return;
-    }
-    if (stage === 34) {
-      // Stage 34: Zero-Day Mainframe — H4C3R
-      waveDirector.queueWaveRecipe(WAVE_RECIPES[18]);
+      cast.forEach((type, i) => waveDirector.spawnQueue.push({ type, delay: i === cast.length - 1 ? 1.1 : 0.25, packIndex: 0, bossHealthGate: null }));
     }
   };
 
