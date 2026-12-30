@@ -318,7 +318,7 @@ function villageThings(c, r, painted) {
 function paperSide(c, r) {
   c.beginPath();
   c.moveTo(edgeAt(TOP - 60), TOP - 60);
-  for (let y = TOP; y <= 440; y += 38) c.lineTo(edgeAt(y), y);
+  for (let y = TOP; y <= 440; y += 12) c.lineTo(edgeAt(y), y);
   c.lineTo(r.x1 + 300, 440);
   c.lineTo(r.x1 + 300, TOP - 60);
   c.closePath();
