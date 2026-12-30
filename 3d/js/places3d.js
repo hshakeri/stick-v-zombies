@@ -537,7 +537,11 @@ export const PLACE_BUILDERS = {
   /** Builds the scenery of one of the six places. False for every other theme. */
   buildPlace(theme) {
     if (!isPlace3D(theme)) return false;
-    this.place = BUILD[theme](this.group);
+    const scenery = group(this.group);
+    scenery.name = 'placeScenery';
+    this.place = BUILD[theme](scenery);
+    // All of it stands at the back wall, where its shadows would fall behind it.
+    scenery.traverse((m) => { m.castShadow = false; });
     this.place.step = STEP[theme];
     this.place.step(this.place, 0, 0); // everything starts where it belongs
     return true;

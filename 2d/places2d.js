@@ -194,12 +194,11 @@ function city(c, r) {
     const x = Math.floor(r.x0 / 1300) * 1300 + chance(i, 5) * 2600;
     if (r.sees(x, 4)) disc(c, x, TOP + 60 + chance(i, 9) * 330, 1 + chance(i, 2) * 1.5, '#8fb9d8');
   }
-  glow(c, -400, -520, 170, '#bfe6ff', 0.3);
+  glow(c, -400, -520, 120, '#bfe6ff', 0.4);
   at(c, -400, -520, drawMoon, 1, r.calm ? 0 : Math.sin(r.t * 0.5) * 0.05);
   for (const [x, w, h, wall, cap, talks] of HOUSES) {
     if (r.sees(x, w + 60)) at(c, x, 0, () => drawHouse(c, w, h, wall, cap, r.calm ? 0 : r.t, talks && r.tier < 2));
   }
-  glow(c, 0, -120, 230, '#59e0f0', 0.22);
   at(c, 0, 0, drawEmptyBed);
   for (const x of [-840, -340, 350, 860]) {
     if (!r.sees(x, 80)) continue;
@@ -224,7 +223,7 @@ const DANDELIONS = Object.freeze([[-1040, 210, 58, 12], [-880, 150, 44, -12], [-
 const NUMERALS = Object.freeze(['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']);
 function garden(c, r) {
   const sway = r.calm ? 0 : 1;
-  glow(c, 0, -190, 270, '#ffe2a0', 0.4);
+  glow(c, 0, -190, 210, '#ffe2a0', 0.4);
   c.fillStyle = '#4a6354';
   c.beginPath();
   c.moveTo(r.x0 - 60, 0);
@@ -279,15 +278,18 @@ function garden(c, r) {
     word(c, NUMERALS[((i % 12) + 12) % 12], x, 40, 'bold 13px Georgia, serif', '#3c4038');
   }, 40);
   // Thyme, of course
-  cells(r.x0, r.x1, 41, (cell, i) => {
-    const x = cell + chance(i, 1) * 18;
-    if (Math.abs(x) < 100) return;
+  cells(r.x0, r.x1, 492, (x) => stamp(c, 'thyme', x, -36, 492, 38, 1.5, thyme), 20);
+}
+function thyme(c) {
+  c.translate(0, 36);
+  for (let i = 0; i < 12; i++) {
+    const x = i * 41 + 6 + chance(i, 1) * 18;
     const h = 16 + chance(i, 3) * 16;
     line(c, [x, 0, x + 3, -h], '#5d7a42', 2.5);
     disc(c, x + 3, -h, 4, '#c79be0', 1.5);
     disc(c, x - 3, -h * 0.6, 3.2, '#b485d2');
     disc(c, x + 7, -h * 0.55, 3.2, '#d5b0ec');
-  });
+  }
 }
 
 // --- 26 -------------------------------------------------------------------------
@@ -307,7 +309,7 @@ function spill(c, r) {
   for (let i = 0; i < PILES.length; i++) {
     const [x, w, h, blue] = PILES[i];
     if (!r.sees(x + w / 2, w)) continue;
-    stamp(c, `pile ${i}`, x - 14, -h - 4, w + 28, h + 4, 1.25, (s) => at(s, 14, h + 4, () => drawPile(s, w, h, blue ? '#3f7f9f' : '#8a4aac', 8)));
+    at(c, x, 0, () => drawPile(c, w, h, blue ? '#3f7f9f' : '#8a4aac', 8));
   }
   // Two things cut in half by the edge
   if (r.sees(-420, 60)) at(c, -418, -326, () => {
@@ -324,7 +326,7 @@ function spill(c, r) {
   for (let i = 0; i < FALLS.length; i++) {
     const [x, n, h, color, speed] = FALLS[i];
     if (!r.sees(x, 90)) continue;
-    glow(c, x, -14, 90, color, 0.4);
+    glow(c, x, -14, 70, color, 0.45);
     rect(c, x - 26, -h, 52, h, i % 2 ? 'rgba(110, 48, 22, 0.55)' : 'rgba(20, 66, 112, 0.55)');
     c.save();
     c.beginPath();

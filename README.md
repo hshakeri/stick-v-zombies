@@ -91,7 +91,7 @@ Clearing a stage also reveals its **◇ Encore** on the map. Try the trick on a 
 | The missing frame | 1–5 | Build a combo on the desktop. Dodge the first crawlers, close on the spitters and time the Titan’s slam. |
 | Undelete | 6–10 | Escape the Recycle Bin, use the high ground above the lava and track the second key fragment to the lake. |
 | The counterfeit king | 11–14 | Free the king, chase the real browser tab and turn on the stalkers when they blink behind you. |
-| The golden door | 15–18 | Read the replay bosses’ landing rings, count the golden bounces and cross the Stronghold bridge. |
+| The golden door | 15–18 | Read the replay bosses’ landing rings, count the golden bounces and cross the vault on the trolley. |
 | The quiet side | 19–23 | Watch the dragon’s low pass, follow the song through the sky and face the old clock in the garden. |
 | Echoes in the sand | 24–27 | Kick a minecart into the crowd, cross the world’s edge and strike the Tide Chime. |
 | The last edit | 28–34 | Hit Pause, Skip and Present in their arenas. Break through the tower and recover the final frame at the mainframe. |
@@ -163,8 +163,8 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 | 12 | Glitch Browser | Close the tabs | They climb out of open tabs. Hit the tab until it shuts. |
 | 13 | Cloud Cache | The one with a shadow | Only one is real. Knock it out and its copies go too. |
 | 14 | Root Gateway | Root access | Whoever stands on the # hits twice as hard. They do too. |
-| 18 | Stronghold | Stop, thief! | One of them carries a key and runs. Catch it to stun the rest. |
-| 20 | The Aether | Tailwind | Hit them while the wind blows and they fly off the island. |
+| 18 | The Drawing Vault | Stop, thief! | One of them carries a key and runs. Catch it to stun the rest. |
+| 20 | The Updraft | Tailwind | Hit them while the wind blows and they fly off the island. |
 | 23 | Ice Caves | Thin ice | Whoever you knock back slides into the others. |
 | 24 | Desert Pyramid | Under the sand | They dig. Hit the mound when it stops, not before. |
 | 25 | Overworld | **Shelter the village** | They pull the houses apart. Each knock-out draws a piece back. |
@@ -179,7 +179,7 @@ The rules are in [rule_book.js](3d/js/rule_book.js), one entry each, on top of [
 
 Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share.
 
-The Stronghold hides a secret boss of our own: Chef Scorch, the castle's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft's creatures and Mario out of the game.
+The Drawing Vault hides a secret boss of our own: Chef Scorch, the vault's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft's creatures and places, and Mario, out of the game.
 
 ### Today's page
 
@@ -214,9 +214,22 @@ Six of them are characters of our own who took over older fights:
 
 [cast2d.js](2d/cast2d.js) draws them in 2D, [cast_rigs3d.js](3d/js/cast_rigs3d.js) builds them in 3D.
 
+### Six places of our own
+
+| Stage | Place | What it is |
+| --- | --- | --- |
+| 18 | The Drawing Vault | Lost drawings, filed away. The twelve locks of the round door open as the room empties; the pool is hot sealing wax |
+| 19 | The Back Cover | Where the pages run out. Mind the bookmarks: the ground stops there |
+| 20 | The Updraft | A paper sky on strings. The pinwheels and the windsock follow the tailwind |
+| 21 | Hushabye City | Everybody is asleep. Noise lights the nearest star of the quilt |
+| 22 | Thyme Garden | Clocks grow here. The warm one in the arch is Old Tock's heart |
+| 26 | The Spillover | The counter ran out of room at 9,999,999. The zip file bursts when you hit it |
+
+One pen draws them for both editions: [place_props.js](3d/js/place_props.js) has the things, [place_tiles.js](3d/js/place_tiles.js) the floors and blocks. [places2d.js](2d/places2d.js) sets up the 2D rooms, [places3d.js](3d/js/places3d.js) the 3D scenery, and [place_life.js](3d/js/place_life.js) is what moves because of the fight.
+
 ### Drawing
 
-On Downloads (3), Lava Core (7), the Stronghold (18) and in the last fight (34) the block button draws. The world slows down while the pencil moves.
+On Downloads (3), Lava Core (7), the Drawing Vault (18) and in the last fight (34) the block button draws. The world slows down while the pencil moves.
 
 | Hold the button and | You get |
 | --- | --- |
@@ -226,7 +239,7 @@ On Downloads (3), Lava Core (7), the Stronghold (18) and in the last fight (34) 
 | up, across and down again | A page: whoever is inside is stuck on it for two seconds |
 | ↓ | A spring, on the ground or in mid-air |
 
-Lines cost lead, shown by the bar on the button. Hits refill it, and so does waiting. You can always walk through your own lines, and ↓ drops you off one. Each stage teaches one shape and shows it as a dotted stroke until you have drawn it. Torn pages over the lava and high in the Stronghold refill the pencil and heal.
+Lines cost lead, shown by the bar on the button. Hits refill it, and so does waiting. You can always walk through your own lines, and ↓ drops you off one. Each stage teaches one shape and shows it as a dotted stroke until you have drawn it. Torn pages over the lava and high in the vault refill the pencil and heal.
 
 The last stage keeps a door behind the fight. Every phase you win gives one side back, and the fourth is yours to draw.
 

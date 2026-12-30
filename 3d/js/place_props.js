@@ -348,15 +348,20 @@ export function drawGlassHedge(c) {
 }
 
 // --- 26 The Spillover ---------------------------------------------------------------------
-/** A window that kept leaving copies of itself, `h` high. */
+/** A window that kept leaving copies of itself, `h` high. Only the one on top shows its bar. */
 export function drawPile(c, w, h, bar, wobble = 8, body = '#483c7c', edge = '#231949') {
-  for (let i = Math.ceil(h / 26); i >= 0; i--) {
+  // Fills only: a wall of these is painted every frame
+  for (let i = Math.ceil(h / 26) - 1; i >= 0; i--) {
     const x = Math.sin(i * 0.8) * wobble;
     const y = -h + i * 26;
-    rect(c, x, y, w, Math.min(40, -y), body, 2.5, edge);
-    rect(c, x, y, w, 11, bar, 2, edge);
-    for (let j = 0; j < 3; j++) rect(c, x + w - 13 - j * 11, y + 3, 6, 5, edge);
+    const tall = Math.min(26, -y);
+    rect(c, x - 1.3, y - 1.3, w + 2.6, tall + 1.3, edge);
+    rect(c, x + 1.3, y + 1.3, w - 2.6, tall - 1.3, body);
+    // The end of a bar peeps out where a copy sticks out further than the one above
+    if (i) rect(c, x < Math.sin((i - 1) * 0.8) * wobble ? x + 1.3 : x + w - 4.3, y + 1.3, 3, 8, bar);
   }
+  rect(c, 1.3, -h + 1.3, w - 2.6, 9, bar);
+  for (let j = 0; j < 3; j++) rect(c, w - 13 - j * 11, -h + 3, 6, 5, edge);
 }
 /** The counter that ran out of room. The zeros of the next number fall out of its side. */
 export function drawCounter(c, t = 0, zeros = 3) {
