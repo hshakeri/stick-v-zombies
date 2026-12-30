@@ -11,9 +11,9 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.0';
-import { placeLife } from '../3d/js/place_life.js?v=1.0';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.7';
+import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.1';
+import { placeLife } from '../3d/js/place_life.js?v=1.2';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.8';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -116,7 +116,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=12.9';
+import * as models3d from '../3d/js/models3d.js?v=13.0';
 const {
   StickRig3D,
   GiantCatRig3D,
@@ -134,11 +134,11 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=13.9';
+} from '../3d/js/arena3d.js?v=14.0';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
-  OVERWORLD_OUTPOST_BLOCKS,
+  VILLAGE_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
   SPILLOVER_BLOCKS,
   THE_SIFT_SANCTUM_BLOCKS,
@@ -150,37 +150,37 @@ import {
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss
-} from '../3d/js/campaign3d.js?v=13.8';
+} from '../3d/js/campaign3d.js?v=13.9';
 import {
   ChefScorchBoss,
   chefState,
   resetChefWorld,
   spawnChefCleaver,
   spawnChefMeatball
-} from '../3d/js/chef_scorch.js?v=2.9';
+} from '../3d/js/chef_scorch.js?v=3.0';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.1';
 import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from '../3d/js/cast_rigs3d.js?v=1.0';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.6';
-import { Game3D } from '../3d/js/game3d.js?v=16.0';
-import { Player } from '../js/entities/player.js?v=11.4';
-import { allies } from '../js/entities/allies.js?v=11.4';
-import { projectiles } from '../js/entities/projectiles.js?v=11.4';
-import { waves } from '../js/systems/waves.js?v=11.4';
-import { save } from '../js/systems/save.js?v=11.4';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.7';
+import { Game3D } from '../3d/js/game3d.js?v=16.1';
+import { Player } from '../js/entities/player.js?v=11.5';
+import { allies } from '../js/entities/allies.js?v=11.5';
+import { projectiles } from '../js/entities/projectiles.js?v=11.5';
+import { waves } from '../js/systems/waves.js?v=11.5';
+import { save } from '../js/systems/save.js?v=11.5';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=12.8';
+} from '../3d/js/purple_ally.js?v=12.9';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.4';
+} from '../3d/js/secret_bosses.js?v=13.5';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=14.1';
+} from '../3d/js/gameplay_features.js?v=14.2';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1053,7 +1053,7 @@ test('Tier 2 [F4.4] Extreme Altitude and Depth: converts high/low coordinates li
 
 test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps valid and fallback themes', () => {
   assert.equal(getThemeFloorTextureKey('desktop'), 'desktop_floor');
-  assert.equal(getThemeFloorTextureKey('lava_core'), 'netherrack');
+  assert.equal(getThemeFloorTextureKey('lava_core'), 'ember_rock');
   assert.equal(getThemeFloorTextureKey('back_cover'), 'cover_cloth');
   assert.equal(getThemeFloorTextureKey('film_set'), 'stage_boards');
   assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'desktop_floor', 'fallback must be desktop_floor');
@@ -1432,7 +1432,7 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.equal(CAMPAIGN_BEATS_3D[22].mission, 'STOP OLD TOCK');
   assert.equal(CAMPAIGN_BEATS_3D[23].mission, 'SURVIVE THE FROZEN ICE CAVES');
   assert.equal(CAMPAIGN_BEATS_3D[24].mission, 'RAID THE DESERT PYRAMID INTERIOR');
-  assert.equal(CAMPAIGN_BEATS_3D[25].mission, 'DEFEND THE OVERWORLD VILLAGE');
+  assert.equal(CAMPAIGN_BEATS_3D[25].mission, 'DEFEND THE HALF-DRAWN VILLAGE');
   assert.equal(CAMPAIGN_BEATS_3D[26].bossLabel, 'THE LONG ERROR');
   assert.equal(CAMPAIGN_BEATS_3D[26].mission, 'CLOSE THE LONG ERROR');
   assert.equal(CAMPAIGN_BEATS_3D[27].mission, 'TRAVERSE THE SIFT DIMENSION');
@@ -1469,7 +1469,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=12.5');
+    speech3dModule = await import('../3d/js/speech3d.js?v=12.6');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -1898,8 +1898,8 @@ export class ReferenceSpeech3DManager {
           duration: 2.0
         });
       }
-      case 'tnt_place': {
-        return this.spawnSpeechBubble(speaker, 'TNT PLACED!\nDON\'T STAND NEAR!', {
+      case 'firework_place': {
+        return this.spawnSpeechBubble(speaker, 'FIREWORKS!\nDON\'T STAND NEAR!', {
           ...bubbleOpts,
           style: detail.style || 'pixel',
           mood: detail.mood || '!',
@@ -1918,7 +1918,7 @@ export class ReferenceSpeech3DManager {
         });
       }
       case 'lucky_open':
-      case 'lucky_block_open': {
+      case 'present_open': {
         return this.spawnSpeechBubble(speaker, 'JACKPOT!\nWHAT\'S INSIDE?', {
           ...bubbleOpts,
           style: detail.style || 'comic',
@@ -1927,7 +1927,7 @@ export class ReferenceSpeech3DManager {
           duration: 2.0
         });
       }
-      case 'lucky_block': {
+      case 'present': {
         if (detail.open || detail.opened) {
           return this.spawnSpeechBubble(speaker, 'JACKPOT!\nWHAT\'S INSIDE?', {
             ...bubbleOpts,
@@ -1949,8 +1949,8 @@ export class ReferenceSpeech3DManager {
         const w = String(detail.weapon || 'weapon').toLowerCase();
         const WEAPON_CONFIGS = {
           fists: { text: 'BARE FISTS!\nHAND TO HAND!', style: 'comic', mood: '!', priority: 2, trauma: 0 },
-          sword: { text: 'DIAMOND SWORD!\nSLICE!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
-          bow: { text: 'VOXEL BOW!\nSNIPER SHOT!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
+          sword: { text: 'CRYSTAL SWORD!\nSLICE!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
+          bow: { text: 'LONG BOW!\nSNIPER SHOT!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
           pistol: { text: 'CYBER PISTOL!\nLOCK & LOAD!', style: 'cyber', mood: '⚡', priority: 2, trauma: 0 },
           shotgun: { text: 'BOOMSTICK SHOTGUN!\nSPREAD!', style: 'shout', mood: '💀', priority: 3, trauma: 0.8 },
           minigun: { text: 'MINIGUN ROTATING!\nBRRRRT!', style: 'shout', mood: '⚡', priority: 3, trauma: 1.0 },
@@ -1964,7 +1964,7 @@ export class ReferenceSpeech3DManager {
           stone_spear: { text: 'STONE SPEAR!\nPRIMAL HUNT!', style: 'comic', mood: '!', priority: 2, trauma: 0 },
           hazard_sign: { text: 'HAZARD SIGN!\nHIGH VOLTAGE!', style: 'cyber', mood: '⚡', priority: 2, trauma: 0 },
           vira_blades: { text: 'DUAL VIRA-BLADES!\nDARK!', style: 'shout', mood: '💀', priority: 3, trauma: 0.8 },
-          katana: { text: 'DIAMOND KATANA!\nDRAWN!', style: 'comic', mood: '⚡', priority: 2, trauma: 0 }
+          katana: { text: 'INK KATANA!\nDRAWN!', style: 'comic', mood: '⚡', priority: 2, trauma: 0 }
         };
 
         const cfg = WEAPON_CONFIGS[w] || {
@@ -2379,7 +2379,7 @@ test('Tier 1 [Speech F3.2] Health & Creative Hooks: low-HP clutch (<25% HP) and 
 test('Tier 1 [Speech F3.4] Sandbox Explosives: Creative TNT placement and Lucky Block detonation triggers', () => {
   const mgr = createSpeechManager();
 
-  mgr.onCreativeAction('tnt_place');
+  mgr.onCreativeAction('firework_place');
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('TNT PLACED')));
 
   mgr.reset();
@@ -2387,7 +2387,7 @@ test('Tier 1 [Speech F3.4] Sandbox Explosives: Creative TNT placement and Lucky 
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('KABOOM')));
 
   mgr.reset();
-  mgr.onCreativeAction('lucky_block');
+  mgr.onCreativeAction('present');
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('FEELING LUCKY')));
 });
 
@@ -2648,7 +2648,7 @@ test('Tier 2 [Speech B2.5] Missing Options Fallback: spawnSpeechBubble, onCombat
   assert.doesNotThrow(() => {
     mgr.onCreativeAction('flight', null);
     mgr.onCreativeAction('god_mode', null);
-    mgr.onCreativeAction('tnt_place', undefined);
+    mgr.onCreativeAction('firework_place', undefined);
     mgr.onCreativeAction('tnt_detonate', null);
     mgr.onCreativeAction('lucky_open', null);
     mgr.onCreativeAction('weapon_switch', null);
@@ -2950,14 +2950,14 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
   mgr.onCreativeAction('flight', { enabled: true });
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('FLIGHT MODE')));
 
-  // 2. Weapon switch to Diamond Katana
+  // 2. Weapon switch to Ink Katana
   mgr.reset();
   mgr.onCreativeAction('weapon_switch', { weapon: 'katana' });
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('KATANA')));
 
   // 3. Place TNT block in sandbox
   mgr.reset();
-  mgr.onCreativeAction('tnt_place');
+  mgr.onCreativeAction('firework_place');
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('TNT PLACED')));
 
   // 4. Detonate TNT
@@ -2993,7 +2993,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=11.2');
+  physicsModule = await import('../3d/js/physics3d.js?v=11.3');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -3840,7 +3840,7 @@ test('Tier 1 [Lava F12.5] Grounded State Reset on Scorch: lava recoil clears isG
 // ----------------------------------------------------------------------------
 
 test('Tier 1 [Lava F13.1] Selectable Lava Option: creative block selector includes lava block definition', () => {
-  const blockTypes = ['command_block', 'obsidian', 'gold_block', 'tnt_block', 'lucky_block', 'book_spine', 'lava'];
+  const blockTypes = ['button_box', 'ink_stone', 'gold_bars', 'firework_box', 'present', 'book_spine', 'lava'];
   assert.ok(blockTypes.includes('lava'), 'lava must be an available creative block type');
 });
 
@@ -4139,8 +4139,8 @@ test('Tier 2 [Boundary B4.3] Block Stacking Height Limit: stacking 10 blocks ver
   assert.equal(stack[9].y - stack[9].height, -680, 'top of 10-block tower must equal -680');
 });
 
-test('Tier 2 [Boundary B4.4] Mixed Block Type Cap: placing mixture of obsidian, TNT, lucky, and lava blocks respects 64 cap', () => {
-  const types = ['obsidian', 'tnt_block', 'lucky_block', 'lava'];
+test('Tier 2 [Boundary B4.4] Mixed Block Type Cap: placing mixture of ink_stone, TNT, lucky, and lava blocks respects 64 cap', () => {
+  const types = ['ink_stone', 'firework_box', 'present', 'lava'];
   const blocks = [];
   for (let i = 0; i < 100; i++) {
     if (blocks.length >= 64) blocks.shift();
@@ -4357,7 +4357,7 @@ test('Tier 3 [Pairwise 1] Lava Sea Fall + Creative Flight Recovery: falling into
 test('Tier 3 [Pairwise 2] Lava Hazard Block + TNT Detonation: placing lava block adjacent to TNT block triggers explosive chain reaction', () => {
   const blocks = [
     { x: 0, y: 0, z: 0, texKey: 'lava', damage: 20 },
-    { x: 40, y: 0, z: 0, texKey: 'tnt_block', fuseTimer: 2.2, isIgnited: false }
+    { x: 40, y: 0, z: 0, texKey: 'firework_box', fuseTimer: 2.2, isIgnited: false }
   ];
 
   // Contact proximity check between lava and TNT
@@ -4530,7 +4530,7 @@ test('Tier 4 [Scenario 2] The Back Cover (Stage 19) Floating Island Void Combat:
   assert.equal(foldwing.isDead, undefined);
 });
 
-test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sandbox builder builds obsidian fortification with lava moat and TNT traps', () => {
+test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sandbox builder builds ink_stone fortification with lava moat and TNT traps', () => {
   const sandboxBlocks = [];
   const place = (type, x, z) => {
     if (sandboxBlocks.length < 64) {
@@ -4538,13 +4538,13 @@ test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sand
     }
   };
 
-  // 1. Place 4 obsidian blocks
-  for (let i = 0; i < 4; i++) place('obsidian', i * 68, 0);
+  // 1. Place 4 ink_stone blocks
+  for (let i = 0; i < 4; i++) place('ink_stone', i * 68, 0);
   // 2. Place 4 lava hazard blocks
   for (let i = 0; i < 4; i++) place('lava', i * 68, 80);
   // 3. Place 2 TNT blocks
-  place('tnt_block', 0, 160);
-  place('tnt_block', 68, 160);
+  place('firework_box', 0, 160);
+  place('firework_box', 68, 160);
 
   assert.equal(sandboxBlocks.length, 10, '10 defense blocks placed');
   const lavaBlocks = sandboxBlocks.filter(b => b.texKey === 'lava');
@@ -4718,11 +4718,11 @@ test('Hushabye City [3] LightSleeperRig3D: shut eyes, horn ears, a loudspeaker f
 });
 
 test('Hushabye City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Seismic Slam, Blind Charge, Phase 2 Overdrive, and Defeat', () => {
-  const warden = new LightSleeperBoss(320, 0);
-  assert.equal(warden.type, 'light_sleeper', 'Boss type must be light_sleeper so regular warden shield-zombies remain distinct');
-  assert.equal(warden.name, 'THE LIGHT SLEEPER');
-  assert.equal(warden.maxHp, 2600);
-  assert.equal(warden.phase, 1);
+  const sleeper = new LightSleeperBoss(320, 0);
+  assert.equal(sleeper.type, 'light_sleeper', 'Boss type must be light_sleeper so regular sleeper shield-zombies remain distinct');
+  assert.equal(sleeper.name, 'THE LIGHT SLEEPER');
+  assert.equal(sleeper.maxHp, 2600);
+  assert.equal(sleeper.phase, 1);
 
   let playerHits = 0;
   let lastDamage = 0;
@@ -4742,51 +4742,51 @@ test('Hushabye City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Seismi
   };
 
   // 1. Trigger Attack 0: Sonic Boom
-  warden.actionCooldown = 0;
-  warden.update(0.05, 0, mockPlayer, [], null);
-  assert.equal(warden.state, 'sonic_windup');
-  assert.equal(warden.actionKind, 'sleeper_sonic');
+  sleeper.actionCooldown = 0;
+  sleeper.update(0.05, 0, mockPlayer, [], null);
+  assert.equal(sleeper.state, 'sonic_windup');
+  assert.equal(sleeper.actionKind, 'sleeper_sonic');
 
   // Advance through windup + active Sonic Boom resolution
   for (let i = 0; i < 25; i++) {
-    warden.update(0.05, 0, mockPlayer, [], null);
+    sleeper.update(0.05, 0, mockPlayer, [], null);
   }
-  assert.ok(warden.sonicResolved, 'Sonic Boom must resolve');
+  assert.ok(sleeper.sonicResolved, 'Sonic Boom must resolve');
   assert.equal(playerHits, 1, 'Player in Sonic Boom beam corridor must take damage');
   assert.equal(lastDamage, 28);
 
   // 2. Trigger Attack 1: Seismic Slam
-  warden.state = 'idle';
-  warden.actionCooldown = 0;
-  warden.update(0.05, 0, mockPlayer, [], null);
-  assert.equal(warden.state, 'slam_windup');
+  sleeper.state = 'idle';
+  sleeper.actionCooldown = 0;
+  sleeper.update(0.05, 0, mockPlayer, [], null);
+  assert.equal(sleeper.state, 'slam_windup');
   for (let i = 0; i < 25; i++) {
-    warden.update(0.05, 0, mockPlayer, [], null);
+    sleeper.update(0.05, 0, mockPlayer, [], null);
   }
-  assert.ok(warden.dropResolved, 'Seismic Slam must resolve');
+  assert.ok(sleeper.dropResolved, 'Seismic Slam must resolve');
   assert.equal(playerHits, 2, 'Grounded player in Seismic Slam zone must take damage');
 
   // 3. Trigger Attack 2: Blind Charge
-  warden.state = 'idle';
-  warden.actionCooldown = 0;
-  warden.x = 420;
+  sleeper.state = 'idle';
+  sleeper.actionCooldown = 0;
+  sleeper.x = 420;
   mockPlayer.x = 120;
-  warden.update(0.05, 0, mockPlayer, [], null);
-  assert.equal(warden.state, 'charge_windup');
+  sleeper.update(0.05, 0, mockPlayer, [], null);
+  assert.equal(sleeper.state, 'charge_windup');
   for (let i = 0; i < 28; i++) {
-    warden.update(0.05, 0, mockPlayer, [], null);
+    sleeper.update(0.05, 0, mockPlayer, [], null);
   }
   assert.equal(playerHits, 3, 'Player in Blind Charge path must take contact damage');
 
   // 4. Phase 2 Overdrive at <= 50% HP and final defeat
-  warden.takeDamage(Math.ceil(warden.maxHp * 0.52), -1, 300, true);
-  warden.update(0.016, 0, mockPlayer, [], null);
-  assert.equal(warden.phase, 2, 'Warden must enter Phase 2 at <= 50% HP');
-  assert.equal(warden.isAwakened, true);
+  sleeper.takeDamage(Math.ceil(sleeper.maxHp * 0.52), -1, 300, true);
+  sleeper.update(0.016, 0, mockPlayer, [], null);
+  assert.equal(sleeper.phase, 2, 'the Light Sleeper must enter Phase 2 at <= 50% HP');
+  assert.equal(sleeper.isAwakened, true);
 
-  warden.takeDamage(warden.maxHp, -1, 400, true);
-  assert.equal(warden.isDead, true, 'Warden must die when HP reaches 0');
-  assert.equal(warden.state, 'defeated');
+  sleeper.takeDamage(sleeper.maxHp, -1, 400, true);
+  assert.equal(sleeper.isDead, true, 'the Light Sleeper must die when HP reaches 0');
+  assert.equal(sleeper.state, 'defeated');
 });
 
 test('Hushabye City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html exposes light_sleeper, star_quilt, slate_tiles, and Stage 21 pill', () => {
@@ -5113,26 +5113,26 @@ test('AvA 8 Showdown Lake [1] Stage 10 Arena3DBuilder & Title Pill: builds Outer
 
 test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct Textures', () => {
   const creativeBlockKeys = [
-    'command_block',
-    'obsidian',
-    'gold_block',
-    'grass_block',
-    'cobblestone',
+    'button_box',
+    'ink_stone',
+    'gold_bars',
+    'doodle_lawn',
+    'pebble_wall',
     'vault_drawers',
-    'packed_ice',
-    'blue_ice',
-    'sandstone',
-    'chiseled_sandstone',
-    'terracotta_orange',
+    'ice_cube',
+    'singing_ice',
+    'sand_brick',
+    'sun_brick',
+    'clay_tile',
     'window_pile',
     'blank_canvas',
     'sift_grass',
     'sift_wood',
     'siftite_ore',
-    'oak_planks',
-    'crafting_table',
-    'tnt_block',
-    'lucky_block',
+    'crate',
+    'drawing_desk',
+    'firework_box',
+    'present',
     'book_spine',
     'cardboard',
     'rocket_corp_wall',
@@ -5336,7 +5336,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="19">🐉 19: The Back Cover (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
   assert.ok(html.includes('data-jump-stage="23">🧊 23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
   assert.ok(html.includes('data-jump-stage="24">🏜️ 24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
-  assert.ok(html.includes('data-jump-stage="25">⛏️ 25: Overworld'), '3d/index.html must include Stage 25 Overworld pill');
+  assert.ok(html.includes('data-jump-stage="25">🏡 25: Half-Drawn Village'), '3d/index.html must include Stage 25 Overworld pill');
   assert.ok(html.includes('data-jump-stage="26">🔢 26: The Spillover'), '3d/index.html must include the Stage 26 pill');
   assert.ok(html.includes('data-jump-stage="27">✨ 27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
   assert.ok(html.includes('data-jump-stage="28">👁️ 28: Video Studio'), '3d/index.html must include Stage 28 Lonelyvision pill');
@@ -5346,10 +5346,10 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=16.0"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=16.1"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
-  for (const key of ['grass_block', 'cobblestone', 'vault_drawers', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'window_pile', 'blank_canvas', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
+  for (const key of ['doodle_lawn', 'pebble_wall', 'vault_drawers', 'ice_cube', 'singing_ice', 'sand_brick', 'sun_brick', 'clay_tile', 'window_pile', 'blank_canvas', 'sift_grass', 'sift_wood', 'siftite_ore', 'crate', 'drawing_desk']) {
     assert.ok(html.includes(`<option value="${key}">`), `3d/index.html Creative palette must include ${key}`);
   }
 
@@ -5360,8 +5360,8 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
 });
 
 test('Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel Overworld textures, Minecart Rail Track, 3D cottage, river, and drifting clouds', () => {
-  assert.equal(getThemeFloorTextureKey('overworld'), 'grass_top', 'Overworld floor must use grass_top 16x16 voxel texture');
-  for (const texKey of ['grass_top', 'grass_block', 'cobblestone', 'oak_planks', 'crafting_table', 'oak_log', 'oak_leaves', 'water_still']) {
+  assert.equal(getThemeFloorTextureKey('pencil_village'), 'lawn_top', 'Overworld floor must use lawn_top 16x16 voxel texture');
+  for (const texKey of ['lawn_top', 'doodle_lawn', 'pebble_wall', 'crate', 'drawing_desk', 'oak_log', 'oak_leaves', 'water_still']) {
     const tex = getVoxelTexture(texKey);
     assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
     assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
@@ -5412,13 +5412,13 @@ test('Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel 
   stageManager.loadStage(25);
   waveDirector.generateWaveQueue(25);
   assert.equal(stageManager.stageName, 'Overworld');
-  assert.equal(stageManager.theme, 'overworld');
+  assert.equal(stageManager.theme, 'pencil_village');
   assert.equal(stageManager.platforms.length, 3, 'Overworld must build 3 static terrain/village platforms');
   assert.equal(stageManager.movingPlatforms.length, 1, 'Overworld must feature 1 Minecart Rail Track moving platform');
-  assert.equal(stageManager.movingPlatforms[0].title, 'Minecart_Rail_Track');
+  assert.equal(stageManager.movingPlatforms[0].title, 'Plank_on_Strings');
   assert.equal(queuedTotal, 16, 'Overworld wave recipe must queue 16 raid enemies');
-  assert.equal(OVERWORLD_OUTPOST_BLOCKS.length, 5, 'OVERWORLD_OUTPOST_BLOCKS must define 5 destructible voxel blocks');
-  assert.ok(OVERWORLD_OUTPOST_BLOCKS.some((b) => b.texKey === 'tnt_block' && b.armedOnHit), 'Overworld outpost must include a hit-ignitable TNT crate');
+  assert.equal(VILLAGE_BLOCKS.length, 5, 'VILLAGE_BLOCKS must define 5 destructible voxel blocks');
+  assert.ok(VILLAGE_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Overworld outpost must include a hit-ignitable TNT crate');
 
   arena.rebuildForStage();
   assert.equal(arena.overworldClouds.length, 4, 'Overworld 3D arena must build 4 drifting voxel clouds');
@@ -5440,14 +5440,14 @@ test('Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel 
   verifyDisposeHierarchy(arena.group, true);
 });
 
-function createHeadlessGame3DHarness(theme = 'overworld') {
+function createHeadlessGame3DHarness(theme = 'pencil_village') {
   const domNodes = new Map();
   const getOrMakeNode = (id) => {
     if (!domNodes.has(id)) {
       const classes = new Set();
       domNodes.set(id, {
         id,
-        value: 'command_block',
+        value: 'button_box',
         textContent: '',
         innerText: '',
         style: {},
@@ -5601,7 +5601,7 @@ test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, pr
 test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strikes ignite TNT, and TNT blasts surrounding Creative blocks, Lucky Blocks, SketchBlocks, chain-ignites TNT, and kills mortal players', () => {
   const origGetElementById = globalThis.document.getElementById;
   const origQuerySelectorAll = globalThis.document.querySelectorAll;
-  const { game, getOrMakeNode } = createHeadlessGame3DHarness('overworld');
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('pencil_village');
   globalThis.document.getElementById = (id) => getOrMakeNode(id);
   globalThis.document.querySelectorAll = () => [];
 
@@ -5611,8 +5611,8 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
 
     // 1. Stage 22 Overworld spawns 5 destructible outpost blocks including hit-armed TNT
     game.spawnStageVoxelProps3D();
-    assert.equal(game.creativeBlocks.length, OVERWORLD_OUTPOST_BLOCKS.length, 'Overworld must spawn 5 outpost voxel blocks');
-    const outpostTnt = game.creativeBlocks.find((b) => b.texKey === 'tnt_block');
+    assert.equal(game.creativeBlocks.length, VILLAGE_BLOCKS.length, 'Overworld must spawn 5 outpost voxel blocks');
+    const outpostTnt = game.creativeBlocks.find((b) => b.texKey === 'firework_box');
     assert.ok(outpostTnt, 'Overworld outpost must include a TNT block');
     assert.equal(outpostTnt.fuseTimer, null, 'Outpost TNT must wait unlit until struck or blasted');
 
@@ -5623,12 +5623,12 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
 
     // 2. Full TNT Blast Test: shatters nearby blocks & SketchBlocks, cracks Lucky Block, chain-ignites neighbor TNT, spares distant block
     game.clearCreativeBlocks();
-    const centerTnt = game.placeCreativeBlock('tnt_block', { x: 100, y: 0, z: 0, silent: true });
-    const nearCobble = game.placeCreativeBlock('cobblestone', { x: 168, y: 0, z: 0, silent: true });
-    const nearObsidian = game.placeCreativeBlock('obsidian', { x: 32, y: 0, z: 20, silent: true });
-    const nearLucky = game.placeCreativeBlock('lucky_block', { x: 100, y: 0, z: 68, armedOnHit: true, silent: true });
-    const chainTnt = game.placeCreativeBlock('tnt_block', { x: 220, y: 0, z: 0, armedOnHit: true, silent: true });
-    const farGrass = game.placeCreativeBlock('grass_block', { x: 620, y: 0, z: 0, silent: true });
+    const centerTnt = game.placeCreativeBlock('firework_box', { x: 100, y: 0, z: 0, silent: true });
+    const nearCobble = game.placeCreativeBlock('pebble_wall', { x: 168, y: 0, z: 0, silent: true });
+    const nearObsidian = game.placeCreativeBlock('ink_stone', { x: 32, y: 0, z: 20, silent: true });
+    const nearLucky = game.placeCreativeBlock('present', { x: 100, y: 0, z: 68, armedOnHit: true, silent: true });
+    const chainTnt = game.placeCreativeBlock('firework_box', { x: 220, y: 0, z: 0, armedOnHit: true, silent: true });
+    const farGrass = game.placeCreativeBlock('doodle_lawn', { x: 620, y: 0, z: 0, silent: true });
 
     // Place a player-drawn [E] SketchBlock inside blast radius and perch an enemy on nearCobble
     const nearSketch = { x: 120, y: 0, z: 0, width: 65, height: 65 };
@@ -5643,7 +5643,7 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
     game.player.y = 0;
     game.player.z = 0;
 
-    game.detonateCreativeTNT(centerTnt);
+    game.burstCreativeBlock(centerTnt);
 
     assert.equal(nearCobble.broken, true, 'Nearby Cobblestone block must be blown up by TNT');
     assert.equal(nearObsidian.broken, true, 'Nearby Obsidian block must be blown up by TNT');
@@ -5667,13 +5667,13 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
     game.player.z = 0;
     game.player.hp = 35;
     game.player.iFrames = 0;
-    game.detonateCreativeTNT(chainTnt);
+    game.burstCreativeBlock(chainTnt);
 
     assert.equal(game.player.isDead, true, 'Mortal player at 35 HP inside TNT blast must die');
     assert.equal(
       game.lastDeathReason,
-      'The Second Coming was blown up by TNT',
-      'Fatal TNT blast must record "The Second Coming was blown up by TNT"'
+      'The Second Coming was blown up by a firework box',
+      'Fatal TNT blast must record "The Second Coming was blown up by a firework box"'
     );
   } finally {
     verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -5687,7 +5687,7 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
 test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open chasms into Arena3DBuilder floor, spares sky/portals, plunges 3D enemies & players into void/lava, respawns safely, and repairs cleanly', () => {
   const origGetElementById = globalThis.document.getElementById;
   const origQuerySelectorAll = globalThis.document.querySelectorAll;
-  const { game, getOrMakeNode } = createHeadlessGame3DHarness('overworld');
+  const { game, getOrMakeNode } = createHeadlessGame3DHarness('pencil_village');
   globalThis.document.getElementById = (id) => getOrMakeNode(id);
   globalThis.document.querySelectorAll = () => [];
 
@@ -5709,7 +5709,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
   game.resetCombatSpeechState();
 
   const arena3D = new Arena3DBuilder(scene, game.stageManager);
-  arena3D.rebuildForStage(game.stageManager, 'overworld');
+  arena3D.rebuildForStage(game.stageManager, 'pencil_village');
   game.arena3D = arena3D;
 
   try {
@@ -5726,13 +5726,13 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     );
 
     // High-altitude sky TNT (y = -320) must NOT carve the floor below
-    const skyTnt = game.placeCreativeBlock('tnt_block', { x: -240, y: -320, z: 0, silent: true });
-    game.detonateCreativeTNT(skyTnt);
+    const skyTnt = game.placeCreativeBlock('firework_box', { x: -240, y: -320, z: 0, silent: true });
+    game.burstCreativeBlock(skyTnt);
     assert.equal(game.groundHoles?.length || 0, 0, 'High-altitude sky TNT must not carve a 3D ground crater');
 
     // Portal-adjacent TNT right on top of entranceDoor must NOT blow out the entrance portal floor
-    const portalTnt = game.placeCreativeBlock('tnt_block', { x: -900, y: 0, z: 0, silent: true });
-    game.detonateCreativeTNT(portalTnt);
+    const portalTnt = game.placeCreativeBlock('firework_box', { x: -900, y: 0, z: 0, silent: true });
+    game.burstCreativeBlock(portalTnt);
     assert.equal(game.isPointInGroundHole3D(-900, 0, 0), false, 'Entrance portal floor must never be carved out by TNT');
 
     // 2. Ground-level TNT at (100, 0, 0) carves a 3D crater and slices floorGroup into open-chasm slabs + shaft walls!
@@ -5740,8 +5740,8 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     game.player.x = -520;
     game.player.y = 0;
     game.player.z = 0;
-    const groundTnt = game.placeCreativeBlock('tnt_block', { x: 100, y: 0, z: 0, silent: true });
-    game.detonateCreativeTNT(groundTnt);
+    const groundTnt = game.placeCreativeBlock('firework_box', { x: 100, y: 0, z: 0, silent: true });
+    game.burstCreativeBlock(groundTnt);
 
     assert.equal(game.groundHoles.length, 1, 'Ground TNT must carve a 3D crater into game.groundHoles');
     assert.equal(game.isPointInGroundHole3D(100, 0, 12), true, 'Blast center (100, 0) must be inside the 3D ground hole');
@@ -5976,9 +5976,9 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
 
 test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior precede Stage 25 Overworld Village with 16px textures, 3D shrines, live animations, TNT trap blocks & clean disposal', () => {
   // 1. Verify all 7 new 16x16 voxel textures & theme floor keys
-  assert.equal(getThemeFloorTextureKey('ice_caves'), 'packed_ice', 'Ice Caves floor must use packed_ice texture');
-  assert.equal(getThemeFloorTextureKey('desert_pyramid'), 'sandstone', 'Desert Pyramid floor must use sandstone texture');
-  const newTexKeys = ['packed_ice', 'blue_ice', 'snow_block', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'terracotta_blue'];
+  assert.equal(getThemeFloorTextureKey('ice_caves'), 'ice_cube', 'Ice Caves floor must use ice_cube texture');
+  assert.equal(getThemeFloorTextureKey('desert_pyramid'), 'sand_brick', 'Desert Pyramid floor must use sand_brick texture');
+  const newTexKeys = ['ice_cube', 'singing_ice', 'snow_drift', 'sand_brick', 'sun_brick', 'clay_tile', 'blue_tile'];
   const sigs = new Set();
   for (const texKey of newTexKeys) {
     const tex = getVoxelTexture(texKey);
@@ -6076,15 +6076,15 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.equal(stageManager.movingPlatforms.length, 1);
   assert.equal(stageManager.movingPlatforms[0].title, 'Sandstone_Counterweight');
   assert.equal(DESERT_PYRAMID_TRAP_BLOCKS.length, 5, 'DESERT_PYRAMID_TRAP_BLOCKS must define 5 destructible temple blocks');
-  assert.ok(DESERT_PYRAMID_TRAP_BLOCKS.some((b) => b.texKey === 'tnt_block' && b.armedOnHit), 'Desert Pyramid must include a hit-ignitable TNT trap block');
+  assert.ok(DESERT_PYRAMID_TRAP_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Desert Pyramid must include a hit-ignitable TNT trap block');
 
   arena.rebuildForStage();
   assert.equal(arena.iceCavesCrystalShrine, null, 'Ice Caves crystal shrine ref must clear when rebuilding for Desert Pyramid');
   assert.equal(arena.iceCavesFrostMotes.length, 0, 'Ice Caves frost motes must clear when rebuilding for Desert Pyramid');
   assert.equal(arena.standNeck.visible, false, 'Desert Pyramid interior must hide monitor stand neck');
-  assert.ok(arena.group.getObjectByName('desertPyramidVaultWalls'), 'Desert Pyramid must build sloped inner sandstone vault walls');
+  assert.ok(arena.group.getObjectByName('desertPyramidVaultWalls'), 'Desert Pyramid must build sloped inner sand_brick vault walls');
   assert.ok(arena.group.getObjectByName('desertPyramidCenterSanctum'), 'Desert Pyramid must build Orange & Blue Terracotta Mosaic center sanctum');
-  assert.ok(arena.group.getObjectByName('desertPyramidBlueTerracottaTile'), 'Desert Pyramid must include the iconic center Blue Terracotta tile');
+  assert.ok(arena.group.getObjectByName('desertPyramidBlueTile'), 'Desert Pyramid must include the iconic center Blue Terracotta tile');
   assert.ok(arena.group.getObjectByName('desertPyramidTreasureVault'), 'Desert Pyramid must build West Treasure Vault');
   assert.ok(arena.group.getObjectByName('desertPyramidSarcophagus'), 'Desert Pyramid must build East Pharaoh Sarcophagus');
   assert.equal(arena.desertPyramidSunbeams.length, 3, 'Desert Pyramid must build 3 golden skylight sunbeams');
@@ -6101,14 +6101,14 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   const { game } = createHeadlessGame3DHarness('desert_pyramid');
   game.spawnStageVoxelProps3D();
   assert.equal(game.creativeBlocks.length, DESERT_PYRAMID_TRAP_BLOCKS.length, 'Game3D must spawn 5 Desert Pyramid voxel blocks including TNT');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'chiseled_sandstone'), 'Desert Pyramid props must include chiseled_sandstone');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'tnt_block' && b.fuseTimer === null), 'Desert Pyramid TNT trap must wait unlit until struck');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sun_brick'), 'Desert Pyramid props must include sun_brick');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'firework_box' && b.fuseTimer === null), 'Desert Pyramid TNT trap must wait unlit until struck');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 
   // 4. Transition from Stage 24 (Desert Pyramid Interior) to Stage 25 (Overworld Village) clears refs cleanly
   stageManager.loadStage(25);
   assert.equal(stageManager.stageName, 'Overworld');
-  assert.equal(stageManager.theme, 'overworld');
+  assert.equal(stageManager.theme, 'pencil_village');
   arena.rebuildForStage();
   assert.equal(arena.desertPyramidSunbeams.length, 0, 'Desert Pyramid sunbeam refs must clear on rebuild');
   assert.equal(arena.desertPyramidFlames.length, 0, 'Desert Pyramid flame refs must clear on rebuild');
@@ -6290,7 +6290,7 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   assert.equal(stageManager.lavaHazards.length, 2, 'The Sift must feature two glowing Ichor floor pools');
   assert.equal(stageManager.lavaHazards[0].hazardKind, 'ichor');
   assert.equal(THE_SIFT_SANCTUM_BLOCKS.length, 5, 'THE_SIFT_SANCTUM_BLOCKS must define 5 Sift voxel blocks');
-  assert.ok(THE_SIFT_SANCTUM_BLOCKS.some((b) => b.texKey === 'tnt_block' && b.armedOnHit), 'The Sift must include hit-ignitable TNT');
+  assert.ok(THE_SIFT_SANCTUM_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'The Sift must include hit-ignitable TNT');
 
   // 3. Build 3D arena & verify landmarks + Ichor slabs + live animations
   arena.rebuildForStage();
@@ -6317,7 +6317,7 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sift_grass'), 'Sift props must include sift_grass');
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sift_wood'), 'Sift props must include sift_wood');
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'siftite_ore'), 'Sift props must include siftite_ore');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'tnt_block' && b.fuseTimer === null), 'Sift TNT must wait unlit until struck');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'firework_box' && b.fuseTimer === null), 'Sift TNT must wait unlit until struck');
 
   withHeadlessDocument(getOrMakeNode, () => {
     game.stageManager.lavaHazards = [{ x: -500, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' }];
@@ -6380,7 +6380,7 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.5');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.6');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6439,7 +6439,7 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Nobody & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.5');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.6');
   assert.equal(speech3dMod.SPEAKER_BADGES.nobody_boss, '🎩 NOBODY');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('nobody_boss'), 'shout');
@@ -6486,7 +6486,7 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
     creativeWeaponOverride: null,
     playerRig: null,
     playerLight: new THREE.PointLight(0xff7700, 1.2, 14),
-    stageManager: { theme: 'overworld', stageTime: 0.5 },
+    stageManager: { theme: 'pencil_village', stageTime: 0.5 },
     stageToyMeshes3D: new Map(),
     lootDropMeshes3D: new Map(),
     p2Rig3D: null,
@@ -6510,7 +6510,7 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
   assert.equal(chosenRig.isHollowHead, true, '3D Chosen One player rig must use hollow head ring');
 
   // 2. 3D Stage Toys (Overworld Slime Pads + Minecart), 3D Loot Drops & 3D P2 StickRig3D
-  mega.spawnStageToys({ theme: 'overworld' }, 0);
+  mega.spawnStageToys({ theme: 'pencil_village' }, 0);
   mega.spawnLootDrop(40, 0, 'golden_apple');
   mega.spawnLootDrop(120, 0, 'lucky_dice');
   mega.startP2Mode('coop', player, 0);
@@ -6646,7 +6646,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=12.5');
+  const mod = await import('../3d/js/speech3d.js?v=12.6');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6697,7 +6697,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=16.0');
+  const game3dModule = await import('../3d/js/game3d.js?v=16.1');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6728,7 +6728,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.7');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.8');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6776,9 +6776,9 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.7');
-  const { combat } = await import('../js/systems/combat.js?v=11.4');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.8');
+  const { combat } = await import('../js/systems/combat.js?v=11.5');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.5');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('lava_core');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
@@ -6804,9 +6804,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.4');
-  const { audio } = await import('../js/engine/audio.js?v=11.4');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
+  const { particles } = await import('../js/engine/particles.js?v=11.5');
+  const { audio } = await import('../js/engine/audio.js?v=11.5');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.5');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6893,7 +6893,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.4');
+  const { particles } = await import('../js/engine/particles.js?v=11.5');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6962,7 +6962,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.4');
+  const { particles } = await import('../js/engine/particles.js?v=11.5');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7015,7 +7015,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.5');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.6');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7049,9 +7049,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.5');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.6');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.7');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7291,7 +7291,7 @@ test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes 
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'chunk_slam' }), /Chunk of Screen/);
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=12.5');
+  const speechMod = await import('../3d/js/speech3d.js?v=12.6');
   assert.ok(speechMod.SPEAKER_BADGES.long_error, 'SPEAKER_BADGES must define long_error');
   assert.ok(speechMod.BANTER_CHAINS.boss_long_error_intro, 'BANTER_CHAINS must define boss_long_error_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -7389,7 +7389,7 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.chef-scorch-boss') && css3d.includes('.chef-boss-pill'));
     assert.ok(css2d.includes('.chef-scorch-boss') && css2d.includes('.chef-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=3.0');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=3.1');
     assert.ok(BOSS_WEIGHT_TURN_RATES.chef_scorch > 0, 'BOSS_WEIGHT_TURN_RATES must define chef_scorch');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -7399,7 +7399,7 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
 });
 
 test('Nobody 3D: a coat, a hat and two lights, with nothing in between', () => {
-  const { game } = createHeadlessGame3DHarness('overworld');
+  const { game } = createHeadlessGame3DHarness('pencil_village');
   const rig = game.createEnemyRig3D(new NobodyBoss(0, 0));
   assert.ok(rig instanceof NobodyRig3D);
   rig.update({ animTimer: 0.5 });

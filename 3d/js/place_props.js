@@ -1,7 +1,7 @@
-// The things that stand in the six places, drawn once for everybody: the 2D rooms
+// The things that stand in our own places, drawn once for everybody: the 2D rooms
 // (2d/places2d.js), the 3D wall screens and the painted parts of the 3D scenery
 // (places3d.js). Unless it says otherwise, a thing stands with its foot at (0, 0).
-import { INK, PAPER, at, disc, glow, line, poly, rect, shape, stamp, word } from './pen.js?v=1.0';
+import { INK, PAPER, at, chance, disc, glow, line, poly, rect, shape, stamp, word } from './pen.js?v=1.0';
 
 const TAU = Math.PI * 2;
 
@@ -397,6 +397,104 @@ export function drawDigits(c, color, seed = 0) {
 
 // --- Platforms -------------------------------------------------------------------------
 const slab = (c, x, y, w, h, fill, round = 0) => rect(c, x, y, w, h, fill, 3, INK, round);
+// --- 25 The Half-Drawn Village ----------------------------------------------------------------
+const PENCIL = '#6b7183';
+/** Where the paint ends, in the coordinates of the stage (place_life.js moves it). */
+export const village = { edge: 40 };
+const WAVE = (y) => Math.sin(y * 0.012) * 38 + Math.sin(y * 0.031) * 16;
+/** The same wavy line everywhere: x of the edge at height y. */
+export const edgeAt = (y) => village.edge + WAVE(y);
+
+function crown(c, size) {
+  const r = size / 2.4;
+  c.translate(size / 2, size / 2);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU;
+    disc(c, Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.45, r * 0.55, '#74c04f');
+  }
+  disc(c, 0, 0, r * 0.75, '#74c04f');
+  c.beginPath();
+  for (let i = 0; i < 26; i++) {
+    const a = i * 1.9;
+    const q = r * (0.35 + 0.6 * chance(i, 9));
+    c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.85);
+  }
+  c.lineWidth = 2.4;
+  c.strokeStyle = '#4f9a35';
+  c.stroke();
+}
+function crownOutline(c, size) {
+  const r = size / 2.4;
+  c.translate(size / 2, size / 2);
+  c.setLineDash?.([9, 7]);
+  c.beginPath();
+  for (let i = 0; i <= 14; i++) {
+    const a = (i / 14) * TAU;
+    const q = r * (i % 2 ? 1.05 : 0.86);
+    if (i) c.quadraticCurveTo(Math.cos(a - 0.22) * r * 1.14, Math.sin(a - 0.22) * r, Math.cos(a) * q, Math.sin(a) * q * 0.88);
+    else c.moveTo(q, 0);
+  }
+  c.lineWidth = 3;
+  c.strokeStyle = PENCIL;
+  c.stroke();
+  c.setLineDash?.([]);
+}
+/** A crayon tree, or the pencil lines of one. */
+export function drawCrayonTree(c, h, r, painted = true) {
+  if (painted) line(c, [0, 0, 4, -h * 0.5, -2, -h], '#9a6a3c', 13);
+  else {
+    line(c, [-6, 0, -5, -h], PENCIL, 2.6);
+    line(c, [6, 0, 4, -h], PENCIL, 2.6);
+  }
+  const size = r * 2.4;
+  stamp(c, painted ? 'crown' : 'crown outline', -size / 2, -h - r * 0.45 - size / 2, size, size, 160 / size, painted ? crown : crownOutline);
+}
+/** The workshop where the pencils come from, 300 wide. */
+export function drawWorkshop(c, painted = true) {
+  if (!painted) {
+    c.save();
+    c.setLineDash?.([10, 7]);
+    for (const p of [[-150, 0, -140, -196, 140, -196, 150, 0], [-182, -188, 0, -292, 182, -188, 160, -176, 0, -266, -160, -176], [20, -148, 104, -148, 104, -92, 20, -92], [-120, 0, -118, -96, -52, -96, -50, 0], [-26, -250, 26, -250, 26, -216, -26, -216]]) poly(c, p, '#fffaf0', 3, PENCIL);
+    c.restore();
+    return;
+  }
+  poly(c, [-150, 0, -140, -196, 140, -196, 150, 0], '#ffe2b8', 4);
+  poly(c, [-182, -188, 0, -292, 182, -188, 160, -176, 0, -266, -160, -176], '#e2574c', 4);
+  for (let i = 0; i < 4; i++) line(c, [-120 + i * 4, -178 + i * 40, 126, -178 + i * 40], 'rgba(190, 130, 70, 0.3)', 3);
+  poly(c, [-120, 0, -118, -96, -52, -96, -50, 0], '#7a4a86', 3.5);
+  disc(c, -64, -46, 5, '#ffd23e', 2);
+  rect(c, 20, -148, 84, 56, '#8fd3f5', 3.5);
+  line(c, [62, -148, 62, -92], INK, 3);
+  line(c, [20, -120, 104, -120], INK, 3);
+  rect(c, -28, -250, 56, 34, PAPER, 3, INK, 4);
+  word(c, 'PENCILS', 0, -232, "400 10px 'Bungee', Impact, sans-serif", '#7a4a5a');
+}
+/** The pencil that draws it all; its tip is at (0, 0) and it points left. */
+export function drawBigPencil(c) {
+  rect(c, 24, -13, 150, 26, '#ffb02e', 3.5);
+  rect(c, 24, -4, 150, 8, '#ffd05e');
+  poly(c, [24, -13, 0, 0, 24, 13], '#ffe6b8', 3.5);
+  poly(c, [0, 0, 9, -4.8, 9, 4.8], INK);
+  rect(c, 174, -13, 14, 26, '#c9d3e0', 3);
+  rect(c, 188, -13, 20, 26, '#ff8fa3', 3.5, INK, 5);
+}
+export function drawCrayonSun(c, t = 0) {
+  disc(c, 0, 0, 46, '#ffd23e');
+  for (let i = 0; i < 14; i++) at(c, 0, 0, () => line(c, [0, -58, (i % 2) * 4 - 2, -78 - (i % 3) * 7], '#ffb02e', 6), 1, (i / 14) * TAU + t * 0.05);
+}
+/** The toy wagon of the village; its wheels have turned by `angle`. Faces right. */
+export function drawWagon(c, angle = 0, lit = false) {
+  line(c, [38, -30, 66, -46], INK, 4);
+  disc(c, 70, -48, 5, lit ? '#ffffff' : '#ffd23e', 2.6);
+  poly(c, [-34, -40, 34, -40, 29, -12, -29, -12], '#e2574c', 3.5);
+  rect(c, -38, -45, 76, 8, '#ff8a7a', 3, INK, 4);
+  for (const x of [-18, 18]) {
+    disc(c, x, -9, 9, PAPER, 3.5);
+    line(c, [x - Math.cos(angle) * 6.5, -9 - Math.sin(angle) * 6.5, x + Math.cos(angle) * 6.5, -9 + Math.sin(angle) * 6.5], INK, 2);
+    line(c, [x + Math.sin(angle) * 6.5, -9 - Math.cos(angle) * 6.5, x - Math.sin(angle) * 6.5, -9 + Math.cos(angle) * 6.5], INK, 2);
+  }
+}
+
 const TOP = -700; // what hangs from strings hangs from up here
 const PLATFORMS = Object.freeze({
   drawing_vault(c, x, y, w, h, p) {
@@ -467,6 +565,18 @@ const PLATFORMS = Object.freeze({
         drawDial(c, 0, long + 9, 11, t * 0.05 + i * 2, t * 0.6 + i * 3, '#fff2d0', '#e8bb55', 1.3);
       }, 1, Math.sin(t * 1.6 + i * 1.1) * 0.12);
     }
+  },
+  pencil_village(c, x, y, w, h, p) {
+    const painted = p.x < edgeAt(y);
+    if (p.axis) {
+      for (const k of [0.12, 0.88]) line(c, [x + w * k, y, x + w * (0.5 + (k - 0.5) * 0.8), TOP - 40], STRING, 1.8);
+      slab(c, x, y, w, h, painted ? '#ff9d5c' : '#fffaf0', 9);
+      rect(c, x + 4, y + 2, w - 8, 5, painted ? '#ffd0a8' : '#e6ebf5');
+      return;
+    }
+    slab(c, x, y, w, h, painted ? '#c98f55' : '#fffaf0', 4);
+    line(c, [x + 14, y + 14, x + w - 20, y + 14], painted ? '#a06a38' : PENCIL, 2);
+    rect(c, x, y, w, 7, painted ? '#8fd66a' : '#e6ebf5', 2.6, INK, 3);
   },
   spillover(c, x, y, w, h, p, t) {
     const jump = p.axis ? Math.round(Math.sin(t * 14 + p.x * 0.04) * 2) : 0;

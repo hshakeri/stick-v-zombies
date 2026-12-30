@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-const { audio } = await import('../js/engine/audio.js?v=11.4');
-const { speech: speech2d } = await import('../js/engine/speech.js?v=11.4');
-const speechMod = await import('../3d/js/speech3d.js?v=12.5');
+const { audio } = await import('../js/engine/audio.js?v=11.5');
+const { speech: speech2d } = await import('../js/engine/speech.js?v=11.5');
+const speechMod = await import('../3d/js/speech3d.js?v=12.6');
 const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.5');
 
 const {
@@ -1208,7 +1208,7 @@ test('Fights: big moments always speak, attack warnings are spaced out and do no
   let now = 100000;
   const mgr = new SpeechBubbleManager3D(() => now);
   const boss = { id: 'light_sleeper', type: 'light_sleeper', isBoss: true, isDead: false, hp: 900, x: 300, y: 300 };
-  const warn = (text) => mgr.spawnSpeechBubble('light_sleeper', text, { anchor: boss, repeatKey: `warden:${text}`, sound: false });
+  const warn = (text) => mgr.spawnSpeechBubble('light_sleeper', text, { anchor: boss, repeatKey: `doorman:${text}`, sound: false });
   mgr.observeFight([boss]);
 
   assert.ok(warn('SONIC BOOM!'), 'the first warning is said');
@@ -1248,7 +1248,7 @@ test('Speaker colours: every campaign boss has a colour of its own to speak in',
 
 test('Short boss barks stay fully opaque until their text is typed', () => {
   const mgr = new SpeechBubbleManager3D(() => 1000);
-  // Warden sonic boom line: 1.25 s, typed at 35 chars/s.
+  // Doorman sonic boom line: 1.25 s, typed at 35 chars/s.
   const text = '*SONIC BOOM INCOMING!*';
   const b = mgr.spawnSpeechBubble({ x: 300, y: 300 }, text, { duration: 1.25, sound: false });
   let t = 0;

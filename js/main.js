@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=11.4';
-import { input } from './engine/input.js?v=11.4';
-import { Camera } from './engine/camera.js?v=11.4';
-import { particles } from './engine/particles.js?v=11.4';
-import { Player } from './entities/player.js?v=11.4';
-import { waves } from './systems/waves.js?v=11.4';
-import { combat } from './systems/combat.js?v=11.4';
-import { shop } from './systems/shop.js?v=11.4';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=11.4';
-import { projectiles } from './entities/projectiles.js?v=11.4';
-import { allies } from './entities/allies.js?v=11.4';
-import { speech } from './engine/speech.js?v=11.4';
-import { save } from './systems/save.js?v=11.4';
+import { audio } from './engine/audio.js?v=11.5';
+import { input } from './engine/input.js?v=11.5';
+import { Camera } from './engine/camera.js?v=11.5';
+import { particles } from './engine/particles.js?v=11.5';
+import { Player } from './entities/player.js?v=11.5';
+import { waves } from './systems/waves.js?v=11.5';
+import { combat } from './systems/combat.js?v=11.5';
+import { shop } from './systems/shop.js?v=11.5';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=11.5';
+import { projectiles } from './entities/projectiles.js?v=11.5';
+import { allies } from './entities/allies.js?v=11.5';
+import { speech } from './engine/speech.js?v=11.5';
+import { save } from './systems/save.js?v=11.5';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -392,7 +392,7 @@ export class Game {
 	  8: 'AIR CHASE · CALL GREEN',
 	  10: 'FULL METER? PRESS R',
 	  12: 'STALKERS BLINK · TURN FAST',
-	  13: 'WARDENS: FLANK OR GO HEAVY',
+	  13: 'DOORMEN: FLANK OR GO HEAVY',
 	  15: 'GREEN RING = BLAST · ROLL',
 	  16: 'PAW LANE = HOLD JUMP',
 	  17: 'READ GOLD MARKERS · MOVE LATE',

@@ -7,8 +7,9 @@
 // arena3d.js repaints this only when the stage or the mission changes.
 // ============================================================================
 
-import { paintPlaceWall } from './place_walls.js?v=1.0';
-import { PLACE_LOOKS } from './place_looks.js?v=1.0';
+import { paintPlaceTile } from './place_tiles.js?v=1.1';
+import { paintPlaceWall } from './place_walls.js?v=1.1';
+import { PLACE_LOOKS } from './place_looks.js?v=1.1';
 
 const HEADER_H = 128;
 
@@ -390,19 +391,15 @@ function giantCat(ctx, w, h) {
 
 // Chance, stacked to the ceiling.
 function luckyOrb(ctx, w, h) {
-  const size = 92;
+  // Presents, stacked to the ceiling
   for (let i = 0; i < 24; i++) {
     const n = hash(i);
-    const x = (i % 12) * 88 - 8;
-    const y = h - size * (1 + Math.floor(i / 12)) - (n % 26);
     if (i > 11 && n % 3 === 0) continue;
-    ctx.fillStyle = '#7c5410';
-    ctx.fillRect(x, y, 82, 82);
-    ctx.fillStyle = n % 5 === 0 ? '#fff0a6' : '#e8b423';
-    ctx.fillRect(x + 6, y + 6, 70, 70);
-    ctx.fillStyle = '#7c5410';
-    ctx.font = 'bold 54px sans-serif';
-    ctx.fillText('?', x + 26, y + 60);
+    paintPlaceTile(ctx, 'present', (i % 12) * 88 - 8, h - 92 * (1 + Math.floor(i / 12)) - (n % 26), 82);
+    if (n % 2) {
+      ctx.fillStyle = n % 4 === 1 ? 'rgba(80, 60, 220, 0.42)' : 'rgba(255, 190, 40, 0.42)'; // not all of them pink
+      ctx.fillRect((i % 12) * 88 - 8, h - 92 * (1 + Math.floor(i / 12)) - (n % 26), 82, 82);
+    }
   }
   ctx.fillStyle = '#c084fc';
   for (let i = 0; i < 26; i++) ctx.fillRect((i * 173) % w, 146 + ((i * 59) % 100), 7, 7);

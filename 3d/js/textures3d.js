@@ -1,6 +1,6 @@
 import * as THREE from '../lib/three.module.min.js';
-import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.0';
-import { PLACE_LOOKS } from './place_looks.js?v=1.0';
+import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.1';
+import { PLACE_LOOKS } from './place_looks.js?v=1.1';
 
 const TEXTURE_CACHE = new Map();
 
@@ -122,74 +122,6 @@ export function drawPixelBlock(ctx, kind) {
       drawBevelBorder(ctx, '#4db6ac', '#0d1b21');
       break;
     }
-    case 'netherrack': {
-      fillNoisyPixels(ctx, '#6e262b', 0.25, 70);
-      for (let i = 0; i < 18; i++) {
-        const x = (i * 5) % 15;
-        const y = (i * 9) % 15;
-        ctx.fillStyle = i % 2 === 0 ? '#4a1519' : '#8f353b';
-        ctx.fillRect(x, y, 2, 1);
-      }
-      break;
-    }
-    case 'obsidian': {
-      paintPixelMap(ctx, [
-        '2233112233112210',
-        '2453101245310120',
-        '3564200136421010',
-        '1342112213212320',
-        '0110245300124531',
-        '1221356411235641',
-        '2432134223113420',
-        '3541001134200110',
-        '1320123212101231',
-        '0112356400123542',
-        '1233466521234652',
-        '2454245332123431',
-        '1342012123001210',
-        '0121124531123420',
-        '1232235642234530',
-        '0010011210011210'
-      ], {
-        '0': '#07040e',
-        '1': '#120a21',
-        '2': '#1f1238',
-        '3': '#311b59',
-        '4': '#4c1d95',
-        '5': '#6d28d9',
-        '6': '#a855f7'
-      });
-      break;
-    }
-    case 'lava': {
-      paintPixelMap(ctx, [
-        '1234543210012332',
-        '0124654210001243',
-        '0013565321012354',
-        '1001245432223465',
-        '2100123454334564',
-        '3210012356545432',
-        '4432101246653210',
-        '5654210124542100',
-        '4653210012331001',
-        '3442100001221012',
-        '1233211012343223',
-        '0124542123456543',
-        '0013565334566532',
-        '1001245445454321',
-        '2100123333232100',
-        '2210011221121001'
-      ], {
-        '0': '#7f1d1d',
-        '1': '#9a3412',
-        '2': '#c2410c',
-        '3': '#ea580c',
-        '4': '#f97316',
-        '5': '#facc15',
-        '6': '#fef08a'
-      });
-      break;
-    }
     case 'terminal_floor': {
       fillNoisyPixels(ctx, '#081c10', 0.12, 80);
       drawBevelBorder(ctx, '#22c55e', '#030d07');
@@ -206,7 +138,7 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'dark_core_floor': {
-      // AvA 8 Outernet Lakeshore: Wet Canyon Slate Cobbles, Moss Tufts & Shallow Water Seams
+      // AvA 8 Outernet Lakeshore: Wet Canyon Slate, Moss Tufts & Shallow Water Seams
       fillNoisyPixels(ctx, '#334155', 0.14, 100);
       drawBevelBorder(ctx, '#475569', '#1e293b');
       ctx.fillStyle = '#0284c7';
@@ -218,63 +150,6 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillStyle = '#16a34a';
       ctx.fillRect(2, 2, 2, 2);
       ctx.fillRect(11, 12, 3, 2);
-      break;
-    }
-    case 'command_block': {
-      fillNoisyPixels(ctx, '#c87d4b', 0.14, 110);
-      drawBevelBorder(ctx, '#e7a16c', '#78421e');
-      ctx.fillStyle = '#9c592d';
-      ctx.fillRect(7, 1, 2, 3);
-      ctx.fillRect(7, 12, 2, 3);
-      ctx.fillRect(1, 7, 3, 2);
-      ctx.fillRect(12, 7, 3, 2);
-      ctx.fillStyle = '#5c3116';
-      ctx.fillRect(2, 2, 1, 1);
-      ctx.fillRect(13, 2, 1, 1);
-      ctx.fillRect(2, 13, 1, 1);
-      ctx.fillRect(13, 13, 1, 1);
-      // Chamfered octagonal dark-slate control housing + multicolor buttons
-      ctx.fillStyle = '#3b2a1e';
-      ctx.fillRect(5, 3, 6, 10);
-      ctx.fillRect(3, 5, 10, 6);
-      ctx.fillStyle = '#261b13';
-      ctx.fillRect(4, 4, 8, 8);
-      ctx.fillStyle = '#ffaa33';
-      ctx.fillRect(5, 5, 2, 2);
-      ctx.fillRect(5, 9, 2, 2);
-      ctx.fillStyle = '#5ce1e6';
-      ctx.fillRect(9, 5, 2, 2);
-      ctx.fillStyle = '#ff5757';
-      ctx.fillRect(5, 9, 2, 2);
-      ctx.fillStyle = '#7ed957';
-      ctx.fillRect(9, 9, 2, 2);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(7, 7, 2, 2);
-      break;
-    }
-    case 'gold_block': {
-      const bandCols = ['#b45309', '#ca8a04', '#eab308', '#facc15', '#fde047', '#fef08a', '#ffffff'];
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          const d = x + y;
-          let idx = 3;
-          if (d >= 8 && d <= 10) idx = d === 9 ? 6 : 5;
-          else if (d === 7 || d === 11) idx = 4;
-          else if (d >= 19 && d <= 21) idx = d === 20 ? 5 : 4;
-          else if (d >= 25) idx = 0;
-          else if (d >= 15 && d <= 17) idx = 1;
-          const n = (hash2D(x, y, 115) - 0.5) * 0.08;
-          ctx.fillStyle = shadeHex(bandCols[idx], 1 + n);
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
-      drawBevelBorder(ctx, '#fef9c3', '#92400e');
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(1, 1, 14, 1);
-      ctx.fillRect(1, 1, 1, 14);
-      ctx.fillStyle = '#b45309';
-      ctx.fillRect(1, 14, 14, 1);
-      ctx.fillRect(14, 1, 1, 14);
       break;
     }
     case 'browser_floor': {
@@ -310,37 +185,6 @@ export function drawPixelBlock(ctx, kind) {
       drawBevelBorder(ctx, '#f59e0b', '#7c370b');
       break;
     }
-    case 'lucky_block': {
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          const d = (x + y) % 9;
-          const base = d < 2 ? '#fde047' : (d < 5 ? '#fbbf24' : '#f59e0b');
-          const n = (hash2D(x, y, 170) - 0.5) * 0.08;
-          ctx.fillStyle = shadeHex(base, 1 + n);
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
-      drawBevelBorder(ctx, '#fef9c3', '#92400e');
-      ctx.fillStyle = '#78350f';
-      for (const [rx, ry] of [[2, 2], [13, 2], [2, 13], [13, 13]]) {
-        ctx.fillRect(rx, ry, 1, 1);
-      }
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(6, 3, 6, 2);
-      ctx.fillRect(5, 5, 2, 2);
-      ctx.fillRect(10, 5, 2, 3);
-      ctx.fillRect(8, 8, 3, 2);
-      ctx.fillRect(8, 10, 2, 1);
-      ctx.fillRect(8, 12, 2, 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(5, 2, 6, 2);
-      ctx.fillRect(4, 4, 2, 2);
-      ctx.fillRect(9, 4, 2, 3);
-      ctx.fillRect(7, 7, 3, 2);
-      ctx.fillRect(7, 9, 2, 1);
-      ctx.fillRect(7, 11, 2, 2);
-      break;
-    }
     case 'zero_day_floor': {
       fillNoisyPixels(ctx, '#0b1324', 0.12, 180);
       drawBevelBorder(ctx, '#00f5ff', '#04070e');
@@ -363,78 +207,9 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(6, 6, 4, 4);
       break;
     }
-    case 'sketch_block': {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, 16, 16);
-      drawBevelBorder(ctx, '#ffffff', '#cbd5e1');
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(1, 1, 14, 1);
-      ctx.fillRect(1, 14, 14, 1);
-      ctx.fillRect(1, 1, 1, 14);
-      ctx.fillRect(14, 1, 1, 14);
-      ctx.fillStyle = '#dbeafe';
-      ctx.fillRect(2, 5, 12, 1);
-      ctx.fillRect(2, 10, 12, 1);
-      ctx.fillRect(5, 2, 1, 12);
-      ctx.fillRect(10, 2, 1, 12);
-      ctx.fillStyle = '#64748b';
-      for (const [hx, hy] of [[3, 2], [2, 3], [12, 2], [13, 3], [2, 12], [3, 13], [13, 12], [12, 13]]) {
-        ctx.fillRect(hx, hy, 1, 1);
-      }
-      ctx.fillStyle = '#f43f5e';
-      ctx.fillRect(10, 4, 2, 2);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(9, 5, 2, 2);
-      ctx.fillStyle = '#ff7700';
-      ctx.fillRect(7, 6, 3, 3);
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(5, 8, 3, 3);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(4, 10, 2, 2);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(4, 11, 1, 1);
-      break;
-    }
     case 'anvil_iron': {
       fillNoisyPixels(ctx, '#334155', 0.16, 210);
       drawBevelBorder(ctx, '#64748b', '#0f172a');
-      break;
-    }
-    case 'tnt_block': {
-      const stickShade = ['#b91c1c', '#f87171', '#dc2626', '#7f1d1d'];
-      for (let x = 0; x < 16; x++) {
-        const base = stickShade[x % 4];
-        for (let y = 0; y < 16; y++) {
-          const n = (hash2D(x, y, 220) - 0.5) * 0.1;
-          ctx.fillStyle = shadeHex(base, 1 + n);
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
-      ctx.fillStyle = '#450a0a';
-      ctx.fillRect(0, 0, 16, 1);
-      ctx.fillRect(0, 15, 16, 1);
-      for (let x = 1; x < 16; x += 4) {
-        ctx.fillStyle = '#d6d3d1';
-        ctx.fillRect(x, 0, 2, 1);
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(x, 15, 2, 1);
-      }
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 5, 16, 6);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(0, 5, 16, 1);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(0, 10, 16, 1);
-      // Centered crisp T N T
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(1, 6, 3, 1);
-      ctx.fillRect(2, 7, 1, 3);
-      ctx.fillRect(6, 6, 1, 4);
-      ctx.fillRect(7, 7, 1, 1);
-      ctx.fillRect(8, 8, 1, 1);
-      ctx.fillRect(9, 6, 1, 4);
-      ctx.fillRect(12, 6, 3, 1);
-      ctx.fillRect(13, 7, 1, 3);
       break;
     }
     case 'rocket_corp_floor': {
@@ -450,43 +225,6 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(13, 13, 1, 1);
       break;
     }
-    case 'rocket_corp_wall': {
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          const sheen = ((x + y) % 7 === 0) ? '#64748b' : '#475569';
-          const n = (hash2D(x, y, 252) - 0.5) * 0.06;
-          ctx.fillStyle = shadeHex(sheen, 1 + n);
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
-      drawBevelBorder(ctx, '#94a3b8', '#0f172a');
-      for (let x = 2; x < 14; x += 4) {
-        ctx.fillStyle = '#ff6b00';
-        ctx.fillRect(x, 1, 2, 1);
-        ctx.fillRect(x, 14, 2, 1);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(x + 2, 1, 2, 1);
-        ctx.fillRect(x + 2, 14, 2, 1);
-      }
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(3, 3, 10, 10);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(4, 4, 8, 8);
-      ctx.fillStyle = '#ff6b00';
-      ctx.fillRect(7, 4, 2, 2);
-      ctx.fillRect(7, 10, 2, 2);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(6, 6, 4, 4);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(7, 7, 2, 2);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(5, 9, 2, 2);
-      ctx.fillRect(9, 9, 2, 2);
-      for (const [bx, by] of [[2, 3], [13, 3], [2, 12], [13, 12]]) {
-        ctx.fillRect(bx, by, 1, 1);
-      }
-      break;
-    }
     case 'rocket_corp_hazard': {
       ctx.fillStyle = '#facc15';
       ctx.fillRect(0, 0, 16, 16);
@@ -497,30 +235,6 @@ export function drawPixelBlock(ctx, kind) {
           if (sx >= 0 && sx < 16) {
             ctx.fillRect(sx, y, 3, 1);
           }
-        }
-      }
-      break;
-    }
-    case 'slate_tiles': {
-      fillNoisyPixels(ctx, '#2f3744', 0.1, 265);
-      const courses = [
-        { y: 0, joints: [7, 15] },
-        { y: 4, joints: [3, 11] },
-        { y: 8, joints: [6, 14] },
-        { y: 12, joints: [2, 10] }
-      ];
-      for (const { y, joints } of courses) {
-        ctx.fillStyle = '#11151c';
-        ctx.fillRect(0, y + 3, 16, 1);
-        ctx.fillStyle = '#586477';
-        ctx.fillRect(0, y, 16, 1);
-        for (const jx of joints) {
-          ctx.fillStyle = '#11151c';
-          ctx.fillRect(jx, y, 1, 4);
-          ctx.fillStyle = '#6b788d';
-          ctx.fillRect((jx + 1) % 16, y, 1, 3);
-          ctx.fillStyle = '#1e242e';
-          ctx.fillRect((jx + 15) % 16, y + 1, 1, 2);
         }
       }
       break;
@@ -576,351 +290,6 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(12, 12, 2, 2);
       break;
     }
-    case 'grass_top': {
-      fillNoisyPixels(ctx, '#4d9b2a', 0.14, 345);
-      drawBevelBorder(ctx, '#74c647', '#35741a');
-      ctx.fillStyle = '#86efac';
-      ctx.fillRect(3, 3, 2, 1);
-      ctx.fillRect(11, 7, 1, 2);
-      ctx.fillRect(6, 12, 2, 1);
-      break;
-    }
-    case 'grass_block': {
-      // Rich dirt lower body + vibrant green overhanging grass turf top
-      fillNoisyPixels(ctx, '#85532f', 0.16, 355);
-      ctx.fillStyle = '#5c381e';
-      ctx.fillRect(3, 9, 2, 2);
-      ctx.fillRect(11, 12, 2, 2);
-      ctx.fillStyle = '#a36a3e';
-      ctx.fillRect(7, 8, 2, 1);
-      ctx.fillRect(13, 7, 1, 2);
-      // Lush green grass cap + jagged pixel blades
-      ctx.fillStyle = '#4d9b2a';
-      ctx.fillRect(0, 0, 16, 4);
-      const blades = [2, 1, 3, 1, 2, 0, 2, 3, 1, 2, 1, 3, 2, 1, 2, 1];
-      for (let x = 0; x < 16; x++) {
-        ctx.fillStyle = x % 2 === 0 ? '#5bb332' : '#3d8220';
-        ctx.fillRect(x, 4, 1, blades[x]);
-      }
-      ctx.fillStyle = '#86efac';
-      ctx.fillRect(1, 1, 4, 1);
-      ctx.fillRect(9, 1, 5, 1);
-      drawBevelBorder(ctx, '#74c647', '#432814');
-      break;
-    }
-    case 'cobblestone': {
-      fillNoisyPixels(ctx, '#787e87', 0.14, 365);
-      ctx.fillStyle = '#4b5057';
-      ctx.fillRect(0, 4, 16, 1);
-      ctx.fillRect(0, 9, 16, 1);
-      ctx.fillRect(0, 14, 16, 1);
-      ctx.fillRect(5, 0, 1, 4);
-      ctx.fillRect(11, 0, 1, 4);
-      ctx.fillRect(3, 5, 1, 4);
-      ctx.fillRect(9, 5, 1, 4);
-      ctx.fillRect(6, 10, 1, 4);
-      ctx.fillRect(13, 10, 1, 4);
-      ctx.fillStyle = '#a3aab4';
-      ctx.fillRect(1, 1, 3, 1);
-      ctx.fillRect(6, 1, 4, 1);
-      ctx.fillRect(5, 6, 3, 1);
-      ctx.fillRect(1, 11, 4, 1);
-      drawBevelBorder(ctx, '#9ca3af', '#374151');
-      break;
-    }
-    case 'oak_planks': {
-      fillNoisyPixels(ctx, '#b88c52', 0.1, 375);
-      ctx.fillStyle = '#7c582b';
-      for (const y of [3, 7, 11, 15]) ctx.fillRect(0, y, 16, 1);
-      ctx.fillRect(7, 0, 1, 3);
-      ctx.fillRect(12, 4, 1, 3);
-      ctx.fillRect(4, 8, 1, 3);
-      ctx.fillRect(10, 12, 1, 3);
-      ctx.fillStyle = '#d4a96a';
-      ctx.fillRect(1, 1, 5, 1);
-      ctx.fillRect(2, 5, 8, 1);
-      ctx.fillRect(6, 9, 7, 1);
-      drawBevelBorder(ctx, '#deb881', '#694921');
-      break;
-    }
-    case 'crafting_table': {
-      fillNoisyPixels(ctx, '#a97942', 0.1, 385);
-      // Dark oak top band with 3x3 crafting grid hints
-      ctx.fillStyle = '#5c3a1b';
-      ctx.fillRect(0, 0, 16, 4);
-      ctx.fillStyle = '#d6a86c';
-      for (const gx of [2, 6, 10, 13]) ctx.fillRect(gx, 1, 2, 2);
-      // Tool silhouette (iron saw & hammer) on front face
-      ctx.fillStyle = '#3f2813';
-      ctx.fillRect(2, 5, 12, 9);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(4, 6, 3, 4);
-      ctx.fillRect(10, 6, 2, 5);
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(5, 10, 1, 3);
-      ctx.fillRect(10, 11, 2, 2);
-      drawBevelBorder(ctx, '#d9a96c', '#45270f');
-      break;
-    }
-    case 'oak_log': {
-      fillNoisyPixels(ctx, '#6b4c2b', 0.14, 395);
-      ctx.fillStyle = '#473019';
-      for (const x of [2, 6, 10, 13]) ctx.fillRect(x, 0, 1, 16);
-      ctx.fillStyle = '#87623a';
-      for (const x of [4, 8, 12]) ctx.fillRect(x, 1, 1, 14);
-      drawBevelBorder(ctx, '#87623a', '#382411');
-      break;
-    }
-    case 'oak_leaves': {
-      fillNoisyPixels(ctx, '#2f7d24', 0.22, 405);
-      ctx.fillStyle = '#1b5114';
-      for (let i = 1; i < 15; i += 4) {
-        ctx.fillRect(i, (i * 3) % 13, 2, 2);
-      }
-      ctx.fillStyle = '#52b741';
-      ctx.fillRect(2, 2, 2, 2);
-      ctx.fillRect(9, 5, 2, 2);
-      ctx.fillRect(5, 11, 3, 2);
-      drawBevelBorder(ctx, '#52b741', '#1a4d14');
-      break;
-    }
-    case 'water_still': {
-      fillNoisyPixels(ctx, '#2563eb', 0.12, 415);
-      ctx.fillStyle = '#60a5fa';
-      ctx.fillRect(2, 3, 5, 1);
-      ctx.fillRect(9, 8, 5, 1);
-      ctx.fillRect(3, 13, 6, 1);
-      drawBevelBorder(ctx, '#3b82f6', '#1d4ed8');
-      break;
-    }
-    case 'packed_ice': {
-      // Crisp glacial cyan-blue packed ice with diagonal crystalline specular facets
-      fillNoisyPixels(ctx, '#7dd3fc', 0.1, 455);
-      // Crystalline fracture lines & diagonal ice sheen
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(1, 3, 4, 2);
-      ctx.fillRect(9, 8, 5, 2);
-      ctx.fillRect(3, 12, 6, 2);
-      ctx.fillStyle = '#bae6fd';
-      for (let i = 0; i < 6; i++) {
-        ctx.fillRect(2 + i, 1 + i, 2, 1);
-        ctx.fillRect(8 + Math.min(6, i), 5 + i, 2, 1);
-      }
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(2, 2, 3, 1);
-      ctx.fillRect(10, 4, 3, 1);
-      ctx.fillRect(4, 10, 2, 1);
-      drawBevelBorder(ctx, '#e0f2fe', '#0284c7');
-      break;
-    }
-    case 'blue_ice': {
-      // Deep compressed sapphire-cyan Blue Ice with electric glacial crystal streaks
-      fillNoisyPixels(ctx, '#2563eb', 0.12, 465);
-      ctx.fillStyle = '#1d4ed8';
-      ctx.fillRect(1, 5, 5, 3);
-      ctx.fillRect(8, 10, 6, 3);
-      ctx.fillStyle = '#38bdf8';
-      for (let i = 0; i < 7; i++) {
-        ctx.fillRect(1 + i, 2 + i, 2, 1);
-        ctx.fillRect(7 + i, 1 + i, 2, 1);
-      }
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillRect(3, 3, 3, 1);
-      ctx.fillRect(10, 6, 3, 1);
-      ctx.fillRect(5, 11, 4, 1);
-      ctx.fillStyle = '#f0f9ff';
-      ctx.fillRect(4, 3, 1, 1);
-      ctx.fillRect(11, 6, 1, 1);
-      ctx.fillRect(7, 11, 1, 1);
-      drawBevelBorder(ctx, '#7dd3fc', '#1e3a8a');
-      break;
-    }
-    case 'snow_block': {
-      // Crisp alpine snowdrift pixels with soft glacial shadows
-      fillNoisyPixels(ctx, '#f0f9ff', 0.04, 475);
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(2, 4, 4, 2);
-      ctx.fillRect(9, 10, 5, 2);
-      ctx.fillRect(4, 13, 3, 1);
-      ctx.fillStyle = '#bae6fd';
-      ctx.fillRect(1, 14, 14, 1);
-      ctx.fillRect(14, 2, 1, 13);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(1, 1, 14, 2);
-      break;
-    }
-    case 'sandstone': {
-      // Voxel layered golden desert sandstone with smooth upper band & sedimentary strata
-      fillNoisyPixels(ctx, '#e2c78c', 0.09, 485);
-      // Smooth carved top band
-      ctx.fillStyle = '#ebd5a3';
-      ctx.fillRect(0, 0, 16, 4);
-      ctx.fillStyle = '#c9a66b';
-      ctx.fillRect(0, 4, 16, 1);
-      ctx.fillRect(0, 10, 16, 1);
-      // Sedimentary desert stone flecks & mortar hints
-      ctx.fillStyle = '#b89052';
-      ctx.fillRect(3, 6, 3, 1);
-      ctx.fillRect(10, 7, 4, 1);
-      ctx.fillRect(2, 12, 4, 1);
-      ctx.fillRect(9, 13, 3, 1);
-      ctx.fillStyle = '#f5e6bf';
-      ctx.fillRect(1, 1, 6, 1);
-      ctx.fillRect(9, 2, 5, 1);
-      ctx.fillRect(5, 8, 3, 1);
-      drawBevelBorder(ctx, '#f5e6bf', '#9e7a42');
-      break;
-    }
-    case 'chiseled_sandstone': {
-      // Carved Chiseled Sandstone with a carved face / pyramid hieroglyph relief
-      fillNoisyPixels(ctx, '#dfc184', 0.07, 495);
-      // Carved upper & lower temple cornice borders
-      ctx.fillStyle = '#f3e2b7';
-      ctx.fillRect(0, 0, 16, 2);
-      ctx.fillRect(0, 14, 16, 1);
-      ctx.fillStyle = '#9c7840';
-      ctx.fillRect(0, 2, 16, 1);
-      ctx.fillRect(0, 13, 16, 1);
-      // Recessed central hieroglyph medallion panel
-      ctx.fillStyle = '#c8a466';
-      ctx.fillRect(2, 4, 12, 8);
-      // A carved face
-      ctx.fillStyle = '#7c5a28';
-      ctx.fillRect(4, 5, 2, 2); // Left eye
-      ctx.fillRect(10, 5, 2, 2); // Right eye
-      ctx.fillRect(6, 7, 4, 2); // Nose bridge
-      ctx.fillRect(5, 9, 6, 2); // Mouth bar
-      ctx.fillRect(5, 10, 2, 2); // Left fang
-      ctx.fillRect(9, 10, 2, 2); // Right fang
-      // Highlight rim inside carving
-      ctx.fillStyle = '#f5e6bf';
-      ctx.fillRect(3, 4, 10, 1);
-      drawBevelBorder(ctx, '#f5e6bf', '#8c6934');
-      break;
-    }
-    case 'terracotta_orange': {
-      // Classic Desert Pyramid Orange Terracotta ceramic tile
-      fillNoisyPixels(ctx, '#b95826', 0.09, 505);
-      ctx.fillStyle = '#d47138';
-      ctx.fillRect(1, 1, 14, 2);
-      ctx.fillRect(2, 6, 5, 1);
-      ctx.fillRect(9, 11, 4, 1);
-      ctx.fillStyle = '#8a3d17';
-      ctx.fillRect(3, 4, 4, 1);
-      ctx.fillRect(10, 8, 3, 1);
-      ctx.fillRect(2, 13, 12, 1);
-      drawBevelBorder(ctx, '#e0854a', '#733010');
-      break;
-    }
-    case 'terracotta_blue': {
-      // Iconic Desert Pyramid center Blue Terracotta trap-chamber seal tile
-      fillNoisyPixels(ctx, '#3b528c', 0.09, 515);
-      ctx.fillStyle = '#5370b5';
-      ctx.fillRect(1, 1, 14, 2);
-      ctx.fillRect(4, 5, 8, 6);
-      ctx.fillStyle = '#283966';
-      ctx.fillRect(6, 7, 4, 2);
-      drawBevelBorder(ctx, '#6886cf', '#1e2c52');
-      break;
-    }
-    case 'sift_grass': {
-      // The Sift Singer's Meadow Turf: vibrant pink & coral-orange infrared grass over dark Siftslate soil
-      fillNoisyPixels(ctx, '#2e2438', 0.14, 545);
-      // Vibrant pink & soft coral-orange grass top crust with jagged meadow blades
-      ctx.fillStyle = '#ec4899';
-      ctx.fillRect(0, 0, 16, 4);
-      ctx.fillStyle = '#f472b6';
-      ctx.fillRect(0, 0, 16, 2);
-      ctx.fillRect(1, 4, 3, 2);
-      ctx.fillRect(6, 4, 4, 3);
-      ctx.fillRect(12, 4, 3, 2);
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(3, 1, 4, 2);
-      ctx.fillRect(10, 0, 4, 2);
-      ctx.fillRect(7, 4, 2, 2);
-      // Subtle teal charoite mineral specks embedded in Siftslate below
-      ctx.fillStyle = '#2dd4bf';
-      ctx.fillRect(2, 10, 2, 1);
-      ctx.fillRect(11, 12, 2, 1);
-      ctx.fillStyle = '#1e1628';
-      ctx.fillRect(5, 9, 3, 2);
-      ctx.fillRect(12, 8, 3, 2);
-      drawBevelBorder(ctx, '#f9a8d4', '#1a1224');
-      break;
-    }
-    case 'sift_wood': {
-      // Iconic Pale White-Barked Sift Tree Timber with soft lilac grain & teal-blossom flecks
-      fillNoisyPixels(ctx, '#e8edf5', 0.08, 555);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(2, 0, 2, 16);
-      ctx.fillRect(8, 0, 1, 16);
-      ctx.fillRect(13, 0, 2, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(4, 0, 2, 16);
-      ctx.fillRect(10, 0, 2, 16);
-      // Horizontal pale bark knots & subtle infrared rose/teal sheen
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(1, 4, 4, 1);
-      ctx.fillRect(9, 10, 5, 1);
-      ctx.fillStyle = '#f9a8d4';
-      ctx.fillRect(5, 6, 2, 2);
-      ctx.fillStyle = '#5eead4';
-      ctx.fillRect(11, 2, 2, 2);
-      drawBevelBorder(ctx, '#ffffff', '#94a3b8');
-      break;
-    }
-    case 'siftite_ore': {
-      // Deep Siftslate studded with glowing Charoite (magenta-violet) & Siftite (teal-cyan) crystal clusters
-      fillNoisyPixels(ctx, '#282035', 0.16, 565);
-      // Siftslate fracture joints
-      ctx.fillStyle = '#161120';
-      ctx.fillRect(0, 7, 16, 1);
-      ctx.fillRect(8, 0, 1, 16);
-      // Glowing Siftite (turquoise-teal) crystal clusters
-      ctx.fillStyle = '#14b8a6';
-      ctx.fillRect(2, 2, 4, 4);
-      ctx.fillRect(10, 9, 4, 4);
-      ctx.fillStyle = '#5eead4';
-      ctx.fillRect(3, 3, 2, 2);
-      ctx.fillRect(11, 10, 2, 2);
-      // Glowing Charoite (luminous rose-pink) crystal clusters
-      ctx.fillStyle = '#ec4899';
-      ctx.fillRect(10, 2, 3, 3);
-      ctx.fillRect(2, 10, 4, 3);
-      ctx.fillStyle = '#fbcfe8';
-      ctx.fillRect(11, 3, 1, 1);
-      ctx.fillRect(3, 11, 2, 1);
-      drawBevelBorder(ctx, '#5eead4', '#130e1c');
-      break;
-    }
-    case 'sift_ichor': {
-      // Luminous supernatural Ichor fluid: deep fuchsia liquid with bright magenta swirl
-      // bands and glowing turquoise Siftite veins. It is also the pools' emissiveMap, so it
-      // stays cool magenta/teal (only a fleck of coral) to read apart from the pink/coral
-      // meadow floor, matching the 2D #d946ef pool.
-      fillNoisyPixels(ctx, '#c026d3', 0.12, 575);
-      ctx.fillStyle = '#e879f9';
-      ctx.fillRect(0, 2, 16, 3);
-      ctx.fillRect(0, 11, 16, 2);
-      ctx.fillStyle = '#f5d0fe';
-      ctx.fillRect(2, 3, 5, 1);
-      ctx.fillRect(10, 11, 4, 1);
-      ctx.fillStyle = '#2dd4bf';
-      ctx.fillRect(8, 0, 5, 2);
-      ctx.fillRect(1, 7, 6, 2);
-      ctx.fillRect(10, 7, 4, 2);
-      ctx.fillRect(5, 14, 4, 1);
-      ctx.fillStyle = '#99f6e4';
-      ctx.fillRect(9, 0, 3, 1);
-      ctx.fillRect(2, 7, 3, 1);
-      ctx.fillRect(11, 7, 2, 1);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(13, 3, 1, 1);
-      ctx.fillRect(3, 12, 1, 1);
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(12, 13, 2, 1);
-      break;
-    }
     case 'rocket_plaza_asphalt': {
       fillNoisyPixels(ctx, '#1e2430', 0.14, 445);
       // Concrete road expansion joints
@@ -953,20 +322,19 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'firewall': return 'firewall_floor';
     case 'bsod': return 'bsod_floor';
     case 'recycle': return 'recycle_floor';
-    case 'lava_core': return 'netherrack';
-    case 'overworld': return 'grass_top';
+    case 'lava_core': return 'ember_rock';
     case 'terminal':
     case 'root_gateway': return 'terminal_floor';
     case 'virabot': return 'virabot_floor';
     case 'dark_core': return 'dark_core_floor';
-    case 'command_realm': return 'command_block';
+    case 'command_realm': return 'switch_floor';
     case 'browser_glitch': return 'browser_floor';
     case 'cloud_cache': return 'cloud_floor';
     case 'film_set': return 'stage_boards';
-    case 'lucky_orb': return 'lucky_block';
-    case 'ice_caves': return 'packed_ice';
-    case 'desert_pyramid': return 'sandstone';
-    case 'the_sift': return 'sift_grass';
+    case 'lucky_orb': return 'gift_wrap';
+    case 'ice_caves': return 'ice_cube';
+    case 'desert_pyramid': return 'sand_brick';
+    case 'the_sift': return 'sift_floor';
     case 'video_studio': return 'video_studio_floor';
     case 'browser_cache': return 'browser_cache_floor';
     case 'music_player': return 'music_player_floor';

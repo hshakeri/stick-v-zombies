@@ -3,12 +3,12 @@
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { audio } from '../../js/engine/audio.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { speech3d as speech } from './speech3d.js?v=12.5';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.6';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { audio } from '../../js/engine/audio.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { speech3d as speech } from './speech3d.js?v=12.6';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.7';
 import {
   dampVx,
   stridePulse,
@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   GLITCH_STEP_CLEARANCE
-} from './boss_motion.js?v=3.0';
+} from './boss_motion.js?v=3.1';
 
 const LEFT = -950;
 const RIGHT = 950;
@@ -248,7 +248,7 @@ export class NobodyBoss {
           this.attackIndex++;
           if (key === 'blink') this.startBlinkStrike(player, camera);
           else if (key === 'pillars') this.startLightningPillars(player, camera);
-          else this.startEnderBolts(player, camera);
+          else this.startSleepBolts(player, camera);
         }
         break;
       }
@@ -409,7 +409,7 @@ export class NobodyBoss {
     camera?.addShake?.(0.38);
   }
 
-  startEnderBolts(player, camera) {
+  startSleepBolts(player, camera) {
     this.state = 'bolts_cast';
     this.stateDuration = this.stateTimer = NOBODY_BOLT_CAST;
     this.attackHit = false;

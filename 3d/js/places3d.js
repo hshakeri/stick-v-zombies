@@ -1,20 +1,20 @@
-// The 3D scenery of six places: The Drawing Vault (18), The Back Cover (19), The Updraft
-// (20), Hushabye City (21), Thyme Garden (22) and The Spillover (26). Arena3DBuilder
+// The 3D scenery of our own places: The Drawing Vault (18), The Back Cover (19), The Updraft
+// (20), Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25), The Spillover (26). Arena3DBuilder
 // methods, mixed onto its prototype by arena3d.js. What is flat or has a face is painted
 // with the 2D drawings (place_props.js), so both editions show the same things.
 //
 // Fighters reach z = -10.6: everything below head height stands behind -10.84.
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.6';
+import { getVoxelTexture } from './textures3d.js?v=11.7';
 import { ball, box, group, lit, matte, painted, put, rod, tube } from './rig_kit3d.js?v=1.0';
 import { at, chance, rect, word } from './pen.js?v=1.0';
-import { isPlace3D } from './place_looks.js?v=1.0';
-import { STAR_GAP, placeLife } from './place_life.js?v=1.0';
-import { drawStar } from './place_tiles.js?v=1.0';
+import { isPlace3D } from './place_looks.js?v=1.1';
+import { STAR_GAP, placeLife } from './place_life.js?v=1.2';
+import { drawStar } from './place_tiles.js?v=1.1';
 import {
-  drawCounter, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,
-  drawPaperCloud, drawPaperSun, drawPlatformFace, drawSeed
-} from './place_props.js?v=1.0';
+  drawCounter, drawCrayonSun, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,
+  drawPaperCloud, drawPaperSun, drawPlatformFace, drawSeed, village
+} from './place_props.js?v=1.1';
 
 const PX = 1 / 34; // one unit of a drawing
 const TAU = Math.PI * 2;
@@ -385,6 +385,97 @@ const BUILD = {
     return { arch, watch, heart, heartMat, minute, heads, seeds };
   },
 
+  pencil_village(root) {
+    // Each piece is a painted model and a paper one: paper until the paint has reached it
+    const blank = matte(0xfffaf0, 0.95);
+    const lead = new THREE.LineBasicMaterial({ color: 0x6b7183 });
+    const pieces = [];
+    const piece = (x, z, make) => {
+      const g = group(root, x, 0, z);
+      make(g);
+      const parts = [];
+      g.traverse((m) => { if (m.isMesh) parts.push(m); });
+      pieces.push({
+        x: x / PX, painted: true,
+        parts, paints: parts.map((m) => m.material),
+        lines: parts.map((m) => {
+          const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 24), lead);
+          l.visible = false;
+          m.add(l);
+          return l;
+        }),
+        blank
+      });
+    };
+    const bark = matte(0x9a6a3c, 0.9);
+    const leaves = [matte(0x74c04f, 0.95), matte(0x82cc5c, 0.95), matte(0x66b044, 0.95)];
+    [[-27.5, 5, 1.9], [-21, 4, 1.6], [-14.5, 5.2, 2], [-8.8, 4.1, 1.5], [8.9, 4.6, 1.7], [14.8, 5.4, 2], [20.5, 4, 1.6], [27, 5.4, 2]].forEach(([x, h, r], i) => piece(x, -12.2, (g) => {
+      tube(g, bark, 0.26, 0.36, h, 0, h / 2, 0);
+      const crowns = [[0, 0.5, 1, 0], [-0.75, 0.1, 0.72, 0.3], [0.8, 0.15, 0.7, -0.2], [0.1, 1.15, 0.62, 0.1]];
+      crowns.forEach(([dx, dy, k, dz], n) => put(g, new THREE.IcosahedronGeometry(r * k, 1), leaves[(i + n) % 3], dx * r, h + dy * r, dz));
+    }));
+    const hill = [matte(0xa7d98a, 1), matte(0xb9e39a, 1)];
+    [[-25, 8, 4.6], [-13, 9, 4], [2, 10, 3.2], [15, 8, 4.4], [27, 8, 4.2]].forEach(([x, w, h], i) => piece(x, -13.6, (g) => put(g, new THREE.SphereGeometry(1, 20, 10), hill[i % 2], 0, 0, 0).scale.set(w, h, 0.9)));
+    // The workshop, half by half
+    const wall = matte(0xffc987, 0.9);
+    const roof = matte(0xe2574c, 0.85);
+    const plum = matte(0x8a4a7c, 0.8);
+    const sky = matte(0x8fd3f5, 0.4);
+    const FRONT = -11.1;
+    for (const side of [-1, 1]) {
+      piece(side * 2.1, -12.4, (g) => box(g, wall, 4.2, 5.8, 2.6, 0, 2.9, 0));
+      piece(side * 2.7, -12.4, (g) => { box(g, roof, 6.4, 0.5, 3.4, 0, 7.05, 0).rotation.z = -side * 0.525; });
+      piece(side * 1.4, FRONT, (g) => {
+        const gable = put(g, triangles([-side * 1.4, 5.7, 0, side * 2.8, 5.7, 0, -side * 1.4, 8.1, 0]), wall.clone(), 0, 0, 0);
+        gable.material.side = THREE.DoubleSide;
+      });
+    }
+    piece(-2.5, FRONT, (g) => { box(g, plum, 1.95, 2.9, 0.16, 0, 1.45, 0.04); ball(g, matte(0xffd23e, 0.5), 0.14, 0.62, 1.35, 0.18); });
+    piece(1.9, FRONT, (g) => {
+      const frame = matte(0x1a1c2e, 0.8);
+      box(g, frame, 2.6, 1.85, 0.1, 0, 3.5, 0);
+      for (const x of [-0.62, 0.62]) for (const y of [3.08, 3.92]) box(g, sky, 1.1, 0.72, 0.1, x, y, 0.06);
+    });
+    const sign = cutout(root, 72, 40, (c) => { rect(c, 3, 3, 66, 34, '#fff6dc', 3, '#1a1c2e', 4); word(c, 'PENCILS', 36, 21, "400 13px 'Bungee', Impact, sans-serif", '#7a4a5a'); }, 0, 6.6, FRONT + 0.2, 3);
+    // A fence along the back
+    const post = matte(0xe0b27a, 0.9);
+    for (let i = 0; i < 12; i++) {
+      const x = -27.5 + i * 5;
+      if (Math.abs(x) < 6.5) continue;
+      piece(x, -11.2, (g) => {
+        for (let k = 0; k < 4; k++) box(g, post, 0.26, 0.95, 0.12, -1.8 + k * 1.2, 0.47, 0);
+        for (const y of [0.36, 0.72]) box(g, post, 4.7, 0.12, 0.08, 0, y, -0.08);
+      });
+    }
+    // Sun and clouds are paint only
+    const skies = [[-12.5, 12.8, 200, 200, (c) => at(c, 100, 100, () => drawCrayonSun(c)), 1], [-24, 11.4, 250, 120, (c) => at(c, 122, 74, () => drawPaperCloud(c, '#cfe8f6')), 0.9], [-4, 13, 250, 120, (c) => at(c, 122, 74, () => drawPaperCloud(c, '#cfe8f6')), 0.8], [10, 11.6, 250, 120, (c) => at(c, 122, 74, () => drawPaperCloud(c, '#cfe8f6')), 0.9], [24, 12.8, 250, 120, (c) => at(c, 122, 74, () => drawPaperCloud(c, '#cfe8f6')), 0.85]].map(([x, y, w, h, draw, k]) => {
+      const mesh = cutout(root, w, h, draw, x, y, -13.8, 1.5);
+      mesh.scale.setScalar(k);
+      return { mesh, x: x / PX };
+    });
+    // The pencil that draws it all, tip down at its own origin
+    const pencil = group(root, 0, 4, -10.9);
+    pencil.name = 'bigPencil';
+    const yellow = matte(0xffb02e, 0.6);
+    put(pencil, new THREE.ConeGeometry(0.42, 0.95, 6), matte(0xffe6b8, 0.9), 0, 0.47, 0).rotation.x = Math.PI;
+    put(pencil, new THREE.ConeGeometry(0.15, 0.34, 6), matte(0x1a1c2e, 0.6), 0, 0.16, 0).rotation.x = Math.PI;
+    put(pencil, new THREE.CylinderGeometry(0.42, 0.42, 4, 6), yellow, 0, 2.95, 0);
+    tube(pencil, matte(0xc9d3e0, 0.4, 0.3), 0.43, 0.43, 0.4, 0, 5.15, 0);
+    tube(pencil, matte(0xff8fa3, 0.9), 0.4, 0.42, 0.55, 0, 5.6, 0);
+    // The floor on the paper side: ruled lines along the stage, so it may be any length
+    const ruled = painted(4, 512, (c) => {
+      rect(c, 0, 0, 4, 512, '#fffaf0');
+      for (let y = 10; y < 512; y += 22) rect(c, 0, y, 4, 2, '#c3d3ee');
+    });
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(1, 26), new THREE.MeshLambertMaterial({ map: ruled, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    paper.name = 'paperFloor';
+    paper.rotation.x = -Math.PI / 2;
+    paper.position.y = 0.012;
+    paper.receiveShadow = true;
+    root.add(paper);
+    return { pieces, sign, skies, pencil, paper };
+  },
+
   spillover(root) {
     const bars = [matte(0x8a4aac, 0.6), matte(0x3f7f9f, 0.6)];
     const body = matte(0x4a3e80, 0.8);
@@ -510,6 +601,31 @@ const STEP = {
       s.seed.rotation.z = Math.sin(t * 0.9 + i * 2) * 0.25;
     }
   },
+  pencil_village(p, dt, t, arena) {
+    const edge = village.edge;
+    for (let i = 0; i < p.pieces.length; i++) {
+      const piece = p.pieces[i];
+      const now = piece.x < edge;
+      if (piece.painted === now) continue;
+      piece.painted = now;
+      for (let k = 0; k < piece.parts.length; k++) {
+        piece.parts[k].material = now ? piece.paints[k] : piece.blank;
+        piece.lines[k].visible = !now;
+      }
+    }
+    for (let i = 0; i < p.skies.length; i++) p.skies[i].mesh.visible = p.skies[i].x < edge;
+    p.sign.visible = edge > 0;
+    const x = edge * PX;
+    p.pencil.visible = x < 28;
+    p.pencil.position.x = x;
+    p.pencil.position.y = 5 + Math.sin(t * 0.9) * 1.5;
+    p.pencil.rotation.z = -0.95 + Math.sin(t * 7) * 0.05;
+    // The paper floor ends where the paint begins, and never lies over a crater
+    const long = 31 - x;
+    p.paper.visible = long > 0.1 && arena.groundHoles.length === 0;
+    p.paper.scale.x = long > 0.1 ? long : 0.1;
+    p.paper.position.x = 31 - long / 2;
+  },
   spillover(p, dt, t) {
     for (let i = 0; i < p.falls.length; i++) if (p.falls[i].map) p.falls[i].map.offset.y = (t * p.falls[i].speed) % 1;
     for (let i = 0; i < p.zeros.length; i++) {
@@ -534,7 +650,7 @@ const STEP = {
 };
 
 export const PLACE_BUILDERS = {
-  /** Builds the scenery of one of the six places. False for every other theme. */
+  /** Builds the scenery of one of our own places. False for every other theme. */
   buildPlace(theme) {
     if (!isPlace3D(theme)) return false;
     const scenery = group(this.group);
@@ -543,11 +659,11 @@ export const PLACE_BUILDERS = {
     // All of it stands at the back wall, where its shadows would fall behind it.
     scenery.traverse((m) => { m.castShadow = false; });
     this.place.step = STEP[theme];
-    this.place.step(this.place, 0, 0); // everything starts where it belongs
+    this.place.step(this.place, 0, 0, this); // everything starts where it belongs
     return true;
   },
   stepPlace(dt, t) {
-    if (this.place) this.place.step(this.place, dt, t);
+    if (this.place) this.place.step(this.place, dt, t, this);
   },
   /** The front of a platform, drawn as it is in 2D. */
   dressPlatform(mesh, p, theme, d) {

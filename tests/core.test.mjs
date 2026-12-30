@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=11.4';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.4';
+import { Camera } from '../js/engine/camera.js?v=11.5';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.5';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=11.4';
-import { AllyManager, allies } from '../js/entities/allies.js?v=11.4';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.4';
-import { H4C3R } from '../js/entities/h4c3r.js?v=11.4';
-import { KingOrange } from '../js/entities/king_orange.js?v=11.4';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.4';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.4';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.4';
-import { Zombie } from '../js/entities/zombies.js?v=11.4';
-import { weapons } from '../js/entities/weapons.js?v=11.4';
-import { combat } from '../js/systems/combat.js?v=11.4';
-import { SaveSystem, save } from '../js/systems/save.js?v=11.4';
-import { shop } from '../js/systems/shop.js?v=11.4';
-import { Game } from '../js/main.js?v=11.4';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.4';
+} from '../js/engine/speech.js?v=11.5';
+import { AllyManager, allies } from '../js/entities/allies.js?v=11.5';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.5';
+import { H4C3R } from '../js/entities/h4c3r.js?v=11.5';
+import { KingOrange } from '../js/entities/king_orange.js?v=11.5';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.5';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.5';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.5';
+import { Zombie } from '../js/entities/zombies.js?v=11.5';
+import { weapons } from '../js/entities/weapons.js?v=11.5';
+import { combat } from '../js/systems/combat.js?v=11.5';
+import { SaveSystem, save } from '../js/systems/save.js?v=11.5';
+import { shop } from '../js/systems/shop.js?v=11.5';
+import { Game } from '../js/main.js?v=11.5';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.5';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=11.4';
+} from '../js/systems/waves.js?v=11.5';
 
-const RELEASE_MODULE_VERSION = '11.4';
+const RELEASE_MODULE_VERSION = '11.5';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -210,7 +210,7 @@ test('projectile drawing balances every canvas save and restore', () => {
     y: 0,
     width: 60,
     height: 60,
-    type: 'obsidian',
+    type: 'ink_stone',
     hp: 100,
     maxHp: 100
   });
@@ -802,7 +802,7 @@ test('new-run resets restore upgrades and clear transient systems', () => {
   allies.cooldowns.red = 8;
   allies.activeAllies.push({ type: 'red' });
   projectiles.projectiles.push({ type: 'anvil' });
-  projectiles.sketchBlocks.push({ type: 'obsidian' });
+  projectiles.sketchBlocks.push({ type: 'ink_stone' });
   projectiles.hazards.push({ type: 'acid' });
   speech.bubbles.push({ text: 'stale' });
   particles.particles.push({ life: 1 });

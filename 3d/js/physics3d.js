@@ -515,7 +515,7 @@ export function checkLavaHazard(entity, hazard, dt = 0.016) {
 }
 
 // =============================================================================
-// Destructible TNT Ground Crater Helpers (Shared 2D & 3D)
+// Destructible Ground Crater Helpers (Shared 2D & 3D)
 // =============================================================================
 export const GROUND_CRATER_HALF_X = 102;
 export const GROUND_CRATER_HALF_Z = 102;
@@ -532,7 +532,7 @@ function trimForbiddenSpan(minV, maxV, fMin, fMax) {
 }
 
 /**
- * Computes safe X/Z bounds for a TNT ground crater while protecting entrance/exit portals
+ * Computes safe X/Z bounds for a ground crater while protecting entrance/exit portals
  * and perimeter walls/riverbanks so stages can never soft-lock.
  */
 export function computeSafeGroundCraterBounds(cx, cz = 0, options = {}) {

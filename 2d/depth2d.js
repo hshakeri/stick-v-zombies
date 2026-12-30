@@ -11,9 +11,9 @@
 //     (ZERO per-frame ctx.filter calls and ZERO per-frame allocations!).
 // ============================================================================
 
-import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.2';
-import { PLACE_DISTANCES, drawPlaceDistance } from './places2d.js?v=1.0';
-import { APPS } from '../3d/js/our_apps.js?v=1.3';
+import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
+import { PLACE_DISTANCES, drawPlaceDistance } from './places2d.js?v=1.1';
+import { APPS } from '../3d/js/our_apps.js?v=1.4';
 
 const AJAR_TABS = APPS[29].accents;
 
@@ -189,15 +189,6 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     bokehTint: '#fde68a',
     motif: 'pyramid_chambers'
   },
-  overworld: {
-    farTint: '#86efac',
-    midTint: '#22c55e',
-    hazeTop: 'rgba(56, 189, 248, 0)',
-    hazeMid: 'rgba(186, 230, 253, 0.14)',
-    hazeBottom: 'rgba(220, 252, 231, 0.24)',
-    bokehTint: '#fef08a',
-    motif: 'overworld_hills'
-  },
   the_sift: {
     farTint: '#2dd4bf',
     midTint: '#f472b6',
@@ -332,22 +323,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
 
     if (drawPlaceDistance(ctx, motif, cx, groundLocalY, w, h, i, isMidLayer)) {
       // drawn
-    } else if (motif === 'overworld_hills') {
-      // Distant blurred Overworld stepped voxel hills & Oak/Birch tree crowns
-      const hillH = Math.round(h * 0.65);
-      ctx.fillStyle = isMidLayer ? '#784c2a' : '#64748b';
-      ctx.fillRect(cx - w * 0.52, groundLocalY - hillH, w * 1.04, hillH + 40);
-      ctx.fillStyle = isMidLayer ? '#22c55e' : '#4ade80';
-      ctx.fillRect(cx - w * 0.52, groundLocalY - hillH, w * 1.04, 18);
-      if (i % 2 === 0) {
-        const treeX = cx + ((hash % 30) - 15);
-        const trunkH = isMidLayer ? 56 : 74;
-        ctx.fillStyle = i % 4 === 0 ? '#e2e8f0' : '#78350f';
-        ctx.fillRect(treeX - 10, groundLocalY - hillH - trunkH, 20, trunkH);
-        ctx.fillStyle = tint;
-        ctx.fillRect(treeX - 44, groundLocalY - hillH - trunkH - 36, 88, 44);
-        ctx.fillRect(treeX - 28, groundLocalY - hillH - trunkH - 56, 56, 24);
-      }
     } else if (motif === 'sift_meadow') {
       // Distant blurred Singer's Meadow pink/coral hills, tall white-barked Sift trees & Charoite spires
       const hillW = Math.round(w * 1.15);
@@ -502,7 +477,7 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fill();
       }
     } else if (motif === 'pyramid_chambers') {
-      // Distant blurred stepped inner pyramid sandstone walls & recessed temple colonnades
+      // Distant blurred stepped inner pyramid sand_brick walls & recessed temple colonnades
       ctx.fillStyle = isMidLayer ? '#78481d' : '#523012';
       ctx.fillRect(cx - w * 0.44, groundLocalY - h * 0.84, w * 0.88, h * 0.84 + 35);
       ctx.fillStyle = '#241407';
@@ -593,7 +568,7 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
       ctx.arc(cx, podY + 24, w * 0.08, 0, Math.PI * 2);
       ctx.fill();
     } else if (motif === 'blocks') {
-      // Command blocks stacked into stairs and columns
+      // Button boxes stacked into stairs and columns
       const size = isMidLayer ? 54 : 70;
       const tall = 2 + (hash % 5);
       for (let k = 0; k < tall; k++) {

@@ -1,4 +1,4 @@
-import { resolveSweptVerticalCollision } from './physics3d.js?v=11.2';
+import { resolveSweptVerticalCollision } from './physics3d.js?v=11.3';
 
 // Player footfalls in world units. The same contact drives both rigs, a soft
 // sound and a single short-lived set of ink strokes, even on a busy screen.
@@ -12,7 +12,7 @@ const STONE = { note: 225, grit: 1050, color: '#c7c8fc' };
 export function floorSound(theme) {
   switch (theme) {
     case 'ice_caves': return ICE;
-    case 'desert_pyramid': case 'overworld': case 'thyme_garden': return SAND;
+    case 'desert_pyramid': case 'pencil_village': case 'thyme_garden': return SAND;
     case 'hushabye_city': case 'drawing_vault': case 'lava_core': case 'back_cover': return STONE;
     default: return PAPER;
   }

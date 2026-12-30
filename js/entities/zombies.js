@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=11.4';
-import { particles } from '../engine/particles.js?v=11.4';
-import { audio } from '../engine/audio.js?v=11.4';
-import { projectiles } from './projectiles.js?v=11.4';
-import { combat } from '../systems/combat.js?v=11.4';
-import { speech } from '../engine/speech.js?v=11.4';
+import { StickFigureRenderer } from './stickman.js?v=11.5';
+import { particles } from '../engine/particles.js?v=11.5';
+import { audio } from '../engine/audio.js?v=11.5';
+import { projectiles } from './projectiles.js?v=11.5';
+import { combat } from '../systems/combat.js?v=11.5';
+import { speech } from '../engine/speech.js?v=11.5';
 const HOOK_PULL_ARENA_BOUND = 1060;
 const ZOMBIE_ARENA_BOUND = 1060;
 const ZOMBIE_STATS = Object.freeze({
@@ -13,7 +13,7 @@ spitter: [45, 95, 15, 18, 55, '#00796b', 5, 1, 12, 100, 'pullable'],
 crawler: [24, 185, 8, 14, 31, '#5f8f2f', 4, .62, 6, 60, 'pullable'],
 shieldbearer: [110, 76, 15, 25, 68, '#315f3a', 7, 1.16, 20, 220, 'pullable', '', 1],
 stalker: [60, 235, 16, 16, 42, '#b620e0', 4, .9, 16, 180, 'immune', 'runner'],
-warden: [260, 70, 24, 30, 84, '#3d6b52', 8, 1.5, 40, 420, 'anchor', 'brute', 1],
+doorman: [260, 70, 24, 30, 84, '#3d6b52', 8, 1.5, 40, 420, 'anchor', 'brute', 1],
 boom_bug: [52, 105, 18, 22, 45, '#75661f', 6, .88, 14, 140, 'pullable'],
 brute: [160, 80, 24, 32, 80, '#1b5e20', 8, 1.45, 30, 300, 'anchor'],
 titan_boss: [750, 90, 32, 50, 120, '#0a2e0e', 12, 2.2, 120, 2000, 'anchor', '', 0, 1],
@@ -1225,31 +1225,6 @@ if (this.type === 'crawler') {
   ctx.fillStyle = '#7b2bd6';
   ctx.fillRect(-10, -12, 14, 3);
   ctx.globalAlpha = 1;
-} else if (this.type === 'warden') {
-  const flash = this.shieldFlashTimer > 0;
-  ctx.fillStyle = flash ? '#d7f7ff' : '#1d3327';
-  ctx.strokeStyle = flash ? '#ffffff' : '#8fe8b0';
-  ctx.lineWidth = flash ? 5 : 3.5;
-  if (flash && !suppressOrdinaryGlow) {
-	ctx.shadowColor = '#9effc8';
-	ctx.shadowBlur = 14;
-  }
-  ctx.beginPath();
-  ctx.moveTo(16, -76);
-  ctx.lineTo(44, -66);
-  ctx.lineTo(42, -22);
-  ctx.quadraticCurveTo(36, -4, 19, 2);
-  ctx.quadraticCurveTo(6, -12, 7, -46);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = flash ? '#8affc4' : '#4f7a5f';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(15, -62); ctx.lineTo(36, -55);
-  ctx.moveTo(15, -46); ctx.lineTo(36, -39);
-  ctx.moveTo(15, -30); ctx.lineTo(36, -23);
-  ctx.stroke();
 } else if (this.type === 'boom_bug') {
   const charging = this.actionKind === 'boom_burst' && this.actionPhase === 'windup';
   const progress = charging && this.actionDuration > 0

@@ -78,24 +78,24 @@ const {
   stepBossFlinch,
   stridePulse,
   triggerBossFlinch
-} = await import('../3d/js/boss_motion.js?v=3.0');
-const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=3.6');
-const { LongErrorBoss, LightSleeperBoss, OldTockBoss, FoldwingBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=13.8');
-const { NobodyBoss, VictimBoss, NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=13.4');
-const { speech3d } = await import('../3d/js/speech3d.js?v=12.5');
-const { GiantCatRig3D } = await import('../3d/js/models3d.js?v=12.9');
+} = await import('../3d/js/boss_motion.js?v=3.1');
+const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=3.7');
+const { LongErrorBoss, LightSleeperBoss, OldTockBoss, FoldwingBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=13.9');
+const { NobodyBoss, VictimBoss, NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=13.5');
+const { speech3d } = await import('../3d/js/speech3d.js?v=12.6');
+const { GiantCatRig3D } = await import('../3d/js/models3d.js?v=13.0');
 const { LongErrorRig3D, LightSleeperRig3D, OldTockRig3D, FoldwingRig3D, DirectorKaboomRig3D } = await import('../3d/js/cast_rigs3d.js?v=1.0');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.1');
-const { to3DX } = await import('../3d/js/arena3d.js?v=13.9');
-const { Game3D } = await import('../3d/js/game3d.js?v=16.0');
-const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.3');
-const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.4');
-const { KingOrange } = await import('../js/entities/king_orange.js?v=11.4');
-const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.4');
-const { LuckyOrb } = await import('../js/entities/lucky_orb.js?v=11.4');
-const { projectiles } = await import('../js/entities/projectiles.js?v=11.4');
-const { waves } = await import('../js/systems/waves.js?v=11.4');
+const { to3DX } = await import('../3d/js/arena3d.js?v=14.0');
+const { Game3D } = await import('../3d/js/game3d.js?v=16.1');
+const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.4');
+const { Zombie } = await import('../js/entities/zombies.js?v=11.5');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.5');
+const { KingOrange } = await import('../js/entities/king_orange.js?v=11.5');
+const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.5');
+const { LuckyOrb } = await import('../js/entities/lucky_orb.js?v=11.5');
+const { projectiles } = await import('../js/entities/projectiles.js?v=11.5');
+const { waves } = await import('../js/systems/waves.js?v=11.5');
 
 function withSeededRandom(seed, fn) {
   let state = seed >>> 0;
@@ -898,41 +898,41 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
   const DT = 1 / 60;
 
   // 1. Acoustic tracking & sniffing pause re-acquisition (no AFK soft-lock)
-  const warden = new LightSleeperBoss(300, 0);
-  warden.actionCooldown = 99;
-  warden._sniffCooldown = 0.45;
+  const sleeper = new LightSleeperBoss(300, 0);
+  sleeper.actionCooldown = 99;
+  sleeper._sniffCooldown = 0.45;
   const player = { x: -350, y: 0, z: 0, vx: -220, vy: 0, isGrounded: true, isAttacking: true, isDead: false, facing: 1, takeDamage() {} };
 
-  for (let i = 0; i < 5; i++) warden.update(DT, 0, player, [], null);
-  assert.equal(warden.lastNoiseX, -350, 'noisy sprint/attack updates lastNoiseX to x1');
-  assert.ok(warden.vx < 0, 'warden tracks toward noise at x1');
+  for (let i = 0; i < 5; i++) sleeper.update(DT, 0, player, [], null);
+  assert.equal(sleeper.lastNoiseX, -350, 'noisy sprint/attack updates lastNoiseX to x1');
+  assert.ok(sleeper.vx < 0, 'warden tracks toward noise at x1');
 
   // Player silently moves to x2 and stands still
   player.x = 650;
   player.vx = 0;
   player.isAttacking = false;
-  for (let i = 0; i < 10; i++) warden.update(DT, 0, player, [], null);
-  assert.equal(warden.lastNoiseX, -350, 'silent player at x2 does not immediately overwrite lastNoiseX');
+  for (let i = 0; i < 10; i++) sleeper.update(DT, 0, player, [], null);
+  assert.equal(sleeper.lastNoiseX, -350, 'silent player at x2 does not immediately overwrite lastNoiseX');
 
   // Step through sniffing cooldown + sniff pause -> vx eases toward 0 during sniff and re-acquires x2
   let sawSniff = false;
   let sniffMinSpeed = Infinity;
   for (let i = 0; i < 90; i++) {
-    warden.update(DT, 0, player, [], null);
-    if (warden.sniffing) {
+    sleeper.update(DT, 0, player, [], null);
+    if (sleeper.sniffing) {
       sawSniff = true;
-      sniffMinSpeed = Math.min(sniffMinSpeed, Math.abs(warden.vx));
+      sniffMinSpeed = Math.min(sniffMinSpeed, Math.abs(sleeper.vx));
     }
   }
   assert.equal(sawSniff, true, 'warden must enter periodic sniffing pause');
-  assert.ok(sniffMinSpeed < 25, `warden vx must ease toward 0 during sniffing (min ${sniffMinSpeed.toFixed(1)})`);
-  assert.equal(warden.lastNoiseX, 650, 'sniffing must re-acquire silent player at x2');
-  assert.equal(warden.facing, 1, 'warden turns toward re-acquired noise');
+  assert.ok(sniffMinSpeed < 25, `sleeper vx must ease toward 0 during sniffing (min ${sniffMinSpeed.toFixed(1)})`);
+  assert.equal(sleeper.lastNoiseX, 650, 'sniffing must re-acquire silent player at x2');
+  assert.equal(sleeper.facing, 1, 'warden turns toward re-acquired noise');
 
   // takeDamage snaps lastNoiseX to silent player
   player.x = -500;
-  warden.takeDamage(20, 1, 100, false);
-  assert.equal(warden.lastNoiseX, -500, 'taking damage alerts Warden to player position');
+  sleeper.takeDamage(20, 1, 100, false);
+  assert.equal(sleeper.lastNoiseX, -500, 'taking damage alerts the Light Sleeper to player position');
 
   // 2. Smooth heavy stalk (|Δvx| bounded) + heavy flinch displacement
   const w2 = new LightSleeperBoss(600, 0);
@@ -946,7 +946,7 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
     maxDv = Math.max(maxDv, Math.abs(w2.vx - prevVx));
     prevVx = w2.vx;
   }
-  assert.ok(maxDv < 20, `warden heavy stalk must ease smoothly (max |Δv|=${maxDv.toFixed(2)} px/s)`);
+  assert.ok(maxDv < 20, `sleeper heavy stalk must ease smoothly (max |Δv|=${maxDv.toFixed(2)} px/s)`);
 
   // Heavy flinch inside deadband where targetVx === 0
   const wf = new LightSleeperBoss(400, 0);
@@ -959,7 +959,7 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
   wf.takeDamage(90, 1, 550, true);
   assert.ok(wf.flinchTimer > 0 && wf.flinchVx > 0);
   for (let i = 0; i < 10; i++) wf.update(DT, 0, silentP, [], null);
-  assert.ok(wf.x - startX > 5, `heavy flinch must displace Warden across 10 frames (got ${(wf.x - startX).toFixed(2)})`);
+  assert.ok(wf.x - startX > 5, `heavy flinch must displace the Light Sleeper across 10 frames (got ${(wf.x - startX).toFixed(2)})`);
 
   // Active charge protects against flinch
   wf.state = 'charge_active';
@@ -980,7 +980,7 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
     assert.equal(w3.state, expectedOpening[idx], `opening attack ${idx} must remain ${expectedOpening[idx]}`);
   }
 
-  const sampleWarden = (dx) => {
+  const sampleSleeper = (dx) => {
     const wb = new LightSleeperBoss(dx, 0);
     wb.attackIndex = 3;
     const pl = { x: 0, y: 0, z: 0, vx: 0, vy: 0, isGrounded: true, isDead: false, facing: 1 };
@@ -1004,8 +1004,8 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
   };
 
   withSeededRandom(0x11223344, () => {
-    const close = sampleWarden(100);
-    const far = sampleWarden(500);
+    const close = sampleSleeper(100);
+    const far = sampleSleeper(500);
     assert.ok(close.maxRun <= 2, `close maxRun <= 2, got ${close.maxRun}`);
     assert.ok(far.maxRun <= 2, `far maxRun <= 2, got ${far.maxRun}`);
     assert.ok(close.counts.slam_windup > close.counts.sonic_windup, `close favors slam (${JSON.stringify(close.counts)})`);
@@ -1133,42 +1133,42 @@ test('M2 [OldTockBoss]: statue freeze locks facing/vz/flinch, unobserved puppet 
   });
 });
 
-test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, and Creaking statue yaw & vz freeze', () => {
+test('M2 [the Light Sleeper & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, and Creaking statue yaw & vz freeze', () => {
   install2DBossAndWeaponRenderers();
 
-  // 1. 2D Warden draw: sniffing & slam_windup vertical ticks at all 3 dropXs (no ellipses)
+  // 1. 2D the Light Sleeper draw: sniffing & slam_windup vertical ticks at all 3 dropXs (no ellipses)
   {
-    const warden = new LightSleeperBoss(0, 0);
-    warden.sniffing = true;
-    warden.sniffTimer = 0.4;
+    const sleeper = new LightSleeperBoss(0, 0);
+    sleeper.sniffing = true;
+    sleeper.sniffTimer = 0.4;
     const { ctx: sniffCtx, rec: sniffRec } = createRecordingCtx();
-    warden.draw(sniffCtx, false);
+    sleeper.draw(sniffCtx, false);
     assert.equal(sniffRec.saveCount, sniffRec.restoreCount);
     assert.equal(sniffRec.filterSets, 0);
     assert.equal(sniffRec.nonZeroShadowBlur, 0);
 
-    warden.sniffing = false;
-    warden.startSeismicSlam({ x: 100, y: 0, facing: 1 }, null);
+    sleeper.sniffing = false;
+    sleeper.startSeismicSlam({ x: 100, y: 0, facing: 1 }, null);
     const { ctx: slamCtx, rec: slamRec } = createRecordingCtx();
-    warden.draw(slamCtx, false);
+    sleeper.draw(slamCtx, false);
     assert.equal(slamRec.saveCount, slamRec.restoreCount);
     assert.equal(slamRec.ellipseCalls, 0, 'slam_windup draw must not double-draw ellipses');
     assert.equal(slamRec.nonZeroShadowBlur, 0);
     for (let k = 0; k < 3; k++) {
-      const tx = warden.dropXs[k];
+      const tx = sleeper.dropXs[k];
       const matches = slamRec.worldRects.filter((r) => Math.abs((r.x + r.w * 0.5) - tx) < 12 && r.alpha <= 0.45);
-      assert.ok(matches.length >= 1, `Warden slam_windup must draw vertical tell at dropXs[${k}]=${tx}`);
+      assert.ok(matches.length >= 1, `the Light Sleeper slam_windup must draw vertical tell at dropXs[${k}]=${tx}`);
     }
 
     for (const crowded of [false, true]) {
       for (const st of ['idle', 'sonic_windup', 'sonic_active', 'slam_windup', 'slam_active', 'charge_windup', 'charge_active', 'recovery']) {
-        warden.phase = crowded ? 2 : 1;
-        warden.state = st;
-        warden.stateDuration = 0.6;
-        warden.stateTimer = 0.3;
+        sleeper.phase = crowded ? 2 : 1;
+        sleeper.state = st;
+        sleeper.stateDuration = 0.6;
+        sleeper.stateTimer = 0.3;
         const { ctx, rec } = createRecordingCtx();
-        warden.draw(ctx, crowded);
-        assert.equal(rec.saveCount, rec.restoreCount, `Warden save/restore mismatch in ${st}`);
+        sleeper.draw(ctx, crowded);
+        assert.equal(rec.saveCount, rec.restoreCount, `the Light Sleeper save/restore mismatch in ${st}`);
         assert.equal(rec.filterSets, 0);
         if (crowded) assert.equal(rec.nonZeroShadowBlur, 0);
       }
@@ -1237,23 +1237,23 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
   game.stageManager = { theme: 'thyme_garden', lavaHazards: [], stageTime: 0.4 };
   game.player = { x: 0, y: 0, z: 220 };
 
-  const warden = new LightSleeperBoss(300, 0);
+  const sleeper = new LightSleeperBoss(300, 0);
   const creaking = new OldTockBoss(220, 0);
   const prevZombies = waves.zombies;
-  waves.zombies = [warden, creaking];
+  waves.zombies = [sleeper, creaking];
 
   try {
     // 3 rings for slam_windup & roots_windup
-    warden.startSeismicSlam({ x: 140, y: 0, facing: 1 }, game.camera2D);
+    sleeper.startSeismicSlam({ x: 140, y: 0, facing: 1 }, game.camera2D);
     creaking.startRootSnare({ x: -140, y: 0, facing: -1 }, game.camera2D);
     game.syncTelegraphs3D();
 
-    const wRing = game.telegraphMeshes.get(warden);
-    const wExtra = game._extraTelegraphMeshes?.get(warden);
-    assert.ok(wRing && wRing.visible && Math.abs(wRing.position.x - to3DX(warden.dropXs[0])) < 1e-4);
-    assert.equal(wExtra?.length, 2, 'Warden slam_windup must render 3 total rings in 3D');
-    assert.ok(wExtra[0].visible && Math.abs(wExtra[0].position.x - to3DX(warden.dropXs[1])) < 1e-4);
-    assert.ok(wExtra[1].visible && Math.abs(wExtra[1].position.x - to3DX(warden.dropXs[2])) < 1e-4);
+    const wRing = game.telegraphMeshes.get(sleeper);
+    const wExtra = game._extraTelegraphMeshes?.get(sleeper);
+    assert.ok(wRing && wRing.visible && Math.abs(wRing.position.x - to3DX(sleeper.dropXs[0])) < 1e-4);
+    assert.equal(wExtra?.length, 2, 'the Light Sleeper slam_windup must render 3 total rings in 3D');
+    assert.ok(wExtra[0].visible && Math.abs(wExtra[0].position.x - to3DX(sleeper.dropXs[1])) < 1e-4);
+    assert.ok(wExtra[1].visible && Math.abs(wExtra[1].position.x - to3DX(sleeper.dropXs[2])) < 1e-4);
 
     const cRing = game.telegraphMeshes.get(creaking);
     const cExtra = game._extraTelegraphMeshes?.get(creaking);
@@ -1289,7 +1289,7 @@ test('M2 [Warden & Creaking 2D/3D]: low-clutter 2D tells, 3-ring 3D telegraphs, 
     wRig.update({ pose: 'idle', animTimer: 0.4, sniffing: false });
     const normalHeadX = wRig.headPivot.rotation.x;
     wRig.update({ pose: 'idle', animTimer: 0.4, sniffing: true });
-    assert.ok(wRig.headPivot.rotation.x < normalHeadX - 0.1, 'Warden sniffing tilts 3D head upward');
+    assert.ok(wRig.headPivot.rotation.x < normalHeadX - 0.1, 'the Light Sleeper sniffing tilts 3D head upward');
 
     cRig.update({ pose: 'idle', animTimer: 0.4, actionKind: null, flinchTimer: 0 });
     const baseCreakX = cRig.bodyPivot.rotation.x;
@@ -2229,16 +2229,16 @@ test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_
   game.getAllActivePlatforms = () => [];
   game.isPointInGroundHole3D = () => false;
   game.camera2D = { addShake() {}, isHitstopped() { return false; } };
-  game.stageManager = { theme: 'overworld', lavaHazards: [], stageTime: 0.4 };
+  game.stageManager = { theme: 'pencil_village', lavaHazards: [], stageTime: 0.4 };
   game.player = { x: 0, y: 0, z: 300 };
 
-  const warden = new LightSleeperBoss(100, 0);
+  const sleeper = new LightSleeperBoss(100, 0);
   const lord = new DarkLord(100, 0);
   const creaking = new OldTockBoss(220, 0);
-  warden.facing = -1;
+  sleeper.facing = -1;
   lord.facing = -1;
-  warden.z = 0;
-  warden.vz = 0;
+  sleeper.z = 0;
+  sleeper.vz = 0;
   creaking.isObserved = true;
   creaking.actionKind = 'tock_statue';
   creaking.facing = -1;
@@ -2246,29 +2246,29 @@ test('M4 [3D Boss Weighted Yaw, Z-Depth Easing & Core Byte Budget]: BOSS_WEIGHT_
   creaking.vz = 80;
 
   const prevZ = waves.zombies;
-  waves.zombies = [warden, lord, creaking];
+  waves.zombies = [sleeper, lord, creaking];
   try {
     game.syncEnemyRigs3D(1 / 60);
-    const wRig = game.enemyRigs.get(warden);
+    const wRig = game.enemyRigs.get(sleeper);
     const dRig = game.enemyRigs.get(lord);
     const cRig = game.enemyRigs.get(creaking);
     const initYaw = facingYaw(-1);
     assert.equal(wRig._yaw, initYaw);
     assert.equal(dRig._yaw, initYaw);
 
-    // Flip all three to +1; DarkLord (rate 15) must turn faster than Warden (rate 7.5), Creaking statue frozen
-    warden.facing = 1;
+    // Flip all three to +1; DarkLord (rate 15) must turn faster than the Light Sleeper (rate 7.5), Creaking statue frozen
+    sleeper.facing = 1;
     lord.facing = 1;
     creaking.facing = 1;
     game.syncEnemyRigs3D(1 / 60);
     const wStep = Math.abs(wRig._yaw - initYaw);
     const dStep = Math.abs(dRig._yaw - initYaw);
-    assert.ok(dStep > wStep * 1.4, `DarkLord turn (${dStep.toFixed(4)}) must outpace Warden (${wStep.toFixed(4)})`);
+    assert.ok(dStep > wStep * 1.4, `DarkLord turn (${dStep.toFixed(4)}) must outpace the Light Sleeper (${wStep.toFixed(4)})`);
     assert.equal(cRig._yaw, initYaw, 'Creaking statue yaw remains frozen');
 
     // Boss Z-depth easing (not instant snap) & Creaking statue vz = 0
     game.updateEnemies3DMovement(1 / 60);
-    assert.ok(warden.vz > 0 && warden.vz < 50, `Warden vz must ease smoothly (got ${warden.vz.toFixed(2)})`);
+    assert.ok(sleeper.vz > 0 && sleeper.vz < 50, `the Light Sleeper vz must ease smoothly (got ${sleeper.vz.toFixed(2)})`);
     assert.equal(creaking.vz, 0);
     assert.equal(creaking.z, 0);
 
@@ -2445,7 +2445,7 @@ test('M5 [NobodyBoss]: locked blinkTargetX, R2 glitch-step, stare pause, dampVx,
     const dartDmgs = [];
     projectiles.spawnViraDart = (_x, _y, _vx, _vy, dmg) => dartDmgs.push(dmg);
     try {
-      fb.startEnderBolts(fp, null);
+      fb.startSleepBolts(fp, null);
       assert.ok(fb.stateDuration >= 0.45);
       // The bolts leave his hand no sooner than 0.3 s into the cast.
       const releaseAt = NOBODY_BOLT_CAST - NOBODY_BOLT_RELEASE;
@@ -2685,7 +2685,7 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
     me.update(DT, 0, makeP(0, -1), [], null);
     assert.ok(me.afterimageAlpha > 0, 'LongError triggers far glitch-step afterimage');
 
-    // 2. Warden: acoustic tracking lags behind silent teleport until periodic sniffing pause
+    // 2. the Light Sleeper: acoustic tracking lags behind silent teleport until periodic sniffing pause
     const wd = new LightSleeperBoss(320, 0);
     wd.actionCooldown = 99;
     wd.update(DT, 0, makeP(0, -1, 220), [], null);
@@ -2695,8 +2695,8 @@ test('M6 [Trajectory Separability]: bosses exhibit distinct quantitative signatu
       wd.update(DT, 0, makeP(620, -1, 0), [], null);
       if (wd.sniffing) sawSniff = true;
     }
-    assert.ok(Math.abs(heardNoise) < 50, `Warden initially heard noise near 0, got ${heardNoise}`);
-    assert.ok(sawSniff, 'Warden enters periodic sniffing pause');
+    assert.ok(Math.abs(heardNoise) < 50, `the Light Sleeper initially heard noise near 0, got ${heardNoise}`);
+    assert.ok(sawSniff, 'the Light Sleeper enters periodic sniffing pause');
 
     // 3. Creaking: statue freeze (vx===0, facing locked) when observed vs ratchet bursts when unobserved
     const cr = new OldTockBoss(320, 0);

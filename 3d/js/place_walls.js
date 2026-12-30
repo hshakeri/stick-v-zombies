@@ -1,9 +1,9 @@
-// The far wall of each of the six places on the big 3D screen (story_monitors.js adds the
+// The far wall of each of our own places on the big 3D screen (story_monitors.js adds the
 // heading). The camera mostly sees the lower half, so that is where things stand.
-import { at, cells, chance, disc, glow, line, rect, word } from './pen.js?v=1.0';
+import { INK, at, cells, chance, disc, glow, line, rect, word } from './pen.js?v=1.0';
 import {
-  drawClockTree, drawCounter, drawDandelionHead, drawGlassHedge, drawHouse, drawLamp, drawMarble, drawMoon, drawPaperCloud, drawPaperPlane, drawPile, drawSpool
-} from './place_props.js?v=1.0';
+  drawCrayonSun, drawCrayonTree, drawClockTree, drawCounter, drawDandelionHead, drawGlassHedge, drawHouse, drawLamp, drawMarble, drawMoon, drawPaperCloud, drawPaperPlane, drawPile, drawSpool, village
+} from './place_props.js?v=1.1';
 
 function sky(c, w, h, ...stops) {
   const g = c.createLinearGradient?.(0, 0, 0, h);
@@ -67,6 +67,30 @@ const WALLS = Object.freeze({
       line(c, [x, h, x, y], '#6f8a55', 5);
       at(c, x, y, () => drawDandelionHead(c, r, i * 1.7, i * 2.3));
     });
+  },
+  pencil_village(c, w, h) {
+    // Painted up to where the paint has come, paper from there on
+    const edge = w * (0.5 + village.edge / 2100);
+    const TREES = [[90, 90, 34], [250, 70, 28], [420, 96, 36], [640, 90, 34], [780, 70, 30], [930, 100, 38]];
+    sky(c, w, h, '#8fd3f5', '#d6eefa', '#fff6e0');
+    at(c, 150, 200, () => drawCrayonSun(c), 0.8);
+    for (const [x, y, s] of [[330, 200, 0.6], [60, 290, 0.45], [600, 180, 0.55], [860, 230, 0.6]]) at(c, x, y, () => drawPaperCloud(c, '#cfe8f6'), s);
+    for (const [x, wide, tall, k] of [[80, 230, 130, '#a7d98a'], [360, 260, 100, '#b9e39a'], [660, 240, 125, '#a7d98a'], [940, 250, 105, '#b9e39a']]) disc(c, x, h - 40, wide, k, 0, INK, tall);
+    for (const [x, tall, r] of TREES) at(c, x, h - 60, () => drawCrayonTree(c, tall, r));
+    if (edge > w + 60) return;
+    c.save();
+    c.beginPath();
+    c.moveTo(w, 0);
+    c.lineTo(edge, 0);
+    c.bezierCurveTo(edge - 60, 150, edge + 70, 230, edge, 330);
+    c.lineTo(edge + 20, h);
+    c.lineTo(w, h);
+    c.closePath();
+    c.clip();
+    rect(c, 0, 0, w, h, '#fffaf0');
+    for (let y = 130; y < h; y += 30) line(c, [0, y, w, y], 'rgba(90, 140, 220, 0.22)', 1.6);
+    for (const [x, tall, r] of TREES) at(c, x, h - 60, () => drawCrayonTree(c, tall, r, false));
+    c.restore();
   },
   spillover(c, w, h) {
     sky(c, w, h, '#150b38', '#2b1560', '#3b1a6e');

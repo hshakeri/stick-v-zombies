@@ -14,7 +14,7 @@
 // This module must never import Three.js (the 2D edition imports it).
 // ============================================================================
 
-import { audio } from '../../js/engine/audio.js?v=11.4';
+import { audio } from '../../js/engine/audio.js?v=11.5';
 
 export const TOY_PRESS_TIME = 0.22;       // seconds of press-in squash after a toy is struck
 export const TOY_READY_PULSE_TIME = 0.7;  // seconds of "ready" pulse when a cooldown finishes
@@ -205,9 +205,9 @@ export const toySfx = {
     return true;
   },
 
-  /** Minecart launch [9]: a heavy kick clunk, one rail clack and a bright two-tone bell. */
-  minecartLaunch() {
-    const ctx = beginSfx('minecartLaunch');
+  /** Wagon launch [9]: a heavy kick clunk, one wheel clack and a bright two-tone bell. */
+  wagonLaunch() {
+    const ctx = beginSfx('wagonLaunch');
     if (!ctx) return false;
     try {
       const t = ctx.currentTime;
@@ -242,9 +242,9 @@ export const toySfx = {
     return true;
   },
 
-  /** Minecart ramming an enemy [7]: a heavy metal thunk. */
-  minecartHit() {
-    const ctx = beginSfx('minecartHit');
+  /** Wagon ramming an enemy [7]: a heavy metal thunk. */
+  wagonHit() {
+    const ctx = beginSfx('wagonHit');
     if (!ctx) return false;
     try {
       const t = ctx.currentTime;
@@ -257,11 +257,11 @@ export const toySfx = {
   },
 
   /**
-   * One rail "clack-clack" pair [6] as the minecart passes a rail joint.
+   * One rail "clack-clack" pair [6] as the wagon passes a rail joint.
    * speedNorm (0..1, speed / 640 px/s) sets the volume.
    */
-  railClack(speedNorm = 1) {
-    const ctx = beginSfx('railClack', 0.035);
+  wheelClack(speedNorm = 1) {
+    const ctx = beginSfx('wheelClack', 0.035);
     if (!ctx) return false;
     const s = speedNorm > 1 ? 1 : (speedNorm > 0 ? speedNorm : 0);
     const vol = 0.1 + 0.14 * s;
@@ -273,7 +273,7 @@ export const toySfx = {
     return true;
   },
 
-  /** Minecart hitting the end stop [5]: a low square clunk over a dull thud. */
+  /** Wagon hitting the end stop [5]: a low square clunk over a dull thud. */
   wallClunk() {
     const ctx = beginSfx('wallClunk', 0.1);
     if (!ctx) return false;
@@ -325,7 +325,7 @@ export function playToyTriggerSfx(kind, arg) {
     case 'app_pause_btn': return toySfx.videoPause();
     case 'app_skip_btn': return toySfx.trackSkip();
     case 'app_present_btn': return toySfx.slideWipe();
-    case 'minecart': return toySfx.minecartLaunch();
+    case 'wagon': return toySfx.wagonLaunch();
     case 'slime_pad': return toySfx.slimeBoing(arg > 0 ? arg : 1);
     default: return false;
   }

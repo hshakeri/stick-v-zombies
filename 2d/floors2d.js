@@ -247,7 +247,7 @@ function hiveFloor(ctx, groundY, x0, x1, manager, t) {
   ctx.stroke();
 }
 
-// 11: a run of command blocks, each with its arrow pointing at the throne.
+// 11: a run of button boxes, each with its arrow pointing at the throne.
 function commandFloor(ctx, groundY, x0, x1, manager, t) {
   base(ctx, x0, x1, groundY, '#2a1406', '#7a4417', '#ffc042');
   const size = 56;

@@ -17,12 +17,12 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=11.4';
-import { audio } from '../../js/engine/audio.js?v=11.4';
+} from '../../js/engine/speech.js?v=11.5';
+import { audio } from '../../js/engine/audio.js?v=11.5';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.5';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.8';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.8';
-import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.8';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.9';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.9';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.9';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
@@ -701,7 +701,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
     if (onHeroSide(key) && key !== 'cursor') return 'comic';
     if (key === 'virabot' || key === 'terminal' || key === 'cursor') return 'cyber';
     if (s.includes('victim')) return 'pixel';
-    if (s.includes('foldwing') || s.includes('sleeper') || s.includes('tock') || s.includes('warden') ||
+    if (s.includes('foldwing') || s.includes('sleeper') || s.includes('tock') || s.includes('doorman') ||
         s.includes('titan') || s.includes('dark_lord') || s.includes('darklord') ||
         s.includes('cat') || s.includes('kaboom') || s.includes('orb') || s.includes('boss') ||
         s.includes('roar') || s.includes('shout') || s.includes('boom') || s.includes('nuke') ||
@@ -2286,8 +2286,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           duration: 2.0
         });
       }
-      case 'tnt_place': {
-        return this.spawnSpeechBubble(speaker, 'TNT PLACED!\nDON\'T STAND NEAR!', {
+      case 'firework_place': {
+        return this.spawnSpeechBubble(speaker, 'FIREWORKS!\nDON\'T STAND NEAR!', {
           ...bubbleOpts,
           style: payload.style || 'pixel',
           mood: payload.mood || '!',
@@ -2306,7 +2306,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         });
       }
       case 'lucky_open':
-      case 'lucky_block_open': {
+      case 'present_open': {
         return this.spawnSpeechBubble(speaker, 'JACKPOT!\nWHAT\'S INSIDE?', {
           ...bubbleOpts,
           style: payload.style || 'comic',
@@ -2315,7 +2315,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           duration: 2.0
         });
       }
-      case 'lucky_block': {
+      case 'present': {
         if (payload.open || payload.opened) {
           return this.spawnSpeechBubble(speaker, 'JACKPOT!\nWHAT\'S INSIDE?', {
             ...bubbleOpts,
@@ -2338,8 +2338,8 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         const WEAPON_CONFIGS = {
           // 8 Prompt Weapons (distinct styles: comic, cyber, shout)
           fists: { text: 'BARE FISTS!\nHAND TO HAND!', style: 'comic', mood: '!', priority: 2, trauma: 0 },
-          sword: { text: 'DIAMOND SWORD!\nSLICE!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
-          bow: { text: 'VOXEL BOW!\nSNIPER SHOT!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
+          sword: { text: 'CRYSTAL SWORD!\nSLICE!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
+          bow: { text: 'LONG BOW!\nSNIPER SHOT!', style: 'comic', mood: '★', priority: 2, trauma: 0 },
           pistol: { text: 'CYBER PISTOL!\nLOCK & LOAD!', style: 'cyber', mood: '⚡', priority: 2, trauma: 0 },
           shotgun: { text: 'BOOMSTICK SHOTGUN!\nSPREAD!', style: 'shout', mood: '💀', priority: 3, trauma: 0.8 },
           minigun: { text: 'MINIGUN ROTATING!\nBRRRRT!', style: 'shout', mood: '⚡', priority: 3, trauma: 1.0 },
@@ -2355,7 +2355,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           stone_spear: { text: 'STONE SPEAR!\nPRIMAL HUNT!', style: 'comic', mood: '!', priority: 2, trauma: 0 },
           hazard_sign: { text: 'HAZARD SIGN!\nHIGH VOLTAGE!', style: 'cyber', mood: '⚡', priority: 2, trauma: 0 },
           vira_blades: { text: 'DUAL VIRA-BLADES!\nDARK!', style: 'shout', mood: '💀', priority: 3, trauma: 0.8 },
-          katana: { text: 'DIAMOND KATANA!\nDRAWN!', style: 'comic', mood: '⚡', priority: 2, trauma: 0 }
+          katana: { text: 'INK KATANA!\nDRAWN!', style: 'comic', mood: '⚡', priority: 2, trauma: 0 }
         };
 
         const cfg = WEAPON_CONFIGS[w] || {

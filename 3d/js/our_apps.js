@@ -5,7 +5,7 @@
 //   29 Ajar           a browser that never quite closes a tab
 //   30 Humdinger      a music player that hums along
 //   31 Wobbly Easel   slides on an easel with one short leg
-import { drawLogo } from './stage_logos.js?v=1.6';
+import { drawLogo } from './stage_logos.js?v=1.7';
 
 const INK = '#14162a';
 const PAPER = '#fff6dc';

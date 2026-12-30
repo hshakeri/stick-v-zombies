@@ -20,9 +20,9 @@
 //   (about two a second at most), and off with reduced effects or
 //   prefers-reduced-motion.
 // ============================================================================
-import { SOUNDS } from '../../js/engine/audio.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
+import { SOUNDS } from '../../js/engine/audio.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
 
 export const JUICE_VIBRATION_SETTING = 'vibration';
 export const HAPTIC_PHONE_GAP_MS = 70;
@@ -371,9 +371,9 @@ const ANSWER_BODIES = Object.freeze({
   brute: (s) => { s.tone('sine', [110, 34], 0.3, 0.9); s.struck(150, WOOD, 0.12, 0.5); s.noise('lowpass', [1500, 160], 0.2, 0.6); },
   boom_bug: (s) => { s.tone('sine', [150, 640], 0.09, 0.8, { a: 0.01 }); s.noise('bandpass', 1500, 0.05, 0.5); },
   stalker: (s) => { s.noise('bandpass', [3600, 700], 0.1, 0.7, { a: 0.03 }); s.tone('sine', [900, 220], 0.12, 0.4); },
-  warden: (s) => { s.struck(247, METAL, 0.5, 0.45); s.tone('sine', [120, 38], 0.22, 0.8); s.noise('lowpass', [5000, 300], 0.16, 0.7); }
+  doorman: (s) => { s.struck(247, METAL, 0.5, 0.45); s.tone('sine', [120, 38], 0.22, 0.8); s.noise('lowpass', [5000, 300], 0.16, 0.7); }
 });
-const ANSWER_STEPS = Object.freeze({ crawler: 0, runner: 1, spitter: 2, shieldbearer: 0, brute: -1, boom_bug: 3, stalker: 2, warden: 1 });
+const ANSWER_STEPS = Object.freeze({ crawler: 0, runner: 1, spitter: 2, shieldbearer: 0, brute: -1, boom_bug: 3, stalker: 2, doorman: 1 });
 
 // Same format as the engine's own recipes: [rank, level, shortest gap, recipe, drive].
 Object.assign(SOUNDS, {

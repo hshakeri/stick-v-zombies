@@ -1,6 +1,6 @@
-import { particles } from '../engine/particles.js?v=11.4';
-import { audio } from '../engine/audio.js?v=11.4';
-import { combat } from '../systems/combat.js?v=11.4';
+import { particles } from '../engine/particles.js?v=11.5';
+import { audio } from '../engine/audio.js?v=11.5';
+import { combat } from '../systems/combat.js?v=11.5';
 const MAX_PROJECTILES = 64;
 const MAX_HOSTILE_PROJECTILES = 32;
 const MAX_ACID_POOLS = 12;
@@ -537,11 +537,11 @@ for (const b of this.sketchBlocks) {
   ctx.setLineDash([]);
   ctx.lineDashOffset = 0;
   if (reveal >= 1) {
-	ctx.fillStyle = b.type === 'obsidian' ? '#1c1b29' : '#8d6e63';
+	ctx.fillStyle = b.type === 'ink_stone' ? '#1c1b29' : '#8d6e63';
 	ctx.fillRect(left, top, b.width, b.height);
 	ctx.strokeStyle = '#ffffff';
 	ctx.strokeRect(left, top, b.width, b.height);
-	ctx.strokeStyle = b.type === 'obsidian' ? '#443366' : '#5d4037';
+	ctx.strokeStyle = b.type === 'ink_stone' ? '#443366' : '#5d4037';
 	ctx.lineWidth = 1;
 	ctx.strokeRect(left + 4, top + 4, b.width - 8, b.height - 8);
   }
@@ -596,7 +596,7 @@ for (const p of this.projectiles) {
   } else if (p.type === 'king_block') {
 	const blockColors = {
 	  gold: ['#f4c542', '#fff19a', '#9b6500'],
-	  obsidian: ['#241c35', '#8f62bd', '#0c0714'],
+	  ink_stone: ['#241c35', '#8f62bd', '#0c0714'],
 	  iron: ['#4f4852', '#a89ead', '#201d22']
 	};
 	const palette = blockColors[p.material] || blockColors.gold;
@@ -730,11 +730,11 @@ return this.addProjectile({
   material,
   x,
   y,
-  vx: facing * (material === 'obsidian' ? 470 : 520),
+  vx: facing * (material === 'ink_stone' ? 470 : 520),
   vy: 0,
   rotation: 0,
-  rotSpeed: facing * (material === 'obsidian' ? 2.6 : 4.2),
-  radius: material === 'obsidian' ? 21 : 18,
+  rotSpeed: facing * (material === 'ink_stone' ? 2.6 : 4.2),
+  radius: material === 'ink_stone' ? 21 : 18,
   damage,
   isHostile: true,
   life: 3
@@ -867,7 +867,7 @@ return this.addProjectile({
   life: 4.0
 });
  }
- spawnSketchBlock(x, y, type = 'obsidian') {
+ spawnSketchBlock(x, y, type = 'ink_stone') {
 audio.playBlockPlace();
 audio.createNoiseBurst?.(0.18, 0.22, 3000);
 particles.createDust(x, y, 6);
@@ -881,8 +881,8 @@ this.sketchBlocks.push({
   width: 60,
   height: 60,
   type,
-  hp: type === 'obsidian' ? 200 : 100,
-  maxHp: type === 'obsidian' ? 200 : 100,
+  hp: type === 'ink_stone' ? 200 : 100,
+  maxHp: type === 'ink_stone' ? 200 : 100,
   life: 25.0,
   maxLife: 25.0
 });

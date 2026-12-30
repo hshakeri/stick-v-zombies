@@ -52,8 +52,8 @@ const scenes = [
   ['Thyme Garden', 'Every time the tune stops, the old clock takes a step.', 'Face the clock. Strike before you turn away.', ending(), guard(25)],
   ['Ice Caves', 'The last note is frozen in the wall. Inside it, one grain of sand.', 'Let them close in. Roll through the warning twice.', dodge(2), answer(5)],
 
-  ['Desert Pyramid', 'That grain belongs to a drawing of a desert. The ink is still wet.', 'Stay clear of the blue tile. Hit TNT from a safe distance.', arena(6), guard(20)],
-  ['Overworld', 'A village is drawing itself back in, one roof at a time.', 'Face the minecart and strike it into the crowd.', toy('Kick the minecart'), mix(7)],
+  ['Desert Pyramid', 'That grain belongs to a drawing of a desert. The ink is still wet.', 'Stay clear of the blue tile. Set off the fireworks from a safe distance.', arena(6), guard(20)],
+  ['Half-Drawn Village', 'A village is drawing itself back in, one roof at a time.', 'Face the toy wagon and strike it into the crowd.', toy('Kick the wagon'), mix(7)],
   ['The Spillover', 'The pencil line runs off the edge of the screen. Something pulls from the other end.', 'Watch where the rift opens. Roll as the attacker returns.', ending(), guard(35)],
   ['The Sift', 'The chime plays your tune. For the first time, someone plays it back.', 'Face the Tide Chime and strike it when enemies gather.', toy('Ring the Tide Chime'), arena(9)],
 

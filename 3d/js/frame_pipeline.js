@@ -18,26 +18,26 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { allies } from '../../js/entities/allies.js?v=11.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { waves } from '../../js/systems/waves.js?v=11.4';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.6';
-import { placeLife } from './place_life.js?v=1.0';
-import { stepWorldPlay } from './world_play.js?v=1.7';
+import { audio } from '../../js/engine/audio.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { allies } from '../../js/entities/allies.js?v=11.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { waves } from '../../js/systems/waves.js?v=11.5';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.7';
+import { placeLife } from './place_life.js?v=1.2';
+import { stepWorldPlay } from './world_play.js?v=1.8';
 import { senseCombatMusic } from './music_director.js?v=1.6';
-import { stepArsenal } from './arsenal.js?v=1.5';
-import { stageLog } from './choices.js?v=1.5';
-import { bossActs } from './boss_acts.js?v=1.5';
-import { stageRules } from './stage_rules.js?v=1.4';
-import { outline } from './outline.js?v=1.4';
-import { stepFoes } from './new_foes.js?v=1.4';
-import { syncRuleChip } from './stage_rules_art.js?v=1.4';
-import { syncBossBar } from './boss_acts_art.js?v=1.5';
-import { pencil, syncPencilHud } from './pencil.js?v=1.6';
-import { senseCombatJuice } from './combat_juice.js?v=2.6';
+import { stepArsenal } from './arsenal.js?v=1.6';
+import { stageLog } from './choices.js?v=1.6';
+import { bossActs } from './boss_acts.js?v=1.6';
+import { stageRules } from './stage_rules.js?v=1.5';
+import { outline } from './outline.js?v=1.5';
+import { stepFoes } from './new_foes.js?v=1.5';
+import { syncRuleChip } from './stage_rules_art.js?v=1.5';
+import { syncBossBar } from './boss_acts_art.js?v=1.6';
+import { pencil, syncPencilHud } from './pencil.js?v=1.7';
+import { senseCombatJuice } from './combat_juice.js?v=2.7';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -89,7 +89,7 @@ export function beginFrame(frame, dt) {
  *   setPhase(name|null): where the edition records which system is dealing damage,
  *   onStageExit(nextStage), onMonument(monument) (a stage toy that jumps to a
  *   stage), jumpToStage(stage, opts), onOfferPerks(perks),
- *   onSpawnRainTNT(x), beforeProjectiles() (e.g. player shots lighting TNT),
+ *   onFireworkRain(x), beforeProjectiles() (e.g. player shots lighting fireworks),
  *   creative: true in the sandbox, where the whole squad is on call,
  *   seen: a Set that keeps repeated errors from flooding the console.
  */
@@ -143,7 +143,7 @@ export function updateWorld(frame, simDt, opts) {
         creative: opts.creative === true,
         jumpToStage: opts.jumpToStage,
         onOfferPerks: opts.onOfferPerks,
-        onSpawnRainTNT: opts.onSpawnRainTNT
+        onFireworkRain: opts.onFireworkRain
       });
     }, seen);
     // Player 2's pressed keys are cleared even when a game mode threw.

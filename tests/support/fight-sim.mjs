@@ -21,30 +21,30 @@
 //
 // The 2D and 3D editions share these boss classes, so the numbers hold for both.
 // ============================================================================
-import { Game } from '../../js/main.js?v=11.4';
-import { Camera } from '../../js/engine/camera.js?v=11.4';
-import { input } from '../../js/engine/input.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { speech as speech2d } from '../../js/engine/speech.js?v=11.4';
-import { Player } from '../../js/entities/player.js?v=11.4';
-import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.7';
-import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.7';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { allies } from '../../js/entities/allies.js?v=11.4';
-import { StageManager } from '../../js/systems/stages.js?v=11.4';
-import { waves } from '../../js/systems/waves.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { shop } from '../../js/systems/shop.js?v=11.4';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=14.9';
-import { speech3d } from '../../3d/js/speech3d.js?v=12.5';
-import { STRIKE_RADIUS, bossActs } from '../../3d/js/boss_acts.js?v=1.5';
-import { stageRules } from '../../3d/js/stage_rules.js?v=1.4';
-import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=14.1';
+import { Game } from '../../js/main.js?v=11.5';
+import { Camera } from '../../js/engine/camera.js?v=11.5';
+import { input } from '../../js/engine/input.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { speech as speech2d } from '../../js/engine/speech.js?v=11.5';
+import { Player } from '../../js/entities/player.js?v=11.5';
+import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=1.8';
+import { resetAnswers } from '../../3d/js/fight_questions.js?v=1.8';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { allies } from '../../js/entities/allies.js?v=11.5';
+import { StageManager } from '../../js/systems/stages.js?v=11.5';
+import { waves } from '../../js/systems/waves.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { shop } from '../../js/systems/shop.js?v=11.5';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=15.0';
+import { speech3d } from '../../3d/js/speech3d.js?v=12.6';
+import { STRIKE_RADIUS, bossActs } from '../../3d/js/boss_acts.js?v=1.6';
+import { stageRules } from '../../3d/js/stage_rules.js?v=1.5';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=14.2';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.5';
-import { getComboCam } from '../../3d/js/combo_cam.js?v=2.7';
-import { laserWarmup } from '../../3d/js/hazard_ai.js?v=2.9';
-import { chefState } from '../../3d/js/chef_scorch.js?v=2.9';
-import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=11.2';
+import { getComboCam } from '../../3d/js/combo_cam.js?v=2.8';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=3.0';
+import { chefState } from '../../3d/js/chef_scorch.js?v=3.0';
+import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=11.3';
 import { CAREFUL_REACTION, choosePlan, platformsFrom, playerState, readThreats } from './careful-bot.mjs';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';
 
@@ -339,7 +339,7 @@ export function hazardSpans(run) {
   const out = [];
   for (const l of sm.laserHazards || []) out.push({ kind: 'laser', x: l.x + l.width / 2, half: l.width / 2 });
   for (const h of sm.lavaHazards || []) out.push({ kind: 'lava', x: h.x, half: h.width / 2 });
-  for (const b of run.controller.sandbox?.blocks || []) if (b?.texKey === 'tnt_block' && !b.broken) out.push({ kind: 'tnt', x: b.x, half: 34 });
+  for (const b of run.controller.sandbox?.blocks || []) if (b?.texKey === 'firework_box' && !b.broken) out.push({ kind: 'firework', x: b.x, half: 34 });
   return out;
 }
 
@@ -437,9 +437,9 @@ function makeBot(kind, run) {
       const live = waves.zombies.filter((z) => z && !z.isDead && !isBossEntity(z));
       if (!spans.length || !live.length) return false;
       const by = (list, x) => list.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-      const tnt = spans.find((s) => s.kind === 'tnt');
-      const crowd = tnt ? live.filter((z) => Math.abs(z.x - tnt.x) < 200).length : 0;
-      const span = tnt && (crowd >= 2 || spans.length === 1) ? tnt : by(spans.filter((s) => s !== tnt), player.x);
+      const firework = spans.find((s) => s.kind === 'firework');
+      const crowd = firework ? live.filter((z) => Math.abs(z.x - firework.x) < 200).length : 0;
+      const span = firework && (crowd >= 2 || spans.length === 1) ? firework : by(spans.filter((s) => s !== firework), player.x);
       const target = by(live, player.x);
       const dx = target.x - player.x;
       const go = (x, slack = 14) => {
@@ -454,7 +454,7 @@ function makeBot(kind, run) {
           this.attackTimer = ATTACK_INTERVAL;
         }
       };
-      if (span.kind !== 'tnt') {
+      if (span.kind !== 'firework') {
         // Just past its end, on the side the target is not on: a lunge has to cross it.
         // Whoever will not come across (a spitter) gets fetched.
         const side = target.x >= span.x ? -1 : 1;

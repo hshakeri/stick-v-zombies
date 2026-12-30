@@ -3,15 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { Zombie } from '../js/entities/zombies.js?v=11.4';
-import { projectiles } from '../js/entities/projectiles.js?v=11.4';
-import { enforceWindupCap, isWindingUp } from '../3d/js/game_feel.js?v=3.6';
+import { Zombie } from '../js/entities/zombies.js?v=11.5';
+import { projectiles } from '../js/entities/projectiles.js?v=11.5';
+import { enforceWindupCap, isWindingUp } from '../3d/js/game_feel.js?v=3.7';
 import { DIFFICULTIES, DIFFICULTY_SETTING, MIN_TELL, STORY_OFFER_LOSSES, StoryOffer, difficulty, setDifficulty, tellTime } from '../3d/js/difficulty.js?v=1.0';
-import { stepWorldPlay } from '../3d/js/world_play.js?v=1.7';
+import { stepWorldPlay } from '../3d/js/world_play.js?v=1.8';
 import {
   ANSWERS, BREAKOUT, LUNGES, STUCK_TIME, TOUGHER_FROM, answerCounts, countAttackers, drawLesson, findAnswer, hasLearned, isCommitted,
   isHeavyMove, isStriking, lessonTarget, lessonText, loadAnswers, onPerfectDodge, resetAnswers, returnAcid, stageThreat, stopLunge, withStrike
-} from '../3d/js/fight_questions.js?v=1.7';
+} from '../3d/js/fight_questions.js?v=1.8';
 
 createFightSim({ dom: true }); // installs the whole feel layer once
 const CAM = { addShake() {}, addHitstop() {} };
@@ -180,16 +180,16 @@ test('Answers: rolling at the last moment buries a brute\'s fist', () => {
   assert.equal(isCommitted(z), false);
 });
 
-test('Answers: a warden loses its shield to a weapon, and a grab finishes the lesson', () => {
-  const { z, player, until } = rig('warden');
+test('Answers: a doorman loses its shield to a weapon, and a grab finishes the lesson', () => {
+  const { z, player, until } = rig('doorman');
   z.hp = z.maxHp = 900;
   until(() => z.lungeTell);
   heavy(player, z);
   assert.equal(z.hasShield, false);
-  assert.equal(hasLearned('warden'), false, 'half the answer');
+  assert.equal(hasLearned('doorman'), false, 'half the answer');
   assert.equal(lessonTarget([z], player), null, 'the lesson makes room for SHIELD DOWN! GRAB!');
   z.die(true);
-  assert.ok(hasLearned('warden'));
+  assert.ok(hasLearned('doorman'));
 });
 
 test('Answers: acid goes back to whoever spat it', () => {

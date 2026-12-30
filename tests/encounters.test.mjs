@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { WaveDirector } from '../js/systems/waves.js?v=11.4';
+import { WaveDirector } from '../js/systems/waves.js?v=11.5';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.5';
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.8';
-import { paceEncounter } from '../3d/js/encounters.js?v=1.3';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=14.1';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=13.9';
+import { paceEncounter } from '../3d/js/encounters.js?v=1.4';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=14.2';
 import { createFightSim, runStageSmoke, unreadableHits } from './support/fight-sim.mjs';
 
 function campaignDirector() {
@@ -49,7 +49,7 @@ test('campaign pacing changes only intra-pack delays, preserving recipes and bos
 test('new threats get a lead before their escort and the first ranged lesson stays readable', () => {
   const director = campaignDirector();
   for (const [stage, type] of [[1, 'walker'], [2, 'crawler'], [3, 'spitter'], [4, 'brute'],
-    [6, 'boom_bug'], [12, 'stalker'], [12, 'warden']]) {
+    [6, 'boom_bug'], [12, 'stalker'], [12, 'doorman']]) {
     director.startWave(stage);
     const front = director.spawnQueue.find(entry => entry.type === type);
     assert.equal(director.spawnQueue.find(entry => entry.packIndex === front.packIndex), front);
@@ -67,7 +67,7 @@ test('the bass drop accelerates in every pack and the perimeter guards arrive on
     const packs = new Set(director.spawnQueue.map(entry => entry.packIndex));
     for (const index of packs) {
       const pack = director.spawnQueue.filter(entry => entry.packIndex === index);
-      const heavies = pack.filter(entry => ['warden', 'brute'].includes(entry.type));
+      const heavies = pack.filter(entry => ['doorman', 'brute'].includes(entry.type));
       if (stage === 30) {
         assert.deepEqual(pack.slice(0, -1).map(entry => entry.delay), [1, 0.5, 0.25]);
         assert.ok(heavies.length <= 1);

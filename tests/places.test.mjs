@@ -7,17 +7,17 @@ import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 installStubDom();
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
 const THREE = await import('../3d/lib/three.module.min.js');
-const { drawPlacePlatform2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS } = await import('../2d/places2d.js?v=1.0');
-const { getDepthProfile2D } = await import('../2d/depth2d.js?v=11.9');
-const { bursts, isLooseFile, isPlaceTile, opens, paintPlaceTile, PLACE_PALETTES } = await import('../3d/js/place_tiles.js?v=1.0');
-const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=1.0');
-const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.0');
-const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=13.9');
-const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.3');
-const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.8');
-const { stageRules } = await import('../3d/js/stage_rules.js?v=1.4');
-const { ROUTE } = await import('../3d/js/route.js?v=1.6');
-const { waves } = await import('../js/systems/waves.js?v=11.4');
+const { drawPlacePlatform2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS } = await import('../2d/places2d.js?v=1.1');
+const { getDepthProfile2D } = await import('../2d/depth2d.js?v=12.0');
+const { bursts, isLooseFile, isPlaceTile, opens, paintPlaceTile, PLACE_PALETTES } = await import('../3d/js/place_tiles.js?v=1.1');
+const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=1.2');
+const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.1');
+const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.0');
+const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.4');
+const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.9');
+const { stageRules } = await import('../3d/js/stage_rules.js?v=1.5');
+const { ROUTE } = await import('../3d/js/route.js?v=1.7');
+const { waves } = await import('../js/systems/waves.js?v=11.5');
 
 const PLACES = [[18, 'drawing_vault'], [19, 'back_cover'], [20, 'updraft'], [21, 'hushabye_city'], [22, 'thyme_garden'], [26, 'spillover']];
 
@@ -96,14 +96,14 @@ test('Place tiles: every tile covers its square and none looks like another', ()
     assert.equal(drawn.has(look), false, `${kind} looks like ${drawn.get(look)}`);
     drawn.set(look, kind);
   }
-  assert.equal(paintPlaceTile(notebook().ctx, 'tnt_block'), false);
+  assert.equal(paintPlaceTile(notebook().ctx, 'firework_box'), false);
 });
 
 test('The Spillover: the loose files take the blows the old blocks took', () => {
   assert.ok(SPILLOVER_BLOCKS.every((b) => isLooseFile(b.texKey)));
   assert.deepEqual(SPILLOVER_BLOCKS.filter((b) => b.armedOnHit).map((b) => b.texKey), ['zip_bomb', 'error_dialog']);
-  assert.ok(bursts('tnt_block') && bursts('zip_bomb') && !bursts('folder'));
-  assert.ok(opens('lucky_block') && opens('error_dialog') && !opens('zip_bomb'));
+  assert.ok(bursts('firework_box') && bursts('zip_bomb') && !bursts('folder'));
+  assert.ok(opens('present') && opens('error_dialog') && !opens('zip_bomb'));
 });
 
 test('The Drawing Vault: the locks open as the room empties, and the last one with the goal', () => {

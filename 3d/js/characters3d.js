@@ -7,7 +7,7 @@
 // and the mouth.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from './character_acts.js?v=1.8';
+import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from './character_acts.js?v=1.9';
 
 const HEAD = 0.34;
 const TAU = Math.PI * 2;

@@ -1,6 +1,8 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=11.4';
+import { strikeTime } from '../../js/entities/stickman.js?v=11.5';
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.6';
+import { ball, box, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
+import { drawDoor } from './doorman.js?v=1.0';
+import { getVoxelTexture } from './textures3d.js?v=11.7';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
 
 export const SHOULDER_Y = 1.60;
@@ -122,7 +124,7 @@ export function buildVoxelWeaponMesh(weaponType) {
     const rodMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.55, roughness: 0.3 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.7, roughness: 0.2, emissive: 0x553300 });
     const cmdMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('command_block'),
+      map: getVoxelTexture('button_box'),
       emissive: 0xff8800,
       emissiveIntensity: 0.35
     });
@@ -307,6 +309,35 @@ function sampleStrike(out, clip, t) {
     out.thighR = Math.atan2(rear, height) + out.kneeR * .5;
   }
   return out;
+}
+
+/** The doorman's door: a slab with the 2D drawing on both sides. */
+function buildDoor3D() {
+  const door = new THREE.Group();
+  box(door, matte(0x8a4b2b, 0.8), 1.02, 2.02, 0.12, 0, 0, 0);
+  const face = paintedMat(116, 208, (c) => {
+    c.scale(2, 2);
+    c.translate(28, 101);
+    c.lineJoin = c.lineCap = 'round';
+    drawDoor(c);
+  }, 0.75);
+  for (const side of [1, -1]) {
+    const sheet = put(door, new THREE.PlaneGeometry(1.14, 2.06), face, 0, 0, side * 0.066);
+    if (side < 0) sheet.rotation.y = Math.PI;
+    face.transparent = true;
+  }
+  tube(door, matte(0xf0bd52, 0.4, 0.2), 0.07, 0.07, 0.16, -0.38, -0.02, 0.1).rotation.x = Math.PI / 2;
+  return door;
+}
+function buildCap3D() {
+  const cap = new THREE.Group();
+  const gold = matte(0xf0bd52, 0.45, 0.15);
+  tube(cap, matte(0xb3283c, 0.8), 0.27, 0.3, 0.26, 0, 0.13, 0);
+  tube(cap, gold, 0.33, 0.33, 0.08, 0, 0, 0);
+  ball(cap, gold, 0.05, 0, 0.12, 0.29);
+  cap.position.set(0, 0.3, 0.02);
+  cap.rotation.x = -0.12;
+  return cap;
 }
 
 export class StickRig3D {
@@ -590,30 +621,18 @@ export class StickRig3D {
   }
 
   attachZombieVoxelProps(type) {
-    if (type === 'shieldbearer' || type === 'warden') {
-      const isWarden = type === 'warden';
-      const shieldMat = new THREE.MeshStandardMaterial({
-        color: isWarden ? 0x1d3b32 : 0x263845,
-        metalness: 0.5,
-        roughness: 0.3,
-        emissive: isWarden ? 0x0d9488 : 0x0284c7,
-        emissiveIntensity: 0.25
-      });
-      const rimMat = new THREE.MeshStandardMaterial({
-        color: isWarden ? 0x5eead4 : 0x7dd3fc,
-        emissive: isWarden ? 0x2dd4bf : 0x38bdf8,
-        emissiveIntensity: 0.4
-      });
+    if (type === 'doorman') {
+      this.shield = buildDoor3D(); // game3d.js lets it fall when it comes off
+      this.shield.position.set(0, -0.1, 0.5);
+      this.chest.add(this.shield);
+      this.headGroup.add(buildCap3D());
+    } else if (type === 'shieldbearer') {
+      const shieldMat = new THREE.MeshStandardMaterial({ color: 0x263845, metalness: 0.5, roughness: 0.3, emissive: 0x0284c7, emissiveIntensity: 0.25 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.4 });
       const shieldGroup = new THREE.Group();
-      const plate = new THREE.Mesh(
-        new THREE.BoxGeometry(isWarden ? 1.05 : 0.85, isWarden ? 1.85 : 1.45, 0.16),
-        shieldMat
-      );
-      const rim = new THREE.Mesh(
-        new THREE.BoxGeometry(isWarden ? 1.12 : 0.92, 0.12, 0.2),
-        rimMat
-      );
-      rim.position.y = isWarden ? 0.8 : 0.62;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.45, 0.16), shieldMat);
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.2), rimMat);
+      rim.position.y = 0.62;
       shieldGroup.add(plate, rim);
       shieldGroup.position.set(0, -0.1, 0.48);
       this.chest.add(shieldGroup);
@@ -630,14 +649,14 @@ export class StickRig3D {
       this.chest.add(sac);
     } else if (type === 'boom_bug') {
       const tntMat = new THREE.MeshStandardMaterial({
-        map: getVoxelTexture('tnt_block'),
+        map: getVoxelTexture('firework_box'),
         emissive: 0xff5500,
         emissiveIntensity: 0.35
       });
-      const tnt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), tntMat);
-      tnt.position.set(0, -0.05, 0.05);
-      this.chest.add(tnt);
-      this.boomCore = tnt;
+      const firework = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), tntMat);
+      firework.position.set(0, -0.05, 0.05);
+      this.chest.add(firework);
+      this.boomCore = firework;
     } else if (type === 'stalker') {
       const glitchMat = new THREE.MeshBasicMaterial({ color: 0xd946ef });
       this.glitchShards = new THREE.Group();
@@ -1675,7 +1694,7 @@ export class LuckyOrbRig3D {
     this.center.add(this.coreSphere);
 
     const cageMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('lucky_block'),
+      map: getVoxelTexture('present'),
       transparent: true,
       opacity: 0.82,
       roughness: 0.3
@@ -1715,8 +1734,8 @@ export class LuckyOrbRig3D {
 export function createTurretMesh3D() {
   const group = new THREE.Group();
   const baseMat = new THREE.MeshStandardMaterial({ map: getVoxelTexture('anvil_iron'), roughness: 0.5 });
-  const headMat = new THREE.MeshStandardMaterial({ map: getVoxelTexture('command_block'), roughness: 0.4 });
-  const redstoneMat = new THREE.MeshBasicMaterial({ color: 0xff1744 });
+  const headMat = new THREE.MeshStandardMaterial({ map: getVoxelTexture('button_box'), roughness: 0.4 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xff1744 });
 
   const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.55, 0.9, 6), baseMat);
   stand.position.y = 0.45;
@@ -1726,7 +1745,7 @@ export function createTurretMesh3D() {
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.65, 8), baseMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.set(0, 1.2, 0.68);
-  const torch = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.45, 0.18), redstoneMat);
+  const torch = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.45, 0.18), lampMat);
   torch.position.set(0, 1.9, 0);
 
   group.add(stand, dispenser, barrel, torch);

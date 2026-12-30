@@ -1,10 +1,10 @@
-import { StickFigureRenderer } from './stickman.js?v=11.4';
-import { particles } from '../engine/particles.js?v=11.4';
-import { audio } from '../engine/audio.js?v=11.4';
-import { projectiles } from './projectiles.js?v=11.4';
-import { combat } from '../systems/combat.js?v=11.4';
-import { speech } from '../engine/speech.js?v=11.4';
-import { allies } from './allies.js?v=11.4';
+import { StickFigureRenderer } from './stickman.js?v=11.5';
+import { particles } from '../engine/particles.js?v=11.5';
+import { audio } from '../engine/audio.js?v=11.5';
+import { projectiles } from './projectiles.js?v=11.5';
+import { combat } from '../systems/combat.js?v=11.5';
+import { speech } from '../engine/speech.js?v=11.5';
+import { allies } from './allies.js?v=11.5';
 const ARENA_LEFT = -980;
 const ARENA_RIGHT = 980;
 function clamp(value, min, max) {
@@ -105,7 +105,7 @@ export class KingOrange {
 	  camera?.addShake?.(0.42);
 	  camera?.addZoomPunch?.(0.05);
 	  particles.addShockwave(this.x, this.y - 38, 190, '#ffb020', 10);
-	  particles.addTextBanner(this.x, this.y - 105, 'COMMAND BLOCK ONLINE', '#ffcc33');
+	  particles.addTextBanner(this.x, this.y - 105, 'ALL BUTTONS ONLINE', '#ffcc33');
 	  this.sayCorpus('phase', 1.55);
 	} else if (this.phase === 2 && ratio <= 0.33) {
 	  this.phase = 3;
@@ -225,7 +225,7 @@ export class KingOrange {
 			this.x + this.facing * 42,
 			shotY,
 			this.facing,
-			highLane ? 'gold' : 'obsidian',
+			highLane ? 'gold' : 'ink_stone',
 			highLane ? 12 : 14,
 			this.projectileOwner
 		  );

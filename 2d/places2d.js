@@ -1,14 +1,14 @@
-// Six places in 2D: The Drawing Vault (18), The Back Cover (19), The Updraft (20),
-// Hushabye City (21), Thyme Garden (22) and The Spillover (26). Each has a room that runs
+// Our own places in 2D: The Drawing Vault (18), The Back Cover (19), The Updraft (20),
+// Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.0';
-import { drawStar } from '../3d/js/place_tiles.js?v=1.0';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.0';
+import { drawStar } from '../3d/js/place_tiles.js?v=1.1';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.2';
 import {
-  drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
+  drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
-  drawPaperRolls, drawPaperSun, drawPile, drawPlatformFace, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting
-} from '../3d/js/place_props.js?v=1.0';
+  drawPaperRolls, drawPaperSun, drawPile, drawPlatformFace, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
+} from '../3d/js/place_props.js?v=1.1';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -292,6 +292,93 @@ function thyme(c) {
   }
 }
 
+// --- 25 -------------------------------------------------------------------------
+const HILLS = Object.freeze([[-1080, 320, 170, '#b9e39a'], [-760, 280, 130, '#a7d98a'], [-520, 300, 190, '#a7d98a'], [-120, 340, 150, '#b9e39a'], [160, 220, 120, '#a7d98a'], [470, 260, 170, '#b9e39a'], [800, 300, 140, '#a7d98a'], [1080, 280, 190, '#b9e39a']]);
+const TREES = Object.freeze([[-1010, 170, 66], [-835, 130, 52], [-575, 150, 62], [-300, 120, 50], [-215, 175, 60], [330, 150, 56], [585, 170, 64], [760, 130, 50], [930, 180, 66], [1060, 140, 54]]);
+const VILLAGE_CLOUDS = Object.freeze([[-900, -500, 0.7], [-560, -400, 0.6], [-180, -560, 0.75], [60, -480, 0.6], [420, -540, 0.7], [860, -430, 0.65]]);
+function villageThings(c, r, painted) {
+  const near = (x, half) => r.sees(x, half) && (painted ? x - half < village.edge + 60 : x + half > village.edge - 60);
+  for (const [x, w, h, color] of HILLS) {
+    if (!near(x, w)) continue;
+    c.beginPath();
+    c.ellipse(x, 0, w, h, 0, Math.PI, 0);
+    if (painted) {
+      c.fillStyle = color;
+      c.fill();
+    } else {
+      c.lineWidth = 2.6;
+      c.strokeStyle = '#9aa1b3';
+      c.stroke();
+    }
+  }
+  for (const [x, h, size] of TREES) if (near(x, size * 1.2)) at(c, x, 0, () => drawCrayonTree(c, h, size, painted), 1, r.calm ? 0 : Math.sin(r.t * 0.8 + x) * 0.012);
+  if (near(0, 190)) at(c, 0, 0, () => drawWorkshop(c, painted));
+}
+/** Everything right of the edge of the paint. */
+function paperSide(c, r) {
+  c.beginPath();
+  c.moveTo(edgeAt(TOP - 60), TOP - 60);
+  for (let y = TOP; y <= 440; y += 38) c.lineTo(edgeAt(y), y);
+  c.lineTo(r.x1 + 300, 440);
+  c.lineTo(r.x1 + 300, TOP - 60);
+  c.closePath();
+}
+function halfDrawn(c, r) {
+  // The painted side
+  const { edge } = village;
+  if (edge + 60 > r.x0) {
+    if (r.sees(-430, 100)) at(c, -430, -520, () => drawCrayonSun(c, r.calm ? 0 : r.t));
+    for (let i = 0; i < VILLAGE_CLOUDS.length; i++) {
+      const [x, y, s] = VILLAGE_CLOUDS[i];
+      if (r.sees(x, 110)) at(c, x + (r.calm ? 0 : Math.sin(r.t * 0.3 + i) * 14), y, () => drawPaperCloud(c, '#cfe8f6'), s);
+    }
+    villageThings(c, r, true);
+    rect(c, r.x0, 0, r.x1 - r.x0, 420, '#7fcf5a');
+    c.beginPath();
+    c.moveTo(r.x0 - 30, 0);
+    cells(r.x0, r.x1, 22, (x, i) => {
+      c.quadraticCurveTo(x + 6, -13 - (((i % 3) + 3) % 3) * 2, x + 11, -1);
+      c.quadraticCurveTo(x + 17, -9, x + 22, 0);
+    }, 22);
+    c.lineTo(r.x1 + 44, 12);
+    c.lineTo(r.x0 - 30, 12);
+    c.fillStyle = '#7fcf5a';
+    c.fill();
+    c.beginPath();
+    cells(r.x0, r.x1, 33, (x, i) => {
+      const y = 24 + (((i * 13) % 60) + 60) % 60;
+      c.moveTo(x, y);
+      c.lineTo(x + 16, y - 2);
+    });
+    c.lineWidth = 3;
+    c.strokeStyle = '#5fae3f';
+    c.stroke();
+  }
+  // The side that is still a sheet of paper
+  if (edge - 60 < r.x1) {
+    c.save();
+    paperSide(c, r);
+    c.clip();
+    rect(c, Math.max(r.x0 - 20, edge - 70), TOP - 60, r.x1 - r.x0 + 200, 560 - TOP, '#fffaf0');
+    c.beginPath();
+    for (let y = TOP + 20; y < 420; y += 34) {
+      c.moveTo(Math.max(r.x0 - 20, edge - 70), y);
+      c.lineTo(r.x1 + 20, y);
+    }
+    c.lineWidth = 1.6;
+    c.strokeStyle = 'rgba(90, 140, 220, 0.24)';
+    c.stroke();
+    villageThings(c, r, false);
+    c.restore();
+    // The pencil works along the edge
+    if (edge < 1160) {
+      const y = -210 + (r.calm ? 0 : Math.sin(r.t * 0.9) * 150);
+      at(c, edgeAt(y), y, () => drawBigPencil(c), 0.8, -0.62 + (r.calm ? 0 : Math.sin(r.t * 7) * 0.05));
+    }
+  }
+  line(c, [r.x0, 1, r.x1, 1], INK, 3);
+}
+
 // --- 26 -------------------------------------------------------------------------
 const PILES = Object.freeze([[-1230, 210, 340, 1], [-1010, 160, 420, 0], [-840, 190, 280, 1], [-640, 180, 395, 0], [-452, 150, 300, 1], [-120, 240, 372, 0], [116, 140, 270, 1], [330, 150, 330, 0], [488, 170, 420, 1], [668, 190, 300, 0], [868, 160, 400, 1], [1040, 210, 330, 0]]);
 const FALLS = Object.freeze([[-720, 3, 340, '#6fe0ff', 62], [-226, 3, 385, '#ffb14a', 40], [270, 3, 365, '#6fe0ff', 62], [705, 3, 320, '#ffb14a', 40]]);
@@ -362,13 +449,14 @@ const PLACES = Object.freeze({
   updraft: { draw: updraft, sky: [0, '#5fb4e8', 0.55, '#a9dcf2', 1, '#fbe3c0'], sign: 'SKY://THE_UPDRAFT — PLEASE MIND THE STRINGS', ink: '#1f5a80' },
   hushabye_city: { draw: city, sky: [0, '#070d20', 0.7, '#122a44', 1, '#17384f'], sign: 'CITY://HUSHABYE — QUIET HOURS: ALL OF THEM', ink: '#8fe3ee' },
   thyme_garden: { draw: garden, sky: [0, '#2f3f3c', 0.55, '#5c7362', 1, '#a9a878'], sign: 'GARDEN://THYME — KEEP AN EYE ON THE CLOCK', ink: '#ffe9bd' },
+  pencil_village: { draw: halfDrawn, solid: true, sky: [0, '#8fd3f5', 0.6, '#d6eefa', 1, '#fff6e0'], sign: 'PAGE://HALF_DRAWN_VILLAGE — WET INK, MIND THE EDGE', ink: '#1f5a80' },
   spillover: { draw: spill, sky: [0, '#150b38', 0.6, '#2b1560', 1, '#3b1a6e'], sign: 'SCREEN://THE_SPILLOVER — X: 9,999,999 + 1', ink: '#ff9df2' }
 });
 export const isPlace = (theme) => Object.hasOwn(PLACES, theme);
 const NO_POOLS = Object.freeze([]);
 const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
 
-/** Draws the room of one of the six places. False for every other theme. */
+/** Draws the room of one of our own places. False for every other theme. */
 export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   const place = PLACES[stages.theme];
   if (!place) return false;
@@ -452,6 +540,7 @@ export const PLACE_DISTANCES = Object.freeze({
   updraft: far('#ffffff', '#ffe9a8', '95, 180, 232', '255, 255, 255', '255, 240, 214', '#ffffff', 'paper_skies'),
   hushabye_city: far('#8fe3ee', '#27446f', '7, 13, 32', '22, 52, 82', '40, 96, 124', '#ffe2a0', 'sleepy_roofs'),
   thyme_garden: far('#e6dfbd', '#6f8a55', '47, 63, 60', '120, 140, 108', '190, 184, 130', '#fffaf0', 'clock_hedges'),
+  pencil_village: far('#a7d98a', '#74c04f', '143, 211, 245', '214, 238, 250', '255, 246, 224', '#ffffff', 'paper_skies'),
   spillover: far('#e879f9', '#6fe0ff', '21, 11, 56', '88, 40, 150', '80, 120, 200', '#ff9df2', 'window_piles')
 });
 
@@ -463,5 +552,6 @@ export const PLACE_CRATERS = Object.freeze({
   updraft: hole('#6fb6dc', '#4f98c4', '#ff7a59', '#ffffff', '#cde6f4', '#a8d2ea'),
   hushabye_city: hole('#08131f', '#040a12', '#8fe3ee', '#27446f', '#1d4f66', '#0f2c3d'),
   thyme_garden: hole('#251a14', '#120c09', '#93b25f', '#7d9a55', '#5f4a3c', '#3d2f27'),
+  pencil_village: hole('#8a5830', '#5c3a1e', '#74c04f', '#7fcf5a', '#a8703f', '#8a5830'),
   spillover: hole('#120a2e', '#070318', '#ff9df2', '#b65adf', '#4c4083', '#241a4c')
 });

@@ -6,8 +6,9 @@
 // and the 2D arena needs none.
 // ============================================================================
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
-import { ACTS, STRIKE_RADIUS, bossActs } from './boss_acts.js?v=1.5';
-import { drawLesson } from './fight_questions.js?v=1.7';
+import { ACTS, STRIKE_RADIUS, bossActs } from './boss_acts.js?v=1.6';
+import { paintPlaceTile } from './place_tiles.js?v=1.1';
+import { drawLesson } from './fight_questions.js?v=1.8';
 
 const stay = (x, y) => ({ x, y, scale: 1 });
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -15,17 +16,19 @@ const FALL = 0.32;
 const FROM = 620;
 
 const box = (c, x, y, w, h, fill, line = 4) => path(c, [x, y, x + w, y, x + w, y + h, x, y + h, x, y], INK, line, fill);
+/** One of the building blocks, with an outline. */
+const tile = (c, kind) => { paintPlaceTile(c, kind, -26, -26, 52); path(c, [-26, -26, 26, -26, 26, 26, -26, 26, -26, -26], INK, 4); };
 /** The things that drop, about 60 px across, drawn around the origin. */
 const DROPS = {
   rock: (c) => { path(c, [-26, 14, -30, -8, -12, -26, 14, -24, 29, -4, 22, 20, -4, 27, -26, 14], INK, 5, '#8d93a6'); path(c, [-14, -10, 2, -16, 12, -6], '#c9cede', 4); path(c, [-6, 10, 6, 14], '#5b6178', 4); },
   blade: (c) => { path(c, [0, 34, -10, 10, -8, -30, 8, -30, 10, 10, 0, 34], INK, 5, '#ff2f4e'); path(c, [0, 24, 0, -22], '#ffc2cb', 3); path(c, [-18, -30, 18, -30], INK, 8); },
-  block: (c) => { box(c, -25, -25, 50, 50, '#e07b26', 5); box(c, -14, -14, 28, 28, '#ffb45e', 3); path(c, [-7, 0, 7, 0], INK, 4); path(c, [0, -7, 0, 7], INK, 4); },
-  tnt: (c, t) => { box(c, -24, -22, 48, 46, '#e23b34', 5); c.fillStyle = PAPER; c.fillRect(-22, -7, 44, 15); c.fillStyle = INK; c.font = "900 14px 'Trebuchet MS', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TNT', 0, 1); path(c, [0, -22, 7, -33], INK, 4); spark(c, 8, -36, 7 + 2 * Math.sin(t * 40), '#ffd23f'); },
+  block: (c) => tile(c, 'button_box'),
+  firework: (c, t) => { tile(c, 'firework_box'); path(c, [0, -27, 7, -37], INK, 4); spark(c, 8, -40, 7 + 2 * Math.sin(t * 40), '#ffd23f'); },
   yarn: (c) => { c.beginPath(); c.arc(0, 0, 25, 0, Math.PI * 2); c.fillStyle = '#ff7ab0'; c.fill(); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); path(c, [-20, -8, 0, -14, 20, -4], '#ffd0e2', 4); path(c, [-20, 6, 2, 0, 20, 10], '#ffd0e2', 4); path(c, [18, 18, 30, 24, 40, 16], INK, 4); },
   dice: (c) => { box(c, -23, -23, 46, 46, '#fff4c9', 5); c.fillStyle = '#d0217a'; for (const [x, y] of [[-10, -10], [10, -10], [0, 0], [-10, 10], [10, 10]]) { c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill(); } },
   crystal: (c) => { path(c, [0, -32, 18, -8, 12, 24, -12, 24, -18, -8, 0, -32], INK, 5, '#d77bff'); path(c, [0, -26, 0, 20], '#f7dcff', 3); path(c, [-14, -8, 14, -8], '#f7dcff', 3); },
   branch: (c) => { path(c, [-30, 12, -8, 4, 6, -10, 30, -18], INK, 15); path(c, [-30, 12, -8, 4, 6, -10, 30, -18], '#b9a58a', 8); path(c, [-4, 2, 4, 20], INK, 10); path(c, [-4, 2, 4, 20], '#b9a58a', 5); c.fillStyle = '#ff8a2a'; c.fillRect(8, -16, 7, 7); },
-  chunk: (c) => { box(c, -25, -25, 50, 50, '#7a5230', 5); c.fillStyle = '#5fbf4a'; c.fillRect(-22.5, -22.5, 45, 13); c.fillStyle = '#5c3b20'; c.fillRect(-12, 0, 9, 9); c.fillRect(8, 8, 9, 9); },
+  chunk: (c) => tile(c, 'doodle_lawn'),
   window: (c) => { box(c, -31, -23, 62, 46, '#0a2430', 5); c.fillStyle = '#67e8f9'; c.fillRect(-28.5, -20.5, 57, 11); path(c, [-8, -2, 8, 14], '#ff5470', 5); path(c, [8, -2, -8, 14], '#ff5470', 5); },
   fire: (c, t) => { const w = 3 * Math.sin(t * 30); path(c, [0, 26, -21, 8, -13 + w, -14, -3, -4, 3 + w, -31, 14, -8, 21, 6, 0, 26], INK, 5, '#ff7a1a'); path(c, [0, 20, -9, 8, 0, -8, 9, 8, 0, 20], '#ffd23f', 1, '#ffd23f'); },
   pixel: (c) => { box(c, -20, -20, 40, 40, '#3f8cff', 5); c.fillStyle = '#bfe0ff'; c.fillRect(-12, -12, 10, 10); c.fillStyle = '#ffd23f'; c.fillRect(2, 2, 10, 10); }

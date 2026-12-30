@@ -5,8 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
-import { SCENES } from '../3d/js/story.js?v=1.8';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.8';
+import { SCENES } from '../3d/js/story.js?v=1.9';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.9';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,10 +33,10 @@ import {
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=14.1';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=3.0';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.5';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.8';
+} from '../3d/js/gameplay_features.js?v=14.2';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=3.1';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.6';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.9';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
@@ -145,7 +145,7 @@ test('Registry: boss death lines come from the rows; ordinary enemies keep their
   assert.equal(formatAttackerDeathMessage({ type: 'light_sleeper', actionKind: 'sleeper_sonic' }), "The Second Coming was obliterated by The Light Sleeper's Sonic Boom");
   assert.equal(formatAttackerDeathMessage({ type: 'long_error', state: 'rift_scream' }), "The Second Coming was consumed by The Long Error's Rift Scream");
   assert.equal(formatAttackerDeathMessage({ type: 'titan_boss' }), 'The Second Coming was smashed by Titan Undead');
-  assert.equal(formatAttackerDeathMessage({ type: 'warden' }), 'The Second Coming was battered by Warden Zombie');
+  assert.equal(formatAttackerDeathMessage({ type: 'doorman' }), 'The Second Coming was shown the door by a Doorman');
   for (const row of BOSS_REGISTRY) {
     if (row.death) assert.equal(formatAttackerDeathMessage({ type: row.type }), row.death);
   }

@@ -1,11 +1,12 @@
-// What moves in the six places because of the fight: the locks of the vault, the wind over
-// the paper sky, the stars of the quilt. Both editions step it with the stage and read it.
-import { waves } from '../../js/systems/waves.js?v=11.4';
-import { stageRules } from './stage_rules.js?v=1.4';
+// What moves in our own places because of the fight: the locks of the vault, the wind over
+// the paper sky, the stars of the quilt, the paint in the village. Both editions step it with the stage and read it.
+import { waves } from '../../js/systems/waves.js?v=11.5';
+import { village } from './place_props.js?v=1.1';
+import { stageRules } from './stage_rules.js?v=1.5';
 
 export const STAR_GAP = 186;   // px between two stars of the quilt
 const STARS = 12;              // to each side of the middle one
-const NOISY = new Set(['drawing_vault', 'updraft', 'hushabye_city']);
+const NOISY = new Set(['drawing_vault', 'updraft', 'hushabye_city', 'pencil_village']);
 
 export const placeLife = {
   locks: 0,      // of twelve
@@ -13,6 +14,7 @@ export const placeLife = {
   wind: 0.15,    // -1 to 1
   spin: 0,       // the pinwheels
   stars: new Float32Array(STARS * 2 + 1),
+  paint: 0.38,   // how much of the village is coloured in, 0 to 1
   _stage: 0,
   _most: 0,
   _time: 0,
@@ -23,9 +25,15 @@ export const placeLife = {
     this.wind = 0.15;
     this.spin = 0;
     this.stars.fill(0);
+    this.setPaint(0.38);
     this._stage = stage;
     this._most = 0;
     this._time = 0;
+  },
+
+  setPaint(k) {
+    this.paint = k;
+    village.edge = -760 + k * 2160; // past both ends of the stage at 0 and 1
   },
 
   /** How bright the star nearest to x is, 0 to 1. */
@@ -59,6 +67,11 @@ export const placeLife = {
       const want = s?.state === 'blow' ? s.dir : (s?.state === 'warn' ? s.dir * 0.4 : 0.15);
       this.wind += (want - this.wind) * Math.min(1, dt * 4);
       this.spin += dt * this.wind * 9;
+    } else if (theme === 'pencil_village') {
+      // The rule of the stage: three houses, drawn back a piece at a time (rule_book.js)
+      const drawn = stageRules.rule ? stageRules.goal || 0 : 0.6;
+      const want = stages.isObjectiveComplete ? 1 : Math.max(0.05, Math.min(0.9, (drawn - 0.3) / 0.7));
+      this.setPaint(this.paint + (want - this.paint) * Math.min(1, dt * 1.8));
     } else {
       for (let i = 0; i < this.stars.length; i++) this.stars[i] = Math.max(0, this.stars[i] - dt * 1.3);
       this.hear(player);

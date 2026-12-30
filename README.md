@@ -93,7 +93,7 @@ Clearing a stage also reveals its **◇ Encore** on the map. Try the trick on a 
 | The counterfeit king | 11–14 | Free the king, chase the real browser tab and turn on the stalkers when they blink behind you. |
 | The golden door | 15–18 | Read the replay bosses’ landing rings, count the golden bounces and cross the vault on the trolley. |
 | The quiet side | 19–23 | Watch the dragon’s low pass, follow the song through the sky and face the old clock in the garden. |
-| Echoes in the sand | 24–27 | Kick a minecart into the crowd, cross the world’s edge and strike the Tide Chime. |
+| Echoes in the sand | 24–27 | Kick a toy wagon into the crowd, cross the world’s edge and strike the Tide Chime. |
 | The last edit | 28–34 | Hit Pause, Skip and Present in their arenas. Break through the tower and recover the final frame at the mainframe. |
 
 ### The story
@@ -117,7 +117,7 @@ The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/enc
 6. **Shieldbearers**: Armored zombies that blunt light attacks from the front; flank them or use a heavy move.
 7. **Boom-Bugs**: Volatile zombies with a visible countdown ring. Interrupt them or dodge the comic burst.
 8. **Glitch Stalkers** (stage 12+): Purple corrupted sprinters that blink-teleport through your attacks — turn around fast, or set them up with stuns.
-9. **Wardens** (stage 12+): Tower-shielded brutes. Flank them or answer with heavy moves.
+9. **Doormen** (stage 12+): Brutes who carry their own door. Flank them or answer with heavy moves.
 10. **The Titan Undead (Boss)**: A multi-phase giant with enrage phases, seismic stomps, a telegraphed cross-arena leap, and its own war cries.
 11. **H4C3R (Final Boss)**: Fights in three phases. In the last one, the fork bomb, every attack starts a second before the boss rests. Save your counterattack for the pause after the pair.
 
@@ -138,7 +138,7 @@ Enemies warn you (a crouch under a `!`), then commit. Punches hurt a lunging ene
 | Brute | A long lunge | Roll at the last moment and its fist gets stuck |
 | Boom-Bug | Lights its fuse and runs at you | ↑ + hit launches it into its friends |
 | Glitch Stalker | Blinks behind you | Turn and hit |
-| Warden | A shield charge | Break the shield with a weapon, then grab |
+| Doorman | A charge behind the door | Take the door off with a weapon, then grab |
 | Smudge (from stage 20) | Rubs out your lines and the platform you stand on | Draw a line: it stops to wipe it, with its back open |
 | Copycat (from stage 27) | Does your last move, and is ready for it | Any other move |
 
@@ -167,7 +167,7 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 | 20 | The Updraft | Tailwind | Hit them while the wind blows and they fly off the island. |
 | 23 | Ice Caves | Thin ice | Whoever you knock back slides into the others. |
 | 24 | Desert Pyramid | Under the sand | They dig. Hit the mound when it stops, not before. |
-| 25 | Overworld | **Shelter the village** | They pull the houses apart. Each knock-out draws a piece back. |
+| 25 | Half-Drawn Village | **Shelter the village** | They pull the houses apart. Each knock-out draws a piece back. |
 | 27 | The Sift | Someone plays it back | Every blow is played back a moment later, in the same place. |
 | 28 | Video Studio | **Ride the scrubber** | Stay with the red dot. New moves bring viewers, and speed. |
 | 29 | Browser Cache | Two tabs | Only the tab in front moves. Hit the switch to swap them. |

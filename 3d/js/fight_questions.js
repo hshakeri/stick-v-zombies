@@ -3,7 +3,7 @@
 //
 // Ordinary enemies used to stroll into punch range and get hit before they
 // attacked: mashing one button won almost every fight. Now
-//  - walkers, shieldbearers, brutes and wardens lunge from outside punch range,
+//  - walkers, shieldbearers, brutes and doormen lunge from outside punch range,
 //    after a warning (LUNGES); the dashes, leaps and spits of the other kinds
 //    keep their moves and get the same treatment;
 //  - a lunge is committed: punches hurt but no longer stop it. A weapon, uppercut,
@@ -15,12 +15,13 @@
 // Like the rest of the feel layer this wraps the core instead of editing it,
 // and it allocates nothing per frame: an enemy's state is scalars on the enemy.
 // ============================================================================
+import { drawDoorman, dropDoor } from './doorman.js?v=1.0';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { audio } from '../../js/engine/audio.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { getStepCrowd } from './crowd_motion.js?v=2.6';
+import { audio } from '../../js/engine/audio.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { getStepCrowd } from './crowd_motion.js?v=2.7';
 import { difficulty, tellTime } from './difficulty.js?v=1.0';
 
 /** The new lunges: how far out they start (px), the warning, the dash, and how much harder than a bite they hit. */
@@ -28,7 +29,7 @@ export const LUNGES = Object.freeze({
   walker: Object.freeze({ reach: 255, tell: 0.45, speed: 700, hit: 2.3, rest: 1.1, pose: 'attack_cross' }),
   shieldbearer: Object.freeze({ reach: 260, tell: 0.5, speed: 680, hit: 2, rest: 1.1, pose: 'attack_jab' }),
   brute: Object.freeze({ reach: 270, tell: 0.65, speed: 720, hit: 1.6, rest: 1.3, pose: 'attack_axe_kick' }),
-  warden: Object.freeze({ reach: 275, tell: 0.65, speed: 720, hit: 1.6, rest: 1.3, pose: 'attack_drill_thrust' }),
+  doorman: Object.freeze({ reach: 275, tell: 0.65, speed: 720, hit: 1.6, rest: 1.3, pose: 'attack_drill_thrust' }),
   smudge: Object.freeze({ reach: 225, tell: 0.6, speed: 620, hit: 1.8, rest: 1.6, pose: 'attack_slide' }),
   copycat: Object.freeze({ reach: 215, tell: 0.5, speed: 640, hit: 1.7, rest: 1.2, pose: 'attack_cross' }) // until it has a move to copy
 });
@@ -47,8 +48,8 @@ export const HEAVY_POWER = 700;          // knockback that counts as a heavy hit
 export const HEAVY_DAMAGE = 60;          // ...or damage, for blows that are not the player's own
 export const BLINK_WINDOW = 0.8;         // s after a stalker's blink that a hit catches it
 export const STUCK_TIME = 1.8;           // a brute dodged at the last moment
-export const STAGGER_TIME = 1.7;         // a warden with its shield broken: long enough to grab
-export const BREAKOUT = Object.freeze({ shieldbearer: 3, brute: 2, warden: 2 }); // hits in a row before it swings back
+export const STAGGER_TIME = 1.7;         // a doorman with its shield broken: long enough to grab
+export const BREAKOUT = Object.freeze({ shieldbearer: 3, brute: 2, doorman: 2 }); // hits in a row before it swings back
 export const TOUGHER_FROM = 4;           // from this stage on, ordinary enemies
 export const TOUGHNESS = 1.25;           // ...have this much more health: time to ask
 export const BUG_LIGHTS_AT = 200;        // px: a boom bug lights its fuse and runs at you
@@ -70,7 +71,7 @@ export const ANSWERS = Object.freeze({
   brute: Object.freeze({ word: 'STUCK!', lesson: 'ROLL AT THE LAST MOMENT', color: '#fb923c', pose: 'attack_axe_kick', squash: 0.82, stun: STUCK_TIME, bonus: 1 }),
   boom_bug: Object.freeze({ word: 'SPECIAL DELIVERY!', lesson: 'LAUNCH IT: ↑ + HIT', color: '#ff9f1c', pose: 'roll', squash: 1, stun: 0, bonus: 1 }),
   stalker: Object.freeze({ word: 'NO HIDING!', lesson: 'IT BLINKS: TURN AND HIT', color: '#e879f9', pose: 'jump_fall', squash: 1, stun: 1.3, bonus: 1.6 }),
-  warden: Object.freeze({ word: 'ACCESS REVOKED!', lesson: 'WEAPON, THEN GRAB', color: '#86efac', pose: 'crouch', squash: 0.9, stun: STAGGER_TIME, bonus: 1.5 }),
+  doorman: Object.freeze({ word: 'ACCESS REVOKED!', lesson: 'WEAPON, THEN GRAB', color: '#86efac', pose: 'crouch', squash: 0.9, stun: STAGGER_TIME, bonus: 1.5 }),
   smudge: Object.freeze({ word: 'WRONG WAY ROUND!', lesson: 'DRAW A LINE: IT STOPS TO WIPE IT', color: '#ff9cb8', pose: 'crouch', squash: 0.7, stun: 1.6, bonus: 2.2 }),
   copycat: Object.freeze({ word: 'NEW MOVE!', lesson: 'USE A MOVE IT IS NOT HOLDING', color: '#7ddcff', pose: 'jump_fall', squash: 1, stun: 1.3, bonus: 1.8 })
 });
@@ -295,7 +296,7 @@ export function findAnswer(z, hit, dir) {
     case 'stalker':
       return z._blinkedAt > 0 ? ANSWERS.stalker : null;
     case 'shieldbearer':
-    case 'warden':
+    case 'doorman':
       return z.hasShield && (z.lungeTell || z.lungeTimer > 0 || z.lungeOpen > 0)
         && (hit.heavy || Math.sign(dir) === z.facing) ? ANSWERS[z.type] : null;
     case 'boom_bug':
@@ -328,6 +329,7 @@ export function payAnswer(z, type, { word = null, x = z?.x, y = z?.y, teaches = 
 function breakShield(z) {
   z.hasShield = false;
   z.shieldFlashTimer = 0.2;
+  dropDoor(z);
   particles.createHitSparks(z.x + z.facing * 22, z.y - 40, 12, '#d7f7ff');
 }
 
@@ -531,7 +533,7 @@ export function installFightQuestions(ZombieClass) {
     // Punching a lit bug does not put it out: it takes the hit and still goes off.
     if (this.type === 'boom_bug' && this.actionPhase === 'windup' && !isHeavyHit(amount, power, crit)) amount = Math.min(amount, this.hp - 1);
     if (this.lungeOpen > 0 && hasPerk('critic')) amount *= hasPair('long_opening', 'critic') ? 1.5 : 1.35;
-    const wardenDown = this.type === 'warden' && answer;
+    const doorDown = this.type === 'doorman' && answer;
     if (answer && this.hasShield) breakShield(this);
     const x = this.x;
     const res = origDamage.call(this, answer ? amount * answer.bonus : amount, dir, power, crit, ...rest);
@@ -541,8 +543,8 @@ export function installFightQuestions(ZombieClass) {
     }
     if (answer) {
       this._blinkedAt = 0;
-      payAnswer(this, this.type, wardenDown ? { word: 'SHIELD DOWN! GRAB!', teaches: false } : undefined);
-      if (wardenDown) this._exposed = true;
+      payAnswer(this, this.type, doorDown ? { word: 'DOOR OFF! GRAB!', teaches: false } : undefined);
+      if (doorDown) this._exposed = true;
     } else breakOut(this);
     return res;
   };
@@ -562,15 +564,16 @@ export function installFightQuestions(ZombieClass) {
   proto.die = function dieWithAnswers(isFinisher, ...rest) {
     const evicted = isFinisher === true && this._exposed && !this.isDead;
     const res = origDie.call(this, isFinisher, ...rest);
-    if (evicted) payAnswer(this, 'warden');
+    if (evicted) payAnswer(this, 'doorman');
     return res;
   };
 
-  // A shield that is gone is not drawn.
+  // A shield that is gone is not drawn; a doorman's door lies on the floor for a while.
   const origSilhouette = proto.drawTypeSilhouette;
   if (typeof origSilhouette === 'function') {
     proto.drawTypeSilhouette = function drawSilhouetteWithoutShield(...args) {
-      if (!this.hasShield && (this.type === 'shieldbearer' || this.type === 'warden')) return undefined;
+      if (this.type === 'doorman') return drawDoorman(args[0], this);
+      if (!this.hasShield && this.type === 'shieldbearer') return undefined;
       return origSilhouette.apply(this, args);
     };
   }

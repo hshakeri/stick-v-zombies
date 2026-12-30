@@ -50,7 +50,7 @@ const stages = {
 // learns its answer (fight_questions.js). Marked here so endless waves and
 // creative spawns never stop to teach.
 const lessons = {
-  2: ['crawler', 'runner'], 3: ['spitter'], 4: ['shieldbearer', 'brute'], 6: ['boom_bug'], 12: ['stalker', 'warden'],
+  2: ['crawler', 'runner'], 3: ['spitter'], 4: ['shieldbearer', 'brute'], 6: ['boom_bug'], 12: ['stalker', 'doorman'],
   20: ['smudge'], 27: ['copycat']
 };
 const taught = new WeakSet();

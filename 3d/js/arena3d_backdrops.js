@@ -5,8 +5,8 @@
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
-import { SIFT_TIDES } from './stage_toy_fx.js?v=2.5';
-import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.3';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=2.6';
+import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.4';
 
 const SCREEN_CHART = Object.freeze([88, 128, 104, 150]);
 function fill(ctx, x, y, w, h, color) {
@@ -427,113 +427,6 @@ export const MONITOR_BACKDROPS = {
     ctx.fillText('SECURITY LEVEL: MAXIMUM', w - 28, h - 24);
   },
 
-  drawOverworldMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Bright Overworld Daylight Sky Gradient
-    const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(0, 0, 0, h) : null;
-    if (grad && typeof grad.addColorStop === 'function') {
-      grad.addColorStop(0, '#1d4ed8');
-      grad.addColorStop(0.42, '#38bdf8');
-      grad.addColorStop(0.78, '#bae6fd');
-      grad.addColorStop(1, '#dcfce7');
-      ctx.fillStyle = grad;
-    } else {
-      ctx.fillStyle = '#38bdf8';
-    }
-    ctx.fillRect(0, 0, w, h);
-
-    // 2. Classic Square Pixel Sun & Glow Halo
-    const sunX = w - 165;
-    const sunY = 48;
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
-    ctx.fillRect(sunX - 18, sunY - 18, 108, 108);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(sunX, sunY, 72, 72);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(sunX + 12, sunY + 12, 48, 48);
-
-    // 3. Pixel-Art Voxel Clouds Drifting Across Sky
-    const t = Number(sm?.stageTime) || 0;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    [
-      { x: 60, y: 62, cw: 148, ch: 26 },
-      { x: 350, y: 88, cw: 192, ch: 30 },
-      { x: 660, y: 54, cw: 136, ch: 24 }
-    ].forEach((c, idx) => {
-      const cx = ((c.x + t * (16 + idx * 4)) % (w + 220)) - 110;
-      ctx.fillRect(cx, c.y, c.cw, c.ch);
-      ctx.fillRect(cx + 28, c.y - 16, c.cw * 0.56, 18);
-    });
-
-    // 4. Distant Voxel Extreme Hills & Snow-Capped Mountain Ridge
-    const hills = [
-      { x: 0, w: 220, top: 228 },
-      { x: 190, w: 240, top: 184 },
-      { x: 400, w: 260, top: 214 },
-      { x: 630, w: 230, top: 174 },
-      { x: 830, w: 220, top: 220 }
-    ];
-    hills.forEach((m) => {
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(m.x, m.top, m.w, h - m.top);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(m.x, m.top, m.w, 18);
-      if (m.top < 195) {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(m.x + 28, m.top - 14, m.w - 56, 18);
-      }
-      ctx.fillStyle = '#784c2a';
-      ctx.fillRect(m.x, m.top + 18, m.w, 26);
-    });
-
-    // 5. Rolling Foreground Grass Meadow & Sparkling River Band
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(0, h - 148, w, 86);
-    ctx.fillStyle = '#8b5a2b';
-    ctx.fillRect(0, h - 122, w, 60);
-    ctx.fillStyle = '#0284c7';
-    ctx.fillRect(260, h - 136, 504, 34);
-    ctx.fillStyle = '#7dd3fc';
-    ctx.fillRect(284, h - 130, 120, 6);
-    ctx.fillRect(540, h - 122, 160, 6);
-
-    // 6. Overworld Campaign Banner & TNT / Outpost Telemetry
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(w / 2 - 430, 18, 860, 134);
-    ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(w / 2 - 430, 18, 860, 134);
-
-    ctx.fillStyle = '#86efac';
-    ctx.font = 'bold 21px monospace';
-    ctx.fillText('CHAPTER 06 // STAGE 25: OVERWORLD — SUNLIT PLAINS & VILLAGE', w / 2, 52);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 31px monospace';
-    ctx.fillText(
-      sm.isObjectiveComplete ? '✓ OVERWORLD SECURED — PORTAL OPEN' : '⛏ DEFEND THE VILLAGE & IGNITE TNT TO BLAST BLOCKS!',
-      w / 2,
-      96
-    );
-
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 18px monospace';
-    ctx.fillText('STRIKE TNT OR PRESS [B] TO PLACE GRASS, COBBLESTONE, OAK PLANKS, CRAFTING TABLE & TNT', w / 2, 132);
-
-    // 7. Overworld Hotbar-Style Footer Bar
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, h - 62, w, 62);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(0, h - 62, w, 5);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText('🏡 OVERWORLD // BROAD DAYLIGHT  •  TNT BLOCK BLASTING ACTIVE', 28, h - 22);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#86efac';
-    ctx.fillText(sm.isObjectiveComplete ? 'VILLAGE STATUS: SAFE' : 'HOSTILE RAID: ACTIVE', w - 28, h - 22);
-  },
-
   drawIceCavesMonitorBackdrop(ctx, w, h, sm) {
     // 1. Subterranean Glacial Cavern Gradient
     const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(0, 0, 0, h) : null;
@@ -631,7 +524,7 @@ export const MONITOR_BACKDROPS = {
   },
 
   drawDesertPyramidMonitorBackdrop(ctx, w, h, sm) {
-    // 1. Warm Torchlit Sandstone Interior Backdrop
+    // 1. Warm Torchlit sand-brick Interior Backdrop
     const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(0, 0, 0, h) : null;
     if (grad && typeof grad.addColorStop === 'function') {
       grad.addColorStop(0, '#1c1006');
@@ -643,7 +536,7 @@ export const MONITOR_BACKDROPS = {
     }
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Sloped Stepped Inner Pyramid Sandstone Masonry Silhouette
+    // 2. Sloped Stepped Inner Pyramid sand-brick Masonry Silhouette
     for (let step = 0; step < 5; step++) {
       const sy = h - 120 - step * 68;
       const bw = 210 - step * 28;
@@ -665,7 +558,7 @@ export const MONITOR_BACKDROPS = {
     ctx.closePath();
     ctx.fill();
 
-    // 4. Iconic Orange & Blue Terracotta Temple Mosaic Emblem in Center
+    // 4. Iconic clay and blue tile Temple Mosaic Emblem in Center
     ctx.fillStyle = '#c25925';
     ctx.fillRect(w / 2 - 86, h - 208, 172, 128);
     ctx.strokeStyle = '#f5e6bf';
@@ -689,16 +582,16 @@ export const MONITOR_BACKDROPS = {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 31px monospace';
     ctx.fillText(
-      sm.isObjectiveComplete ? '✓ PYRAMID VAULT CLEARED — VILLAGE AHEAD!' : '🏜️ RAID THE DESERT PYRAMID & WATCH THE TNT TRAP!',
+      sm.isObjectiveComplete ? '✓ PYRAMID VAULT CLEARED — VILLAGE AHEAD!' : '🏜️ RAID THE DESERT PYRAMID & WATCH THE FIREWORKS!',
       w / 2,
       94
     );
 
     ctx.fillStyle = '#fde68a';
     ctx.font = 'bold 18px monospace';
-    ctx.fillText('CHISELED SANDSTONE & TERRACOTTA SEAL  •  STRIKE VAULT TNT  •  NEXT: OVERWORLD VILLAGE', w / 2, 128);
+    ctx.fillText('SUN BRICKS & A CLAY SEAL  •  LIGHT THE FIREWORKS  •  NEXT: HALF-DRAWN VILLAGE', w / 2, 128);
 
-    // 6. Sandstone & Terracotta Footer Bar
+    // 6. Sand brick and clay tile Footer Bar
     ctx.fillStyle = '#2a1709';
     ctx.fillRect(0, h - 60, w, 60);
     ctx.fillStyle = '#f59e0b';
@@ -706,7 +599,7 @@ export const MONITOR_BACKDROPS = {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#fef3c7';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText('🏜️ DESERT PYRAMID // INNER SANCTUM  •  TNT TREASURE TRAP ACTIVE', 28, h - 22);
+    ctx.fillText('🏜️ DESERT PYRAMID // INNER SANCTUM  •  FIREWORKS IN THE TREASURY', 28, h - 22);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#fbbf24';
     ctx.fillText(sm.isObjectiveComplete ? 'TOMB SEAL: BROKEN' : 'TEMPLE GUARDIANS: ACTIVE', w - 28, h - 22);

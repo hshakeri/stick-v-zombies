@@ -7,22 +7,22 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.4';
-import { installArsenal } from '../3d/js/arsenal.js?v=1.5';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.5';
+import { installArsenal } from '../3d/js/arsenal.js?v=1.6';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=13.8';
+} from '../3d/js/campaign3d.js?v=13.9';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=2.9';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.4';
-import { Zombie } from '../js/entities/zombies.js?v=11.4';
+} from '../3d/js/chef_scorch.js?v=3.0';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.5';
+import { Zombie } from '../js/entities/zombies.js?v=11.5';
 import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.1';
-import { drawChefScorch2D } from './chef2d.js?v=1.2';
+import { drawChefScorch2D } from './chef2d.js?v=1.3';
 
 let installed2DBosses = false;
 

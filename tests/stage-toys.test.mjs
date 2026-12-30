@@ -1,5 +1,5 @@
 // ============================================================================
-// Interactive stage toys (both editions): minecart, slime pads, app consoles
+// Interactive stage toys (both editions): wagon, slime pads, app consoles
 // (Video Pause, Track Skip, Slides Present, Sift Tide Chime) and their
 // shared feel module 3d/js/stage_toy_fx.js. Headless: no Three.js, no DOM.
 // ============================================================================
@@ -8,11 +8,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { audio } from '../js/engine/audio.js?v=11.4';
-import { particles } from '../js/engine/particles.js?v=11.4';
-import { Player } from '../js/entities/player.js?v=11.4';
-import { Zombie } from '../js/entities/zombies.js?v=11.4';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.4';
+import { audio } from '../js/engine/audio.js?v=11.5';
+import { particles } from '../js/engine/particles.js?v=11.5';
+import { Player } from '../js/entities/player.js?v=11.5';
+import { Zombie } from '../js/entities/zombies.js?v=11.5';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.5';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -21,7 +21,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=14.1';
+} from '../3d/js/gameplay_features.js?v=14.2';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -36,7 +36,7 @@ import {
   SIFT_TIDES,
   TOY_SFX_NODE_BUDGET,
   TOY_READY_PULSE_TIME
-} from '../3d/js/stage_toy_fx.js?v=2.5';
+} from '../3d/js/stage_toy_fx.js?v=2.6';
 
 const DT = 1 / 60;
 const GF_SRC = readFileSync(new URL('../3d/js/gameplay_features.js', import.meta.url), 'utf8');
@@ -147,14 +147,14 @@ function createRecordingCtx() {
 // ----------------------------------------------------------------------------
 // T1 Minecart
 // ----------------------------------------------------------------------------
-test('Stage toys [T1]: a kicked minecart rams each enemy once per pass and cannot one-shot a high-HP boss', () => {
-  const { mega, stageManager } = makeMega('overworld');
-  const cart = toyOf(mega, 'minecart');
+test('Stage toys [T1]: a kicked wagon rams each enemy once per pass and cannot one-shot a high-HP boss', () => {
+  const { mega, stageManager } = makeMega('pencil_village');
+  const cart = toyOf(mega, 'wagon');
   const brute = makeTarget(cart.x + 140);
   const nobody = new NobodyBoss(cart.x + 220, 0);
   const hp0 = nobody.hp;
   assert.ok(hp0 >= 1400, 'Nobody is the high-HP probe');
-  const hitSfx = spySfx('minecartHit');
+  const hitSfx = spySfx('wagonHit');
   const camera = makeCamera();
   try {
     assert.equal(mega.triggerStageToy(cart, { facing: 1 }, [brute, nobody], camera, 0), true);
@@ -165,13 +165,13 @@ test('Stage toys [T1]: a kicked minecart rams each enemy once per pass and canno
   assert.equal(brute.hits.length, 1, 'one kick = one hit per enemy, not one per frame');
   assert.equal(nobody.isDead, false, 'the cart must not one-shot Nobody');
   assert.ok(nobody.hp >= hp0 - 120, `one pass deals at most one 120 hit (lost ${hp0 - nobody.hp})`);
-  assert.ok(hitSfx.calls.length >= 1, 'each ram plays the minecart hit thunk');
+  assert.ok(hitSfx.calls.length >= 1, 'each ram plays the wagon hit thunk');
   assert.ok(camera.shake >= 0.25, 'each ram shakes the camera');
 });
 
 test('Stage toys [T1]: a wall bounce re-arms the cart for one more hit and clunks', () => {
-  const { mega, stageManager } = makeMega('overworld');
-  const cart = toyOf(mega, 'minecart');
+  const { mega, stageManager } = makeMega('pencil_village');
+  const cart = toyOf(mega, 'wagon');
   cart.x = 640;
   const target = makeTarget(720);
   const clunk = spySfx('wallClunk');
@@ -188,9 +188,9 @@ test('Stage toys [T1]: a wall bounce re-arms the cart for one more hit and clunk
 });
 
 test('Stage toys [T1]: the cart coasts to a stop, clacks by distance and spins its wheels', () => {
-  const { mega, stageManager } = makeMega('overworld');
-  const cart = toyOf(mega, 'minecart');
-  const clack = spySfx('railClack');
+  const { mega, stageManager } = makeMega('pencil_village');
+  const cart = toyOf(mega, 'wagon');
+  const clack = spySfx('wheelClack');
   const x0 = cart.x;
   let coastedAfterTimer = false;
   try {
@@ -213,8 +213,8 @@ test('Stage toys [T1]: the cart coasts to a stop, clacks by distance and spins i
 });
 
 test('Stage toys [T1]: walking, an awakened sprint and hurt knockback do not kick the cart; a roll and a landed swing do', () => {
-  const { mega, stageManager } = makeMega('overworld');
-  const cart = toyOf(mega, 'minecart');
+  const { mega, stageManager } = makeMega('pencil_village');
+  const cart = toyOf(mega, 'wagon');
   const player = new Player(cart.x - 40, 0);
   player.z = 0;
   player.facing = 1;
@@ -295,7 +295,7 @@ test('Stage toys [T3]: consoles ignore anticipation, facing away, the grapple an
 // ----------------------------------------------------------------------------
 test('Stage toys [T2]: in 3D pads, consoles and the cart respect the depth lane; 2D ignores z', () => {
   // Pads
-  const pads3 = makeMega('overworld', true);
+  const pads3 = makeMega('pencil_village', true);
   const pad3 = toyOf(pads3.mega, 'slime_pad');
   assert.equal(pad3.depth, 140, '3D pads are 140 world units deep');
   const far = idlePlayer(pad3.x); far.z = 100;
@@ -305,7 +305,7 @@ test('Stage toys [T2]: in 3D pads, consoles and the cart respect the depth lane;
   pads3.mega.updateStageToys(DT, near, [], makeCamera(), pads3.stageManager, 0);
   assert.equal(near.vy, -780, 'a fighter on the pad lane bounces');
 
-  const pads2 = makeMega('overworld', false);
+  const pads2 = makeMega('pencil_village', false);
   const pad2 = toyOf(pads2.mega, 'slime_pad');
   const deep2D = idlePlayer(pad2.x); deep2D.z = 300;
   pads2.mega.updateStageToys(DT, deep2D, [], makeCamera(), pads2.stageManager, 0);
@@ -325,8 +325,8 @@ test('Stage toys [T2]: in 3D pads, consoles and the cart respect the depth lane;
   assert.ok(pause3.cooldown > 0, 'a swing within 130 units reaches it');
 
   // Cart
-  const ow3 = makeMega('overworld', true);
-  const cart3 = toyOf(ow3.mega, 'minecart');
+  const ow3 = makeMega('pencil_village', true);
+  const cart3 = toyOf(ow3.mega, 'wagon');
   const offLane = makeTarget(cart3.x + 120, { z: 0 });
   const onLane = makeTarget(cart3.x + 160, { z: 120 });
   const bossNear = makeTarget(cart3.x + 200, { z: 60, isBoss: true });
@@ -339,8 +339,8 @@ test('Stage toys [T2]: in 3D pads, consoles and the cart respect the depth lane;
   assert.equal(bossNear.hits.length, 1, 'bosses get the wider 110 lane');
   assert.equal(gruntNear.hits.length, 0, 'a grunt 90 units off the lane is missed');
 
-  const ow2 = makeMega('overworld', false);
-  const cart2 = toyOf(ow2.mega, 'minecart');
+  const ow2 = makeMega('pencil_village', false);
+  const cart2 = toyOf(ow2.mega, 'wagon');
   const deepTarget = makeTarget(cart2.x + 120, { z: 300 });
   ow2.mega.triggerStageToy(cart2, { facing: 1, z: 150 }, [], makeCamera(), 0);
   assert.equal(cart2.z, 0, '2D carts stay on the single lane');
@@ -467,7 +467,7 @@ test('Stage toys [T8]: Video Pause warns in its last 0.6 s and plays its resume 
 // T10 Co-op P2
 // ----------------------------------------------------------------------------
 test('Stage toys [T10]: co-op P2 bounces on pads and strikes consoles and the cart (versus P2 does not)', () => {
-  const ow = makeMega('overworld');
+  const ow = makeMega('pencil_village');
   const pad = toyOf(ow.mega, 'slime_pad');
   const p2 = ow.mega.p2;
   p2.active = true;
@@ -477,7 +477,7 @@ test('Stage toys [T10]: co-op P2 bounces on pads and strikes consoles and the ca
   ow.mega.updateStageToys(DT, idlePlayer(-800), [], makeCamera(), ow.stageManager, 0);
   assert.equal(p2.vy, -780, 'P2 bounces on the slime pad');
 
-  const cart = toyOf(ow.mega, 'minecart');
+  const cart = toyOf(ow.mega, 'wagon');
   p2.x = cart.x - 40; p2.y = 0; p2.vy = 0; p2.facing = 1; p2.rollTimer = 0.2;
   ow.mega.updateStageToys(DT, idlePlayer(-800), [], makeCamera(), ow.stageManager, 0);
   assert.equal(cart.vx, 640, 'a P2 roll kicks the cart');
@@ -540,16 +540,16 @@ test('Stage toys [T7]: the ready chirp fires once per cooldown, on the cooldown 
 });
 
 test('Stage toys [T7]: every trigger plays its own toy sound; pads boing at their own pitch, zombies quieter', () => {
-  const names = ['videoPause', 'trackSkip', 'slideWipe', 'tideChime', 'minecartLaunch', 'slimeBoing'];
+  const names = ['videoPause', 'trackSkip', 'slideWipe', 'tideChime', 'wagonLaunch', 'slimeBoing'];
   const spies = Object.fromEntries(names.map((n) => [n, spySfx(n)]));
   try {
     for (const [theme, kind] of [['video_studio', 'app_pause_btn'], ['music_player', 'app_skip_btn'], ['slides', 'app_present_btn'], ['the_sift', 'app_sift_chime']]) {
       const { mega } = makeMega(theme);
       mega.triggerStageToy(toyOf(mega, kind), idlePlayer(-60), [], makeCamera(), 0);
     }
-    const ow = makeMega('overworld');
-    ow.mega.triggerStageToy(toyOf(ow.mega, 'minecart'), { facing: 1 }, [], makeCamera(), 0);
-    for (const n of ['videoPause', 'trackSkip', 'slideWipe', 'tideChime', 'minecartLaunch']) {
+    const ow = makeMega('pencil_village');
+    ow.mega.triggerStageToy(toyOf(ow.mega, 'wagon'), { facing: 1 }, [], makeCamera(), 0);
+    for (const n of ['videoPause', 'trackSkip', 'slideWipe', 'tideChime', 'wagonLaunch']) {
       assert.equal(spies[n].calls.length, 1, `${n} plays on its toy's trigger`);
     }
 
@@ -625,7 +625,7 @@ test('Stage toys [T7]: every toySfx recipe creates at most 12 WebAudio nodes', (
   const cases = [
     ['tideChime', [523.25]], ['tideChime', []], ['videoPause', []], ['videoResume', []],
     ['trackSkip', []], ['slideWipe', []], ['slimeBoing', [0.94]], ['slimeBoing', [1.06, true]],
-    ['minecartLaunch', []], ['minecartHit', []], ['railClack', [0.5]], ['wallClunk', []],
+    ['wagonLaunch', []], ['wagonHit', []], ['wheelClack', [0.5]], ['wallClunk', []],
     ['toyReady', ['app_pause_btn']], ['toyReady', ['app_sift_chime', 392]]
   ];
   try {
@@ -639,15 +639,15 @@ test('Stage toys [T7]: every toySfx recipe creates at most 12 WebAudio nodes', (
       seen.add(name);
     }
     for (const name of Object.keys(toySfx)) assert.ok(seen.has(name), `${name} is covered by the node budget test`);
-    for (const kind of ['app_sift_chime', 'app_pause_btn', 'app_skip_btn', 'app_present_btn', 'minecart', 'slime_pad']) {
+    for (const kind of ['app_sift_chime', 'app_pause_btn', 'app_skip_btn', 'app_present_btn', 'wagon', 'slime_pad']) {
       ctx.currentTime += 5;
       created = 0;
       assert.equal(playToyTriggerSfx(kind), true, `${kind} has a trigger sound`);
       assert.ok(created <= TOY_SFX_NODE_BUDGET);
     }
     ctx.currentTime += 0.01;
-    assert.equal(toySfx.minecartHit(), true);
-    assert.equal(toySfx.minecartHit(), false, 'the same sound retriggered within the gap is skipped');
+    assert.equal(toySfx.wagonHit(), true);
+    assert.equal(toySfx.wagonHit(), false, 'the same sound retriggered within the gap is skipped');
   } finally {
     Object.assign(audio, saved);
   }
@@ -688,9 +688,9 @@ test('Stage toys [T9]: trophy rematch prompts and cooldown labels are prebuilt s
 
 test('Stage toys [T9]: per-frame toy code has no template strings, iterators, closures or shadowBlur', () => {
   const perFrame = [
-    'updateStageToys', 'updateSlimePad', 'updateMinecart', 'ramWithMinecart', 'onMinecartWall',
+    'updateStageToys', 'updateSlimePad', 'updateWagon', 'ramWithWagon', 'onWagonWall',
     'advanceToyPulse', 'updateSlideWipe', 'consumeToyStrike', 'isToyInReach', 'isOnSlimePad',
-    'drawStageToys2D', 'drawSlimePad2D', 'drawMinecart2D', 'drawAppConsole2D'
+    'drawStageToys2D', 'drawSlimePad2D', 'drawWagon2D', 'drawAppConsole2D'
   ];
   for (const name of perFrame) {
     const body = methodSource(GF_SRC, name);
@@ -711,17 +711,17 @@ test('Stage toys [T9]: per-frame toy code has no template strings, iterators, cl
 
 test('Stage toys: stage_toy_fx stays Three.js-free and gameplay_features imports it at ?v=1.0', () => {
   assert.doesNotMatch(FX_SRC, /three\.module|from\s+['"][^'"]*three/i);
-  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=2\.5'/);
+  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=2\.6'/);
   assert.match(FX_SRC, /Call once per frame AFTER the toy's\s*\n\s*\* cooldown has been decremented/, 'tickToyFeel documents the call order its edge needs');
 });
 
 test('Stage toys: drawStageToys2D balances save/restore in every toy state, including reduced effects', () => {
   const states = [];
-  for (const theme of ['overworld', 'lucky_orb', 'the_sift', 'video_studio', 'music_player', 'slides']) {
+  for (const theme of ['pencil_village', 'lucky_orb', 'the_sift', 'video_studio', 'music_player', 'slides']) {
     const { mega, stageManager } = makeMega(theme);
     states.push(mega);
     for (const toy of mega.stageToys) {
-      if (toy.kind === 'minecart') {
+      if (toy.kind === 'wagon') {
         mega.triggerStageToy(toy, { facing: -1 }, [], makeCamera(), 0);
         mega.updateStageToys(0.1, idlePlayer(-900), [], makeCamera(), stageManager, 0);
       } else if (toy.kind === 'slime_pad') {
@@ -826,7 +826,7 @@ test('Stage toys: slime pad spring squashes, overshoots a little and settles (st
   assert.ok(Math.abs(coarse.padSquash) < 0.01, 'large frames stay stable');
 
   // The pad toy uses it instead of the old binary squash.
-  const { mega, stageManager } = makeMega('overworld');
+  const { mega, stageManager } = makeMega('pencil_village');
   const padToy = toyOf(mega, 'slime_pad');
   mega.updateStageToys(DT, idlePlayer(padToy.x), [], makeCamera(), stageManager, 0);
   assert.ok(padToy.padSquash > 0, 'bouncing a fighter squashes the pad');

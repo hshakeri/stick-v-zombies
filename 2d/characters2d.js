@@ -7,8 +7,8 @@
 // gear(ctx, bones, state, front) twice, behind the body and in front of it,
 // in the figure's own space, so everything follows the pose.
 // ============================================================================
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.4';
-import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from '../3d/js/character_acts.js?v=1.8';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.5';
+import { habitAt, isDrawingFinished, isSpeaking, mouthOf } from '../3d/js/character_acts.js?v=1.9';
 
 const INK = '#10131c';
 const TAU = Math.PI * 2;
@@ -195,7 +195,7 @@ const ON_BODY = {
   },
   yellow(ctx, b, s) {
     band(ctx, [b.hip.x - 5, b.hip.y - 1, b.hip.x, b.hip.y + 1, b.hip.x + 5, b.hip.y - 1], '#5a3a1a', 3.4);
-    // A wrench on the belt and a redstone lamp that blinks like a turret's.
+    // A wrench on the belt and a red lamp that blinks like a turret's.
     poly(ctx, [b.hip.x - 6, b.hip.y, b.hip.x - 9, b.hip.y + 10, b.hip.x - 12, b.hip.y + 9, b.hip.x - 9, b.hip.y - 1], '#b9c2d3', INK, 1.1);
     dot(ctx, b.hip.x + 2, b.hip.y, 2.6, Math.sin(s.t * 5) > 0 ? '#ff4438' : '#7d1a1a', INK, 1);
   },

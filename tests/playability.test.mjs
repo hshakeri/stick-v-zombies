@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.1';
-import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.6';
-import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.7';
-import { SaveSystem } from '../js/systems/save.js?v=11.4';
-import { Player } from '../js/entities/player.js?v=11.4';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=2.4';
-import { ENCORES } from '../3d/js/encore.js?v=1.0';
-import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.6';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.2';
+import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.7';
+import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.8';
+import { SaveSystem } from '../js/systems/save.js?v=11.5';
+import { Player } from '../js/entities/player.js?v=11.5';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=2.5';
+import { ENCORES } from '../3d/js/encore.js?v=1.1';
+import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.7';
 
 test('a close-up releases near a hot pool or live laser without changing combat time', () => {
   function shot(stage, x = 0) {
@@ -186,14 +186,14 @@ test('two different swings or a shield block cannot substitute for one clean dou
 
 test('the cart and wipe need confirmed damage within a single pass', () => {
   for (const is3D of [false, true]) {
-    for (const [stage,theme,count] of [[25,'overworld',2],[31,'slides',3]]) {
+    for (const [stage,theme,count] of [[25,'pencil_village',2],[31,'slides',3]]) {
       const { mega } = start(stage, { is3D });
       mega.spawnStageToys({ theme });
       const toy = mega.stageToys.at(-1);
       const send = (list) => {
         toy.cooldown = 0;
         mega.triggerStageToy(toy, { facing: 1 }, list);
-        if (stage === 25) mega.ramWithMinecart(toy, list, null);
+        if (stage === 25) mega.ramWithWagon(toy, list, null);
         else mega.updateSlideWipe(2, list);
       };
       const few = Array.from({ length: count - 1 }, () => foe(toy.x));

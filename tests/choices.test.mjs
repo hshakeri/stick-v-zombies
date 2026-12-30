@@ -4,19 +4,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, median, resetGlobalSystems, runStageToClear, withSeededRandom } from './support/fight-sim.mjs';
 import { probeStage, probeWeapon } from './support/balance-probe.mjs';
-import { Player } from '../js/entities/player.js?v=11.4';
-import { Zombie } from '../js/entities/zombies.js?v=11.4';
-import { projectiles } from '../js/entities/projectiles.js?v=11.4';
-import { weapons } from '../js/entities/weapons.js?v=11.4';
-import { combat } from '../js/systems/combat.js?v=11.4';
-import { ShopSystem } from '../js/systems/shop.js?v=11.4';
-import { ARSENAL, LINE_DAMAGE, inkLines, installArsenal, jobCounts, onWeaponLanded, onWeaponSwing, resetArsenal, stepArsenal } from '../3d/js/arsenal.js?v=1.5';
-import { FORKS, NEW_PERKS, PERK_PAIRS, StageLog, forkTime, installForks, offerPerks, partnerOf, stageLog } from '../3d/js/choices.js?v=1.5';
-import { ROGUELIKE_PERKS } from '../3d/js/gameplay_features.js?v=14.1';
-import { answerCounts } from '../3d/js/fight_questions.js?v=1.7';
+import { Player } from '../js/entities/player.js?v=11.5';
+import { Zombie } from '../js/entities/zombies.js?v=11.5';
+import { projectiles } from '../js/entities/projectiles.js?v=11.5';
+import { weapons } from '../js/entities/weapons.js?v=11.5';
+import { combat } from '../js/systems/combat.js?v=11.5';
+import { ShopSystem } from '../js/systems/shop.js?v=11.5';
+import { ARSENAL, LINE_DAMAGE, inkLines, installArsenal, jobCounts, onWeaponLanded, onWeaponSwing, resetArsenal, stepArsenal } from '../3d/js/arsenal.js?v=1.6';
+import { FORKS, NEW_PERKS, PERK_PAIRS, StageLog, forkTime, installForks, offerPerks, partnerOf, stageLog } from '../3d/js/choices.js?v=1.6';
+import { ROGUELIKE_PERKS } from '../3d/js/gameplay_features.js?v=14.2';
+import { answerCounts } from '../3d/js/fight_questions.js?v=1.8';
 import { hasPair, ownedPerks } from '../3d/js/perk_state.js?v=1.0';
-import { ROUTE, earnedMask } from '../3d/js/route.js?v=1.6';
-import { arenaCounts } from '../3d/js/world_play.js?v=1.7';
+import { ROUTE, earnedMask } from '../3d/js/route.js?v=1.7';
+import { arenaCounts } from '../3d/js/world_play.js?v=1.8';
 
 const sim = createFightSim({ dom: true });
 installArsenal();
@@ -164,10 +164,10 @@ test('Sixteen perks in eight pairs, and an offer always holds the other half of 
   for (const p of NEW_PERKS) assert.ok(p.desc.length <= 90 && partnerOf(p.id));
   withSeededRandom(5, () => {
     for (let i = 0; i < 40; i++) {
-      const offer = offerPerks(ROGUELIKE_PERKS, new Set(['critic', 'tnt_grab']));
+      const offer = offerPerks(ROGUELIKE_PERKS, new Set(['critic', 'firework_grab']));
       assert.equal(new Set(offer.map((p) => p.id)).size, 3);
       assert.ok(offer.some((p) => ['long_opening', 'return_policy'].includes(p.id)));
-      assert.ok(!offer.some((p) => ['critic', 'tnt_grab'].includes(p.id)));
+      assert.ok(!offer.some((p) => ['critic', 'firework_grab'].includes(p.id)));
     }
   });
   own('critic');

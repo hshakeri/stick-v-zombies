@@ -1,5 +1,7 @@
-// The blocks and floors of the six places: smooth drawings on a 64 x 64 field, shared by
-// the 2D sprites and the 3D textures. The loose things of The Spillover are here too.
+// The blocks and floors: smooth drawings on a 64 x 64 field, shared by the 2D sprites and
+// the 3D textures. The general ones are in block_tiles.js; here are those of the six
+// places, and the loose things of The Spillover.
+import { BLOCK_PALETTES, BLOCK_TILES } from './block_tiles.js?v=1.0';
 import { INK, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.0';
 
 const FILES = Object.freeze({
@@ -44,9 +46,9 @@ export function drawLooseFile(c, kind) {
   c.restore();
 }
 
-/** What a block does when it goes: burst like TNT, or open like the lucky block. */
-export const bursts = (kind) => kind === 'tnt_block' || kind === 'zip_bomb';
-export const opens = (kind) => kind === 'lucky_block' || kind === 'error_dialog';
+/** What a block does when it goes: burst, or open. */
+export const bursts = (kind) => kind === 'firework_box' || kind === 'zip_bomb';
+export const opens = (kind) => kind === 'present' || kind === 'error_dialog';
 
 function grain(c, base, dark, light) {
   rect(c, 0, 0, 64, 64, base);
@@ -59,6 +61,7 @@ function grain(c, base, dark, light) {
 }
 
 const TILES = Object.freeze({
+  ...BLOCK_TILES,
   vault_drawers(c) {
     rect(c, 0, 0, 64, 64, '#22333f');
     for (const y of [2, 34]) {
@@ -204,6 +207,7 @@ export function drawStar(c, x, y, r, fill, width = 2) {
 
 /** Frame, fill and spark colours for the 2D sprites and the bursts of both editions. */
 export const PLACE_PALETTES = Object.freeze({
+  ...BLOCK_PALETTES,
   vault_drawers: { base: '#4a6678', dark: '#22333f', light: '#7fa0b3', border: '#1a1c2e', accent: '#e2b24a' },
   cover_cloth: { base: '#a02c45', dark: '#6d1c30', light: '#d1546b', border: '#1a1c2e', accent: '#f0c65a' },
   book_spine: { base: '#6a3f8c', dark: '#4c2a68', light: '#8557aa', border: '#1a1c2e', accent: '#f0c65a' },

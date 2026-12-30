@@ -1,5 +1,5 @@
 // ============================================================================
-// The 3D arena's voxel-world stage builders: overworld, ice caves,
+// The 3D arena's voxel-world stage builders: pencil_village, ice caves,
 // desert pyramid, The Sift,
 // the AvA8 lake and the biome columns.
 //
@@ -7,11 +7,11 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.6';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.7';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.5';
+} from './arena3d_shared.js?v=2.6';
 
 export const WORLD_THEME_BUILDERS = {
   buildAvA8ShowdownLake() {
@@ -96,232 +96,12 @@ export const WORLD_THEME_BUILDERS = {
     this.group.add(rightBluff);
   },
 
-  buildOverworldProps() {
-    const grassBlockMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('grass_block', 3, 2),
-      roughness: 0.65
-    });
-    const grassTopMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('grass_top', 3, 3),
-      roughness: 0.65
-    });
-    const cobbleMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('cobblestone', 3, 3),
-      roughness: 0.72
-    });
-    const oakPlanksMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('oak_planks', 3, 3),
-      roughness: 0.58
-    });
-    const oakLogMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('oak_log', 1, 3),
-      roughness: 0.62
-    });
-    const birchLogMat = new THREE.MeshStandardMaterial({
-      color: 0xf1f5f9,
-      roughness: 0.55
-    });
-    const birchBarkMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.8
-    });
-    const leavesMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('oak_leaves', 3, 3),
-      roughness: 0.65
-    });
-    const craftingMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('crafting_table', 1, 1),
-      roughness: 0.52
-    });
-    const furnaceGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xff7b00,
-      emissive: new THREE.Color(0xff5500),
-      emissiveIntensity: 0.95,
-      roughness: 0.3
-    });
-
-    // 1. Sparkling Overworld River Strip across the Valley Backplane
-    const waterTex = getVoxelTexture('water_still', 18, 2);
-    const waterMat = new THREE.MeshStandardMaterial({
-      map: waterTex,
-      color: 0x38bdf8,
-      emissive: new THREE.Color(0x0284c7),
-      emissiveIntensity: 0.35,
-      transparent: true,
-      opacity: 0.86,
-      roughness: 0.18,
-      metalness: 0.25
-    });
-    const riverMesh = new THREE.Mesh(new THREE.BoxGeometry(58, 0.18, 3.2), waterMat);
-    riverMesh.name = 'overworldRiverMesh';
-    riverMesh.position.set(0, 0.06, -8.6);
-    this.group.add(riverMesh);
-    this.overworldWaterMesh = riverMesh;
-
-    // Lily pads & sugar cane along the riverbank
-    const caneMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.5 });
-    const lilyMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 });
-    [-19.5, -9.2, 8.8, 18.4].forEach((rx, idx) => {
-      const lily = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.06, 0.85), lilyMat);
-      lily.position.set(rx, 0.17, -8.4 + (idx % 2) * 0.7);
-      this.group.add(lily);
-
-      const caneH = 1.9 + (idx % 2) * 0.65;
-      const cane = new THREE.Mesh(new THREE.BoxGeometry(0.36, caneH, 0.36), caneMat);
-      cane.position.set(rx + 1.2, caneH / 2, -6.85);
-      this.group.add(cane);
-    });
-
-    // 2. Center-Back 3D Cobblestone & Oak Planks Village Blacksmith Cottage
-    const cottage = new THREE.Group();
-    cottage.name = 'overworldVillageHouse';
-    cottage.position.set(0, 0, -11.3);
-
-    const foundation = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.1, 4.2), cobbleMat);
-    foundation.position.y = 0.55;
-    const cabinWalls = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.6, 3.6), oakPlanksMat);
-    cabinWalls.position.y = 2.9;
-    cabinWalls.castShadow = true;
-
-    // Cobblestone corner posts & forge chimney
-    [-4.6, 4.6].forEach((px) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.8, 3.8), oakLogMat);
-      post.position.set(px, 2.95, 0);
-      cottage.add(post);
-    });
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(2.1, 6.4, 2.2), cobbleMat);
-    chimney.position.set(3.4, 3.6, -0.3);
-    const furnaceFront = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.25), furnaceGlowMat);
-    furnaceFront.position.set(3.4, 1.95, 0.86);
-
-    // Stepped Pitched Oak Planks Roof
-    [
-      { w: 11.2, y: 5.05, d: 4.4 },
-      { w: 8.8, y: 5.75, d: 3.9 },
-      { w: 6.2, y: 6.45, d: 3.4 },
-      { w: 3.4, y: 7.1, d: 2.9 }
-    ].forEach((step) => {
-      const roofTier = new THREE.Mesh(new THREE.BoxGeometry(step.w, 0.72, step.d), oakPlanksMat);
-      roofTier.position.y = step.y;
-      roofTier.castShadow = true;
-      cottage.add(roofTier);
-    });
-
-    // Oak Door, Glowing Windows & Outdoor Crafting Table Bench
-    const doorMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.3, 2.4, 0.2),
-      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 })
-    );
-    doorMesh.position.set(-0.6, 2.25, 1.82);
-
-    const winMat = new THREE.MeshStandardMaterial({
-      color: 0xfef08a,
-      emissive: new THREE.Color(0xfacc15),
-      emissiveIntensity: 0.7,
-      roughness: 0.2
-    });
-    const winL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.15, 0.2), winMat);
-    winL.position.set(-2.8, 2.95, 1.82);
-    const winR = winL.clone();
-    winR.position.set(1.45, 2.95, 1.82);
-
-    const craftingBench = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), craftingMat);
-    craftingBench.name = 'overworldCraftingBench';
-    craftingBench.position.set(-3.1, 1.72, 2.35);
-    craftingBench.castShadow = true;
-
-    cottage.add(foundation, cabinWalls, chimney, furnaceFront, doorMesh, winL, winR, craftingBench);
-    this.group.add(cottage);
-
-    // 3. Stepped Grass-Block Extreme Hills Terraces on West & East Flanks
-    [-23.5, 23.5].forEach((hx, sideIdx) => {
-      const hillGroup = new THREE.Group();
-      hillGroup.position.set(hx, 0, -11.4);
-      const lowerHill = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.2, 4.2), grassBlockMat);
-      lowerHill.position.y = 1.1;
-      const lowerCap = new THREE.Mesh(new THREE.BoxGeometry(9.24, 0.14, 4.24), grassTopMat);
-      lowerCap.position.y = 2.22;
-      const upperHill = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.0, 3.2), grassBlockMat);
-      upperHill.position.set(sideIdx === 0 ? -1.1 : 1.1, 3.2, -0.3);
-      const upperCap = new THREE.Mesh(new THREE.BoxGeometry(5.84, 0.14, 3.24), grassTopMat);
-      upperCap.position.set(sideIdx === 0 ? -1.1 : 1.1, 4.22, -0.3);
-      hillGroup.add(lowerHill, lowerCap, upperHill, upperCap);
-      this.group.add(hillGroup);
-    });
-
-    // 4. Voxel Oak & Birch Trees across the Meadow
-    const treeSpecs = [
-      { x: -25.2, y: 4.2, z: -11.5, h: 3.6, birch: false },
-      { x: -14.4, y: 0, z: -10.8, h: 4.4, birch: false },
-      { x: -8.2, y: 0, z: -11.6, h: 3.9, birch: true },
-      { x: 8.6, y: 0, z: -11.5, h: 4.2, birch: true },
-      { x: 14.8, y: 0, z: -10.6, h: 4.6, birch: false },
-      { x: 24.8, y: 4.2, z: -11.5, h: 3.8, birch: true }
-    ];
-    treeSpecs.forEach((spec) => {
-      const tree = new THREE.Group();
-      tree.position.set(spec.x, spec.y, spec.z);
-      const trunk = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, spec.h, 0.95),
-        spec.birch ? birchLogMat : oakLogMat
-      );
-      trunk.position.y = spec.h / 2;
-      trunk.castShadow = true;
-      tree.add(trunk);
-
-      if (spec.birch) {
-        for (let b = 0; b < 3; b++) {
-          const notch = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.18, 0.98), birchBarkMat);
-          notch.position.y = 0.8 + b * 1.1;
-          tree.add(notch);
-        }
-      }
-
-      const canopyLower = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.6, 3.8), leavesMat);
-      canopyLower.position.y = spec.h + 0.35;
-      canopyLower.castShadow = true;
-      const canopyMid = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.3, 2.9), leavesMat);
-      canopyMid.position.y = spec.h + 1.55;
-      const canopyTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 1.7), leavesMat);
-      canopyTop.position.y = spec.h + 2.45;
-      tree.add(canopyLower, canopyMid, canopyTop);
-      this.group.add(tree);
-    });
-
-    // 5. Drifting White 3D Voxel Clouds Overhead
-    const cloudMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: new THREE.Color(0xe0f2fe),
-      emissiveIntensity: 0.25,
-      roughness: 0.4,
-      transparent: true,
-      opacity: 0.92
-    });
-    const cloudSeeds = [
-      { x: -22, y: 11.8, z: -9.5, w: 6.4, d: 2.6, speed: 0.55 },
-      { x: -6, y: 12.6, z: -10.8, w: 8.2, d: 3.1, speed: 0.42 },
-      { x: 11, y: 11.4, z: -9.2, w: 5.8, d: 2.4, speed: 0.62 },
-      { x: 24, y: 12.3, z: -10.5, w: 7.2, d: 2.8, speed: 0.48 }
-    ];
-    this.overworldClouds = cloudSeeds.map((seed) => {
-      const cloudGroup = new THREE.Group();
-      cloudGroup.name = 'overworldVoxelCloud';
-      const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(seed.w, 0.72, seed.d), cloudMat);
-      const lobe = new THREE.Mesh(new THREE.BoxGeometry(seed.w * 0.58, 0.65, seed.d * 0.72), cloudMat);
-      lobe.position.set(seed.w * 0.14, 0.38, 0.2);
-      cloudGroup.add(mainSlab, lobe);
-      cloudGroup.position.set(seed.x, seed.y, seed.z);
-      this.group.add(cloudGroup);
-      return { mesh: cloudGroup, speed: seed.speed };
-    });
-  },
-
   buildIceCavesCavern() {
-    const packedIceTex = getVoxelTexture('packed_ice', 2, 4);
+    const packedIceTex = getVoxelTexture('ice_cube', 2, 4);
     packedIceTex.isShared = true;
-    const blueIceTex = getVoxelTexture('blue_ice', 2, 3);
+    const blueIceTex = getVoxelTexture('singing_ice', 2, 3);
     blueIceTex.isShared = true;
-    const snowTex = getVoxelTexture('snow_block', 3, 1);
+    const snowTex = getVoxelTexture('snow_drift', 3, 1);
     snowTex.isShared = true;
 
     const packedIceMat = new THREE.MeshStandardMaterial({
@@ -506,23 +286,23 @@ export const WORLD_THEME_BUILDERS = {
   },
 
   buildDesertPyramidInterior() {
-    const sandstoneTex = getVoxelTexture('sandstone', 3, 4);
-    sandstoneTex.isShared = true;
-    const chiseledTex = getVoxelTexture('chiseled_sandstone', 2, 2);
+    const sandTex = getVoxelTexture('sand_brick', 3, 4);
+    sandTex.isShared = true;
+    const chiseledTex = getVoxelTexture('sun_brick', 2, 2);
     chiseledTex.isShared = true;
-    const orangeTerrTex = getVoxelTexture('terracotta_orange', 2, 2);
+    const orangeTerrTex = getVoxelTexture('clay_tile', 2, 2);
     orangeTerrTex.isShared = true;
-    const blueTerrTex = getVoxelTexture('terracotta_blue', 1, 1);
+    const blueTerrTex = getVoxelTexture('blue_tile', 1, 1);
     blueTerrTex.isShared = true;
-    const goldTex = getVoxelTexture('gold_block', 1, 1);
+    const goldTex = getVoxelTexture('gold_bars', 1, 1);
     goldTex.isShared = true;
-    const oakTex = getVoxelTexture('oak_planks', 2, 1);
+    const oakTex = getVoxelTexture('crate', 2, 1);
     oakTex.isShared = true;
 
-    const sandstoneMat = new THREE.MeshStandardMaterial({ map: sandstoneTex, roughness: 0.78 });
+    const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.78 });
     const chiseledMat = new THREE.MeshStandardMaterial({ map: chiseledTex, roughness: 0.7 });
-    const orangeTerrMat = new THREE.MeshStandardMaterial({ map: orangeTerrTex, roughness: 0.65 });
-    const blueTerrMat = new THREE.MeshStandardMaterial({ map: blueTerrTex, roughness: 0.58 });
+    const clayMat = new THREE.MeshStandardMaterial({ map: orangeTerrTex, roughness: 0.65 });
+    const blueTileMat = new THREE.MeshStandardMaterial({ map: blueTerrTex, roughness: 0.58 });
     const goldMat = new THREE.MeshStandardMaterial({ map: goldTex, roughness: 0.3, metalness: 0.65 });
     const chestMat = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.68 });
     const flameMat = new THREE.MeshStandardMaterial({
@@ -531,34 +311,34 @@ export const WORLD_THEME_BUILDERS = {
       emissiveIntensity: 1.0
     });
 
-    // 1. Sloped Stepped Inner Pyramid Sandstone Vault Walls converging toward the central apex skylight
+    // 1. Sloped Stepped Inner Pyramid sand-brick Vault Walls converging toward the central apex skylight
     const vaultGroup = new THREE.Group();
     vaultGroup.name = 'desertPyramidVaultWalls';
     for (let step = 0; step < 5; step++) {
       const y = 1.2 + step * 2.25;
       const inset = step * 3.1;
       const tierH = 2.3;
-      const leftTier = new THREE.Mesh(new THREE.BoxGeometry(5.6, tierH, 2.2), sandstoneMat);
+      const leftTier = new THREE.Mesh(new THREE.BoxGeometry(5.6, tierH, 2.2), sandMat);
       leftTier.position.set(-26.5 + inset, y, -12.3);
-      const rightTier = new THREE.Mesh(new THREE.BoxGeometry(5.6, tierH, 2.2), sandstoneMat);
+      const rightTier = new THREE.Mesh(new THREE.BoxGeometry(5.6, tierH, 2.2), sandMat);
       rightTier.position.set(26.5 - inset, y, -12.3);
-      const trimL = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.32, 2.3), orangeTerrMat);
+      const trimL = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.32, 2.3), clayMat);
       trimL.position.set(-26.5 + inset, y + tierH * 0.42, -12.22);
       const trimR = trimL.clone();
       trimR.position.set(26.5 - inset, y + tierH * 0.42, -12.22);
       vaultGroup.add(leftTier, rightTier, trimL, trimR);
     }
 
-    // 6 Monumental Interior Chiseled Sandstone Pillars with Orange Terracotta Bands & Wall Torches
+    // 6 Monumental Interior sun-brick Pillars with clay tile Bands & Wall Torches
     const pillarXs = [-23.5, -14.8, -6.6, 6.6, 14.8, 23.5];
     this.desertPyramidFlames = [];
     pillarXs.forEach((px, idx) => {
       const colH = Math.abs(px) < 10 ? 10.2 : (Math.abs(px) < 18 ? 8.4 : 6.6);
-      const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.0, colH, 2.0), sandstoneMat);
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.0, colH, 2.0), sandMat);
       shaft.position.set(px, colH * 0.5, -11.4);
       shaft.castShadow = true;
       shaft.receiveShadow = true;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(2.24, 1.05, 2.24), orangeTerrMat);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(2.24, 1.05, 2.24), clayMat);
       band.position.set(px, 2.6, -11.4);
       const capital = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.1, 2.45), chiseledMat);
       capital.position.set(px, colH - 0.35, -11.4);
@@ -577,31 +357,31 @@ export const WORLD_THEME_BUILDERS = {
     });
     this.group.add(vaultGroup);
 
-    // 2. Centerpiece: Carved Desert Temple Orange & Blue Terracotta Mosaic + Pharaoh Altar + Sunbeams!
+    // 2. Centerpiece: Carved Desert Temple clay and blue tile Mosaic + Pharaoh Altar + Sunbeams!
     const sanctum = new THREE.Group();
     sanctum.name = 'desertPyramidCenterSanctum';
     sanctum.position.set(0, 0, -5.8);
 
-    // Floor-inlaid Orange Terracotta Diamond Cross + Iconic Center Blue Terracotta Trap Tile
-    const crossNS = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 6.2), orangeTerrMat);
+    // Floor-inlaid clay tile Diamond Cross + Iconic Center blue tile Trap Tile
+    const crossNS = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 6.2), clayMat);
     crossNS.position.set(0, 0.06, 0);
-    const crossEW = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.12, 1.5), orangeTerrMat);
+    const crossEW = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.12, 1.5), clayMat);
     crossEW.position.set(0, 0.06, 0);
-    const diamondRing = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.1, 4.2), orangeTerrMat);
+    const diamondRing = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.1, 4.2), clayMat);
     diamondRing.rotation.y = Math.PI / 4;
     diamondRing.position.set(0, 0.05, 0);
-    const blueCenterTile = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 1.55), blueTerrMat);
-    blueCenterTile.name = 'desertPyramidBlueTerracottaTile';
+    const blueCenterTile = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 1.55), blueTileMat);
+    blueCenterTile.name = 'desertPyramidBlueTile';
     blueCenterTile.position.set(0, 0.08, 0);
     sanctum.add(crossNS, crossEW, diamondRing, blueCenterTile);
 
-    // Carved Chiseled Sandstone Hieroglyphic Shrine behind the mosaic
-    const altarBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 2.4), sandstoneMat);
+    // Carved sun-brick Hieroglyphic Shrine behind the mosaic
+    const altarBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 2.4), sandMat);
     altarBase.position.set(0, 0.45, -4.4);
     const altarCore = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.2, 1.9), chiseledMat);
     altarCore.position.set(0, 3.0, -4.4);
     altarCore.castShadow = true;
-    const altarCap = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.72, 2.3), orangeTerrMat);
+    const altarCap = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.72, 2.3), clayMat);
     altarCap.position.set(0, 5.42, -4.4);
     const goldSunDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.25, 16), goldMat);
     goldSunDisc.rotation.x = Math.PI / 2;
@@ -654,7 +434,7 @@ export const WORLD_THEME_BUILDERS = {
     const sarcophagus = new THREE.Group();
     sarcophagus.name = 'desertPyramidSarcophagus';
     sarcophagus.position.set(19.2, 0, -9.2);
-    const tombBase = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 2.8), sandstoneMat);
+    const tombBase = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 2.8), sandMat);
     tombBase.position.y = 0.32;
     const coffin = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.25, 1.85), chiseledMat);
     coffin.position.y = 1.25;
@@ -662,7 +442,7 @@ export const WORLD_THEME_BUILDERS = {
     goldLid.position.y = 2.0;
     sarcophagus.add(tombBase, coffin, goldLid);
     [-2.8, 2.8].forEach((bx, bIdx) => {
-      const bowl = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.95), orangeTerrMat);
+      const bowl = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.95), clayMat);
       bowl.position.set(bx, 0.58, 0.4);
       const bFlame = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.75, 5), flameMat);
       bFlame.position.set(bx, 1.52, 0.4);
@@ -980,10 +760,6 @@ export const WORLD_THEME_BUILDERS = {
       this.buildRocketCorpFacility();
       return;
     }
-    if (theme === 'overworld') {
-      this.buildOverworldProps();
-      return;
-    }
     if (theme === 'dark_core') {
       this.buildAvA8ShowdownLake();
       return;
@@ -1005,9 +781,9 @@ export const WORLD_THEME_BUILDERS = {
       return;
     }
 
-    const texKey = theme === 'lava_core' ? 'obsidian'
-      : (theme === 'command_realm' || theme === 'trophy' ? 'gold_block'
-      : (theme === 'lucky_orb' ? 'lucky_block'
+    const texKey = theme === 'lava_core' ? 'ink_stone'
+      : (theme === 'command_realm' || theme === 'trophy' ? 'gold_bars'
+      : (theme === 'lucky_orb' ? 'gift_wrap'
       : (theme === 'film_set' ? this.currentFloorKey : getThemeFloorTextureKey(theme))));
     const blockMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, 1, 4),

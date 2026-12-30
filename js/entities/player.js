@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=11.4';
-import { particles } from '../engine/particles.js?v=11.4';
-import { audio } from '../engine/audio.js?v=11.4';
-import { projectiles } from './projectiles.js?v=11.4';
-import { weapons } from './weapons.js?v=11.4';
-import { allies } from './allies.js?v=11.4';
-import { combat } from '../systems/combat.js?v=11.4';
-import { speech } from '../engine/speech.js?v=11.4';
+import { StickFigureRenderer } from './stickman.js?v=11.5';
+import { particles } from '../engine/particles.js?v=11.5';
+import { audio } from '../engine/audio.js?v=11.5';
+import { projectiles } from './projectiles.js?v=11.5';
+import { weapons } from './weapons.js?v=11.5';
+import { allies } from './allies.js?v=11.5';
+import { combat } from '../systems/combat.js?v=11.5';
+import { speech } from '../engine/speech.js?v=11.5';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -914,7 +914,7 @@ if (input.actions.blockPressed && this.blockCooldown <= 0) {
   if (input.actions.down || !this.isGrounded) {
 	projectiles.spawnAnvil(this.x + this.facing * 85, groundY, weapons.anvilDamage);
   } else {
-	projectiles.spawnSketchBlock(this.x + this.facing * 75, groundY, 'obsidian');
+	projectiles.spawnSketchBlock(this.x + this.facing * 75, groundY, 'ink_stone');
   }
   audio.playBlockPlace();
   audio.playPlayerEffort();

@@ -16,13 +16,14 @@
 // frame_pipeline.js calls stepWorldPlay before the projectiles move; both
 // editions call noteBurn for their pools and withArena around their explosions.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { laserWarmup } from './hazard_ai.js?v=2.9';
-import { pencil } from './pencil.js?v=1.6';
-import { isAttacking, isStriking, payAnswer, stopLunge } from './fight_questions.js?v=1.7';
+import { audio } from '../../js/engine/audio.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { dropDoor } from './doorman.js?v=1.0';
+import { laserWarmup } from './hazard_ai.js?v=3.0';
+import { pencil } from './pencil.js?v=1.7';
+import { isAttacking, isStriking, payAnswer, stopLunge } from './fight_questions.js?v=1.8';
 
 /** Share of an enemy's full health each thing takes. */
 export const ARENA_SHARE = Object.freeze({ laser: 0.75, acid: 0.2, burst: 0.6, bomb: 1, bonk: 0.25, lava: 0.45 });
@@ -46,7 +47,7 @@ let arena = null;       // the kind of arena damage being dealt right now
 let enemies = null;     // the live enemies and the stage, from the last step
 let stage = null;
 
-/** Runs fn with every hit in it credited to the arena (`kind`: 'tnt', 'laser', ...). */
+/** Runs fn with every hit in it credited to the arena (`kind`: 'firework', 'laser', ...). */
 export function withArena(kind, fn) {
   const outer = arena;
   arena = kind;
@@ -231,8 +232,9 @@ function smashInto(p, z) {
   if (!z.hasShield) return;
   z.hasShield = false;
   z.shieldFlashTimer = 0.2;
+  dropDoor(z);
   particles.createHitSparks(z.x, z.y - 40, 12, '#d7f7ff');
-  name(z, 'SHIELD SMASHED!', '#7dd3fc');
+  name(z, z.type === 'doorman' ? 'DOOR SMASHED!' : 'SHIELD SMASHED!', '#7dd3fc');
 }
 
 // ---------------------------------------------------------------------------

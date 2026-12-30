@@ -10,13 +10,13 @@ Math.random = () => {
   return seed / 4294967296;
 };
 
-const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.4');
-const { Camera } = await import('../js/engine/camera.js?v=11.4');
-const { audio } = await import('../js/engine/audio.js?v=11.4');
-const crowd = await import('../3d/js/crowd_motion.js?v=2.6');
+const { Zombie } = await import('../js/entities/zombies.js?v=11.5');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.5');
+const { Camera } = await import('../js/engine/camera.js?v=11.5');
+const { audio } = await import('../js/engine/audio.js?v=11.5');
+const crowd = await import('../3d/js/crowd_motion.js?v=2.7');
 const budget = await import('../3d/js/hit_budget.js?v=1.0');
-const feel = await import('../3d/js/game_feel.js?v=3.6');
+const feel = await import('../3d/js/game_feel.js?v=3.7');
 const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
 
 const {
@@ -512,7 +512,7 @@ test('3D never builds the 2D-only particles it cannot show', () => {
 });
 
 test('2D stick figures no longer re-roll their line boil every frame they move', async () => {
-  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=11.4');
+  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=11.5');
   const recordPath = (x) => {
     const calls = [];
     const ctx = new Proxy({}, {
@@ -540,7 +540,7 @@ test('2D stick figures no longer re-roll their line boil every frame they move',
 });
 
 test('Office walkers keep their tie and short step in both editions without changing attack poses', async (t) => {
-  const { Game3D } = await import('../3d/js/game3d.js?v=16.0');
+  const { Game3D } = await import('../3d/js/game3d.js?v=16.1');
   const roll = t.mock.method(Math, 'random', () => 0.1);
   const office = new Zombie(100, 0, 'walker');
   const runner = new Zombie(100, 0, 'runner');

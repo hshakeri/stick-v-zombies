@@ -582,7 +582,7 @@ function heavyAction(z, out, ctx) {
  */
 const LUNGE_SHAPES = {
   walker: { speed: 700, time: 0.32, reach: 52, h: 60 }, shieldbearer: { speed: 680, time: 0.32, reach: 52, h: 60 },
-  brute: { speed: 720, time: 0.32, reach: 52, h: 60 }, warden: { speed: 720, time: 0.32, reach: 52, h: 60 },
+  brute: { speed: 720, time: 0.32, reach: 52, h: 60 }, doorman: { speed: 720, time: 0.32, reach: 52, h: 60 },
   crawler: { gait: 2.65, time: 0.36, reach: 39, h: 39 }, runner: { gait: 1.7, time: 0.7, reach: 54, h: 90 },
   stalker: { gait: 1.7, time: 0.7, reach: 54, h: 90 }, smudge: { speed: 620, time: 0.32, reach: 52, h: 60 }
 };

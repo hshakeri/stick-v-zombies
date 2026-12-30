@@ -1,15 +1,15 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { audio } from '../../js/engine/audio.js?v=11.4';
-import { speech3d as speech } from './speech3d.js?v=12.5';
-import { STORY_BEATS } from './story.js?v=1.8';
-import { speakerKey } from './story_cast.js?v=1.8';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.4';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.4';
-import { paceEncounter } from './encounters.js?v=1.3';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.6';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { audio } from '../../js/engine/audio.js?v=11.5';
+import { speech3d as speech } from './speech3d.js?v=12.6';
+import { STORY_BEATS } from './story.js?v=1.9';
+import { speakerKey } from './story_cast.js?v=1.9';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.5';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.5';
+import { paceEncounter } from './encounters.js?v=1.4';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.7';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.5';
 import {
   dampVx,
@@ -23,7 +23,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=3.0';
+} from './boss_motion.js?v=3.1';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2559,26 +2559,26 @@ export class LongErrorBoss {
 }
 
 // ============================================================================
-// 5. 3D CAMPAIGN EXTENSION (18: Drawing Vault, 19: The Back Cover .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Spillover, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
+// 5. 3D CAMPAIGN EXTENSION (18: Drawing Vault, 19: The Back Cover .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: the Half-Drawn Village, 26: The Spillover, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
 // ============================================================================
 /** The story of all 34 stages comes from the script (story.js). The core's stages read it from here too. */
 export const CAMPAIGN_BEATS_3D = STORY_BEATS;
 Object.assign(CAMPAIGN_BEATS, STORY_BEATS);
 
-export const OVERWORLD_OUTPOST_BLOCKS = Object.freeze([
-  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'cobblestone', armedOnHit: false }),
-  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'oak_planks', armedOnHit: false }),
-  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'tnt_block', armedOnHit: true }),
-  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'grass_block', armedOnHit: false }),
-  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'crafting_table', armedOnHit: false })
+export const VILLAGE_BLOCKS = Object.freeze([
+  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'pebble_wall', armedOnHit: false }),
+  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'crate', armedOnHit: false }),
+  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'firework_box', armedOnHit: true }),
+  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'doodle_lawn', armedOnHit: false }),
+  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'drawing_desk', armedOnHit: false })
 ]);
 
 export const DESERT_PYRAMID_TRAP_BLOCKS = Object.freeze([
-  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'sandstone', armedOnHit: false }),
-  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'chiseled_sandstone', armedOnHit: false }),
-  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'tnt_block', armedOnHit: true }),
-  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'terracotta_orange', armedOnHit: false }),
-  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'gold_block', armedOnHit: false })
+  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'sand_brick', armedOnHit: false }),
+  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'sun_brick', armedOnHit: false }),
+  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'firework_box', armedOnHit: true }),
+  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'clay_tile', armedOnHit: false }),
+  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'gold_bars', armedOnHit: false })
 ]);
 
 export const SPILLOVER_BLOCKS = Object.freeze([
@@ -2592,9 +2592,9 @@ export const SPILLOVER_BLOCKS = Object.freeze([
 export const THE_SIFT_SANCTUM_BLOCKS = Object.freeze([
   Object.freeze({ x: 170, y: 0, z: 0, texKey: 'sift_grass', armedOnHit: false }),
   Object.freeze({ x: 170, y: -68, z: 0, texKey: 'sift_wood', armedOnHit: false }),
-  Object.freeze({ x: 238, y: 0, z: 0, texKey: 'tnt_block', armedOnHit: true }),
+  Object.freeze({ x: 238, y: 0, z: 0, texKey: 'firework_box', armedOnHit: true }),
   Object.freeze({ x: 306, y: 0, z: 0, texKey: 'siftite_ore', armedOnHit: false }),
-  Object.freeze({ x: 306, y: -68, z: 0, texKey: 'lucky_block', armedOnHit: true })
+  Object.freeze({ x: 306, y: -68, z: 0, texKey: 'present', armedOnHit: true })
 ]);
 
 export function formatAttackerDeathMessage(attacker) {
@@ -2610,8 +2610,8 @@ export function formatAttackerDeathMessage(attacker) {
       return 'The Second Coming was blown up by Boom-Bug';
     case 'brute':
       return 'The Second Coming was ground-slammed by Brute Zombie';
-    case 'warden':
-      return 'The Second Coming was battered by Warden Zombie';
+    case 'doorman':
+      return 'The Second Coming was shown the door by a Doorman';
     case 'runner':
       return 'The Second Coming was blitzed by Runner Zombie';
     case 'crawler':
@@ -2742,17 +2742,17 @@ function recipe(...packs) {
 
 /** The crowds of the second half. The Smudge comes in on 20 and the Copycat on 27 (new_foes.js). */
 export const LATE_RECIPES = Object.freeze({
-  18: recipe('crawler stalker walker shieldbearer', 'crawler spitter stalker runner', 'brute crawler shieldbearer boom_bug', 'warden stalker spitter boom_bug'),
-  20: recipe('smudge stalker spitter runner shieldbearer', 'warden stalker boom_bug spitter smudge', 'brute stalker runner boom_bug shieldbearer spitter'),
-  23: recipe('crawler runner spitter shieldbearer', 'stalker runner boom_bug walker', 'brute spitter smudge shieldbearer', 'warden crawler spitter boom_bug'),
-  24: recipe('shieldbearer walker crawler', 'runner spitter boom_bug', 'brute stalker walker', 'smudge shieldbearer boom_bug', 'warden brute spitter boom_bug'),
-  25: recipe('walker runner boom_bug spitter', 'shieldbearer boom_bug walker runner', 'brute spitter smudge crawler', 'warden boom_bug shieldbearer runner'),
-  27: recipe('copycat spitter crawler runner', 'shieldbearer stalker boom_bug spitter', 'warden copycat runner boom_bug', 'brute warden spitter copycat boom_bug'),
-  28: recipe('runner spitter stalker crawler', 'shieldbearer spitter boom_bug runner', 'brute copycat spitter boom_bug', 'warden runner copycat boom_bug'),
-  29: recipe('runner crawler stalker runner', 'spitter shieldbearer crawler smudge', 'warden stalker runner spitter', 'brute copycat boom_bug stalker'),
-  30: recipe('stalker runner boom_bug spitter', 'warden runner stalker boom_bug', 'brute spitter copycat runner', 'runner boom_bug stalker shieldbearer'),
-  31: recipe('walker spitter shieldbearer runner', 'stalker brute crawler smudge', 'warden shieldbearer boom_bug copycat', 'brute warden spitter boom_bug runner'),
-  32: recipe('shieldbearer runner spitter brute', 'warden smudge shieldbearer boom_bug', 'brute copycat stalker runner boom_bug', 'warden runner shieldbearer smudge stalker')
+  18: recipe('crawler stalker walker shieldbearer', 'crawler spitter stalker runner', 'brute crawler shieldbearer boom_bug', 'doorman stalker spitter boom_bug'),
+  20: recipe('smudge stalker spitter runner shieldbearer', 'doorman stalker boom_bug spitter smudge', 'brute stalker runner boom_bug shieldbearer spitter'),
+  23: recipe('crawler runner spitter shieldbearer', 'stalker runner boom_bug walker', 'brute spitter smudge shieldbearer', 'doorman crawler spitter boom_bug'),
+  24: recipe('shieldbearer walker crawler', 'runner spitter boom_bug', 'brute stalker walker', 'smudge shieldbearer boom_bug', 'doorman brute spitter boom_bug'),
+  25: recipe('walker runner boom_bug spitter', 'shieldbearer boom_bug walker runner', 'brute spitter smudge crawler', 'doorman boom_bug shieldbearer runner'),
+  27: recipe('copycat spitter crawler runner', 'shieldbearer stalker boom_bug spitter', 'doorman copycat runner boom_bug', 'brute doorman spitter copycat boom_bug'),
+  28: recipe('runner spitter stalker crawler', 'shieldbearer spitter boom_bug runner', 'brute copycat spitter boom_bug', 'doorman runner copycat boom_bug'),
+  29: recipe('runner crawler stalker runner', 'spitter shieldbearer crawler smudge', 'doorman stalker runner spitter', 'brute copycat boom_bug stalker'),
+  30: recipe('stalker runner boom_bug spitter', 'doorman runner stalker boom_bug', 'brute spitter copycat runner', 'runner boom_bug stalker shieldbearer'),
+  31: recipe('walker spitter shieldbearer runner', 'stalker brute crawler smudge', 'doorman shieldbearer boom_bug copycat', 'brute doorman spitter boom_bug runner'),
+  32: recipe('shieldbearer runner spitter brute', 'doorman smudge shieldbearer boom_bug', 'brute copycat stalker runner boom_bug', 'doorman runner shieldbearer smudge stalker')
 });
 const LATE_BOSSES = Object.freeze({
   19: ['foldwing'], 21: ['light_sleeper'], 22: ['old_tock'], 26: ['long_error'],
@@ -2978,7 +2978,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -130, label: 'Wild_Thyme', icon: '🌿', color: '#c79be0' }
       ];
     } else if (stage === 23) {
-      // STAGE 23: ICE CAVES (Subterranean Glacial Cavern, Packed/Blue Ice Archways & Drifting Ice Floe!)
+      // STAGE 23: ICE CAVES (Subterranean Glacial Cavern, Ice Archways & Drifting Ice Floe!)
       stageManager.stageName = 'Ice Caves';
       stageManager.theme = 'ice_caves';
       stageManager.platforms = [
@@ -3008,11 +3008,11 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -125, label: 'Icicle_Vault', icon: '🏔️', color: '#bae6fd' }
       ];
     } else if (stage === 24) {
-      // STAGE 24: DESERT PYRAMID INTERIOR (Ancient Sandstone Temple, Orange/Blue Terracotta Mosaic & TNT Vault!)
+      // STAGE 24: DESERT PYRAMID INTERIOR (Ancient sand-brick Temple, clay and blue tile Mosaic & Firework Vault!)
       stageManager.stageName = 'Desert Pyramid Interior';
       stageManager.theme = 'desert_pyramid';
       stageManager.platforms = [
-        { x: -620, y: -165, width: 245, height: 22, title: 'Sandstone_Gallery_W', appType: 'desert_pyramid' },
+        { x: -620, y: -165, width: 245, height: 22, title: 'Sand_Gallery_W', appType: 'desert_pyramid' },
         { x: 0, y: -280, width: 320, height: 24, title: 'Pharaoh_Sarcophagus_Dais', appType: 'desert_pyramid' },
         { x: 620, y: -165, width: 245, height: 22, title: 'Treasure_Vault_Ledge_E', appType: 'desert_pyramid' }
       ];
@@ -3022,7 +3022,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -155,
           width: 195,
           height: 20,
-          title: 'Sandstone_Counterweight',
+          title: 'Sand_Counterweight',
           appType: 'desert_pyramid',
           minX: -320,
           maxX: 320,
@@ -3033,18 +3033,18 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       ];
       stageManager.desktopIcons = [
         { x: -800, y: -125, label: 'Hieroglyph_Seal', icon: '🏛️', color: '#f59e0b' },
-        { x: -320, y: -340, label: 'Blue_Terracotta', icon: '🔷', color: '#3b82f6' },
-        { x: 320, y: -340, label: 'Pyramid_TNT_Trap', icon: '🧨', color: '#ef4444' },
+        { x: -320, y: -340, label: 'Blue_Tile', icon: '🔷', color: '#3b82f6' },
+        { x: 320, y: -340, label: 'Firework_Trap', icon: '🧨', color: '#ef4444' },
         { x: 800, y: -125, label: 'Pharaoh_Chest', icon: '💰', color: '#facc15' }
       ];
     } else if (stage === 25) {
-      // STAGE 25: OVERWORLD (Sunlit Plains, Oak Village, Crafting Outpost & TNT Quarry)
-      stageManager.stageName = 'Overworld';
-      stageManager.theme = 'overworld';
+      // STAGE 25: THE HALF-DRAWN VILLAGE (paint spreads as the houses are drawn back)
+      stageManager.stageName = 'Half-Drawn Village';
+      stageManager.theme = 'pencil_village';
       stageManager.platforms = [
-        { x: -580, y: -160, width: 235, height: 22, title: 'Oak_Canopy_West', appType: 'overworld' },
-        { x: 0, y: -255, width: 295, height: 24, title: 'Village_Blacksmith_Roof', appType: 'overworld' },
-        { x: 580, y: -160, width: 235, height: 22, title: 'Birch_Hill_Overlook', appType: 'overworld' }
+        { x: -580, y: -160, width: 235, height: 22, title: 'Treehouse_W', appType: 'pencil_village' },
+        { x: 0, y: -255, width: 295, height: 24, title: 'Workshop_Roof', appType: 'pencil_village' },
+        { x: 580, y: -160, width: 235, height: 22, title: 'Treehouse_E', appType: 'pencil_village' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -3052,8 +3052,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -135,
           width: 175,
           height: 20,
-          title: 'Minecart_Rail_Track',
-          appType: 'overworld',
+          title: 'Plank_on_Strings',
+          appType: 'pencil_village',
           minX: -360,
           maxX: 360,
           speed: 132,
@@ -3062,10 +3062,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Grass_Block', icon: '🌱', color: '#4ade80' },
-        { x: -320, y: -340, label: 'Crafting_Table', icon: '🛠️', color: '#d97706' },
-        { x: 320, y: -340, label: 'TNT_Quarry', icon: '🧨', color: '#ef4444' },
-        { x: 800, y: -125, label: 'Diamond_Pick', icon: '⛏️', color: '#38bdf8' }
+        { x: -800, y: -125, label: 'Fresh_Paint', icon: '🎨', color: '#74c04f' },
+        { x: -320, y: -340, label: 'Drawing_Desk', icon: '✏', color: '#ffb02e' },
+        { x: 320, y: -340, label: 'Firework_Box', icon: '🧨', color: '#ff5a5f' },
+        { x: 800, y: -125, label: 'Crayon', icon: '🖍', color: '#3fa7d6' }
       ];
     } else if (stage === 26) {
       // STAGE 26: THE SPILLOVER (the counter ran out of room; the Long Error)

@@ -26,8 +26,8 @@ import {
   setTelegraphPalette,
   telegraphPalette
 } from '../3d/js/telegraph_palette.js?v=1.1';
-import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=13.5';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=3.6';
+import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=13.6';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=3.7';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {
@@ -465,20 +465,20 @@ test('Palette: the colour-blind set uses yellow and sky blue, never red, and is 
 });
 
 test('Palette 2D: floor rings, lanes, lasers and the "!" switch colours and gain an outline', () => {
-  const warden = { type: 'light_sleeper', x: 0, y: 0, state: 'slam_windup', dropXs: [0, -165, 165] };
+  const doorman = { type: 'light_sleeper', x: 0, y: 0, state: 'slam_windup', dropXs: [0, -165, 165] };
   const enderman = { type: 'long_error', x: 0, y: 0, state: 'blink_windup', rollTargetX: 200, facing: 1 };
   const laser = { x: -100, y: -38, width: 200, height: 10, timer: 2.5, cycleDuration: 2.8, activeDuration: 1.2 };
 
   const draw = () => {
     const { ctx, ops } = recordingCtx();
-    drawBossFloorTelegraphs2D(ctx, [warden, enderman], 0, 0);
+    drawBossFloorTelegraphs2D(ctx, [doorman, enderman], 0, 0);
     drawLaserWarmups2D(ctx, [laser]);
     drawWindupAlert(ctx, 0, 0, 0.9);
     return ops;
   };
   const before = draw();
   const strokes = (ops) => new Set(ops.filter((o) => o.op === 'stroke').map((o) => o.color));
-  assert.ok(strokes(before).has('#22d3ee'), 'the Warden rings are cyan by default');
+  assert.ok(strokes(before).has('#22d3ee'), 'the Doorman rings are cyan by default');
   assert.ok(strokes(before).has('#e879f9'));
   assert.ok(strokes(before).has('#ff2244'), 'the laser charges red');
   assert.ok(!strokes(before).has('#101014'), 'no outline by default');

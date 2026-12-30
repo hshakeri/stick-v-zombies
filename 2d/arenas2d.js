@@ -7,35 +7,35 @@ import {
   ISLAND_FLOOR_BOUNDS,
   getHazardBurnTopY,
   isOpenEdgeTheme
-} from '../3d/js/physics3d.js?v=11.2';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.5';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.9';
-import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.0';
-import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.0';
-import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.3';
+} from '../3d/js/physics3d.js?v=11.3';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.6';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.0';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.1';
+import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
+import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.4';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
-  'command_block',
-  'obsidian',
-  'gold_block',
-  'tnt_block',
-  'lucky_block',
-  'grass_block',
-  'cobblestone',
+  'button_box',
+  'ink_stone',
+  'gold_bars',
+  'firework_box',
+  'present',
+  'doodle_lawn',
+  'pebble_wall',
   'vault_drawers',
-  'packed_ice',
-  'blue_ice',
-  'sandstone',
-  'chiseled_sandstone',
-  'terracotta_orange',
+  'ice_cube',
+  'singing_ice',
+  'sand_brick',
+  'sun_brick',
+  'clay_tile',
   'window_pile',
   'blank_canvas',
   'sift_grass',
   'sift_wood',
   'siftite_ore',
-  'oak_planks',
-  'crafting_table',
+  'crate',
+  'drawing_desk',
   'book_spine',
   'cardboard',
   'rocket_corp_wall',
@@ -48,598 +48,33 @@ export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'lava'
 ]);
 
-const BLOCK_PALETTES = Object.freeze({
-  ...PLACE_PALETTES,
-  command_block: { base: '#c87d4b', dark: '#78421e', light: '#e7a16c', border: '#3b2110', accent: '#38bdf8' },
-  obsidian: { base: '#160e26', dark: '#08040f', light: '#3b1f5e', border: '#090512', accent: '#7e22ce' },
-  gold_block: { base: '#eab308', dark: '#a16207', light: '#fef08a', border: '#713f12', accent: '#ffffff' },
-  tnt_block: { base: '#dc2626', dark: '#991b1b', light: '#ef4444', border: '#450a0a', accent: '#f8fafc' },
-  lucky_block: { base: '#f59e0b', dark: '#b45309', light: '#fef08a', border: '#78350f', accent: '#ffffff' },
-  grass_block: { base: '#86592d', dark: '#5c3c1e', light: '#4ade80', border: '#3e2712', accent: '#22c55e' },
-  cobblestone: { base: '#64748b', dark: '#334155', light: '#cbd5e1', border: '#1e293b', accent: '#94a3b8' },
-  packed_ice: { base: '#7dd3fc', dark: '#0284c7', light: '#e0f2fe', border: '#0369a1', accent: '#bae6fd' },
-  blue_ice: { base: '#2563eb', dark: '#1e3a8a', light: '#7dd3fc', border: '#172554', accent: '#38bdf8' },
-  sandstone: { base: '#e2c78c', dark: '#9e7a42', light: '#f5e6bf', border: '#78572a', accent: '#ebd5a3' },
-  chiseled_sandstone: { base: '#dfc184', dark: '#7c5a28', light: '#f5e6bf', border: '#6b4d22', accent: '#c8a466' },
-  terracotta_orange: { base: '#b95826', dark: '#733010', light: '#e0854a', border: '#5c240a', accent: '#d47138' },
-  sift_grass: { base: '#2e2438', dark: '#1a1224', light: '#f472b6', border: '#130e1c', accent: '#fb923c' },
-  sift_wood: { base: '#e8edf5', dark: '#94a3b8', light: '#ffffff', border: '#64748b', accent: '#5eead4' },
-  siftite_ore: { base: '#282035', dark: '#130e1c', light: '#5eead4', border: '#0f0a17', accent: '#ec4899' },
-  oak_planks: { base: '#b88b4a', dark: '#785224', light: '#d9ae6a', border: '#5c3a18', accent: '#eab308' },
-  crafting_table: { base: '#b88b4a', dark: '#5c3a18', light: '#d9ae6a', border: '#3b2110', accent: '#cbd5e1' },
-  rocket_corp_wall: { base: '#475569', dark: '#1e293b', light: '#94a3b8', border: '#0f172a', accent: '#ff6b00' },
-  slate_tiles: { base: '#272c35', dark: '#11151a', light: '#3f4756', border: '#090b0e', accent: '#52525b' },
-  sketch_block: { base: '#f8fafc', dark: '#cbd5e1', light: '#ffffff', border: '#1e293b', accent: '#ff7700' },
-  lava: { base: '#ea580c', dark: '#9a3412', light: '#facc15', border: '#7c2d12', accent: '#fef08a' }
-});
+const BLOCK_PALETTES = PLACE_PALETTES;
 
 export function getBlockPalette2D(texKey) {
-  return BLOCK_PALETTES[texKey] || BLOCK_PALETTES.obsidian;
+  return BLOCK_PALETTES[texKey] || BLOCK_PALETTES.ink_stone;
 }
 
-const VOXEL_SPRITE_CACHE_2D = new Map();
+const BLOCK_SPRITES_2D = new Map();
+const BLOCK_SPRITE_SIZE = 128;
 
-function hashTexel2D(tx, ty, seed = 1) {
-  let h = Math.imul(tx * 374761393 + ty * 668265263 + seed * 1442695041, 0x9E3779B1);
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x85EBCA6B);
-  h ^= h >>> 13;
-  return (h >>> 0) / 4294967295;
-}
-
-function shadeHex2D(hex, factor) {
-  const num = parseInt(hex.slice(1), 16);
-  const r = Math.max(0, Math.min(255, Math.round(((num >> 16) & 255) * factor)));
-  const g = Math.max(0, Math.min(255, Math.round(((num >> 8) & 255) * factor)));
-  const b = Math.max(0, Math.min(255, Math.round((num & 255) * factor)));
-  return `rgb(${r},${g},${b})`;
-}
-
-// Paints an 16x16 pixel-art voxel face into [ox, oy, size, size]
-export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) {
-  if (paintPlaceTile(ctx, texKey, ox, oy, size)) return;
-  const p = size / 16;
-  const px = (tx, ty, tw = 1, th = 1, col = null) => {
-    if (col) ctx.fillStyle = col;
-    ctx.fillRect(ox + tx * p, oy + ty * p, tw * p, th * p);
-  };
-  const fillNoise = (baseHex, variance, seed) => {
-    for (let ty = 0; ty < 16; ty++) {
-      for (let tx = 0; tx < 16; tx++) {
-        const n = (hashTexel2D(tx, ty, seed) - 0.5) * 2 * variance;
-        px(tx, ty, 1, 1, shadeHex2D(baseHex, 1 + n));
-      }
-    }
-  };
-  const bevel = (lightHex, darkHex) => {
-    px(0, 0, 16, 1, lightHex);
-    px(0, 0, 1, 16, lightHex);
-    px(0, 15, 16, 1, darkHex);
-    px(15, 0, 1, 16, darkHex);
-  };
-  const paintMap = (rows, palette) => {
-    for (let ty = 0; ty < 16; ty++) {
-      const row = rows[ty];
-      for (let tx = 0; tx < 16; tx++) {
-        const col = palette[row[tx]];
-        if (col) px(tx, ty, 1, 1, col);
-      }
-    }
-  };
-
-  switch (texKey) {
-    case 'command_block': {
-      fillNoise('#c87d4b', 0.14, 110);
-      bevel('#e7a16c', '#78421e');
-      // Metallic plate seams & corner bolts
-      px(7, 1, 2, 3, '#9c592d');
-      px(7, 12, 2, 3, '#9c592d');
-      px(1, 7, 3, 2, '#9c592d');
-      px(12, 7, 3, 2, '#9c592d');
-      for (const [bx, by] of [[2, 2], [13, 2], [2, 13], [13, 13]]) {
-        px(bx, by, 1, 1, '#5c3116');
-      }
-      // Chamfered octagonal dark-slate control housing
-      px(5, 3, 6, 10, '#3b2a1e');
-      px(3, 5, 10, 6, '#3b2a1e');
-      px(4, 4, 8, 8, '#261b13');
-      // Iconic multicolor Command Block pixel buttons
-      px(5, 5, 2, 2, '#ffaa33');
-      px(9, 5, 2, 2, '#5ce1e6');
-      px(5, 9, 2, 2, '#ff5757');
-      px(9, 9, 2, 2, '#7ed957');
-      px(7, 7, 2, 2, '#fef08a');
-      break;
-    }
-    case 'obsidian': {
-      // Voxel volcanic obsidian: interlocking dark-indigo/black glass boulders + violet/amethyst glints
-      paintMap([
-        '2233112233112210',
-        '2453101245310120',
-        '3564200136421010',
-        '1342112213212320',
-        '0110245300124531',
-        '1221356411235641',
-        '2432134223113420',
-        '3541001134200110',
-        '1320123212101231',
-        '0112356400123542',
-        '1233466521234652',
-        '2454245332123431',
-        '1342012123001210',
-        '0121124531123420',
-        '1232235642234530',
-        '0010011210011210'
-      ], {
-        '0': '#07040e',
-        '1': '#120a21',
-        '2': '#1f1238',
-        '3': '#311b59',
-        '4': '#4c1d95',
-        '5': '#6d28d9',
-        '6': '#a855f7'
-      });
-      break;
-    }
-    case 'gold_block': {
-      // Block of Gold: lustrous diagonal metallic bullion sheen + beveled ingot rim
-      const bandCols = ['#b45309', '#ca8a04', '#eab308', '#facc15', '#fde047', '#fef08a', '#ffffff'];
-      for (let ty = 0; ty < 16; ty++) {
-        for (let tx = 0; tx < 16; tx++) {
-          const d = tx + ty;
-          let idx = 2;
-          if (d >= 8 && d <= 10) idx = d === 9 ? 6 : 5;
-          else if (d === 7 || d === 11) idx = 4;
-          else if (d >= 19 && d <= 21) idx = d === 20 ? 5 : 4;
-          else if (d >= 25) idx = 0;
-          else if (d >= 15 && d <= 17) idx = 1;
-          else idx = 3;
-          const n = (hashTexel2D(tx, ty, 115) - 0.5) * 0.08;
-          px(tx, ty, 1, 1, shadeHex2D(bandCols[idx], 1 + n));
-        }
-      }
-      bevel('#fef9c3', '#92400e');
-      px(1, 1, 14, 1, '#fde047');
-      px(1, 1, 1, 14, '#fde047');
-      px(1, 14, 14, 1, '#b45309');
-      px(14, 1, 1, 14, '#b45309');
-      break;
-    }
-    case 'tnt_block': {
-      // 4 cylindrical bundled dynamite sticks ([0..3], [4..7], [8..11], [12..15])
-      const stickShade = ['#b91c1c', '#f87171', '#dc2626', '#7f1d1d'];
-      for (let tx = 0; tx < 16; tx++) {
-        const baseCol = stickShade[tx % 4];
-        for (let ty = 0; ty < 16; ty++) {
-          const n = (hashTexel2D(tx, ty, 220) - 0.5) * 0.1;
-          px(tx, ty, 1, 1, shadeHex2D(baseCol, 1 + n));
-        }
-      }
-      // Top & bottom gunpowder crimp bands + fuse cords
-      px(0, 0, 16, 1, '#450a0a');
-      px(0, 15, 16, 1, '#450a0a');
-      for (let tx = 1; tx < 16; tx += 4) {
-        px(tx, 0, 2, 1, '#d6d3d1');
-        px(tx, 15, 2, 1, '#7f1d1d');
-      }
-      // Crisp centered white paper wrapper + symmetric T N T pixel lettering
-      px(0, 5, 16, 6, '#f8fafc');
-      px(0, 5, 16, 1, '#e2e8f0');
-      px(0, 10, 16, 1, '#cbd5e1');
-      // Left 'T' (x = 1..3)
-      px(1, 6, 3, 1, '#111827');
-      px(2, 7, 1, 3, '#111827');
-      // Center 'N' (x = 6..9)
-      px(6, 6, 1, 4, '#111827');
-      px(7, 7, 1, 1, '#111827');
-      px(8, 8, 1, 1, '#111827');
-      px(9, 6, 1, 4, '#111827');
-      // Right 'T' (x = 12..14)
-      px(12, 6, 3, 1, '#111827');
-      px(13, 7, 1, 3, '#111827');
-      break;
-    }
-    case 'lucky_block': {
-      // Lustrous amber-gold Lucky Block with corner rivets and bold shadowed '?'
-      for (let ty = 0; ty < 16; ty++) {
-        for (let tx = 0; tx < 16; tx++) {
-          const d = (tx + ty) % 9;
-          const base = d < 2 ? '#fde047' : (d < 5 ? '#fbbf24' : '#f59e0b');
-          const n = (hashTexel2D(tx, ty, 170) - 0.5) * 0.08;
-          px(tx, ty, 1, 1, shadeHex2D(base, 1 + n));
-        }
-      }
-      bevel('#fef9c3', '#92400e');
-      for (const [rx, ry] of [[2, 2], [13, 2], [2, 13], [13, 13]]) {
-        px(rx, ry, 1, 1, '#78350f');
-      }
-      // Drop shadow for '?'
-      px(6, 3, 6, 2, '#92400e');
-      px(5, 5, 2, 2, '#92400e');
-      px(10, 5, 2, 3, '#92400e');
-      px(8, 8, 3, 2, '#92400e');
-      px(8, 10, 2, 1, '#92400e');
-      px(8, 12, 2, 2, '#92400e');
-      // Crisp white '?'
-      px(5, 2, 6, 2, '#ffffff');
-      px(4, 4, 2, 2, '#ffffff');
-      px(9, 4, 2, 3, '#ffffff');
-      px(7, 7, 3, 2, '#ffffff');
-      px(7, 9, 2, 1, '#ffffff');
-      px(7, 11, 2, 2, '#ffffff');
-      break;
-    }
-    case 'packed_ice': {
-      // Glacial cyan-blue Packed Ice with diagonal crystalline highlights & frost bevel
-      fillNoise('#7dd3fc', 0.1, 455);
-      px(1, 3, 4, 2, '#38bdf8');
-      px(9, 8, 5, 2, '#38bdf8');
-      px(3, 12, 6, 2, '#38bdf8');
-      for (let i = 0; i < 6; i++) {
-        px(2 + i, 1 + i, 2, 1, '#bae6fd');
-        px(8 + Math.min(6, i), 5 + i, 2, 1, '#bae6fd');
-      }
-      px(2, 2, 3, 1, '#e0f2fe');
-      px(10, 4, 3, 1, '#e0f2fe');
-      px(4, 10, 2, 1, '#e0f2fe');
-      bevel('#e0f2fe', '#0284c7');
-      break;
-    }
-    case 'blue_ice': {
-      // Compressed deep sapphire-cyan Blue Ice with bright electric crystal streaks
-      fillNoise('#2563eb', 0.12, 465);
-      px(1, 5, 5, 3, '#1d4ed8');
-      px(8, 10, 6, 3, '#1d4ed8');
-      for (let i = 0; i < 7; i++) {
-        px(1 + i, 2 + i, 2, 1, '#38bdf8');
-        px(7 + i, 1 + i, 2, 1, '#38bdf8');
-      }
-      px(3, 3, 3, 1, '#7dd3fc');
-      px(10, 6, 3, 1, '#7dd3fc');
-      px(5, 11, 4, 1, '#7dd3fc');
-      px(4, 3, 1, 1, '#f0f9ff');
-      px(11, 6, 1, 1, '#f0f9ff');
-      px(7, 11, 1, 1, '#f0f9ff');
-      bevel('#7dd3fc', '#1e3a8a');
-      break;
-    }
-    case 'sandstone': {
-      // Warm layered Desert Sandstone with smooth cap & sedimentary strata
-      fillNoise('#e2c78c', 0.09, 485);
-      px(0, 0, 16, 4, '#ebd5a3');
-      px(0, 4, 16, 1, '#c9a66b');
-      px(0, 10, 16, 1, '#c9a66b');
-      px(3, 6, 3, 1, '#b89052');
-      px(10, 7, 4, 1, '#b89052');
-      px(2, 12, 4, 1, '#b89052');
-      px(9, 13, 3, 1, '#b89052');
-      px(1, 1, 6, 1, '#f5e6bf');
-      px(9, 2, 5, 1, '#f5e6bf');
-      px(5, 8, 3, 1, '#f5e6bf');
-      bevel('#f5e6bf', '#9e7a42');
-      break;
-    }
-    case 'chiseled_sandstone': {
-      // Carved Chiseled Sandstone featuring a face
-      fillNoise('#dfc184', 0.07, 495);
-      px(0, 0, 16, 2, '#f3e2b7');
-      px(0, 14, 16, 1, '#f3e2b7');
-      px(0, 2, 16, 1, '#9c7840');
-      px(0, 13, 16, 1, '#9c7840');
-      px(2, 4, 12, 8, '#c8a466');
-      px(4, 5, 2, 2, '#7c5a28');
-      px(10, 5, 2, 2, '#7c5a28');
-      px(6, 7, 4, 2, '#7c5a28');
-      px(5, 9, 6, 2, '#7c5a28');
-      px(5, 10, 2, 2, '#7c5a28');
-      px(9, 10, 2, 2, '#7c5a28');
-      px(3, 4, 10, 1, '#f5e6bf');
-      bevel('#f5e6bf', '#8c6934');
-      break;
-    }
-    case 'terracotta_orange': {
-      // Classic Desert Pyramid Orange Terracotta ceramic tile
-      fillNoise('#b95826', 0.09, 505);
-      px(1, 1, 14, 2, '#d47138');
-      px(2, 6, 5, 1, '#d47138');
-      px(9, 11, 4, 1, '#d47138');
-      px(3, 4, 4, 1, '#8a3d17');
-      px(10, 8, 3, 1, '#8a3d17');
-      px(2, 13, 12, 1, '#8a3d17');
-      bevel('#e0854a', '#733010');
-      break;
-    }
-    case 'sift_grass': {
-      // The Sift Singer's Meadow Turf: vibrant pink & coral-orange infrared grass over dark Siftslate soil
-      fillNoise('#2e2438', 0.14, 545);
-      px(0, 0, 16, 4, '#ec4899');
-      px(0, 0, 16, 2, '#f472b6');
-      px(1, 4, 3, 2, '#f472b6');
-      px(6, 4, 4, 3, '#f472b6');
-      px(12, 4, 3, 2, '#f472b6');
-      px(3, 1, 4, 2, '#fb923c');
-      px(10, 0, 4, 2, '#fb923c');
-      px(7, 4, 2, 2, '#fb923c');
-      px(2, 10, 2, 1, '#2dd4bf');
-      px(11, 12, 2, 1, '#2dd4bf');
-      px(5, 9, 3, 2, '#1e1628');
-      px(12, 8, 3, 2, '#1e1628');
-      bevel('#f9a8d4', '#1a1224');
-      break;
-    }
-    case 'sift_wood': {
-      // Pale White-Barked Sift Tree Timber with soft lilac grain & teal-blossom flecks
-      fillNoise('#e8edf5', 0.08, 555);
-      px(2, 0, 2, 16, '#cbd5e1');
-      px(8, 0, 1, 16, '#cbd5e1');
-      px(13, 0, 2, 16, '#cbd5e1');
-      px(4, 0, 2, 16, '#ffffff');
-      px(10, 0, 2, 16, '#ffffff');
-      px(1, 4, 4, 1, '#94a3b8');
-      px(9, 10, 5, 1, '#94a3b8');
-      px(5, 6, 2, 2, '#f9a8d4');
-      px(11, 2, 2, 2, '#5eead4');
-      bevel('#ffffff', '#94a3b8');
-      break;
-    }
-    case 'siftite_ore': {
-      // Deep Siftslate studded with glowing Charoite (rose-pink) & Siftite (teal-cyan) crystal clusters
-      fillNoise('#282035', 0.16, 565);
-      px(0, 7, 16, 1, '#161120');
-      px(8, 0, 1, 16, '#161120');
-      px(2, 2, 4, 4, '#14b8a6');
-      px(10, 9, 4, 4, '#14b8a6');
-      px(3, 3, 2, 2, '#5eead4');
-      px(11, 10, 2, 2, '#5eead4');
-      px(10, 2, 3, 3, '#ec4899');
-      px(2, 10, 4, 3, '#ec4899');
-      px(11, 3, 1, 1, '#fbcfe8');
-      px(3, 11, 2, 1, '#fbcfe8');
-      bevel('#5eead4', '#130e1c');
-      break;
-    }
-    case 'rocket_corp_wall': {
-      // AvA Rocket Corp ("The Box") Brushed-Titanium Containment Armor & Rocket Chevron
-      for (let ty = 0; ty < 16; ty++) {
-        for (let tx = 0; tx < 16; tx++) {
-          const sheen = ((tx + ty) % 7 === 0) ? '#64748b' : '#475569';
-          const n = (hashTexel2D(tx, ty, 252) - 0.5) * 0.06;
-          px(tx, ty, 1, 1, shadeHex2D(sheen, 1 + n));
-        }
-      }
-      bevel('#94a3b8', '#0f172a');
-      // Top & bottom orange/slate containment hazard trim
-      for (let tx = 2; tx < 14; tx += 4) {
-        px(tx, 1, 2, 1, '#ff6b00');
-        px(tx + 2, 1, 2, 1, '#1e293b');
-        px(tx, 14, 2, 1, '#ff6b00');
-        px(tx + 2, 14, 2, 1, '#1e293b');
-      }
-      // Recessed center octagon & Rocket Corp cursor-arrow glyph
-      px(3, 3, 10, 10, '#1e293b');
-      px(4, 4, 8, 8, '#0f172a');
-      px(7, 4, 2, 2, '#ff6b00');
-      px(6, 6, 4, 4, '#f8fafc');
-      px(7, 7, 2, 2, '#38bdf8');
-      px(5, 9, 2, 2, '#cbd5e1');
-      px(9, 9, 2, 2, '#cbd5e1');
-      px(7, 10, 2, 2, '#ff6b00');
-      for (const [bx, by] of [[2, 3], [13, 3], [2, 12], [13, 12]]) {
-        px(bx, by, 1, 1, '#cbd5e1');
-      }
-      break;
-    }
-    case 'slate_tiles': {
-      // Slate tiles: 4 staggered courses
-      fillNoise('#2f3744', 0.1, 265);
-      const courses = [
-        { y: 0, joints: [7, 15] },
-        { y: 4, joints: [3, 11] },
-        { y: 8, joints: [6, 14] },
-        { y: 12, joints: [2, 10] }
-      ];
-      for (const { y, joints } of courses) {
-        // Horizontal mortar shadow at bottom of 4px tile course
-        px(0, y + 3, 16, 1, '#11151c');
-        // Chiseled top highlight across course
-        px(0, y, 16, 1, '#586477');
-        for (const jx of joints) {
-          // Vertical mortar joint
-          px(jx, y, 1, 4, '#11151c');
-          // Left-edge chiseled highlight on next tile
-          const nx = (jx + 1) % 16;
-          px(nx, y, 1, 3, '#6b788d');
-          // Right-edge shadow before joint
-          const sx = (jx + 15) % 16;
-          px(sx, y + 1, 1, 2, '#1e242e');
-        }
-      }
-      break;
-    }
-    case 'sketch_block': {
-      // Animator vs. Animation Hand-Drawn Flash/Paper Sketch Block with blueprint grid & orange pencil glyph
-      px(0, 0, 16, 16, '#f8fafc');
-      // Crisp outer white rim so block pops on dark arenas + hand-drawn double charcoal ink frame
-      bevel('#ffffff', '#cbd5e1');
-      px(1, 1, 14, 1, '#0f172a');
-      px(1, 14, 14, 1, '#0f172a');
-      px(1, 1, 1, 14, '#0f172a');
-      px(14, 1, 1, 14, '#0f172a');
-      // Subtle cyan animation blueprint grid lines inside paper
-      px(2, 5, 12, 1, '#dbeafe');
-      px(2, 10, 12, 1, '#dbeafe');
-      px(5, 2, 1, 12, '#dbeafe');
-      px(10, 2, 1, 12, '#dbeafe');
-      // Hand-drawn graphite corner cross-hatch ticks
-      for (const [hx, hy] of [[3, 2], [2, 3], [12, 2], [13, 3], [2, 12], [3, 13], [13, 12], [12, 13]]) {
-        px(hx, hy, 1, 1, '#64748b');
-      }
-      // Diagonal Animator Pencil & Orange emblem in center
-      px(10, 4, 2, 2, '#f43f5e'); // pink eraser
-      px(9, 5, 2, 2, '#94a3b8');  // ferrule
-      px(7, 6, 3, 3, '#ff7700');  // orange barrel
-      px(5, 8, 3, 3, '#fb923c');  // lower barrel
-      px(4, 10, 2, 2, '#fde68a'); // wood cone
-      px(4, 11, 1, 1, '#0f172a'); // graphite tip
-      break;
-    }
-    case 'lava': {
-      // Voxel Molten Lava: curving bright yellow/white magma rivers around dark crust islands
-      paintMap([
-        '1234543210012332',
-        '0124654210001243',
-        '0013565321012354',
-        '1001245432223465',
-        '2100123454334564',
-        '3210012356545432',
-        '4432101246653210',
-        '5654210124542100',
-        '4653210012331001',
-        '3442100001221012',
-        '1233211012343223',
-        '0124542123456543',
-        '0013565334566532',
-        '1001245445454321',
-        '2100123333232100',
-        '2210011221121001'
-      ], {
-        '0': '#7f1d1d',
-        '1': '#9a3412',
-        '2': '#c2410c',
-        '3': '#ea580c',
-        '4': '#f97316',
-        '5': '#facc15',
-        '6': '#fef08a'
-      });
-      break;
-    }
-    case 'grass_block': {
-      // Voxel Grass Block side face: rich dirt pebbles + overhanging lush Overworld grass turf
-      fillNoise('#86592d', 0.14, 301);
-      for (const [dx, dy, dc] of [
-        [2, 7, '#5c3c1e'], [6, 9, '#a3703e'], [11, 8, '#5c3c1e'],
-        [4, 12, '#5c3c1e'], [9, 13, '#a3703e'], [13, 11, '#5c3c1e'],
-        [1, 14, '#a3703e'], [8, 10, '#5c3c1e'], [14, 14, '#5c3c1e']
-      ]) {
-        px(dx, dy, 2, 1, dc);
-      }
-      // Top turf cap + irregular overhanging grass blades
-      for (let tx = 0; tx < 16; tx++) {
-        const overhang = 3 + ((tx * 7 + 3) % 4);
-        for (let ty = 0; ty < overhang; ty++) {
-          const gCol = ty === 0 ? '#86efac' : (ty === overhang - 1 ? '#15803d' : ((tx + ty) % 2 === 0 ? '#4ade80' : '#22c55e'));
-          px(tx, ty, 1, 1, gCol);
-        }
-      }
-      break;
-    }
-    case 'cobblestone': {
-      // Voxel Cobblestone: interlocking grey stone boulders + dark mortar crevices
-      paintMap([
-        '2332023432023320',
-        '3442034431034421',
-        '2211022110122110',
-        '0000100001000001',
-        '3320234432023432',
-        '4420344321034431',
-        '2110221100122110',
-        '0010000123100001',
-        '2320233234202342',
-        '3420344222103442',
-        '2110223100012211',
-        '0001001023200001',
-        '3432023234312342',
-        '4431034222103442',
-        '2210122100012211',
-        '0100001012100010'
-      ], {
-        '0': '#1e293b',
-        '1': '#334155',
-        '2': '#64748b',
-        '3': '#94a3b8',
-        '4': '#cbd5e1'
-      });
-      break;
-    }
-    case 'oak_planks': {
-      // Voxel Oak Planks: 4 horizontal wood boards with staggered vertical joints & grain
-      fillNoise('#b88b4a', 0.1, 312);
-      for (let board = 0; board < 4; board++) {
-        const by = board * 4;
-        px(0, by, 16, 1, '#d9ae6a');
-        px(0, by + 3, 16, 1, '#785224');
-        const jointX = board % 2 === 0 ? 7 : 12;
-        px(jointX, by, 1, 4, '#785224');
-        if (board % 2 === 1) px(3, by, 1, 4, '#785224');
-        px((board * 5 + 2) % 13, by + 1, 3, 1, '#9c6f34');
-      }
-      bevel('#e2bc7e', '#69451c');
-      break;
-    }
-    case 'crafting_table': {
-      // Voxel Crafting Table front/side: crimson workbench cloth rim, dark oak pillars & iron saw/hammer tools
-      fillNoise('#b88b4a', 0.1, 325);
-      // Dark Oak corner pillars & bottom base trim
-      px(0, 0, 2, 16, '#5c3a18');
-      px(14, 0, 2, 16, '#5c3a18');
-      px(0, 14, 16, 2, '#5c3a18');
-      // Top crafting cloth & grid rim
-      px(0, 0, 16, 4, '#7f1d1d');
-      px(1, 0, 14, 1, '#ef4444');
-      px(2, 1, 12, 2, '#991b1b');
-      for (let gx = 3; gx <= 12; gx += 3) {
-        px(gx, 1, 1, 2, '#fca5a5');
-      }
-      // Framed Oak tool panel + iron saw & hammer silhouettes
-      px(3, 5, 10, 8, '#8c6230');
-      px(4, 6, 8, 6, '#a8793e');
-      // Iron hand-saw (left)
-      px(5, 6, 2, 2, '#78350f');
-      px(5, 8, 2, 4, '#cbd5e1');
-      px(6, 8, 1, 4, '#f8fafc');
-      // Iron hammer/tongs (right)
-      px(9, 6, 3, 2, '#cbd5e1');
-      px(10, 8, 1, 4, '#5c3a18');
-      break;
-    }
-    default: {
-      fillNoise('#334155', 0.14, 999);
-      bevel('#64748b', '#1e293b');
-      break;
-    }
-  }
+/** Paints one block into a square: every block is a drawing now (block_tiles.js). */
+export function paintBlock2D(ctx, texKey, x = 0, y = 0, size = 64) {
+  paintPlaceTile(ctx, isPlaceTile(texKey) ? texKey : 'ink_stone', x, y, size);
 }
 
 export function getCreativeBlockSprite2D(texKey, createCanvas = null) {
-  const validKey = BLOCK_PALETTES[texKey] ? texKey : 'obsidian';
-  if (!createCanvas && VOXEL_SPRITE_CACHE_2D.has(validKey)) {
-    return VOXEL_SPRITE_CACHE_2D.get(validKey);
-  }
-
+  const validKey = BLOCK_PALETTES[texKey] ? texKey : 'ink_stone';
+  if (!createCanvas && BLOCK_SPRITES_2D.has(validKey)) return BLOCK_SPRITES_2D.get(validKey);
   let canvas = null;
-  if (typeof createCanvas === 'function') {
-    canvas = createCanvas(64, 64);
-  } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+  if (createCanvas) canvas = createCanvas(BLOCK_SPRITE_SIZE, BLOCK_SPRITE_SIZE);
+  else if (globalThis.document?.createElement) {
     canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 64;
-  } else if (typeof globalThis.OffscreenCanvas === 'function') {
-    canvas = new globalThis.OffscreenCanvas(64, 64);
+    canvas.width = canvas.height = BLOCK_SPRITE_SIZE;
   }
-
-  if (!canvas) return null;
-  const sctx = canvas.getContext?.('2d');
+  const sctx = canvas?.getContext?.('2d');
   if (!sctx) return null;
-
-  sctx.save?.();
-  if ('imageSmoothingEnabled' in sctx) sctx.imageSmoothingEnabled = false;
-  sctx.clearRect?.(0, 0, 64, 64);
-  paintVoxelBlockPixels2D(sctx, validKey, 0, 0, 64);
-  sctx.restore?.();
-
-  if (!createCanvas) {
-    VOXEL_SPRITE_CACHE_2D.set(validKey, canvas);
-  }
+  paintBlock2D(sctx, validKey, 0, 0, BLOCK_SPRITE_SIZE);
+  if (!createCanvas) BLOCK_SPRITES_2D.set(validKey, canvas);
   return canvas;
 }
 
@@ -648,13 +83,13 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
   const h = block.height || 68;
   const x = Math.round(block.x - w * 0.5);
   const y = Math.round(block.y - h);
-  const rawKey = block.texKey || (block.type === 'obsidian' ? 'obsidian' : 'sketch_block');
-  const key = BLOCK_PALETTES[rawKey] ? rawKey : 'obsidian';
+  const rawKey = block.texKey || (block.type === 'ink_stone' ? 'ink_stone' : 'sketch_block');
+  const key = BLOCK_PALETTES[rawKey] ? rawKey : 'ink_stone';
   const pal = getBlockPalette2D(key);
 
   ctx.save();
 
-  // TNT active fuse flash (classic white ignition blink)
+  // The fuse burns: a white blink
   const fuseFlash = bursts(key) && block.fuseTimer !== undefined && Math.floor(block.fuseTimer * 10) % 2 === 0;
   if (fuseFlash) {
     ctx.fillStyle = '#ffffff';
@@ -674,7 +109,7 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
     return;
   }
 
-  // Crisp outer 2px voxel casing rim so 64x64 (16x16 x 4px) interior maps 1:1 with zero blur
+  // An outline of 2 px round the drawing
   ctx.fillStyle = pal.border;
   ctx.fillRect(x, y, w, h);
 
@@ -686,11 +121,11 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
   const sprite = getCreativeBlockSprite2D(key);
   if (sprite) {
     const prevSmooth = ctx.imageSmoothingEnabled;
-    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = isPlaceTile(key);
+    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
     ctx.drawImage(sprite, innerX, innerY, innerW, innerH);
     if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = prevSmooth;
   } else {
-    paintVoxelBlockPixels2D(ctx, key, innerX, innerY, Math.min(innerW, innerH));
+    paintBlock2D(ctx, key, innerX, innerY, Math.min(innerW, innerH));
   }
 
   // Lightweight live pixel-grid pulse accents on emissive blocks (scaled for both 68px & 60px blocks)
@@ -709,7 +144,7 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
     ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
     ctx.fillRect(innerX + 16 * sx, innerY + 8 * sy, 12 * sx, 8 * sy);
     ctx.fillRect(innerX + 36 * sx, innerY + 44 * sy, 16 * sx, 8 * sy);
-  } else if (key === 'command_block') {
+  } else if (key === 'button_box') {
     const blink = Math.floor(stageTime * 3.5) % 4;
     const ledOffsets = [[20, 20], [36, 20], [20, 36], [36, 36]];
     const [lx, ly] = ledOffsets[blink];
@@ -947,7 +382,7 @@ export function drawLavaCoreFeatures2D(stageManager, ctx, groundY) {
     const baseY = h.y || groundY;
     const ly = baseY - 6;
 
-    // Obsidian basin lip
+    // Ink-stone basin lip
     ctx.fillStyle = '#18181b';
     ctx.fillRect(lx - 6, ly - 2, width + 12, 22);
 
@@ -1061,7 +496,6 @@ const VGRAD_PYRAMID_WALL = Object.freeze([0, '#1c1006', 0.5, '#3e230d', 1, '#6b3
 const VGRAD_ROCKET_CORP_DUSK = Object.freeze([0, '#090d1e', 0.38, '#1e1b4b', 0.74, '#4c1d95', 1, '#c2410c']);
 const VGRAD_DARK_CORE_SKY = Object.freeze([0, '#082f49', 0.32, '#0284c7', 0.72, '#38bdf8', 1, '#bae6fd']);
 const VGRAD_DARK_CORE_LAKE = Object.freeze([0, '#0284c7', 0.28, '#0ea5e9', 0.55, '#0369a1', 1, '#082f49']);
-const VGRAD_OVERWORLD_SKY = Object.freeze([0, '#1d4ed8', 0.45, '#38bdf8', 0.82, '#bae6fd', 1, '#dcfce7']);
 
 // Sky and portal-rift gradients, built once per canvas context in unit space (0..1)
 // and drawn through a translate/scale, so a changing minY or groundY never rebuilds them.
@@ -1264,13 +698,13 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.save();
     paintFullVoid('#180d04');
 
-    // 1. Warm Torchlit Sandstone Desert Pyramid Interior Backdrop
+    // 1. Warm Torchlit sand-brick Desert Pyramid Interior Backdrop
     const pyrGrad = cachedVGradient2D(ctx, VGRAD_PYRAMID_WALL, minY, groundY);
     ctx.fillStyle = pyrGrad;
     ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
     onSkyPainted?.();
 
-    // Sandstone masonry courses across interior backdrop
+    // sand-brick masonry courses across interior backdrop
     ctx.strokeStyle = 'rgba(28, 16, 6, 0.42)';
     ctx.lineWidth = 2;
     for (let y = minY + 48; y < groundY; y += 44) {
@@ -1287,7 +721,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       }
     }
 
-    // 2. Sloped Stepped Inner Pyramid Sandstone Walls converging inward toward central apex skylight
+    // 2. Sloped Stepped Inner Pyramid sand-brick Walls converging inward toward central apex skylight
     for (let step = 0; step < 5; step++) {
       const sh = 112;
       const sy = groundY - (step + 1) * sh;
@@ -1311,7 +745,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.closePath();
     ctx.fill();
 
-    // 4. Monumental Chiseled Sandstone Pillars with Orange Terracotta Bands & Flickering Wall Torches
+    // 4. Monumental sun-brick Pillars with clay tile Bands & Flickering Wall Torches
     for (const px of [-470, -245, 245, 470]) {
       ctx.fillStyle = '#c8a466';
       ctx.fillRect(px - 26, minY + 95, 52, groundY - (minY + 95));
@@ -1357,13 +791,13 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(528, groundY - 64, 16, 18);
     ctx.fillRect(754, groundY - 64, 16, 18);
 
-    // 7. Centerpiece: Carved Desert Temple Orange & Blue Terracotta Mosaic & Shrine
+    // 7. Centerpiece: Carved Desert Temple clay and blue tile Mosaic & Shrine
     ctx.fillStyle = '#c8a466';
     ctx.strokeStyle = '#f5e6bf';
     ctx.lineWidth = 3;
     ctx.fillRect(-130, groundY - 210, 260, 210);
     ctx.strokeRect(-130, groundY - 210, 260, 210);
-    // Iconic Orange Terracotta cross & central Blue Terracotta seal!
+    // Iconic clay tile cross & central blue tile seal!
     ctx.fillStyle = '#b95826';
     ctx.fillRect(-108, groundY - 122, 216, 44);
     ctx.fillRect(-22, groundY - 196, 44, 196);
@@ -1371,13 +805,13 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillRect(-34, groundY - 134, 68, 68);
     ctx.strokeStyle = '#93c5fd';
     ctx.strokeRect(-34, groundY - 134, 68, 68);
-    // Carved sandstone face above mosaic
+    // Carved sand_brick face above mosaic
     ctx.fillStyle = '#7c5a28';
     ctx.fillRect(-28, groundY - 186, 14, 14);
     ctx.fillRect(14, groundY - 186, 14, 14);
     ctx.fillRect(-14, groundY - 172, 28, 12);
 
-    // 8. Sandstone Combat Floor with Inlaid Orange & Blue Terracotta Center Seal
+    // 8. sand-brick Combat Floor with Inlaid clay and blue tile Center Seal
     ctx.fillStyle = '#241407';
     ctx.fillRect(minX - 400, groundY + 14, maxX - minX + 800, 400);
     ctx.fillStyle = '#d6b676';
@@ -1400,206 +834,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
 
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('DUNGEON://DESERT_PYRAMID_INTERIOR — ANCIENT SANDSTONE VAULT & TNT TRAP', minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
-
-  if (theme === 'overworld') {
-    ctx.save();
-    paintFullVoid(cachedVGradient2D(ctx, VGRAD_OVERWORLD_SKY, minY - 300, groundY + 120, '#38bdf8'));
-
-    // Classic Square Sun & Golden Halo
-    const sunX = 590;
-    const sunY = minY + 88;
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.34)';
-    ctx.fillRect(sunX - 20, sunY - 20, 116, 116);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(sunX, sunY, 76, 76);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(sunX + 14, sunY + 14, 48, 48);
-
-    onSkyPainted?.();
-
-    // Drifting Pixel-Art Overworld Voxel Clouds
-    for (let i = 0; i < 8; i++) {
-      const cx = -1150 + (((i * 310 + t * (16 + (i % 3) * 6)) % 2500) + 2500) % 2500 - 120;
-      const cy = minY + 72 + (i % 3) * 76;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.fillRect(cx - 72, cy, 144, 24);
-      ctx.fillRect(cx - 42, cy - 16, 88, 18);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-      ctx.fillRect(cx - 72, cy + 20, 144, 5);
-    }
-
-    // Stepped Voxel Grass+Dirt Hills on West & East Flanks
-    const hills = [
-      { x: -960, w: 300, h: 170 },
-      { x: -720, w: 230, h: 112 },
-      { x: 500, w: 240, h: 118 },
-      { x: 690, w: 290, h: 176 }
-    ];
-    for (let i = 0; i < hills.length; i++) {
-      const hl = hills[i];
-      const top = groundY - hl.h;
-      ctx.fillStyle = '#784c2a';
-      ctx.fillRect(hl.x, top, hl.w, hl.h);
-      ctx.fillStyle = '#5c3a1e';
-      for (let bx = hl.x + 18; bx < hl.x + hl.w - 24; bx += 54) {
-        ctx.fillRect(bx, top + 34, 18, 12);
-      }
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(hl.x, top, hl.w, 18);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(hl.x, top, hl.w, 8);
-    }
-
-    // Sparkling Blue Voxel River & Sugar Cane / Lily Pads across Valley Midground
-    ctx.fillStyle = '#0284c7';
-    ctx.fillRect(-620, groundY - 22, 1240, 22);
-    ctx.fillStyle = '#38bdf8';
-    for (let wx = -590; wx < 580; wx += 95) {
-      const shimmer = Math.sin(t * 4 + wx * 0.04) * 10;
-      ctx.fillRect(wx + shimmer, groundY - 16, 36, 5);
-    }
-    for (const lx of [-470, -250, 240, 460]) {
-      // Lily pad
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(lx - 14, groundY - 23, 28, 5);
-      // 3-block Sugar Cane stalk
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(lx + 26, groundY - 68, 10, 48);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(lx + 26, groundY - 52, 10, 3);
-      ctx.fillRect(lx + 26, groundY - 36, 10, 3);
-    }
-
-    // Center-Back Cobblestone & Oak Planks Village Blacksmith Cottage (x = -148..+148)
-    const houseW = 296;
-    const houseH = 176;
-    const houseTop = groundY - houseH;
-    // Cobblestone foundation & forge chimney
-    ctx.fillStyle = '#475569';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
-    ctx.fillRect(88, houseTop - 38, 48, houseH + 38);
-    ctx.strokeRect(88, houseTop - 38, 48, houseH + 38);
-    // Oak Planks main cabin wall
-    ctx.fillStyle = '#b88b4a';
-    ctx.fillRect(-houseW * 0.5, houseTop, houseW, houseH);
-    ctx.strokeRect(-houseW * 0.5, houseTop, houseW, houseH);
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(-houseW * 0.5, groundY - 32, houseW, 32);
-    // Oak Log corner beams
-    ctx.fillStyle = '#5c3a18';
-    ctx.fillRect(-houseW * 0.5, houseTop, 22, houseH);
-    ctx.fillRect(houseW * 0.5 - 22, houseTop, 22, houseH);
-    // Stepped Pitched Oak Planks Roof
-    const roofSteps = [
-      { w: 332, y: houseTop - 22 },
-      { w: 264, y: houseTop - 44 },
-      { w: 192, y: houseTop - 66 },
-      { w: 112, y: houseTop - 88 }
-    ];
-    for (let r = 0; r < roofSteps.length; r++) {
-      const rs = roofSteps[r];
-      ctx.fillStyle = r % 2 === 0 ? '#9c6f34' : '#b88b4a';
-      ctx.fillRect(-rs.w * 0.5, rs.y, rs.w, 22);
-      ctx.strokeRect(-rs.w * 0.5, rs.y, rs.w, 22);
-    }
-    // Oak Door, Glowing Windows, Lit Furnace & Crafting Table Bench
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-20, groundY - 82, 40, 82);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-96, houseTop + 48, 44, 38);
-    ctx.fillRect(42, houseTop + 48, 38, 38);
-    ctx.strokeStyle = '#5c3a18';
-    ctx.strokeRect(-96, houseTop + 48, 44, 38);
-    ctx.strokeRect(42, houseTop + 48, 38, 38);
-    // Glowing Blacksmith Furnace Hearth
-    const forgePulse = 0.72 + Math.sin(t * 9) * 0.25;
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(94, groundY - 70, 36, 38);
-    ctx.fillStyle = `rgba(251, 146, 60, ${forgePulse})`;
-    ctx.fillRect(101, groundY - 58, 22, 18);
-    // Outdoor Crafting Table beside porch
-    paintVoxelBlockPixels2D(ctx, 'crafting_table', -126, groundY - 40, 40);
-
-    // Blocky Oak & Birch Trees across the Overworld Meadow
-    const trees = [
-      { x: -835, baseY: groundY - 170, trunkH: 108, birch: false },
-      { x: -535, baseY: groundY, trunkH: 138, birch: false },
-      { x: -320, baseY: groundY, trunkH: 122, birch: true },
-      { x: 325, baseY: groundY, trunkH: 128, birch: true },
-      { x: 545, baseY: groundY, trunkH: 142, birch: false },
-      { x: 830, baseY: groundY - 176, trunkH: 112, birch: true }
-    ];
-    for (let i = 0; i < trees.length; i++) {
-      const tr = trees[i];
-      ctx.fillStyle = tr.birch ? '#f1f5f9' : '#6b4423';
-      ctx.fillRect(tr.x - 14, tr.baseY - tr.trunkH, 28, tr.trunkH);
-      if (tr.birch) {
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(tr.x - 14, tr.baseY - tr.trunkH + 24, 12, 6);
-        ctx.fillRect(tr.x + 2, tr.baseY - tr.trunkH + 56, 12, 6);
-        ctx.fillRect(tr.x - 10, tr.baseY - tr.trunkH + 88, 14, 6);
-      }
-      // Layered voxel leaf crown
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(tr.x - 68, tr.baseY - tr.trunkH - 44, 136, 52);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(tr.x - 52, tr.baseY - tr.trunkH - 78, 104, 38);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(tr.x - 32, tr.baseY - tr.trunkH - 102, 64, 26);
-    }
-
-    // Red Poppies & Yellow Dandelions dotting the Meadow
-    for (let fx = minX + 70; fx < maxX - 70; fx += 145) {
-      if (Math.abs(fx) < 175) continue;
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(fx, groundY - 14, 4, 14);
-      ctx.fillStyle = ((fx / 145) | 0) % 2 === 0 ? '#ef4444' : '#facc15';
-      ctx.fillRect(fx - 4, groundY - 20, 12, 8);
-    }
-
-    // Powered Redstone Minecart Track Guide along Moving Platform Span (-280..+280 at y = groundY - 210)
-    const railY = groundY - 210;
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-360, railY + 2);
-    ctx.lineTo(360, railY + 2);
-    ctx.stroke();
-    ctx.fillStyle = '#ef4444';
-    for (let rx = -340; rx <= 340; rx += 34) {
-      ctx.fillRect(rx - 6, railY - 1, 12, 4);
-    }
-
-    // Lush Grass-Topped Overworld Voxel Combat Floor & Rich Dirt Strata
-    ctx.fillStyle = '#784c2a';
-    ctx.fillRect(minX, groundY, maxX - minX, 340);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(minX, groundY + 76, maxX - minX, 264);
-    ctx.fillStyle = '#16a34a';
-    ctx.fillRect(minX, groundY, maxX - minX, 18);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(minX, groundY, maxX - minX, 7);
-    for (let gx = minX; gx < maxX; gx += 32) {
-      ctx.fillStyle = (gx / 32) % 2 === 0 ? '#22c55e' : '#15803d';
-      ctx.fillRect(gx + 8, groundY + 18, 12, 7);
-    }
-
-    // Perimeter Oak Fence / Border Frame
-    ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(minX, groundY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('PLACE://OVERWORLD — VILLAGE PLAINS & TNT OUTPOST', minX + 60, minY + 58);
+    ctx.fillText('DUNGEON://DESERT_PYRAMID_INTERIOR — SAND-BRICK VAULT, FIREWORKS INSIDE', minX + 60, minY + 58);
     ctx.restore();
     return true;
   }
@@ -2387,7 +1622,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     return true;
   }
 
-  // Stages 18 to 22 and 26: the places
+  // Stages 18 to 22, 25 and 26: the places
   if (drawPlaceRoom2D(ctx, stageManager, groundY, (sky) => paintFullVoid(cachedVGradient2D(ctx, sky, minY, groundY)), onSkyPainted)) {
     const pools = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
     for (let i = 0; i < pools.length; i++) drawHazardPoolCues2D(ctx, pools[i], groundY, groundY - 8, HAZARD_POOL_STYLES_2D.lava, t, 0);
@@ -2660,7 +1895,6 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
     !isPlace(theme) &&
     theme !== 'ice_caves' &&
     theme !== 'desert_pyramid' &&
-    theme !== 'overworld' &&
     theme !== 'the_sift' &&
     theme !== 'video_studio' &&
     theme !== 'browser_cache' &&
@@ -2705,7 +1939,7 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
         ctx.fill();
       }
     } else if (theme === 'desert_pyramid') {
-      // Stepped Sandstone Pyramid Galleries with Orange Terracotta Trim + Chiseled Sandstone Counterweight
+      // Stepped sand-brick Pyramid Galleries with clay tile Trim + sun-brick Counterweight
       const isCounterweight = Boolean(p.axis);
       ctx.fillStyle = isCounterweight ? '#c8a466' : '#dfc184';
       ctx.strokeStyle = isCounterweight ? '#f59e0b' : '#7c5a28';
@@ -2717,39 +1951,6 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
       ctx.fillStyle = '#7c5a28';
       for (let gx = p.x - halfW + 20; gx < p.x + halfW - 16; gx += 32) {
         ctx.fillRect(gx, topY + 11, 10, 6);
-      }
-    } else if (theme === 'overworld') {
-      const isMinecart = Boolean(p.axis);
-      if (isMinecart) {
-        // Iron Minecart riding Powered Redstone Rails
-        ctx.fillStyle = '#475569';
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2;
-        ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-        ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(p.x - halfW + 4, topY + 2, p.width - 8, 5);
-        ctx.fillStyle = '#facc15';
-        for (let rx = p.x - halfW + 14; rx < p.x + halfW - 14; rx += 28) {
-          ctx.fillRect(rx, topY + 3, 10, 3);
-        }
-        // Iron wheels underneath
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.arc(p.x - halfW + 22, p.y + 3, 6, 0, Math.PI * 2);
-        ctx.arc(p.x + halfW - 22, p.y + 3, 6, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Oak Planks & Cobblestone Village / Canopy Ledges with Lush Grass Turf Cap
-        ctx.fillStyle = '#8b5a2b';
-        ctx.strokeStyle = '#3e2712';
-        ctx.lineWidth = 2;
-        ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-        ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-        ctx.fillStyle = '#22c55e';
-        ctx.fillRect(p.x - halfW + 1, topY + 1, p.width - 2, 7);
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(p.x - halfW + 2, topY + 1, p.width - 4, 4);
       }
     } else if (theme === 'the_sift') {
       const isFerry = Boolean(p.axis);
@@ -2869,10 +2070,10 @@ function drawCraterRimWall2D(ctx, wx, inwardSign, holeIndex, groundY, shaftH, li
   // Upper dirt / hull layer
   ctx.fillStyle = strataUpper;
   ctx.fillRect(wx, groundY + 6, wallW, 42);
-  // Mid cobblestone / slate layer
+  // Mid pebble_wall / slate layer
   ctx.fillStyle = strataMid;
   ctx.fillRect(wx, groundY + 48, wallW, 84);
-  // Deep bedrock layer
+  // Deep deep layer
   ctx.fillStyle = strataDeep;
   ctx.fillRect(wx, groundY + 132, wallW, shaftH - 134);
 
@@ -2887,7 +2088,7 @@ function drawCraterRimWall2D(ctx, wx, inwardSign, holeIndex, groundY, shaftH, li
 }
 
 /**
- * Renders destructible TNT ground craters cutting through the 2D arena floor into the void/lava below.
+ * Renders destructible ground craters cutting through the 2D arena floor into the void/lava below.
  */
 export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desktop', stageTime = 0) {
   if (!ctx || !Array.isArray(groundHoles) || groundHoles.length === 0) return false;
@@ -2919,13 +2120,6 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#e2c78c';
     strataMid = '#b95826';
     strataDeep = '#523012';
-  } else if (theme === 'overworld') {
-    voidTop = '#111827';
-    voidDeep = '#030712';
-    lipCol = '#4ade80';
-    strataUpper = '#92400e';
-    strataMid = '#64748b';
-    strataDeep = '#1e293b';
   } else if (theme === 'the_sift') {
     voidTop = '#06262d';
     voidDeep = '#041218';
@@ -2983,7 +2177,7 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
       ctx.fillRect(x0 + 10, groundY + 18, w - 20, shaftH - 18);
     }
 
-    // Subtle subterranean bedrock strata lines inside the shaft
+    // Subtle subterranean deep strata lines inside the shaft
     ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
     for (let sy = groundY + 38; sy < groundY + shaftH - 28; sy += 36) {
       ctx.fillRect(x0 + 12, sy, Math.max(8, w - 24), 3);
@@ -3009,7 +2203,7 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     drawCraterRimWall2D(ctx, x0, 1, i, groundY, shaftH, lipCol, strataUpper, strataMid, strataDeep);
     drawCraterRimWall2D(ctx, x1 - CRATER_WALL_W_2D, -1, i, groundY, shaftH, lipCol, strataUpper, strataMid, strataDeep);
 
-    // 4. Scorched TNT blast lip rubble on the surface edges
+    // 4. Scorched blast lip rubble on the surface edges
     ctx.fillStyle = '#18181b';
     ctx.fillRect(x0 - 8, groundY - 4, 12, 5);
     ctx.fillRect(x1 - 4, groundY - 4, 12, 5);

@@ -5,19 +5,19 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.6';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.7';
 import {
   StickRig3D,
   GiantCatRig3D,
   LuckyOrbRig3D
-} from './models3d.js?v=12.9';
+} from './models3d.js?v=13.0';
 import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.5';
-import { laserWarmup } from './hazard_ai.js?v=2.9';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.6';
+import { laserWarmup } from './hazard_ai.js?v=3.0';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -38,15 +38,16 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.5';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.5';
-import { PLACE_BUILDERS } from './places3d.js?v=1.0';
-import { PLACE_LOOKS } from './place_looks.js?v=1.0';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.6';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.6';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.3';
-import { drawWallBand } from './stage_logos.js?v=1.6';
-import { lidAt } from './our_apps.js?v=1.3';
+} from './arena3d_shared.js?v=2.6';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.6';
+import { PLACE_BUILDERS } from './places3d.js?v=1.1';
+import { PLACE_LOOKS } from './place_looks.js?v=1.1';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.7';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.7';
+import { placeLife } from './place_life.js?v=1.2';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.4';
+import { drawWallBand } from './stage_logos.js?v=1.7';
+import { lidAt } from './our_apps.js?v=1.4';
 
 export {
   WORLD_TO_3D,
@@ -60,7 +61,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=2.5';
+} from './arena3d_shared.js?v=2.6';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -301,13 +302,7 @@ export class Arena3DBuilder {
       roughness: 0.78
     });
     const rubbleMat = new THREE.MeshStandardMaterial({
-      color: theme === 'overworld'
-        ? 0x57534e
-        : (theme === 'ice_caves'
-          ? 0x38bdf8
-          : (theme === 'desert_pyramid'
-            ? 0xc9a66b
-            : (theme === 'the_sift' ? 0xf472b6 : (PLACE_LOOKS[theme]?.rubble ?? 0x1e293b)))),
+      color: PLACE_LOOKS[theme]?.rubble ?? ({ ice_caves: 0x38bdf8, desert_pyramid: 0xc9a66b, the_sift: 0xf472b6 }[theme] ?? 0x1e293b),
       roughness: 0.85
     });
     const abyssMat = (!isFloating && !isLava)
@@ -391,15 +386,13 @@ export class Arena3DBuilder {
     this.vinylDisc = null;
     this.slidesChartBars = [];
     this.wobblyEasel = null;
-    this.overworldClouds = [];
-    this.overworldWaterMesh = null;
     this.groundHoles = [];
 
     if (stageManager) this.stageManager = stageManager;
     const sm = stageManager || this.stageManager;
     const theme = themeOverride || sm?.theme || 'desktop';
     // Stage 16 shares the Film Set theme but plays out on the cat's wooden desk.
-    const floorKey = theme === 'film_set' && sm?.currentStage === 16 ? 'oak_planks' : getThemeFloorTextureKey(theme, false);
+    const floorKey = theme === 'film_set' && sm?.currentStage === 16 ? 'desk_boards' : getThemeFloorTextureKey(theme, false);
     const look = PLACE_LOOKS[theme];
     const floorW = 62;
     const floorD = 26;
@@ -414,19 +407,17 @@ export class Arena3DBuilder {
         theme !== 'ice_caves' &&
         theme !== 'desert_pyramid' &&
         theme !== 'the_sift' &&
-        theme !== 'overworld' &&
         theme !== 'dark_core';
     }
 
-    // 1. Voxel Arena Floor + Sub-floor Strata (dynamically sliceable for TNT craters!)
+    // 1. Voxel Arena Floor + Sub-floor Strata (dynamically sliceable for craters)
     const subTexKey = look ? look.sub
-      : (theme === 'lava_core' ? 'obsidian'
-      : (theme === 'ice_caves' ? 'blue_ice'
-      : (theme === 'desert_pyramid' ? 'chiseled_sandstone'
+      : (theme === 'lava_core' ? 'ink_stone'
+      : (theme === 'ice_caves' ? 'singing_ice'
+      : (theme === 'desert_pyramid' ? 'sun_brick'
       : (theme === 'the_sift' ? 'siftite_ore'
-      : (theme === 'overworld' ? 'cobblestone'
       : (theme === 'dark_core' ? 'slate_tiles'
-      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron')))))));
+      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron'))))));
     this.currentTheme = theme;
     this.currentFloorKey = floorKey;
     this.currentSubTexKey = subTexKey;
@@ -634,7 +625,6 @@ export class Arena3DBuilder {
       lucky_orb: 0xfacc15,
       ice_caves: 0x38bdf8,
       desert_pyramid: 0xf59e0b,
-      overworld: 0x4ade80,
       the_sift: 0x2dd4bf,
       video_studio: 0xb9a5ff,
       browser_cache: 0x4a86ff,
@@ -715,7 +705,7 @@ export class Arena3DBuilder {
     slabMesh.receiveShadow = true;
 
     // Ichor: a dark Siftslate curb whose teal lip glows (brighter as a fighter nears).
-    // Lava: the original obsidian curb; its orange emissive stays 0 until the cue rises.
+    // Lava: the original ink_stone curb; its orange emissive stays 0 until the cue rises.
     const curbMat = isIchor
       ? new THREE.MeshStandardMaterial({
           map: getVoxelTexture('siftite_ore', 1, 1),
@@ -725,7 +715,7 @@ export class Arena3DBuilder {
           roughness: 0.55
         })
       : new THREE.MeshStandardMaterial({
-          map: getVoxelTexture(isWax ? 'vault_floor' : 'obsidian', 1, 1),
+          map: getVoxelTexture(isWax ? 'vault_floor' : 'ink_stone', 1, 1),
           emissive: new THREE.Color(0xff5a1f),
           emissiveIntensity: 0,
           roughness: 0.8
@@ -764,16 +754,15 @@ export class Arena3DBuilder {
     const isIceCaves = theme === 'ice_caves';
     const isDesertPyramid = theme === 'desert_pyramid';
     const isTheSift = theme === 'the_sift';
-    const isOverworld = theme === 'overworld';
     const frameMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(
         isRocketCorp
           ? 'rocket_corp_wall'
           : (look ? look.door
-          : (isIceCaves ? 'blue_ice'
-          : (isDesertPyramid ? 'chiseled_sandstone'
+          : (isIceCaves ? 'singing_ice'
+          : (isDesertPyramid ? 'sun_brick'
           : (isTheSift ? 'sift_wood'
-          : (isOverworld ? 'oak_log' : 'obsidian'))))),
+          : 'ink_stone')))),
         1,
         2
       ),
@@ -815,7 +804,7 @@ export class Arena3DBuilder {
         : (isIceCaves ? 'ICE CAVES'
         : (isDesertPyramid ? 'DESERT PYRAMID'
         : (isTheSift ? 'THE SIFT'
-        : (isOverworld ? 'OVERWORLD' : (isExit ? 'PORTAL' : 'SPAWN'))))))),
+        : (isExit ? 'PORTAL' : 'SPAWN')))))),
       '#0f172a',
       isRocketCorp
         ? '#ff6b00'
@@ -823,7 +812,7 @@ export class Arena3DBuilder {
         : (isIceCaves ? '#38bdf8'
         : (isDesertPyramid ? '#f59e0b'
         : (isTheSift ? '#2dd4bf'
-        : (isOverworld ? '#4ade80' : (isExit ? '#10b981' : '#38bdf8'))))))
+        : (isExit ? '#10b981' : '#38bdf8')))))
     );
     const signMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.9),
@@ -849,19 +838,18 @@ export class Arena3DBuilder {
     const group = new THREE.Group();
     const look = PLACE_LOOKS[theme];
     const texKey = look ? (isMoving ? look.moving : look.platform)
-      : theme === 'command_realm' ? 'gold_block'
-      : (theme === 'lava_core' ? 'obsidian'
-      : (theme === 'ice_caves' ? (isMoving ? 'blue_ice' : 'packed_ice')
-      : (theme === 'desert_pyramid' ? (isMoving ? 'chiseled_sandstone' : 'sandstone')
+      : theme === 'command_realm' ? 'gold_bars'
+      : (theme === 'lava_core' ? 'ink_stone'
+      : (theme === 'ice_caves' ? (isMoving ? 'singing_ice' : 'ice_cube')
+      : (theme === 'desert_pyramid' ? (isMoving ? 'sun_brick' : 'sand_brick')
       : (theme === 'the_sift' ? (isMoving ? 'sift_wood' : 'siftite_ore')
-      : (theme === 'overworld' ? (isMoving ? 'cobblestone' : 'oak_planks')
       : (theme === 'video_studio' ? 'video_studio_floor'
       : (theme === 'browser_cache' ? 'browser_cache_floor'
       : (theme === 'music_player' ? 'music_player_floor'
       : (theme === 'slides' ? 'slides_floor'
       : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
-      : (theme === 'lucky_orb' ? 'lucky_block'
-      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron'))))))))))));
+      : (theme === 'lucky_orb' ? 'gift_wrap'
+      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron')))))))))));
 
     const bodyMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, Math.max(2, Math.round(w / 2)), 2),
@@ -890,19 +878,14 @@ export class Arena3DBuilder {
           map: getVoxelTexture('rocket_corp_hazard', Math.max(4, Math.round(w)), 1),
           roughness: 0.35
         })
-      : (theme === 'overworld' && !isMoving
-        ? new THREE.MeshStandardMaterial({
-            map: getVoxelTexture('grass_top', Math.max(2, Math.round(w / 2)), 2),
-            roughness: 0.55
-          })
-        : (theme === 'ice_caves' && !isMoving
+      : (theme === 'ice_caves' && !isMoving
           ? new THREE.MeshStandardMaterial({
-              map: getVoxelTexture('snow_block', Math.max(2, Math.round(w / 2)), 2),
+              map: getVoxelTexture('snow_drift', Math.max(2, Math.round(w / 2)), 2),
               roughness: 0.72
             })
           : (theme === 'desert_pyramid' && !isMoving
             ? new THREE.MeshStandardMaterial({
-                map: getVoxelTexture('terracotta_orange', Math.max(2, Math.round(w / 2)), 2),
+                map: getVoxelTexture('clay_tile', Math.max(2, Math.round(w / 2)), 2),
                 roughness: 0.6
               })
             : (theme === 'the_sift' && !isMoving
@@ -914,7 +897,7 @@ export class Arena3DBuilder {
                   color: accentHex,
                   emissive: accentHex,
                   emissiveIntensity: look ? 0.1 : 0.38
-                })))));
+                }))));
     const headerBar = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.04, barH, d + 0.04),
       headerMat
@@ -990,7 +973,7 @@ export class Arena3DBuilder {
 
   buildTrophyRoomMonuments(icons) {
     const pedestalMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('gold_block', 1, 2),
+      map: getVoxelTexture('gold_bars', 1, 2),
       metalness: 0.5,
       roughness: 0.3
     });
@@ -1114,7 +1097,8 @@ export class Arena3DBuilder {
     const whiteVoid = sm.whiteVoidProgress > 0.5;
     // The Sift's tide index comes from syncSiftTideFx (run by update() before this call
     // and by rebuildForStage before its forced redraw), so the footer flips with the tide.
-    const tideIndex = sm.theme === 'the_sift' ? this.siftTideIndex : -1;
+    // In the village it is how far the paint has come.
+    const tideIndex = sm.theme === 'the_sift' ? this.siftTideIndex : (sm.theme === 'pencil_village' ? Math.round(placeLife.paint * 12) : -1);
 
     // Called every frame: compare cached scalars first (no allocation) and only
     // rebuild the debug key and repaint the canvas when something changed.
@@ -1173,8 +1157,6 @@ export class Arena3DBuilder {
       this.drawDesertPyramidMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'the_sift') {
       this.drawTheSiftMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'overworld') {
-      this.drawOverworldMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'dark_core') {
       this.drawAvA8LakeBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'video_studio') {
@@ -1482,21 +1464,6 @@ export class Arena3DBuilder {
         flame.mesh.scale.set(1, s, 1);
         flame.mesh.position.y = flame.baseY + (s - 1) * 0.14;
       }
-    }
-
-    // Animate Overworld Clouds & Flowing River
-    const clouds = this.overworldClouds;
-    if (clouds && clouds.length > 0) {
-      for (let i = 0; i < clouds.length; i++) {
-        const cloud = clouds[i];
-        cloud.mesh.position.x += dt * cloud.speed;
-        if (cloud.mesh.position.x > 34) {
-          cloud.mesh.position.x = -34;
-        }
-      }
-    }
-    if (this.overworldWaterMesh?.material?.map?.offset) {
-      this.overworldWaterMesh.material.map.offset.x = (this.overworldWaterMesh.material.map.offset.x + dt * 0.09) % 1;
     }
 
     // Stages 28 to 31: the eye looks around, the door swings, the record turns, the easel wobbles

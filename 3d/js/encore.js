@@ -40,7 +40,7 @@ export const ENCORES = [
   ['Land a dive kick from above', id => id === 'ground_slam'],
   ['Hit Skip, then use a weapon or uppercut on ♫', (id, z, run) => (id === 'uppercut' || weapon(id)) && run.note(z) > 0],
   ['Catch three foes in one slide wipe'],
-  ['Hit a heavy with a weapon', (id, z) => weapon(id) && (z.type === 'brute' || z.type === 'warden')],
+  ['Hit a heavy with a weapon', (id, z) => weapon(id) && (z.type === 'brute' || z.type === 'doorman')],
   ['Hit two guards in the same swing', pair],
   ['Strike H4C3R with the pencil', id => id === 'weapon_pencil']
 ];

@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.4';
-import { audio } from '../engine/audio.js?v=11.4';
-import { projectiles } from '../entities/projectiles.js?v=11.4';
-import { speech } from '../engine/speech.js?v=11.4';
-import { combat } from './combat.js?v=11.4';
-import { save } from './save.js?v=11.4';
+import { particles } from '../engine/particles.js?v=11.5';
+import { audio } from '../engine/audio.js?v=11.5';
+import { projectiles } from '../entities/projectiles.js?v=11.5';
+import { speech } from '../engine/speech.js?v=11.5';
+import { combat } from './combat.js?v=11.5';
+import { save } from './save.js?v=11.5';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -213,7 +213,7 @@ buildStage1Desktop() {
 		{ x: -850, y: -80, label: 'Recycle Bin', icon: '🗑️' },
 		{ x: -850, y: -200, label: 'My Computer', icon: '💻' },
 		{ x: -850, y: -320, label: 'Ajar.exe', icon: '🚪' },
-		{ x: -500, y: -420, label: 'Blocks.exe', icon: '⛏️' },
+		{ x: -500, y: -420, label: 'Blocks.exe', icon: '🧱' },
 		{ x: 200, y: -420, label: 'Stickman_v2.fla', icon: '🎬' },
 		{ x: 850, y: -80, label: 'Exit_Portal.exe', icon: '🚪' },
 		{ x: 850, y: -200, label: 'Secret_Folder', icon: '📁' }
@@ -426,8 +426,8 @@ buildStage7LavaCore() {
 	this.stageName = 'Lava Core';
 	this.theme = 'lava_core';
 	this.platforms = [
-		{ x: -600, y: -140, width: 220, height: 24, title: 'Obsidian Platform West', appType: 'paint' },
-		{ x: 600, y: -140, width: 220, height: 24, title: 'Obsidian Platform East', appType: 'paint' },
+		{ x: -600, y: -140, width: 220, height: 24, title: 'Ink Stone West', appType: 'paint' },
+		{ x: 600, y: -140, width: 220, height: 24, title: 'Ink Stone East', appType: 'paint' },
 		{ x: -200, y: -260, width: 180, height: 24, title: 'Basalt Pillar', appType: 'paint' },
 		{ x: 200, y: -260, width: 180, height: 24, title: 'Basalt Pillar', appType: 'paint' }
 	];
@@ -494,8 +494,8 @@ buildStage11CommandThrone() {
 		{ x: 560, y: -170, width: 260, height: 24, title: 'DOUBLE_ANVIL', appType: 'command' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -115, label: 'gold_block.dat', icon: '🟨' },
-		{ x: 850, y: -115, label: 'command_block.exe', icon: '🟧' }
+		{ x: -850, y: -115, label: 'gold_bars.dat', icon: '🟨' },
+		{ x: 850, y: -115, label: 'button_box.exe', icon: '🟧' }
 	];
 }
 buildStage12GlitchBrowser() {

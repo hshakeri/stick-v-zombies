@@ -14,15 +14,15 @@
 // frame_pipeline.js steps this with the world and boss_acts_art.js draws it.
 // The bosses' own code is untouched: this wraps the boss that is on stage.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { arenaCounts } from './world_play.js?v=1.7';
-import { currentStrike } from './fight_questions.js?v=1.7';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { arenaCounts } from './world_play.js?v=1.8';
+import { currentStrike } from './fight_questions.js?v=1.8';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 import { difficulty } from './difficulty.js?v=1.0';
-import { speech3d } from './speech3d.js?v=12.5';
-import { speakerKey } from './story_cast.js?v=1.8';
+import { speech3d } from './speech3d.js?v=12.6';
+import { speakerKey } from './story_cast.js?v=1.9';
 
 export const OPEN_BONUS = 1.6;              // damage taken while dizzy
 export const OPEN_TIME = [1.7, 1.45, 1.2];  // s, by act
@@ -52,7 +52,7 @@ export const ACTS = Object.freeze({
   titan_boss: { hp: 4.1, floors: [0.5, 0.24], drop: 'rock', pattern: 'chase', last: ['uppercut', 'TOPPLE IT'] },
   dark_lord: { hp: 2.1, floors: [0.5, 0.24], drop: 'blade', pattern: 'row', last: ['weapon', 'CUT THE COPY'] },
   king_orange: { hp: 2.25, floors: [0.66, 0.33], drop: 'block', pattern: 'pincer', last: ['grab', 'TAKE THE STAFF'] },
-  director_kaboom: { hp: 2.25, floors: [0.5, 0.24], drop: 'tnt', pattern: 'chase', last: ['weapon', 'CUT THE FUSE'] },
+  director_kaboom: { hp: 2.25, floors: [0.5, 0.24], drop: 'firework', pattern: 'chase', last: ['weapon', 'CUT THE FUSE'] },
   giant_cat: { hp: 3.4, floors: [0.5, 0.24], drop: 'yarn', pattern: 'sweep', last: ['grab', 'TUCK IT IN'] },
   lucky_orb: { hp: 2.7, floors: [0.5, 0.24], drop: 'dice', pattern: 'row', last: ['weapon', 'HIT IT HOME'] },
   foldwing: { hp: 2.3, floors: [0.5, 0.24], drop: 'crystal', pattern: 'pincer', last: ['uppercut', 'BRING IT DOWN'] },

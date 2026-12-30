@@ -8,7 +8,7 @@
 //   - one idea from the stage's story per mark, and no two share a silhouette;
 //   - the frame wears its chapter's colour, and a boss stage's frame has horns.
 // ============================================================================
-import { CHAPTERS, ROUTE } from './route.js?v=1.6';
+import { CHAPTERS, ROUTE } from './route.js?v=1.7';
 
 const INK = '#10132a';
 const PAPER = '#fff8e2';
@@ -68,9 +68,10 @@ const MARKS = {
     ...wire('M50 50V26M50 30L66 14M50 30L37 22', '#5ff2ff', 5), solid(circle(50, 16, 8), '#0b3a3c', 4), stroke(circle(50, 16, 8), '#5ff2ff', 4),
     solid('M20 46H80L73 88H27Z', '#30a99c'), solid('M15 40H85V50H15Z', '#b0ffe2'), stroke('M39 58L41 80M50 58V80M61 58L59 80', INK, 4)
   ],
-  7: [ // a doorway of lava stone
-    solid('M22 10H78V90H22Z', '#352546'), flat('M34 22H66V78H34Z', '#8a3cff'), stroke('M50 30Q38 38 50 47T50 64T46 73', '#e6b8ff', 5),
-    stroke('M22 30H34M66 44H78M22 62H34M66 74H78', INK, 4), solid('M10 90Q14 76 24 82Q30 72 40 82Q50 74 60 82Q70 72 76 82Q86 76 90 90Z', '#ff8a23')
+  7: [ // a mountain that runs over, with the restore key's glow inside
+    solid('M34 34H66L90 90H10Z', '#6b3142'), solid('M30 36Q34 28 50 28Q66 28 70 36Q66 44 62 40Q60 60 54 58Q50 56 50 46Q46 74 40 72Q36 70 38 44Q32 44 30 36Z', '#ff8a23', 4),
+    flat('M38 34Q50 30 62 34Q50 39 38 34Z', '#ffe27a'), solid(circle(38, 15, 5), '#ff8a23', 3.5), solid(circle(62, 13, 6.5), '#ffb02e', 3.5), solid(circle(50, 20, 3.5), '#ffe27a', 3),
+    stroke('M24 84L30 70M70 72L77 86', '#8f4a58', 4)
   ],
   8: [ // the other user is typing
     solid('M12 20H88V80H12Z', '#0b2a24'), flat('M14.5 22.5H85.5V32H14.5Z', '#53efa6'), stroke('M26 44L40 55L26 66', '#53efa6', 7),
@@ -125,9 +126,9 @@ const MARKS = {
     solid('M8 78L22 44L52 30L92 50L54 58Z', PAPER), solid('M8 78L54 58L84 64L40 88Z', '#d8c493'), solid('M22 44L16 12L40 34Z', '#8f63ff', 4), solid('M38 34L42 8L56 32Z', '#b89aff', 4),
     flat('M50 40L66 44L56 51Z', '#ff5a5f'), solid('M70 74L88 70L92 88L74 92Z', PAPER, 3.5), stroke('M77 78L85 76M78 84L87 82', '#7fa0e8', 2.5)
   ],
-  20: [ // an island with a sun behind it
-    solid(circle(62, 34, 21), '#ffd23e'), solid('M10 52Q50 40 90 52L78 64L66 68L54 90L42 76L30 74Z', '#7a6cc4'), solid('M8 52Q28 40 50 44Q74 38 92 52Q70 62 50 58Q28 62 8 52Z', '#7ef0b8', 4),
-    solid('M30 46V30', INK, 9), stroke('M30 46V30', '#c98a4a', 4), solid('M18 30Q16 14 30 14Q44 14 42 30Q30 38 18 30Z', '#ffc24a', 4)
+  20: [ // a paper plane on a rising wind
+    solid(circle(70, 30, 15), '#ffd23e', 4), solid('M12 38L88 26L52 66L44 50Z', PAPER), flat('M44 50L82 30L52 66Z', '#cfe0f5'), stroke('M44 50L84 28', INK, 3.5),
+    stroke('M22 90Q14 72 26 60M44 92Q36 82 42 72M66 90Q60 80 68 70', '#7ef0b8', 5)
   ],
   21: [ // one note, and the city hears it
     stroke('M28 24A36 36 0 0 0 28 76M72 24A36 36 0 0 1 72 76', '#22d3ee', 6), stroke('M16 12A52 52 0 0 0 16 88M84 12A52 52 0 0 1 84 88', '#0e7c8f', 5),
@@ -151,10 +152,10 @@ const MARKS = {
     solid('M22 46H50V86H22Z', '#c98a4a'), solid('M50 14V46H12Z', '#e0503f'), solid('M30 62H42V86H30Z', '#5c3820', 4),
     { ...stroke('M50 14L88 46H78V86H50', PAPER, 5), dash: '8 8' }, solid('M58 56H70V68H58Z', '#7fe0ff', 4)
   ],
-  26: [ // the pencil line runs off the edge of the world
-    solid('M8 92V14H48V34H36V50H56V68H42V92Z', '#8a5a3a'), flat('M10.5 16.5H45.5V26H10.5ZM38 52.5H53.5V59H38Z', '#6fd35a'),
-    flat('M17 34H28V44H17ZM15 60H27V70H15ZM25 78H35V87H25Z', INK), { ...stroke('M54 24H94', PAPER, 6), dash: '10 8' },
-    solid('M66 42H80V54H66ZM82 60H93V70H82ZM62 74H74V85H62Z', '#c06bff', 4)
+  26: [ // a folder that spilled over
+    solid('M10 20H34L42 28H70V74H10Z', '#ffc24a'), solid('M10 36H74L66 74H10Z', '#ffd97a', 4),
+    solid('M52 46L74 40L80 62L58 68Z', PAPER, 4), stroke('M59 51L71 48M61 58L73 55', '#5bb8ff', 3.5), solid('M70 66L90 72L84 90L64 84Z', '#7ef0b8', 4), solid('M36 72H54V90H36Z', '#ff7aa8', 4),
+    flat('M41 77H49V85H41Z', PAPER), solid(circle(86, 50, 5), '#c06bff', 3.5), solid(circle(20, 86, 5), '#5bb8ff', 3.5)
   ],
   27: [ // the chime in the sand
     solid('M46 8H54V20H46Z', '#c98a4a', 4), solid('M50 16Q72 18 74 46L82 66H18L26 46Q28 18 50 16Z', '#5fe6d8'), stroke('M38 32Q34 40 33 50', PAPER, 5),
@@ -302,7 +303,7 @@ export class DoorSign {
 
 /** 2D themes that already have a landmark of their own to look at. */
 const HAS_LANDMARK = new Set(['dark_core', 'drawing_vault', 'back_cover', 'updraft', 'hushabye_city', 'thyme_garden', 'ice_caves', 'desert_pyramid',
-  'overworld', 'spillover', 'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp']);
+  'pencil_village', 'spillover', 'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp']);
 const MURAL_SIZE = 380;
 let mural = null;
 /** A large, faint mark far behind the fight, so a 2D arena has something to be remembered by. */

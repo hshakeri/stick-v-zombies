@@ -4,33 +4,34 @@
 //   2. Playable Stickman Character Select (8 Fighters w/ Unique Passives)
 //   3. Boss Rush Mode (13 Bosses), Endless Horde Mode (Mutators) & Stage Ranks
 //   4. Tag-Team Ally Combo Synergies (Purple+King, Blue+Yellow, Red+Green, TCO+Orange)
-//   5. Interactive Stage Toys (Slime Pads, Minecart, Video Pause, Track Skip,
+//   5. Interactive Stage Toys (Slime Pads, Wagon, Video Pause, Track Skip,
 //      Slides Wipe & Interactive Trophy Room Rematch)
 //   6. Combat Depth: Perfect Dodge ("FRAME PERFECT!"), Rare Loot Drops & 1-of-3 Perks
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.4';
-import { particles } from '../../js/engine/particles.js?v=11.4';
-import { audio } from '../../js/engine/audio.js?v=11.4';
-import { combat } from '../../js/systems/combat.js?v=11.4';
-import { save } from '../../js/systems/save.js?v=11.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
-import { speech3d } from './speech3d.js?v=12.5';
-import { speakerKey } from './story_cast.js?v=1.8';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=12.8';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.4';
-import { ARSENAL } from './arsenal.js?v=1.5';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.5';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.5';
+import { particles } from '../../js/engine/particles.js?v=11.5';
+import { audio } from '../../js/engine/audio.js?v=11.5';
+import { combat } from '../../js/systems/combat.js?v=11.5';
+import { save } from '../../js/systems/save.js?v=11.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
+import { speech3d } from './speech3d.js?v=12.6';
+import { speakerKey } from './story_cast.js?v=1.9';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=12.9';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.5';
+import { ARSENAL } from './arsenal.js?v=1.6';
+import { drawWagon } from './place_props.js?v=1.1';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.6';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=2.9';
-import { getComboCam } from './combo_cam.js?v=2.7';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.0';
+import { getComboCam } from './combo_cam.js?v=2.8';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.7';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.6';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=1.8';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.7';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.0';
+import { SquadArrivals } from './progression.js?v=2.1';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -53,7 +54,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=2.5';
+} from './stage_toy_fx.js?v=2.6';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -259,8 +260,8 @@ export const ENDLESS_MUTATORS = Object.freeze([
   { id: 'standard', name: 'STANDARD HORDE', icon: '🧟', desc: 'Classic escalating zombie waves.' },
   { id: 'low_gravity', name: 'LOW GRAVITY', icon: '🌙', desc: 'Floaty moon jumps & huge air juggles!' },
   { id: 'turbo_horde', name: 'TURBO HORDE', icon: '⚡', desc: 'Enemies rush faster • +50% Bonus Score!' },
-  { id: 'tnt_rain', name: 'TNT RAIN', icon: '🧨', desc: 'Explosive TNT drops into the arena!' },
-  { id: 'heavy_squad', name: 'HEAVY BRIGADE', icon: '🛡️', desc: 'Armored Brutes, Shields & Wardens!' },
+  { id: 'firework_rain', name: 'FIREWORK RAIN', icon: '🧨', desc: 'Firework boxes drop into the arena!' },
+  { id: 'heavy_squad', name: 'HEAVY BRIGADE', icon: '🛡️', desc: 'Armored Brutes, Shields & Doormen!' },
   { id: 'ink_jackpot', name: 'INK JACKPOT', icon: '✒️', desc: '2× Ink drops & extra rare power-ups!' }
 ]);
 
@@ -269,7 +270,7 @@ export const ENDLESS_ARENA_ROTATION = Object.freeze([1, 7, 10, 18, 20, 23, 24, 2
 export const ROGUELIKE_PERKS = Object.freeze([
   { id: 'explosive_dive', icon: '💥', name: 'Explosive Dive Kick', desc: 'Dive kicks & heavy landings erupt in a fiery 110-damage shockwave!' },
   { id: 'chain_lightning', icon: '⚡', name: 'Chain-Lightning Strikes', desc: 'Weapon attacks arc lightning bolts to 2 nearby enemies (+38 dmg)!' },
-  { id: 'tnt_grab', icon: '🧨', name: 'TNT Grab-Throws', desc: 'Grabbed zombies detonate in a massive blast hitting the whole crowd!' },
+  { id: 'firework_grab', icon: '🧨', name: 'Firework Throws', desc: 'Grabbed zombies detonate in a massive blast hitting the whole crowd!' },
   { id: 'double_ally', icon: '🤝', name: 'Squad Overdrive', desc: 'Cuts ALL ally cooldowns by 35% & boosts summon shockwaves!' },
   { id: 'vampiric_combo', icon: '🩸', name: 'Vampiric Combos', desc: 'Every 5 combo hits restores +8 HP and +6% Awakening!' },
   { id: 'mega_awakening', icon: '🌟', name: 'Overclocked Awakening', desc: 'Awakening fills 35% faster and lasts +3.5 seconds longer!' },
@@ -318,9 +319,9 @@ function createSlimePadToy(id, x, y, depth) {
   };
 }
 
-function createMinecartToy(x, y) {
+function createWagonToy(x, y) {
   return {
-    id: 'minecart', kind: 'minecart', x, y, z: 0, vx: 0, width: 66, height: 42,
+    id: 'wagon', kind: 'wagon', x, y, z: 0, vx: 0, width: 66, height: 42,
     activeTimer: 0, kickId: 0, dir: 1, wheelAngle: 0, railDist: 0,
     pressTimer: 0, flashTimer: 0, readyTimer: 0, cooldownMax: 0, _lastMove: null
   };
@@ -824,13 +825,13 @@ export class MegaFeaturesController {
       }
     }
 
-    // TNT Grab-Throws perk
-    if (this.activePerks.has('tnt_grab') && player.activeMove?.action === 'grab') {
+    // Firework Throws perk
+    if (this.activePerks.has('firework_grab') && player.activeMove?.action === 'grab') {
       particles.addShockwave(player.x + player.facing * 60, player.y - 24, 210, '#ef4444', 11);
-      particles.addComicPopup(player.x + player.facing * 60, player.y - 68, 'TNT GRAB!', '#ef4444', '#fde047');
+      particles.addComicPopup(player.x + player.facing * 60, player.y - 68, 'BOOM GRAB!', '#ef4444', '#fde047');
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
-        if (Math.abs(z.x - (player.x + player.facing * 60)) < (hasPair('tnt_grab', 'return_policy') ? 300 : 210)) {
+        if (Math.abs(z.x - (player.x + player.facing * 60)) < (hasPair('firework_grab', 'return_policy') ? 300 : 210)) {
           z.takeDamage?.(85, z.x >= player.x ? 1 : -1, 560, true);
         }
       }
@@ -953,7 +954,7 @@ export class MegaFeaturesController {
   //   all:      x, y, z (3D lane, 0 in 2D), pressTimer, flashTimer
   //   consoles: cooldown, cooldownMax, readyTimer, pulseR / pulseLive (chime, skip)
   //   pads:     depth (world units), padSquash (0 rest, + squashed), padSquashV
-  //   minecart: vx, dir (+-1, direction of travel), wheelAngle (rad), railDist
+  //   wagon: vx, dir (+-1, direction of travel), wheelAngle (rad), railDist
   //   mega:     slideWipeX (null when idle), videoPauseTimer, nearbyTrophyPrompt
   spawnStageToys(stageManager, groundY = 0) {
     this.stageToys.length = 0;
@@ -968,11 +969,11 @@ export class MegaFeaturesController {
 
     const theme = stageManager.theme;
     const padDepth = this.is3D ? TOY_PAD_DEPTH_3D : TOY_PAD_DEPTH_2D;
-    if (theme === 'overworld') {
+    if (theme === 'pencil_village') {
       this.stageToys.push(
         createSlimePadToy('slime_l', -520, groundY, padDepth),
         createSlimePadToy('slime_r', 520, groundY, padDepth),
-        createMinecartToy(-160, groundY)
+        createWagonToy(-160, groundY)
       );
     } else if (theme === 'lucky_orb') {
       this.stageToys.push(
@@ -1000,7 +1001,7 @@ export class MegaFeaturesController {
     if (!toy || (toy.cooldown || 0) > 0) return false;
     const list = zombies || NO_TARGETS;
 
-    if (toy.kind === 'minecart') {
+    if (toy.kind === 'wagon') {
       const dir = (actor?.facing || 1) >= 0 ? 1 : -1;
       // A fresh kick id: every enemy can be rammed once per pass (re-armed at each wall bounce).
       toy.kickId = this.nextToySerial();
@@ -1010,7 +1011,7 @@ export class MegaFeaturesController {
       if (this.is3D) toy.z = actor?.z || 0;
       markToyPressed(toy);
       this.stageToyUsed = true;
-      playToyTriggerSfx('minecart');
+      playToyTriggerSfx('wagon');
       particles.addComicPopup(toy.x, toy.y - 54, 'CHOO CHOO!', '#facc15', '#111827');
       return true;
     }
@@ -1257,7 +1258,7 @@ export class MegaFeaturesController {
     stepToySpring(toy, dt);
   }
 
-  updateMinecart(toy, dt, p1, p2, p2Strike, list, camera, groundY) {
+  updateWagon(toy, dt, p1, p2, p2Strike, list, camera, groundY) {
     if (toy.activeTimer > 0) toy.activeTimer = Math.max(0, toy.activeTimer - dt);
     // Keep rolling while kicked or still above the stop speed, so it coasts to a halt.
     if (toy.activeTimer > 0 || Math.abs(toy.vx || 0) > CART_STOP_SPEED) {
@@ -1268,21 +1269,21 @@ export class MegaFeaturesController {
       toy.railDist = (toy.railDist || 0) + Math.abs(step);
       if (toy.railDist >= CART_CLACK_SPACING) {
         toy.railDist %= CART_CLACK_SPACING;
-        toySfx.railClack(speed / CART_KICK_SPEED);
+        toySfx.wheelClack(speed / CART_KICK_SPEED);
       }
       if (toy.x > 780) {
         toy.x = 780;
         toy.vx = -Math.abs(toy.vx) * 0.85;
-        this.onMinecartWall(toy, camera);
+        this.onWagonWall(toy, camera);
       } else if (toy.x < -780) {
         toy.x = -780;
         toy.vx = Math.abs(toy.vx) * 0.85;
-        this.onMinecartWall(toy, camera);
+        this.onWagonWall(toy, camera);
       }
       toy.vx *= Math.pow(0.985, dt * 60);
       if (toy.activeTimer <= 0 && Math.abs(toy.vx) <= CART_STOP_SPEED) toy.vx = 0;
       if (toy.vx !== 0) toy.dir = toy.vx > 0 ? 1 : -1;
-      if (Math.abs(toy.vx) > 90) this.ramWithMinecart(toy, list, camera);
+      if (Math.abs(toy.vx) > 90) this.ramWithWagon(toy, list, camera);
     }
 
     // Kick it with a landed swing or a roll; walking, awakened sprinting and hurt knockback do not count.
@@ -1296,7 +1297,7 @@ export class MegaFeaturesController {
     }
   }
 
-  onMinecartWall(toy, camera) {
+  onWagonWall(toy, camera) {
     toy.kickId = this.nextToySerial(); // the returning cart may ram each enemy once more
     if (Math.abs(toy.vx) > 90) {
       toySfx.wallClunk();
@@ -1304,7 +1305,7 @@ export class MegaFeaturesController {
     }
   }
 
-  ramWithMinecart(toy, list, camera) {
+  ramWithWagon(toy, list, camera) {
     const kickId = toy.kickId;
     const dir = toy.vx > 0 ? 1 : -1;
     let hits = 0;
@@ -1321,7 +1322,7 @@ export class MegaFeaturesController {
       hits++;
     }
     if (hits > 0) {
-      toySfx.minecartHit();
+      toySfx.wagonHit();
       camera?.addShake?.(0.25);
     }
   }
@@ -1381,8 +1382,8 @@ export class MegaFeaturesController {
 
       if (toy.kind === 'slime_pad') {
         this.updateSlimePad(toy, dt, p1, coopP2, list);
-      } else if (toy.kind === 'minecart') {
-        this.updateMinecart(toy, dt, p1, coopP2, p2Strike, list, camera, groundY);
+      } else if (toy.kind === 'wagon') {
+        this.updateWagon(toy, dt, p1, coopP2, p2Strike, list, camera, groundY);
       } else if (toy.kind.startsWith('app_')) {
         if (toy.pulseLive) this.advanceToyPulse(toy, dt, list);
         // Fire on a real swing reaching contact, facing the console, in range (and lane in 3D).
@@ -1439,7 +1440,7 @@ export class MegaFeaturesController {
       const toy = toys[i];
       ctx.save();
       if (toy.kind === 'slime_pad') this.drawSlimePad2D(ctx, toy, stageTime, lowFx);
-      else if (toy.kind === 'minecart') this.drawMinecart2D(ctx, toy);
+      else if (toy.kind === 'wagon') this.drawWagon2D(ctx, toy);
       else if (toy.kind.startsWith('app_')) this.drawAppConsole2D(ctx, toy, stageTime, lowFx);
       ctx.restore();
     }
@@ -1460,47 +1461,11 @@ export class MegaFeaturesController {
     ctx.fillRect(-toy.width * 0.3, -toy.height + 5, toy.width * 0.6, 6);
   }
 
-  drawMinecart2D(ctx, toy) {
-    const dir = toy.dir < 0 ? -1 : 1;
+  drawWagon2D(ctx, toy) {
     ctx.translate(toy.x, toy.y);
-    // The tub faces its direction of travel.
-    ctx.scale(dir, 1);
-    ctx.fillStyle = '#64748b';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 3;
-    ctx.fillRect(-30, -34, 60, 26);
-    ctx.strokeRect(-30, -34, 60, 26);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(-24, -28, 48, 12);
-    // Front bumper and lamp (lit while it is rolling fast or was just kicked).
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(28, -22, 6, 10);
-    ctx.fillStyle = ((toy.flashTimer || 0) > 0 || Math.abs(toy.vx || 0) > 90) ? '#fde047' : '#a16207';
-    ctx.fillRect(25, -33, 5, 6);
-    ctx.scale(dir, 1); // undo the flip (dir is +-1) so the wheels spin the right way round
-    // Wheels
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(-18, -6, 7, 0, TWO_PI);
-    ctx.moveTo(25, -6);
-    ctx.arc(18, -6, 7, 0, TWO_PI);
-    ctx.fill();
-    // Two spokes per wheel, turned by the distance rolled.
-    const a = toy.wheelAngle || 0;
-    const c = Math.cos(a) * 5.5;
-    const s = Math.sin(a) * 5.5;
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-18 + c, -6 + s);
-    ctx.lineTo(-18 - c, -6 - s);
-    ctx.moveTo(-18 - s, -6 + c);
-    ctx.lineTo(-18 + s, -6 - c);
-    ctx.moveTo(18 + c, -6 + s);
-    ctx.lineTo(18 - c, -6 - s);
-    ctx.moveTo(18 - s, -6 + c);
-    ctx.lineTo(18 + s, -6 - c);
-    ctx.stroke();
+    const dir = toy.dir < 0 ? -1 : 1;
+    ctx.scale(dir, 1); // it faces the way it rolls
+    drawWagon(ctx, (toy.wheelAngle || 0) * dir, (toy.flashTimer || 0) > 0);
   }
 
   drawAppConsole2D(ctx, toy, stageTime, lowFx) {
@@ -1704,7 +1669,7 @@ export class MegaFeaturesController {
     if (drop.kind === 'golden_apple') {
       player.heal?.(40);
       this.goldenShieldTimer = 3.5;
-      particles.addTextBanner(player.x, player.y - 84, '🍎 GOLDEN APPLE! +40 HP + SHIELD', '#facc15');
+      particles.addTextBanner(player.x, player.y - 84, '🍐 GOLDEN PEAR! +40 HP + SHIELD', '#facc15');
     } else if (drop.kind === 'firework_rocket') {
       this.fireworkBoostTimer = 3.5;
       player.vx = (player.facing || 1) * 650;
@@ -2188,7 +2153,7 @@ export class MegaFeaturesController {
 
     const total = Math.min(26, 6 + waveNum * 2);
     const pool = this.endlessMutator.id === 'heavy_squad'
-      ? ['brute', 'shieldbearer', 'warden', 'boom_bug']
+      ? ['brute', 'shieldbearer', 'doorman', 'boom_bug']
       : ['walker', 'runner', 'spitter', 'crawler', 'brute', 'boom_bug', 'stalker'];
     for (let i = 0; i < total; i++) {
       waves.spawnQueue.push({
@@ -2343,11 +2308,11 @@ export class MegaFeaturesController {
           const z = horde[i];
           if (z && !z.isDead) z.x = clamp(z.x + (z.vx || 0) * dt * 0.35, -ARENA_BOUND, ARENA_BOUND);
         }
-      } else if (this.endlessMutator?.id === 'tnt_rain') {
+      } else if (this.endlessMutator?.id === 'firework_rain') {
         this.endlessTntTimer -= dt;
         if (this.endlessTntTimer <= 0) {
           this.endlessTntTimer = 4.2;
-          callbacks.onSpawnRainTNT?.(clamp((player?.x || 0) + (Math.random() - 0.5) * 420, -820, 820));
+          callbacks.onFireworkRain?.(clamp((player?.x || 0) + (Math.random() - 0.5) * 420, -820, 820));
         }
       }
 
