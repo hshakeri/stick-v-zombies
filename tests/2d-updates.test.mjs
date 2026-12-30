@@ -182,6 +182,7 @@ function create2DGameHarness() {
   game.syncContinueButton = () => {};
 
   const controller = install2DExpansion(game);
+  save.setSetting('firstLesson', true); // this player knows how to walk (first-minutes.test.mjs)
   return { game, controller, ctx, calls };
 }
 

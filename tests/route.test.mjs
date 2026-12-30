@@ -1,3 +1,4 @@
+import { LESSON_SETTING, firstLesson } from '../3d/js/first_lesson.js?v=1.0';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SaveSystem } from '../js/systems/save.js?v=11.6';
@@ -81,6 +82,11 @@ test('the opening follows the current device and remaps without restarting or re
     game.route = route;
     const settings = game.playerSettings = new PlayerSettings({ input, save, edition });
     showBriefing(game, 1, '', edition === '3d');
+    assert.equal(lesson.textContent, '', 'a first visit gets the lesson: the strip only tells the story');
+    assert.equal(firstLesson.on, true);
+    save.setSetting(LESSON_SETTING, true);
+    showBriefing(game, 1, '', edition === '3d');
+    assert.equal(firstLesson.on, false);
     assert.match(lesson.textContent, edition === '3d' ? /WASD/ : /A\/D/);
     assert.match(lesson.textContent, /Space jumps.*Q strikes.*Shift rolls/);
     assert.equal(clue.textContent, ROUTE[0].story);

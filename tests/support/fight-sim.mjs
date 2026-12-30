@@ -21,6 +21,8 @@
 //
 // The 2D and 3D editions share these boss classes, so the numbers hold for both.
 // ============================================================================
+import { save } from '../../js/systems/save.js?v=11.6';
+import { LESSON_SETTING } from '../../3d/js/first_lesson.js?v=1.0';
 import { Game } from '../../js/main.js?v=11.6';
 import { Camera } from '../../js/engine/camera.js?v=11.6';
 import { input } from '../../js/engine/input.js?v=11.6';
@@ -102,6 +104,7 @@ function formatArg(a) {
 
 
 export function resetGlobalSystems() {
+  save.setSetting(LESSON_SETTING, true); // the players here know how to walk (first-minutes.test.mjs has the lesson)
   input.resetHeldInputs();
   clearInput();
   waves.stopWave();

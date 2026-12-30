@@ -17,7 +17,7 @@
   .hud-player-stats { gap: 4px; padding: 5px 6px; height: 46px; justify-content: center; }
   .bar-container { position: relative; display: block; }
   .bar-label {
-    position: absolute; inset: 0; z-index: 1; padding: 0 7px; align-items: center;
+    position: absolute; inset: 0; z-index: 1; padding: 0 7px; align-items: center; gap: 5px;
     font-size: 10px; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap;
   }
   .hp-bar-bg { height: 17px; }
@@ -35,6 +35,7 @@
   /* The story of the stage takes the middle for its few seconds; its stars are in the pause menu. */
   #mission-strip { padding: 4px 8px; min-height: 46px; box-sizing: border-box; align-content: center; row-gap: 1px; }
   #mission-strip .mission-strip-lesson { display: none; }
+  #mission-strip #mission-logo { width: 36px; grid-row: 1 / span 2; align-self: center; }
   #mission-strip #mission-clue { font-size: 11.5px; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #game-container:has(#mission-strip.active) :is(#rule-chip, #first-lesson) { visibility: hidden; }
   #route-toast { top: calc(var(--hud-top) + 86px); }

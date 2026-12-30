@@ -716,8 +716,8 @@ test('camera focus cues and zoom punches stay brief and bounded', () => {
 });
 
 test('reachable crowd sizes still trigger the bounded horde zoom', () => {
-  const calmCamera = new Camera({ clientWidth: 800, clientHeight: 600 });
-  const hordeCamera = new Camera({ clientWidth: 800, clientHeight: 600 });
+  const calmCamera = new Camera({ clientWidth: 1280, clientHeight: 720 });
+  const hordeCamera = new Camera({ clientWidth: 1280, clientHeight: 720 });
   const target = { x: 0, y: 0, facing: 1, vx: 0, vy: 0 };
 
   calmCamera.update(1 / 60, target, 6);

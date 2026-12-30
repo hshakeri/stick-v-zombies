@@ -37,6 +37,14 @@ Use Tab to move through a menu and Enter or Space to choose. In a 3D fight, Tab 
 
 In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pencil. A short blue arrow at your feet after a close miss shows which way to move to line up the next hit.
 
+### The first lesson
+
+On the first visit to stage 1 nobody comes in until you have moved. Walk, jump, hit and roll tick off in any order, the card names what is on the device in your hands, and the button it means lights up. You cannot be knocked out while you learn, and you can skip it. It is in [first_lesson.js](3d/js/first_lesson.js).
+
+### On a phone
+
+Add the page to your home screen to play it full screen. If a device cannot draw in 3D, the 3D page offers the 2D edition with the same progress, and if a phone takes the 3D picture away, the fight stops until it is back.
+
 ### Movement
 | Action | Key / Input | Notes |
 | :--- | :--- | :--- |
@@ -305,10 +313,11 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 ## 🎨 Visual & Audio Features
 - **Hand-Drawn Line Boil**: Every stick figure's line work shimmers on a slow deterministic clock, like ink re-drawn frame to frame; sketch blocks draw themselves into existence and Orange is re-inked limb by limb at every stage door.
 - **Comic-Book Speech Bubbles**: Each bubble carries its speaker's portrait, name tag and lettering. Friends talk in pale round bubbles, villains in dark jagged ones, H4C3R in a terminal. Someone off screen calls in from the edge. Bubbles settle beside the HUD and the touch controls, and the letters appear in time with the voice.
-- **A Voice for Everyone**: All 554 lines are spoken in plain words, each character in a voice of their own. One person talks at a time, the music and the fight step back while they do, and text and mouths follow the recording. Creature noises are still synthesized: the Warden really sniffs. Voices have their own volume slider.
+- **A Voice for Everyone**: All 555 lines are spoken in plain words, each character in a voice of their own. One person talks at a time, the music and the fight step back while they do, and text and mouths follow the recording. Creature noises are still synthesized: the Light Sleeper really sniffs. Voices have their own volume slider.
 - **A Dressed Cast**: Red's headband, Blue's hat and flask, Yellow's goggles, Green's headphones, Purple's scarf, the Chosen One's embers and the king's crown and cape look the same in 2D, in 3D and on the portraits. Mouths move with the words, and everyone has a habit when they stand idle.
 - **Embedded Fonts**: A Bungee subset for the display type ships inside the stylesheet, and subsets of Comic Neue, Bangers, Silkscreen and JetBrains Mono for the bubbles ship [as a module](3d/js/speech_fonts.js). All five are under the SIL Open Font License 1.1, and none needs a download.
 - **100% Procedural Web Audio Synthesizer**: Every sound is a short recipe in one [table](js/engine/audio.js), built from struck, breathed and bowed layers with its own level, place in the stereo field and small changes on each repeat. Hits, bells and pickups are tuned to the key of the music. Music, effects and voices are levelled against each other, important sounds make room for themselves, and a limiter keeps the busiest fight clean.
+- **The Same Game on Every Screen**: Enemies start equally far away whatever the size of the screen, and phones see more of the room. Held sideways, a phone keeps health, the rule or the boss, and the score in one slim row, so the rest belongs to the fight.
 - **Responsive Canvas Framing**: Resolution-independent camera coordinates, capped pixel density, safe arena bounds, and compact portrait/landscape HUD layouts.
 - **Readable Stick Animation**: Procedural skeleton poses, silhouettes, anticipation, afterimages, and motion lines.
 - **Combat Juice**: Hitstop impact frames, dynamic camera tracking and screen shake, comic star sparks, and stylized floating damage popups.
