@@ -1,7 +1,7 @@
-import { particles } from '../engine/particles.js?v=11.5';
-import { audio } from '../engine/audio.js?v=11.5';
-import { speech } from '../engine/speech.js?v=11.5';
-import { combat } from '../systems/combat.js?v=11.5';
+import { particles } from '../engine/particles.js?v=11.6';
+import { audio } from '../engine/audio.js?v=11.6';
+import { speech } from '../engine/speech.js?v=11.6';
+import { combat } from '../systems/combat.js?v=11.6';
 const LEFT = -980;
 const RIGHT = 980;
 const GOLD = '#ffd43b';

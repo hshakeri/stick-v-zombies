@@ -1,8 +1,9 @@
+import { CARD_AFTER, firstLesson } from './first_lesson.js?v=1.0';
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.7';
-import { bestCounter, stageLog } from './choices.js?v=1.6';
-import { StageRules } from './stage_rules.js?v=1.5';
-import { outline } from './outline.js?v=1.5';
-import { showStageCard } from './daily_ui.js?v=1.5';
+import { bestCounter, stageLog } from './choices.js?v=1.7';
+import { StageRules } from './stage_rules.js?v=1.6';
+import { outline } from './outline.js?v=1.6';
+import { showStageCard } from './daily_ui.js?v=1.6';
 import { chapterArt } from './route_art.js?v=1.0';
 import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.7';
 import { Encore, ENCORES } from './encore.js?v=1.1';
@@ -170,25 +171,36 @@ function labelTouchControls() {
   }
 }
 
-function openingLesson(settings, is3D) {
-  if (settings?.input?.lastDevice === 'touch') return 'Arrows move · Tap Hit, Jump or Roll';
-  if (settings?.input?.lastDevice === 'gamepad') {
-    // Standard face button positions travel across controller brands.
-    return 'Stick moves · Face buttons — bottom jumps, left hits, right rolls';
-  }
+/** What to press to walk, jump, hit and roll, on the device in hand: lists of labels. */
+export function lessonControls(settings, is3D) {
+  const device = settings?.input?.lastDevice;
+  if (device === 'touch') return { device, walk: ['⬅', '➡'], jump: ['Jump'], hit: ['Hit'], roll: ['Roll'] };
+  // Standard face button positions travel across controller brands.
+  if (device === 'gamepad') return { device, walk: ['Left stick'], jump: ['Bottom button'], hit: ['Left button'], roll: ['Right button'] };
   // Binding a key takes it away from its original action. Only advertise
   // a built-in alternative if no other action has claimed it.
   const key = (action, ...defaults) => keyLabel(settings?.keyFor(action) ||
     defaults.find(code => !settings?.actionForKey(code)));
   const left = key('left', 'KeyA', 'ArrowLeft');
   const right = key('right', 'KeyD', 'ArrowRight');
-  const directions = is3D ? [key('up', 'KeyW', 'ArrowUp'), left, key('down', 'KeyS', 'ArrowDown'), right] : [left, right];
-  const move = directions.filter(Boolean).join(is3D && directions.every(k => k.length === 1) ? '' : '/');
-  const jump = key('jump', 'Space') || (!is3D && key('up', 'ArrowUp'));
-  const hit = key('attack', 'KeyQ', 'KeyJ', 'KeyZ') || 'Left click';
+  const walk = is3D ? [key('up', 'KeyW', 'ArrowUp'), left, key('down', 'KeyS', 'ArrowDown'), right] : [left, right];
   const bothShifts = !settings?.actionForKey('ShiftLeft') && !settings?.actionForKey('ShiftRight');
-  const roll = bothShifts ? key('roll') || 'Shift' : key('roll', 'ShiftLeft', 'ShiftRight', 'KeyL');
-  return [move && move + ' moves', jump && jump + ' jumps', hit + ' strikes', roll && roll + ' rolls']
+  return {
+    device,
+    walk: walk.filter(Boolean),
+    jump: [key('jump', 'Space') || (!is3D && key('up', 'ArrowUp'))].filter(Boolean),
+    hit: [key('attack', 'KeyQ', 'KeyJ', 'KeyZ') || 'Left click'],
+    roll: [bothShifts ? key('roll') || 'Shift' : key('roll', 'ShiftLeft', 'ShiftRight', 'KeyL')].filter(Boolean)
+  };
+}
+
+/** The same in one line, for a player who starts stage 1 over. */
+function openingLesson(settings, is3D) {
+  const { device, walk, jump, hit, roll } = lessonControls(settings, is3D);
+  if (device === 'touch') return 'Arrows move · Tap Hit, Jump or Roll';
+  if (device === 'gamepad') return 'Stick moves · Face buttons — bottom jumps, left hits, right rolls';
+  const move = walk.join(is3D && walk.length === 4 && walk.every(k => k.length === 1) ? '' : '/');
+  return [move && move + ' moves', jump[0] && jump[0] + ' jumps', hit[0] + ' strikes', roll[0] && roll[0] + ' rolls']
     .filter(Boolean).join(' · ');
 }
 
@@ -239,11 +251,13 @@ export function showBriefing(game, stage, prefix, is3D = false) {
   const heading = (prefix ? prefix + '  ·  ' : '') + pad(scene.chapter) + ' / ' + chapter.name;
   const opening = stage === 1 && prefix !== 'RETRY';
   const settings = game.playerSettings;
-  if (opening && game.route) {
+  // The first visit has a lesson of its own (first_lesson.js): the strip only tells the story.
+  const lesson = stage === 1 && firstLesson.arm(settings?.save || game.route?.save, () => lessonControls(settings, is3D));
+  if (opening && game.route && !lesson) {
     game.route.opening = { is3D, device: settings?.input?.lastDevice, bindings: settings?.save?.getSetting(KEY_BINDINGS_SETTING) };
   }
   strip(game, chapter, heading, beat.mission || scene.name, prefix === 'RETRY' ? scene.tip : game.route?.encoreLabel || scene.story,
-    opening ? openingLesson(settings, is3D) : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), 4.5, stage);
+    lesson ? '' : opening ? openingLesson(settings, is3D) : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), lesson ? CARD_AFTER : 4.5, stage);
 }
 
 export class CampaignRoute {

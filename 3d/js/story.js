@@ -283,6 +283,7 @@ export const SCENES = {
   ],
 
   // --- The rule of each stage, said by somebody who has seen it (rule_book.js) --
+  lesson_done: [['orange', '★', 'I REMEMBER THIS. LET\'S GO!']],
   rule_1: [['orange', '!', "SOMEONE'S POINTING. HIT THAT ONE!"]],
   rule_2: [['red', '!', 'THAT LINE FREEZES THEM! GO!']],
   rule_3: [['red', '!', 'KEEP THEM OFF OUR FILE!']],

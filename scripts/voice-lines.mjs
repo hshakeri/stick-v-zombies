@@ -69,7 +69,7 @@ export async function voiceLines() {
   }
   for (const [name, scene] of Object.entries(SCENES)) {
     const boss = /^boss_(.+)_[a-z]+$/.exec(name)?.[1];
-    const rule = /^rule_(\d+)$/.exec(name)?.[1] || { foe_smudge: 20, foe_copycat: 27 }[name];
+    const rule = /^rule_(\d+)$/.exec(name)?.[1] || { foe_smudge: 20, foe_copycat: 27, lesson_done: 1 }[name];
     const group = rule ? chapterOf(+rule) : boss ? (BOSS_STAGE[boss] ? chapterOf(BOSS_STAGE[boss]) : 'secret') : /^(merc_|epilogue)/.test(name) ? 'ch7' : 'crew';
     for (const [speaker, mood, line] of scene) for (const text of [].concat(line)) add(speaker, text, mood, group);
   }

@@ -36,10 +36,14 @@ export class Camera {
 	}
 	return cache;
   }
+  /** Phones see more of the room: 1 from 1060 px up. */
+  getFit() {
+	return clamp(this.getViewportSize().width / 1060, 0.72, 1);
+  }
   getMinimumZoom() {
 	const { width } = this.getViewportSize();
 	const arenaWidth = Math.max(1, this.maxX - this.minX);
-	return Math.max(0.78, width / Math.max(1, arenaWidth - 64));
+	return Math.max(0.78 * this.getFit(), width / Math.max(1, arenaWidth - 64));
   }
   getEffectiveZoom() {
 	return Math.max(this.getMinimumZoom(), this.zoom + this.zoomPunch);
@@ -89,7 +93,7 @@ export class Camera {
 	this.x = next.x;
 	this.y = next.y;
 	const minimumZoom = this.getMinimumZoom();
-	this.zoom = Math.max(1, minimumZoom);
+	this.zoom = Math.max(this.getFit(), minimumZoom);
 	this.targetZoom = this.zoom;
 	this.zoomPunch = 0;
 	this.focusCue = null;
@@ -146,7 +150,7 @@ export class Camera {
 	  desiredZoom += (this.focusCue.zoom - desiredZoom) * easedStrength;
 	  if (this.focusCue.remaining <= 0) this.focusCue = null;
 	}
-	this.targetZoom = Math.max(this.getMinimumZoom(), Math.min(1.15, desiredZoom));
+	this.targetZoom = Math.max(this.getMinimumZoom(), Math.min(1.15, desiredZoom) * this.getFit());
 	const lerpSpeed = 6.0;
 	this.x += (this.targetX - this.x) * Math.min(1, lerpSpeed * dt);
 	this.y += (this.targetY - this.y) * Math.min(1, lerpSpeed * dt);

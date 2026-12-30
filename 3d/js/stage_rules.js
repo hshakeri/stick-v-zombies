@@ -18,17 +18,17 @@
 // frame_pipeline.js steps this with the world. stage_rules_art.js draws it, and
 // stage_rules3d.js stands the props up in the 3D arena.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.5';
-import { particles } from '../../js/engine/particles.js?v=11.5';
-import { combat } from '../../js/systems/combat.js?v=11.5';
-import { waves } from '../../js/systems/waves.js?v=11.5';
-import { allies } from '../../js/entities/allies.js?v=11.5';
-import { Zombie } from '../../js/entities/zombies.js?v=11.5';
-import { speech3d } from './speech3d.js?v=12.6';
-import { hasLearned } from './fight_questions.js?v=1.8';
-import { hurtByArena } from './world_play.js?v=1.8';
-import { kindOf } from './choices.js?v=1.6';
-import { RULES, clamp } from './rule_book.js?v=1.5';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.6';
+import { particles } from '../../js/engine/particles.js?v=11.6';
+import { combat } from '../../js/systems/combat.js?v=11.6';
+import { waves } from '../../js/systems/waves.js?v=11.6';
+import { allies } from '../../js/entities/allies.js?v=11.6';
+import { Zombie } from '../../js/entities/zombies.js?v=11.6';
+import { speech3d } from './speech3d.js?v=12.7';
+import { hasLearned } from './fight_questions.js?v=1.9';
+import { hurtByArena } from './world_play.js?v=1.9';
+import { kindOf } from './choices.js?v=1.7';
+import { RULES, clamp } from './rule_book.js?v=1.6';
 
 export const ZONE_HEIGHT = 26;     // px: a player this high above the floor is out of it
 export const ZONE_DEPTH = 210;     // 3D: half depth of a zone, as for the beams
@@ -79,6 +79,7 @@ export class StageRules {
     this.foeLine = null;
     this.lastWord = '';
     this.wordAt = 0;
+    this.since = 0;       // when it began: the first lesson can hold it back
   }
 
   /** The rule of a stage, on or off show. */
@@ -123,7 +124,10 @@ export class StageRules {
       this.stage = 0;
       return false;
     }
-    if (stage !== this.stage || clock < this.clock - 1e-6) this.begin(stage);
+    if (stage !== this.stage || clock < this.clock - 1e-6) {
+      this.begin(stage);
+      this.since = clock > 2 ? clock : 0;
+    }
     this.clock = clock;
     return Boolean(this.rule);
   }
@@ -160,7 +164,8 @@ export class StageRules {
     const [last, ...others] = this.live;
     if (last?.preferredDist > 90 && !others.length && !waves.spawnQueue.length) last.preferredDist -= 45 * dt;
     if (this.foeLine && this.say(this.foeLine)) this.foeLine = null;
-    if (!this.said && this.time > SAID_AFTER && this.time < SAID_AFTER + 12) this.said = this.say(`rule_${this.stage}`);
+    const told = this.time - this.since;
+    if (!this.said && told > SAID_AFTER && told < SAID_AFTER + 12) this.said = this.say(`rule_${this.stage}`);
   }
 
   /** Somebody says it, unless others are in the middle of a scene. */

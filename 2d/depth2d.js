@@ -12,7 +12,7 @@
 // ============================================================================
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
-import { PLACE_DISTANCES, drawPlaceDistance } from './places2d.js?v=1.1';
+import { PLACE_DISTANCES, drawPlaceDistance } from './places2d.js?v=1.2';
 import { APPS } from '../3d/js/our_apps.js?v=1.4';
 
 const AJAR_TABS = APPS[29].accents;

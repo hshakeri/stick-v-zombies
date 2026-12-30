@@ -9,13 +9,13 @@
 //
 // frame_pipeline.js steps this with the world.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=11.5';
-import { combat } from '../../js/systems/combat.js?v=11.5';
-import { resetArsenal } from './arsenal.js?v=1.6';
-import { bossActs } from './boss_acts.js?v=1.6';
-import { ANSWERS, answerCounts } from './fight_questions.js?v=1.8';
+import { particles } from '../../js/engine/particles.js?v=11.6';
+import { combat } from '../../js/systems/combat.js?v=11.6';
+import { resetArsenal } from './arsenal.js?v=1.7';
+import { bossActs } from './boss_acts.js?v=1.7';
+import { ANSWERS, answerCounts } from './fight_questions.js?v=1.9';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { arenaCounts } from './world_play.js?v=1.8';
+import { arenaCounts } from './world_play.js?v=1.9';
 
 const FORK_SETTING = 'upgradeForks';
 

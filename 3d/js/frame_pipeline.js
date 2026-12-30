@@ -18,26 +18,27 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.5';
-import { particles } from '../../js/engine/particles.js?v=11.5';
-import { combat } from '../../js/systems/combat.js?v=11.5';
-import { allies } from '../../js/entities/allies.js?v=11.5';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.5';
-import { waves } from '../../js/systems/waves.js?v=11.5';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.7';
-import { placeLife } from './place_life.js?v=1.2';
-import { stepWorldPlay } from './world_play.js?v=1.8';
+import { firstLesson } from './first_lesson.js?v=1.0';
+import { audio } from '../../js/engine/audio.js?v=11.6';
+import { particles } from '../../js/engine/particles.js?v=11.6';
+import { combat } from '../../js/systems/combat.js?v=11.6';
+import { allies } from '../../js/entities/allies.js?v=11.6';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.6';
+import { waves } from '../../js/systems/waves.js?v=11.6';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=3.8';
+import { placeLife } from './place_life.js?v=1.3';
+import { stepWorldPlay } from './world_play.js?v=1.9';
 import { senseCombatMusic } from './music_director.js?v=1.6';
-import { stepArsenal } from './arsenal.js?v=1.6';
-import { stageLog } from './choices.js?v=1.6';
-import { bossActs } from './boss_acts.js?v=1.6';
-import { stageRules } from './stage_rules.js?v=1.5';
-import { outline } from './outline.js?v=1.5';
-import { stepFoes } from './new_foes.js?v=1.5';
-import { syncRuleChip } from './stage_rules_art.js?v=1.5';
-import { syncBossBar } from './boss_acts_art.js?v=1.6';
-import { pencil, syncPencilHud } from './pencil.js?v=1.7';
-import { senseCombatJuice } from './combat_juice.js?v=2.7';
+import { stepArsenal } from './arsenal.js?v=1.7';
+import { stageLog } from './choices.js?v=1.7';
+import { bossActs } from './boss_acts.js?v=1.7';
+import { stageRules } from './stage_rules.js?v=1.6';
+import { outline } from './outline.js?v=1.6';
+import { stepFoes } from './new_foes.js?v=1.6';
+import { syncRuleChip } from './stage_rules_art.js?v=1.6';
+import { syncBossBar } from './boss_acts_art.js?v=1.7';
+import { pencil, syncPencilHud } from './pencil.js?v=1.8';
+import { senseCombatJuice } from './combat_juice.js?v=2.8';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -111,7 +112,10 @@ export function updateWorld(frame, simDt, opts) {
 
   guardStep('Pencil', () => pencil.step(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Stage log', () => stageLog.step(simDt, { player, zombies: waves.zombies, stageManager, mega, allies }), seen);
-  guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
+  guardStep('First lesson', () => firstLesson.step(simDt, { player, zombies: waves.zombies, stageManager, mega, creative: opts.creative === true }), seen);
+  if (firstLesson.busy) {
+    if (stageRules.rule) stageRules.reset(); // it has not begun yet
+  } else guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   guardStep('New foes', () => stepFoes(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Daily page', () => mega?.daily?.step(simDt, { player, stageManager }), seen);
   guardStep('Outline', () => outline.step(simDt, player), seen);

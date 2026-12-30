@@ -9,7 +9,7 @@ import { getVoxelTexture } from './textures3d.js?v=11.7';
 import { ball, box, group, lit, matte, painted, put, rod, tube } from './rig_kit3d.js?v=1.0';
 import { at, chance, rect, word } from './pen.js?v=1.0';
 import { isPlace3D } from './place_looks.js?v=1.1';
-import { STAR_GAP, placeLife } from './place_life.js?v=1.2';
+import { STAR_GAP, placeLife } from './place_life.js?v=1.3';
 import { drawStar } from './place_tiles.js?v=1.1';
 import {
   drawCounter, drawCrayonSun, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,

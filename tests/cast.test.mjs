@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from '../2d/cast2d.js?v=1.1';
-import { FoldwingBoss } from '../3d/js/campaign3d.js?v=13.9';
+import { FoldwingBoss } from '../3d/js/campaign3d.js?v=14.0';
 import { LastPage, lastPage } from '../3d/js/last_page.js?v=1.0';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.3';
 

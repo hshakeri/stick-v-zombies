@@ -3,19 +3,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=1.9';
-import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=1.9';
+import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=2.0';
+import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=2.0';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=1.9';
+import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=2.0';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.3';
-import { nextLine } from '../3d/js/fight_talk.js?v=2.1';
-import { HABITS, habitAt } from '../3d/js/character_acts.js?v=1.9';
-import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.0';
-import { WARDROBE, dress } from '../2d/characters2d.js?v=1.9';
-import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=1.9';
-const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=11.5');
-const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=12.6');
-const { StickRig3D } = await import('../3d/js/models3d.js?v=13.0');
+import { nextLine } from '../3d/js/fight_talk.js?v=2.2';
+import { HABITS, habitAt } from '../3d/js/character_acts.js?v=2.0';
+import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.1';
+import { WARDROBE, dress } from '../2d/characters2d.js?v=2.0';
+import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=2.0';
+const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=11.6');
+const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=12.7');
+const { StickRig3D } = await import('../3d/js/models3d.js?v=13.1');
 
 const BEATS = Object.entries(STORY_BEATS).map(([stage, beat]) => ({ stage: Number(stage), ...beat }));
 const linesOf = (line) => (Array.isArray(line) ? line : [line]);

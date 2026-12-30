@@ -1,11 +1,11 @@
-import { Zombie } from '../entities/zombies.js?v=11.5';
-import { DarkLord } from '../entities/dark_lord.js?v=11.5';
-import { KingOrange } from '../entities/king_orange.js?v=11.5';
-import { H4C3R } from '../entities/h4c3r.js?v=11.5';
-import { LuckyOrb } from '../entities/lucky_orb.js?v=11.5';
-import { audio } from '../engine/audio.js?v=11.5';
-import { particles } from '../engine/particles.js?v=11.5';
-import { speech } from '../engine/speech.js?v=11.5';
+import { Zombie } from '../entities/zombies.js?v=11.6';
+import { DarkLord } from '../entities/dark_lord.js?v=11.6';
+import { KingOrange } from '../entities/king_orange.js?v=11.6';
+import { H4C3R } from '../entities/h4c3r.js?v=11.6';
+import { LuckyOrb } from '../entities/lucky_orb.js?v=11.6';
+import { audio } from '../engine/audio.js?v=11.6';
+import { particles } from '../engine/particles.js?v=11.6';
+import { speech } from '../engine/speech.js?v=11.6';
 const BOSS_WAVES = new Set([5, 10, 11, 15, 16, 17, 18]);
 const BOSS_SPAWNS = Object.freeze({
 titan_boss: [null, '#ff2244', '💀 TITAN UNDEAD 💀', 'titan', 105],
@@ -218,7 +218,10 @@ if (Math.abs(spawnX - playerX) < 380) {
 }
 const view = camera?.getViewportSize?.();
 if (view) {
-  const reach = Math.max(420, (camera.x - playerX) * side + view.width / 2 / camera.getEffectiveZoom() + 30 + inset * 0.6);
+  // A small screen sees less of the room and gets no less warning.
+  const half = Math.max(640, view.width / 2 / camera.getEffectiveZoom());
+  const eye = Math.max(half - 1124, Math.min(1124 - half, camera.x));
+  const reach = Math.max(420, (eye - playerX) * side + half + 30 + inset * 0.6);
   spawnX = side > 0 ? Math.min(spawnX, playerX + reach) : Math.max(spawnX, playerX - reach);
 }
 return spawnX;

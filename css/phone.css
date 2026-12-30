@@ -1,0 +1,58 @@
+/* Phones held sideways, both editions: one slim row for health, what matters right now and
+   the score, one for the stage and the squad. Everything under it belongs to the fight.
+   Loaded last. */
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) {
+  #game-container {
+    --life-width: clamp(126px, 21vw, 190px);
+    --score-width: clamp(92px, 14vw, 128px);
+    --row-two: calc(var(--hud-top) + 52px);
+  }
+  .hud-top {
+    grid-template-columns: var(--life-width) minmax(0, 1fr) var(--score-width);
+    grid-template-areas: "player mid score" "wave wave wave";
+    grid-template-rows: 46px auto;
+    gap: 6px 8px;
+  }
+  /* Health and Awakening: the words stand on the bars. */
+  .hud-player-stats { gap: 4px; padding: 5px 6px; height: 46px; justify-content: center; }
+  .bar-container { position: relative; display: block; }
+  .bar-label {
+    position: absolute; inset: 0; z-index: 1; padding: 0 7px; align-items: center;
+    font-size: 10px; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap;
+  }
+  .hp-bar-bg { height: 17px; }
+  .super-bar-bg { height: 13px; }
+  .bar-container:nth-of-type(n+3) .bar-label { font-size: 8.5px; }
+  .hud-score-box { gap: 1px; padding: 4px 8px; height: 46px; justify-content: center; }
+  /* The row under the stage name comes up between them. */
+  .hud-center { display: contents; }
+  .hud-center > .wave-badge { grid-area: wave; justify-self: start; align-self: start; flex: none; max-width: calc(100% - 262px); }
+  .hud-center > #rule-chip, .hud-center > #first-lesson, .hud-center > #boss-health-box { grid-area: mid; justify-self: center; align-self: start; max-width: 100%; }
+  .hud-center > #boss-health-box { width: 100%; max-width: 420px; }
+  #rule-chip { padding: 4px 10px 5px; line-height: 1.2; }
+  #first-lesson { min-height: 46px; }
+  .hud-bottom { top: var(--row-two); }
+  /* The story of the stage takes the middle for its few seconds; its stars are in the pause menu. */
+  #mission-strip { padding: 4px 8px; min-height: 46px; box-sizing: border-box; align-content: center; row-gap: 1px; }
+  #mission-strip .mission-strip-lesson { display: none; }
+  #mission-strip #mission-clue { font-size: 11.5px; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #game-container:has(#mission-strip.active) :is(#rule-chip, #first-lesson) { visibility: hidden; }
+  #route-toast { top: calc(var(--hud-top) + 86px); }
+  .hud-combo-container { top: calc(var(--hud-top) + 88px); transform-origin: left top; transform: none; }
+  .hud-combo-container.active { transform: none; }
+  .combo-hits { font-size: 21px; }
+  .combo-title { font-size: 13px; }
+  .combo-bar-bg { width: 84px; height: 4px; margin-top: 2px; }
+}
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) and (max-width: 720px) {
+  #rule-chip { font-size: 10.5px; gap: 1px 6px; padding-inline: 7px; }
+  #rule-chip b { font-size: 10px; white-space: normal; }
+  .score-display { font-size: 14px; }
+}
+/* Small windows with a mouse: the stage name keeps to one line, its rule goes underneath. */
+@media (min-width: 601px) and (max-width: 1100px) and (hover: hover) {
+  .hud-center { flex-direction: column; align-items: center; }
+  .hud-center .wave-badge { flex: 0 1 auto; max-width: 100%; }
+  .wave-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .boss-health-container { flex: 0 1 auto; }
+}

@@ -299,7 +299,8 @@
   .menu-body { padding-block: 12px; }
 }
 
-/* Friends who have not joined yet, and the one who just did. */
+/* Friends who have not joined yet, and the one who just did. Until the first is here, no empty seats. */
+.hud-allies:not(:has(.ally-slot:not(.locked))) { display: none; }
 .hud-allies .ally-slot.locked { opacity: .55 !important; filter: grayscale(1) !important; }
 .hud-allies .ally-slot.locked .ally-badge { opacity: .35; }
 .hud-allies .ally-slot.locked::after {
