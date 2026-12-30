@@ -648,12 +648,12 @@ export class StickRig3D {
       sac.position.set(0, 0.05, -0.25);
       this.chest.add(sac);
     } else if (type === 'boom_bug') {
-      const tntMat = new THREE.MeshStandardMaterial({
+      const boxMat = new THREE.MeshStandardMaterial({
         map: getVoxelTexture('firework_box'),
         emissive: 0xff5500,
         emissiveIntensity: 0.35
       });
-      const firework = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), tntMat);
+      const firework = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), boxMat);
       firework.position.set(0, -0.05, 0.05);
       this.chest.add(firework);
       this.boomCore = firework;

@@ -33,7 +33,7 @@ export const placeLife = {
 
   setPaint(k) {
     this.paint = k;
-    village.edge = -760 + k * 2160; // past both ends of the stage at 0 and 1
+    village.edge = k > 0.99 ? 6000 : -760 + k * 2160; // done: far past the end of the stage
   },
 
   /** How bright the star nearest to x is, 0 to 1. */

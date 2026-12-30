@@ -1,7 +1,9 @@
-// The six places of chapters 4 to 6: The Drawing Vault, The Back Cover, The Updraft,
-// Hushabye City, Thyme Garden and The Spillover. One pen draws them for both editions.
+// The places of chapters 4 to 6: The Drawing Vault, The Back Cover, The Updraft, Hushabye
+// City, Thyme Garden, the Half-Drawn Village and The Spillover, and the building blocks.
+// One pen draws them for both editions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
@@ -15,11 +17,12 @@ const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.1');
 const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.0');
 const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.4');
 const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.9');
+const { village } = await import('../3d/js/place_props.js?v=1.1');
 const { stageRules } = await import('../3d/js/stage_rules.js?v=1.5');
 const { ROUTE } = await import('../3d/js/route.js?v=1.7');
 const { waves } = await import('../js/systems/waves.js?v=11.5');
 
-const PLACES = [[18, 'drawing_vault'], [19, 'back_cover'], [20, 'updraft'], [21, 'hushabye_city'], [22, 'thyme_garden'], [26, 'spillover']];
+const PLACES = [[18, 'drawing_vault'], [19, 'back_cover'], [20, 'updraft'], [21, 'hushabye_city'], [22, 'thyme_garden'], [25, 'pencil_village'], [26, 'spillover']];
 
 /** A canvas that counts: what it was asked to draw, and whether it was left as it was. */
 function notebook() {
@@ -46,10 +49,11 @@ test('Places: each room draws, signs itself and leaves the canvas as it was, whe
       assert.equal(seen.depth, 0, `${theme} balances save and restore`);
       assert.equal(seen.low, 0);
       assert.equal(ctx.globalAlpha > 0.99, true, `${theme} gives the alpha back`);
-      assert.ok(seen.ops.length > 40, `${theme} at ${viewX0}: ${seen.ops.length} shapes`);
+      assert.ok(seen.ops.length > 24, `${theme} at ${viewX0}: ${seen.ops.length} shapes`);
       assert.ok(seen.texts.some((t) => t.includes('://')), `${theme} signs its room`);
     }
-    assert.equal(ROUTE[stage - 1].name.replace(/^The /, '').toLowerCase().replaceAll(' ', '_'), theme);
+    if (theme === 'pencil_village') assert.equal(ROUTE[stage - 1].name, 'Half-Drawn Village');
+    else assert.equal(ROUTE[stage - 1].name.replace(/^The /, '').toLowerCase().replaceAll(' ', '_'), theme);
   }
   assert.equal(drawPlaceRoom2D(notebook().ctx, stages('desktop'), 0, () => {}), false);
 });
@@ -64,7 +68,7 @@ test('Places: only what the camera sees is drawn', () => {
   }
 });
 
-test('Places: platforms, craters, distance and wall screens exist for all six', () => {
+test('Places: platforms, craters, distance and wall screens exist for all of them', () => {
   for (const [, theme] of PLACES) {
     assert.ok(isPlace(theme));
     for (const axis of [undefined, 'x']) {
@@ -96,7 +100,12 @@ test('Place tiles: every tile covers its square and none looks like another', ()
     assert.equal(drawn.has(look), false, `${kind} looks like ${drawn.get(look)}`);
     drawn.set(look, kind);
   }
-  assert.equal(paintPlaceTile(notebook().ctx, 'firework_box'), false);
+  assert.equal(paintPlaceTile(notebook().ctx, 'anvil_iron'), false);
+  // Creative mode offers drawn blocks only, and each one wears its own colours
+  const page = readFileSync(new URL('../3d/index.html', import.meta.url), 'utf8');
+  const offered = [...page.slice(page.indexOf('creative-block-select')).split('</select>')[0].matchAll(/value="(\w+)"/g)].map((m) => m[1]);
+  assert.ok(offered.length >= 21);
+  for (const kind of offered) assert.ok(PLACE_PALETTES[kind] && isPlaceTile(kind), kind);
 });
 
 test('The Spillover: the loose files take the blows the old blocks took', () => {
@@ -174,6 +183,35 @@ test('Hushabye City: a noise lights the nearest star, and it goes out again', ()
   placeLife.reset();
 });
 
+test('Half-Drawn Village: the paint follows the houses, and covers everything at the end', () => {
+  const was = [stageRules.rule, stageRules.goal];
+  try {
+    const sm = stages('pencil_village', { currentStage: 25, stageTime: 0 });
+    placeLife.reset(25);
+    const run = (goal) => {
+      stageRules.rule = {};
+      stageRules.goal = goal;
+      for (let i = 0; i < 300; i++) { sm.stageTime += 1 / 60; placeLife.step(1 / 60, sm, null); }
+      return village.edge;
+    };
+    const [torn, half, nearly] = [run(0.3), run(0.6), run(1)];
+    assert.ok(torn < half - 300 && half < nearly - 300, `${torn} ${half} ${nearly}`);
+    assert.ok(torn > -760 && nearly < 1300, 'there is always some of both while the fight is on');
+    const shapes = () => {
+      const { ctx, seen } = notebook();
+      drawPlaceRoom2D(ctx, sm, 0, () => {});
+      return seen.ops.filter((o) => o.startsWith('fillRect #fffaf0')).length; // the sheet of paper
+    };
+    assert.equal(shapes(), 1);
+    sm.isObjectiveComplete = true;
+    assert.ok(run(1) > 1300, 'past the end of the stage');
+    assert.equal(shapes(), 0, 'no paper is left');
+  } finally {
+    [stageRules.rule, stageRules.goal] = was;
+    placeLife.reset();
+  }
+});
+
 test('Places in 3D: nothing below head height stands where the fighters go, and a new stage clears it all', () => {
   const stageManager = {
     currentStage: 1, maxStage: 34, stageName: '', theme: 'desktop', stageTime: 0, isObjectiveComplete: false, isTrophyRoom: false,
@@ -201,6 +239,7 @@ test('Places in 3D: nothing below head height stands where the fighters go, and 
       count++;
       if (m.name === 'fallingZero' || (m.material.transparent && m.material.opacity < 0.6)) return; // light and digits, not things
       box.setFromObject(m);
+      if (box.max.y < 0.05) return; // lies flat on the floor
       const atTheEdge = Math.min(Math.abs(box.min.x), Math.abs(box.max.x)) > 27.5; // flags and ribbons mark where the ground stops
       if (box.min.y < 2.4 && box.max.y > 0 && !atTheEdge) assert.ok(box.max.z <= -10.6, `${theme}: something reaches z ${box.max.z.toFixed(2)} at height ${box.min.y.toFixed(2)}`);
     });

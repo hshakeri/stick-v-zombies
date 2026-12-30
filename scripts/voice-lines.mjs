@@ -46,7 +46,7 @@ const NAMES = /\b(i|i'm|i'll|i've|i'd|orange|red|blue|yellow|green|purple|king|c
 export function readAloud(spoken) {
   let t = spoken;
   for (const [from, to] of READ) t = t.replace(from, to);
-  t = t.toLowerCase().replace(NAMES, (w) => w[0].toUpperCase() + w.slice(1)).replace(/\b(p n g|e x e|f p s|t n t)\b/g, (l) => l.toUpperCase());
+  t = t.toLowerCase().replace(NAMES, (w) => w[0].toUpperCase() + w.slice(1)).replace(/\b(p n g|e x e|f p s)\b/g, (l) => l.toUpperCase());
   return t.replace(/(^|[.!?…]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\s+/g, ' ').trim();
 }
 

@@ -12,6 +12,8 @@
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
 import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.1';
+import { paintPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
+import { createCanvasMock } from './support/stub-dom.mjs';
 import { placeLife } from '../3d/js/place_life.js?v=1.2';
 import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.8';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -297,7 +299,7 @@ test('Tier 1 [F1.5] Specialized Zombie Rigs: attaches distinct voxel props for s
   assert.ok(spitterRig.chest.children.length > 0, 'spitter must attach acid sac to chest');
 
   const boomRig = new StickRig3D({ isZombie: true, zombieType: 'boom_bug' });
-  assert.ok(boomRig.boomCore instanceof THREE.Mesh, 'boom_bug must attach boomCore TNT block');
+  assert.ok(boomRig.boomCore instanceof THREE.Mesh, 'boom_bug must attach boomCore firework box');
 });
 
 // ----------------------------------------------------------------------------
@@ -1403,7 +1405,7 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   extendCampaignFor3D(stageManager, waveDirector);
   assert.equal(stageManager.maxStage, 34, 'extendCampaignFor3D must set maxStage to 34');
 
-  // Check 3D custom late-game, Drawing Vault, Ice Caves, Desert Pyramid Interior, Overworld, The Spillover, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
+  // Check 3D custom late-game, Drawing Vault, Ice Caves, Desert Pyramid Interior, Half-Drawn Village, The Spillover, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
   assert.ok(CAMPAIGN_BEATS_3D[18], 'stage 18 (The Drawing Vault) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[19], 'stage 19 (The End) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[20], 'stage 20 (The Updraft) must exist in CAMPAIGN_BEATS_3D');
@@ -1411,7 +1413,7 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.ok(CAMPAIGN_BEATS_3D[22], 'stage 22 (Thyme Garden) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[23], 'stage 23 (Ice Caves) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[24], 'stage 24 (Desert Pyramid Interior) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Overworld) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Half-Drawn Village) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[26], 'stage 26 (The Spillover) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[27], 'stage 27 (The Sift) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (Video Studio) must exist in CAMPAIGN_BEATS_3D');
@@ -1899,7 +1901,7 @@ export class ReferenceSpeech3DManager {
         });
       }
       case 'firework_place': {
-        return this.spawnSpeechBubble(speaker, 'FIREWORKS!\nDON\'T STAND NEAR!', {
+        return this.spawnSpeechBubble(speaker, 'FIREWORK BOX!\nSTAND BACK!', {
           ...bubbleOpts,
           style: detail.style || 'pixel',
           mood: detail.mood || '!',
@@ -1907,7 +1909,7 @@ export class ReferenceSpeech3DManager {
           duration: 2.0
         });
       }
-      case 'tnt_detonate': {
+      case 'firework_detonate': {
         return this.spawnSpeechBubble(speaker, 'KABOOM! BOOM!\nCHAIN REACTION!', {
           ...bubbleOpts,
           style: 'shout',
@@ -2312,7 +2314,7 @@ test('Tier 1 [Speech F2.3] Team Banter: Orange and stick allies (Red, Blue, Yell
   const mgr = createSpeechManager();
   const pair = [
     { speaker: 'orange', text: 'Focus the brute!', delay: 0 },
-    { speaker: 'yellow', text: 'Redstone trap ready!', delay: 0.3 }
+    { speaker: 'yellow', text: 'Button trap ready!', delay: 0.3 }
   ];
 
   mgr.triggerBanter(pair);
@@ -2376,14 +2378,14 @@ test('Tier 1 [Speech F3.2] Health & Creative Hooks: low-HP clutch (<25% HP) and 
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('GOD MODE')));
 });
 
-test('Tier 1 [Speech F3.4] Sandbox Explosives: Creative TNT placement and Lucky Block detonation triggers', () => {
+test('Tier 1 [Speech F3.4] Sandbox Explosives: Creative fireworks placement and present detonation triggers', () => {
   const mgr = createSpeechManager();
 
   mgr.onCreativeAction('firework_place');
-  assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('TNT PLACED')));
+  assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('FIREWORK BOX')));
 
   mgr.reset();
-  mgr.onCreativeAction('tnt_detonate');
+  mgr.onCreativeAction('firework_detonate');
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('KABOOM')));
 
   mgr.reset();
@@ -2649,7 +2651,7 @@ test('Tier 2 [Speech B2.5] Missing Options Fallback: spawnSpeechBubble, onCombat
     mgr.onCreativeAction('flight', null);
     mgr.onCreativeAction('god_mode', null);
     mgr.onCreativeAction('firework_place', undefined);
-    mgr.onCreativeAction('tnt_detonate', null);
+    mgr.onCreativeAction('firework_detonate', null);
     mgr.onCreativeAction('lucky_open', null);
     mgr.onCreativeAction('weapon_switch', null);
     mgr.onCreativeAction('summon_allies', undefined);
@@ -2942,7 +2944,7 @@ test('Tier 4 [Speech Scenario 3] Rocket Corp 4-Mercenary Squad Roll-Call and Tac
   }
 });
 
-test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weapon Switching, TNT Placement, and Nuke Detonation', () => {
+test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weapon Switching, fireworks Placement, and Nuke Detonation', () => {
   const mgr = createSpeechManager();
   const ctx = document.createElement('canvas').getContext('2d');
 
@@ -2955,17 +2957,17 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
   mgr.onCreativeAction('weapon_switch', { weapon: 'katana' });
   assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('KATANA')));
 
-  // 3. Place TNT block in sandbox
+  // 3. Place firework box in sandbox
   mgr.reset();
   mgr.onCreativeAction('firework_place');
-  assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('TNT PLACED')));
+  assert.ok(mgr.getActiveBubbles().some(b => b.text.includes('FIREWORK BOX')));
 
-  // 4. Detonate TNT
+  // 4. Detonate fireworks
   mgr.reset();
-  mgr.onCreativeAction('tnt_detonate');
-  const tntBoom = mgr.getActiveBubbles()[0];
-  assert.equal(tntBoom.style, 'shout');
-  assert.equal(tntBoom.mood, '💀');
+  mgr.onCreativeAction('firework_detonate');
+  const boxBoom = mgr.getActiveBubbles()[0];
+  assert.equal(boxBoom.style, 'shout');
+  assert.equal(boxBoom.mood, '💀');
 
   // 5. Summon All Allies
   mgr.reset();
@@ -4139,7 +4141,7 @@ test('Tier 2 [Boundary B4.3] Block Stacking Height Limit: stacking 10 blocks ver
   assert.equal(stack[9].y - stack[9].height, -680, 'top of 10-block tower must equal -680');
 });
 
-test('Tier 2 [Boundary B4.4] Mixed Block Type Cap: placing mixture of ink_stone, TNT, lucky, and lava blocks respects 64 cap', () => {
+test('Tier 2 [Boundary B4.4] Mixed Block Type Cap: placing mixture of ink_stone, fireworks, present, and lava blocks respects 64 cap', () => {
   const types = ['ink_stone', 'firework_box', 'present', 'lava'];
   const blocks = [];
   for (let i = 0; i < 100; i++) {
@@ -4354,20 +4356,20 @@ test('Tier 3 [Pairwise 1] Lava Sea Fall + Creative Flight Recovery: falling into
   assert.equal(res.effectiveGroundY, 0, 'safe return to island restores ground');
 });
 
-test('Tier 3 [Pairwise 2] Lava Hazard Block + TNT Detonation: placing lava block adjacent to TNT block triggers explosive chain reaction', () => {
+test('Tier 3 [Pairwise 2] Lava Hazard Block + fireworks Detonation: placing lava block adjacent to firework box triggers explosive chain reaction', () => {
   const blocks = [
     { x: 0, y: 0, z: 0, texKey: 'lava', damage: 20 },
     { x: 40, y: 0, z: 0, texKey: 'firework_box', fuseTimer: 2.2, isIgnited: false }
   ];
 
-  // Contact proximity check between lava and TNT
+  // Contact proximity check between lava and fireworks
   const dist = Math.abs(blocks[0].x - blocks[1].x);
   if (dist < 48) {
     blocks[1].isIgnited = true;
     blocks[1].fuseTimer = 0.5; // Accelerated detonation near lava
   }
 
-  assert.ok(blocks[1].isIgnited, 'TNT near lava block must ignite');
+  assert.ok(blocks[1].isIgnited, 'fireworks near lava block must ignite');
   assert.equal(blocks[1].fuseTimer, 0.5, 'lava contact must accelerate fuse timer');
 });
 
@@ -4530,7 +4532,7 @@ test('Tier 4 [Scenario 2] The Back Cover (Stage 19) Floating Island Void Combat:
   assert.equal(foldwing.isDead, undefined);
 });
 
-test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sandbox builder builds ink_stone fortification with lava moat and TNT traps', () => {
+test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sandbox builder builds ink_stone fortification with lava moat and fireworks traps', () => {
   const sandboxBlocks = [];
   const place = (type, x, z) => {
     if (sandboxBlocks.length < 64) {
@@ -4542,7 +4544,7 @@ test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sand
   for (let i = 0; i < 4; i++) place('ink_stone', i * 68, 0);
   // 2. Place 4 lava hazard blocks
   for (let i = 0; i < 4; i++) place('lava', i * 68, 80);
-  // 3. Place 2 TNT blocks
+  // 3. Place 2 firework boxs
   place('firework_box', 0, 160);
   place('firework_box', 68, 160);
 
@@ -4871,7 +4873,7 @@ test('Thyme Garden [2] Stage 22 Arena3DBuilder: the clock arch and its beating h
   assert.ok(heartMat.emissiveIntensity > 0.7 && heart.scale.x > 1, 'the heart beats');
   assert.notEqual(minute.rotation.z, before, 'the minute hand moves');
 
-  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Overworld), Stage 26 (The Spillover), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
+  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Half-Drawn Village), Stage 26 (The Spillover), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
@@ -4879,7 +4881,7 @@ test('Thyme Garden [2] Stage 22 Arena3DBuilder: the clock arch and its beating h
   stageManager.loadStage(24);
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
   stageManager.loadStage(25);
-  assert.equal(stageManager.stageName, 'Overworld');
+  assert.equal(stageManager.stageName, 'Half-Drawn Village');
   stageManager.loadStage(26);
   assert.equal(stageManager.stageName, 'The Spillover');
   stageManager.loadStage(27);
@@ -5328,7 +5330,7 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.html & game3d.js expose Stages 18–34 + Trophy 35 + Sift/Spillover/Ice/Pyramid/Drawing Vault/Overworld Blocks + Death Banner', () => {
+test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.html & game3d.js expose Stages 18–34 + Trophy 35 + Sift/Spillover/Ice/Pyramid/Drawing Vault/Half-Drawn Village Blocks + Death Banner', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('34 Stages'), '3d/index.html tagline must announce 34 Stages');
@@ -5336,7 +5338,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="19">🐉 19: The Back Cover (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
   assert.ok(html.includes('data-jump-stage="23">🧊 23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
   assert.ok(html.includes('data-jump-stage="24">🏜️ 24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
-  assert.ok(html.includes('data-jump-stage="25">🏡 25: Half-Drawn Village'), '3d/index.html must include Stage 25 Overworld pill');
+  assert.ok(html.includes('data-jump-stage="25">🏡 25: Half-Drawn Village'), '3d/index.html must include Stage 25 Half-Drawn Village pill');
   assert.ok(html.includes('data-jump-stage="26">🔢 26: The Spillover'), '3d/index.html must include the Stage 26 pill');
   assert.ok(html.includes('data-jump-stage="27">✨ 27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
   assert.ok(html.includes('data-jump-stage="28">👁️ 28: Video Studio'), '3d/index.html must include Stage 28 Lonelyvision pill');
@@ -5356,15 +5358,15 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   const game3dSrc = readFileSync(fileURLToPath(new URL('../3d/js/game3d.js', import.meta.url)), 'utf8');
   assert.match(game3dSrc, /35: 🏆 Trophy Room Epilogue/, 'game3d.js must expose Option 35 Trophy Room Epilogue');
   assert.match(game3dSrc, /stage === 31/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 31 Slide Deck');
-  assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Overworld');
+  assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Half-Drawn Village');
 });
 
-test('Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel Overworld textures, Minecart Rail Track, 3D cottage, river, and drifting clouds', () => {
-  assert.equal(getThemeFloorTextureKey('pencil_village'), 'lawn_top', 'Overworld floor must use lawn_top 16x16 voxel texture');
-  for (const texKey of ['lawn_top', 'doodle_lawn', 'pebble_wall', 'crate', 'drawing_desk', 'oak_log', 'oak_leaves', 'water_still']) {
+test('Half-Drawn Village 3D [1]: smooth tiles, a plank on strings, and pieces that turn from paper to paint', () => {
+  assert.equal(getThemeFloorTextureKey('pencil_village'), 'lawn_top');
+  for (const texKey of ['lawn_top', 'doodle_lawn', 'pebble_wall', 'crate', 'drawing_desk', 'desk_boards']) {
     const tex = getVoxelTexture(texKey);
     assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
-    assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
+    assert.equal(tex.magFilter, THREE.LinearFilter, `${texKey} is a drawing and stays smooth`);
   }
 
   const scene = new THREE.Scene();
@@ -5411,31 +5413,42 @@ test('Overworld 3D [1]: Stage 25 loads Overworld Plains & Village with 16-pixel 
 
   stageManager.loadStage(25);
   waveDirector.generateWaveQueue(25);
-  assert.equal(stageManager.stageName, 'Overworld');
+  assert.equal(stageManager.stageName, 'Half-Drawn Village');
   assert.equal(stageManager.theme, 'pencil_village');
-  assert.equal(stageManager.platforms.length, 3, 'Overworld must build 3 static terrain/village platforms');
-  assert.equal(stageManager.movingPlatforms.length, 1, 'Overworld must feature 1 Minecart Rail Track moving platform');
+  assert.equal(stageManager.platforms.length, 3, 'Half-Drawn Village must build 3 static terrain/village platforms');
+  assert.equal(stageManager.movingPlatforms.length, 1, 'Half-Drawn Village must feature 1 plank on strings moving platform');
   assert.equal(stageManager.movingPlatforms[0].title, 'Plank_on_Strings');
-  assert.equal(queuedTotal, 16, 'Overworld wave recipe must queue 16 raid enemies');
+  assert.equal(queuedTotal, 16, 'Half-Drawn Village wave recipe must queue 16 raid enemies');
   assert.equal(VILLAGE_BLOCKS.length, 5, 'VILLAGE_BLOCKS must define 5 destructible voxel blocks');
-  assert.ok(VILLAGE_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Overworld outpost must include a hit-ignitable TNT crate');
+  assert.ok(VILLAGE_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Half-Drawn Village outpost must include a hit-ignitable firework box');
 
   arena.rebuildForStage();
-  assert.equal(arena.overworldClouds.length, 4, 'Overworld 3D arena must build 4 drifting voxel clouds');
-  assert.ok(arena.overworldWaterMesh, 'Overworld 3D arena must build flowing river mesh');
-  assert.ok(arena.group.getObjectByName('overworldVillageHouse'), 'Overworld 3D arena must build Village Blacksmith Cottage');
-  assert.ok(arena.group.getObjectByName('overworldCraftingBench'), 'Overworld 3D arena must build 3D Crafting Bench');
-
-  const initialCloudX = arena.overworldClouds[0].mesh.position.x;
+  assert.ok(arena.place, 'the village is one of our own places');
+  const pencil = arena.group.getObjectByName('bigPencil');
+  const paper = arena.group.getObjectByName('paperFloor');
+  assert.ok(pencil && paper, 'a giant pencil works along the edge of the paper');
+  assert.equal(arena.group.getObjectByName('overworldVillageHouse'), undefined);
+  const { pieces } = arena.place;
+  assert.ok(pieces.some((p) => p.painted) && pieces.some((p) => !p.painted), 'half of it is drawn');
+  const was = [pencil.position.x, pieces.filter((p) => p.painted).length];
+  placeLife.setPaint(0.8);
   stageManager.stageTime = 1.0;
   arena.update(0.5);
-  assert.ok(arena.overworldClouds[0].mesh.position.x > initialCloudX, 'Overworld 3D clouds must drift across the sky on update');
+  assert.ok(pencil.position.x > was[0] && pieces.filter((p) => p.painted).length > was[1], 'the paint spreads');
+  assert.ok(pieces.every((p) => p.parts.every((m, k) => m.material === (p.painted ? p.paints[k] : p.blank) && p.lines[k].visible === !p.painted)));
+  arena.groundHoles = [{ x: 0 }];
+  arena.place.step(arena.place, 0.1, 1.1, arena);
+  assert.equal(paper.visible, false, 'the sheet never covers a crater');
+  arena.groundHoles = [];
+  placeLife.setPaint(1);
+  arena.place.step(arena.place, 0.1, 1.2, arena);
+  assert.ok(!paper.visible && !pencil.visible && pieces.every((p) => p.painted), 'done');
+  placeLife.reset();
 
-  // Rebuild to Stage 26 Lonelyvision and confirm Overworld refs clean up cleanly
+  // On to The Spillover: nothing of the village stays
   stageManager.loadStage(26);
   arena.rebuildForStage();
-  assert.equal(arena.overworldClouds.length, 0, 'Overworld cloud refs must clear on stage rebuild');
-  assert.equal(arena.overworldWaterMesh, null, 'Overworld river ref must clear on stage rebuild');
+  assert.equal(arena.group.getObjectByName('bigPencil'), undefined);
 
   verifyDisposeHierarchy(arena.group, true);
 });
@@ -5506,7 +5519,7 @@ function createHeadlessGame3DHarness(theme = 'pencil_village') {
   return { game, domNodes, getOrMakeNode };
 }
 
-test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, projectiles, lasers, lava, void falls, TNT, and Game Over modal DOM', () => {
+test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, projectiles, lasers, lava, void falls, fireworks, and Game Over modal DOM', () => {
   // 1. Direct formatter coverage for bosses, special attacks, and projectiles
   assert.equal(
     formatAttackerDeathMessage({ type: 'light_sleeper', name: 'THE LIGHT SLEEPER', state: 'SONIC_BOOM' }),
@@ -5598,7 +5611,7 @@ test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, pr
   }
 });
 
-test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strikes ignite TNT, and TNT blasts surrounding Creative blocks, Lucky Blocks, SketchBlocks, chain-ignites TNT, and kills mortal players', () => {
+test('Firework Box Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strikes ignite fireworks, and firework blasts surrounding Creative blocks, presents, SketchBlocks, chain-ignites fireworks, and kills mortal players', () => {
   const origGetElementById = globalThis.document.getElementById;
   const origQuerySelectorAll = globalThis.document.querySelectorAll;
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('pencil_village');
@@ -5609,34 +5622,34 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
     waves.zombies.length = 0;
     projectiles.reset();
 
-    // 1. Stage 22 Overworld spawns 5 destructible outpost blocks including hit-armed TNT
+    // 1. Stage 22 Half-Drawn Village spawns 5 destructible outpost blocks including hit-armed fireworks
     game.spawnStageVoxelProps3D();
-    assert.equal(game.creativeBlocks.length, VILLAGE_BLOCKS.length, 'Overworld must spawn 5 outpost voxel blocks');
-    const outpostTnt = game.creativeBlocks.find((b) => b.texKey === 'firework_box');
-    assert.ok(outpostTnt, 'Overworld outpost must include a TNT block');
-    assert.equal(outpostTnt.fuseTimer, null, 'Outpost TNT must wait unlit until struck or blasted');
+    assert.equal(game.creativeBlocks.length, VILLAGE_BLOCKS.length, 'Half-Drawn Village must spawn 5 outpost voxel blocks');
+    const outpostBox = game.creativeBlocks.find((b) => b.texKey === 'firework_box');
+    assert.ok(outpostBox, 'Half-Drawn Village outpost must include a firework box');
+    assert.equal(outpostBox.fuseTimer, null, 'Outpost fireworks must wait unlit until struck or blasted');
 
-    // Striking near outpost TNT lights its short fuse
-    game.triggerCreativeBlockStrike3D(outpostTnt.x, outpostTnt.y - 34, outpostTnt.z, 98);
-    assert.equal(outpostTnt.isIgnited, true, 'Striking outpost TNT must ignite it');
-    assert.ok(outpostTnt.fuseTimer > 0 && outpostTnt.fuseTimer <= 0.65, 'Struck TNT must arm 0.65s fuse');
+    // Striking near outpost fireworks lights its short fuse
+    game.triggerCreativeBlockStrike3D(outpostBox.x, outpostBox.y - 34, outpostBox.z, 98);
+    assert.equal(outpostBox.isIgnited, true, 'Striking outpost fireworks must ignite it');
+    assert.ok(outpostBox.fuseTimer > 0 && outpostBox.fuseTimer <= 0.65, 'Struck fireworks must arm 0.65s fuse');
 
-    // 2. Full TNT Blast Test: shatters nearby blocks & SketchBlocks, cracks Lucky Block, chain-ignites neighbor TNT, spares distant block
+    // 2. Full Firework Blast Test: shatters nearby blocks & SketchBlocks, cracks present, chain-ignites neighbor fireworks, spares distant block
     game.clearCreativeBlocks();
     const centerTnt = game.placeCreativeBlock('firework_box', { x: 100, y: 0, z: 0, silent: true });
-    const nearCobble = game.placeCreativeBlock('pebble_wall', { x: 168, y: 0, z: 0, silent: true });
-    const nearObsidian = game.placeCreativeBlock('ink_stone', { x: 32, y: 0, z: 20, silent: true });
-    const nearLucky = game.placeCreativeBlock('present', { x: 100, y: 0, z: 68, armedOnHit: true, silent: true });
-    const chainTnt = game.placeCreativeBlock('firework_box', { x: 220, y: 0, z: 0, armedOnHit: true, silent: true });
+    const nearPebble = game.placeCreativeBlock('pebble_wall', { x: 168, y: 0, z: 0, silent: true });
+    const nearInk = game.placeCreativeBlock('ink_stone', { x: 32, y: 0, z: 20, silent: true });
+    const nearPresent = game.placeCreativeBlock('present', { x: 100, y: 0, z: 68, armedOnHit: true, silent: true });
+    const chainBox = game.placeCreativeBlock('firework_box', { x: 220, y: 0, z: 0, armedOnHit: true, silent: true });
     const farGrass = game.placeCreativeBlock('doodle_lawn', { x: 620, y: 0, z: 0, silent: true });
 
-    // Place a player-drawn [E] SketchBlock inside blast radius and perch an enemy on nearCobble
+    // Place a player-drawn [E] SketchBlock inside blast radius and perch an enemy on nearPebble
     const nearSketch = { x: 120, y: 0, z: 0, width: 65, height: 65 };
     projectiles.sketchBlocks.push(nearSketch);
-    const perchedEnemy = { x: 168, y: -68, z: 0, hp: 500, isDead: false, standingPlatform: nearCobble, isGrounded: true, takeDamage(dmg) { this.hp -= dmg; } };
+    const perchedEnemy = { x: 168, y: -68, z: 0, hp: 500, isDead: false, standingPlatform: nearPebble, isGrounded: true, takeDamage(dmg) { this.hp -= dmg; } };
     waves.zombies.push(perchedEnemy);
 
-    // Keep player safely out of centerTnt blast (since nearLucky heals +60 HP when cracked), then detonate chainTnt next to mortal player!
+    // Keep player safely out of centerTnt blast (since nearPresent heals +60 HP when cracked), then detonate chainBox next to mortal player!
     game.creativeMode = false;
     game.creativeGodMode = false;
     game.player.x = -500;
@@ -5645,35 +5658,35 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
 
     game.burstCreativeBlock(centerTnt);
 
-    assert.equal(nearCobble.broken, true, 'Nearby Cobblestone block must be blown up by TNT');
-    assert.equal(nearObsidian.broken, true, 'Nearby Obsidian block must be blown up by TNT');
-    assert.equal(nearLucky.broken, true, 'Nearby Lucky Block must crack open when hit by TNT blast');
-    assert.equal(projectiles.sketchBlocks.includes(nearSketch), false, 'Nearby [E] SketchBlock must be blown up by TNT');
+    assert.equal(nearPebble.broken, true, 'Nearby pebble wall must be blown up by fireworks');
+    assert.equal(nearInk.broken, true, 'Nearby ink stone must be blown up by fireworks');
+    assert.equal(nearPresent.broken, true, 'Nearby present must crack open when hit by firework blast');
+    assert.equal(projectiles.sketchBlocks.includes(nearSketch), false, 'Nearby [E] SketchBlock must be blown up by fireworks');
     assert.equal(perchedEnemy.standingPlatform, null, 'Entity perched on blown-up block must detach standingPlatform');
     assert.equal(perchedEnemy.isGrounded, false, 'Entity perched on blown-up block must become airborne');
-    assert.ok(perchedEnemy.hp < 500, 'Enemy inside TNT blast radius must take explosion damage');
+    assert.ok(perchedEnemy.hp < 500, 'Enemy inside firework blast radius must take explosion damage');
 
-    assert.equal(chainTnt.broken, false, 'Neighboring TNT must chain-ignite rather than vanish silently');
-    assert.equal(chainTnt.isIgnited, true, 'Neighboring TNT must be ignited by blast wave');
-    assert.ok(chainTnt.fuseTimer <= 0.16, 'Chain-ignited TNT must receive a rapid 0.16s cascade fuse');
+    assert.equal(chainBox.broken, false, 'Neighboring fireworks must chain-ignite rather than vanish silently');
+    assert.equal(chainBox.isIgnited, true, 'Neighboring fireworks must be ignited by blast wave');
+    assert.ok(chainBox.fuseTimer <= 0.16, 'Chain-ignited fireworks must receive a rapid 0.16s cascade fuse');
 
     assert.equal(farGrass.broken, false, 'Distant Grass Block outside blast radius must remain intact');
     assert.ok(game.creativeBlocks.includes(farGrass), 'Distant Grass Block must stay in creativeBlocks');
-    assert.ok(game.voxelParticles.length > 0, 'TNT block destruction must emit 3D voxel debris particles');
+    assert.ok(game.voxelParticles.length > 0, 'firework box destruction must emit 3D voxel debris particles');
 
-    // 3. Now detonate chain-ignited TNT next to mortal player at 35 HP -> fatal TNT blast!
-    game.player.x = chainTnt.x + 24;
+    // 3. Now detonate chain-ignited fireworks next to mortal player at 35 HP -> fatal firework blast!
+    game.player.x = chainBox.x + 24;
     game.player.y = 0;
     game.player.z = 0;
     game.player.hp = 35;
     game.player.iFrames = 0;
-    game.burstCreativeBlock(chainTnt);
+    game.burstCreativeBlock(chainBox);
 
-    assert.equal(game.player.isDead, true, 'Mortal player at 35 HP inside TNT blast must die');
+    assert.equal(game.player.isDead, true, 'Mortal player at 35 HP inside firework blast must die');
     assert.equal(
       game.lastDeathReason,
       'The Second Coming was blown up by a firework box',
-      'Fatal TNT blast must record "The Second Coming was blown up by a firework box"'
+      'Fatal firework blast must record "The Second Coming was blown up by a firework box"'
     );
   } finally {
     verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -5684,7 +5697,7 @@ test('TNT Block Destruction 3D [3]: Stage 22 Outpost spawns voxel blocks, strike
   }
 });
 
-test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open chasms into Arena3DBuilder floor, spares sky/portals, plunges 3D enemies & players into void/lava, respawns safely, and repairs cleanly', () => {
+test('fireworks Ground Crater Destruction 3D [4]: Ground fireworks slices genuine 3D open chasms into Arena3DBuilder floor, spares sky/portals, plunges 3D enemies & players into void/lava, respawns safely, and repairs cleanly', () => {
   const origGetElementById = globalThis.document.getElementById;
   const origQuerySelectorAll = globalThis.document.querySelectorAll;
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('pencil_village');
@@ -5693,7 +5706,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
 
   const scene = new THREE.Scene();
   game.camera2D.update = () => {};
-  game.stageManager.stageName = 'Overworld Plains & Village';
+  game.stageManager.stageName = 'Half-Drawn Village';
   game.stageManager.platforms = [];
   game.stageManager.movingPlatforms = [];
   game.stageManager.errorPopups = [];
@@ -5722,20 +5735,20 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     assert.equal(
       arena3D.floorGroup.children.some((m) => m.name === 'arenaFloorMesh'),
       true,
-      'Intact 3D floor must use single arenaFloorMesh before any TNT ground blast'
+      'Intact 3D floor must use single arenaFloorMesh before any fireworks ground blast'
     );
 
-    // High-altitude sky TNT (y = -320) must NOT carve the floor below
+    // High-altitude sky fireworks (y = -320) must NOT carve the floor below
     const skyTnt = game.placeCreativeBlock('firework_box', { x: -240, y: -320, z: 0, silent: true });
     game.burstCreativeBlock(skyTnt);
-    assert.equal(game.groundHoles?.length || 0, 0, 'High-altitude sky TNT must not carve a 3D ground crater');
+    assert.equal(game.groundHoles?.length || 0, 0, 'High-altitude sky fireworks must not carve a 3D ground crater');
 
-    // Portal-adjacent TNT right on top of entranceDoor must NOT blow out the entrance portal floor
+    // Portal-adjacent fireworks right on top of entranceDoor must NOT blow out the entrance portal floor
     const portalTnt = game.placeCreativeBlock('firework_box', { x: -900, y: 0, z: 0, silent: true });
     game.burstCreativeBlock(portalTnt);
-    assert.equal(game.isPointInGroundHole3D(-900, 0, 0), false, 'Entrance portal floor must never be carved out by TNT');
+    assert.equal(game.isPointInGroundHole3D(-900, 0, 0), false, 'Entrance portal floor must never be carved out by fireworks');
 
-    // 2. Ground-level TNT at (100, 0, 0) carves a 3D crater and slices floorGroup into open-chasm slabs + shaft walls!
+    // 2. Ground-level fireworks at (100, 0, 0) carves a 3D crater and slices floorGroup into open-chasm slabs + shaft walls!
     game.clearCreativeBlocks();
     game.player.x = -520;
     game.player.y = 0;
@@ -5743,7 +5756,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     const groundTnt = game.placeCreativeBlock('firework_box', { x: 100, y: 0, z: 0, silent: true });
     game.burstCreativeBlock(groundTnt);
 
-    assert.equal(game.groundHoles.length, 1, 'Ground TNT must carve a 3D crater into game.groundHoles');
+    assert.equal(game.groundHoles.length, 1, 'Ground fireworks must carve a 3D crater into game.groundHoles');
     assert.equal(game.isPointInGroundHole3D(100, 0, 12), true, 'Blast center (100, 0) must be inside the 3D ground hole');
 
     const floorSlabs = arena3D.floorGroup.children.filter((m) => m.name === 'arenaFloorSlab');
@@ -5752,7 +5765,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     const rimRubble = arena3D.floorGroup.children.filter((m) => m.name === 'craterRimRubble');
     assert.ok(floorSlabs.length >= 4, `Sliced 3D floor must comprise >= 4 box slabs around crater (got ${floorSlabs.length})`);
     assert.equal(shaftWalls.length, 4, '3D crater must build 4 vertical voxel shaft walls');
-    assert.equal(abyssFloors.length, 1, 'Enclosed Overworld crater must build subterranean abyss floor');
+    assert.equal(abyssFloors.length, 1, 'Enclosed Half-Drawn Village crater must build subterranean abyss floor');
     assert.equal(rimRubble.length, 4, '3D crater must place 4 scorched corner rubble chunks');
 
     // Verify no floor slab covers the 3D crater center (to3DX(100), -0.75, 0)
@@ -5769,7 +5782,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     });
     assert.equal(coversCraterCenter, false, 'Sliced 3D floor slabs must leave a genuine open chasm at crater center');
 
-    // 3. Non-flying 3D enemy on enclosed Overworld stage plunges down the crater shaft and is eliminated!
+    // 3. Non-flying 3D enemy on enclosed Half-Drawn Village stage plunges down the crater shaft and is eliminated!
     const spawnedEnemy = game.spawnCreativeEntity('walker');
     assert.ok(spawnedEnemy, 'spawnCreativeEntity must create a wrapped 3D walker');
     spawnedEnemy.x = 100;
@@ -5781,10 +5794,10 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
       spawnedEnemy.update(0.05, 0, game.player, [], game.camera2D, [], waves.zombies, []);
       game.updateEnemies3DMovement(0.05);
     }
-    assert.equal(waves.zombies.includes(spawnedEnemy), false, '3D enemy over a TNT ground crater must plunge and be eliminated');
+    assert.equal(waves.zombies.includes(spawnedEnemy), false, '3D enemy over a fireworks ground crater must plunge and be eliminated');
     assert.equal(spawnedEnemy.isDead, true);
 
-    // 4. Mortal 3D player stepping into the Overworld crater plunges, takes 40 void damage, and respawns on hole-free ground!
+    // 4. Mortal 3D player stepping into the Half-Drawn Village crater plunges, takes 40 void damage, and respawns on hole-free ground!
     game.lastSafeIslandPos = { x: 100, y: 0, z: 0 }; // Intentionally inside crater to test findSafeGroundPoint fallback!
     game.player.x = 100;
     game.player.y = 0;
@@ -5798,7 +5811,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
     for (let step = 0; step < 25 && game.player.hp === 100; step++) {
       game.update(0.05);
     }
-    assert.equal(game.player.hp, 60, 'Mortal 3D player plunging into Overworld crater must take 40 void damage');
+    assert.equal(game.player.hp, 60, 'Mortal 3D player plunging into Half-Drawn Village crater must take 40 void damage');
     assert.equal(game.player.isDead, false, '100 HP player must survive first 40 HP crater plunge and respawn');
     assert.equal(game.player.y, 0, 'Respawned 3D player must be back at groundY = 0');
     assert.equal(
@@ -5807,7 +5820,7 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
       'Respawned 3D player must land on guaranteed hole-free ground'
     );
 
-    // 5. Lethal 3D crater plunge at 30 HP records exact "How You Died" attribution on Overworld & Stage 7!
+    // 5. Lethal 3D crater plunge at 30 HP records exact "How You Died" attribution on Half-Drawn Village & Stage 7!
     game.player.x = 100;
     game.player.y = 0;
     game.player.z = 0;
@@ -5974,8 +5987,8 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior precede Stage 25 Overworld Village with 16px textures, 3D shrines, live animations, TNT trap blocks & clean disposal', () => {
-  // 1. Verify all 7 new 16x16 voxel textures & theme floor keys
+test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior precede Stage 25 Half-Drawn Village with drawn tiles, 3D shrines, live animations, fireworks trap blocks & clean disposal', () => {
+  // 1. Verify the 7 tiles & theme floor keys
   assert.equal(getThemeFloorTextureKey('ice_caves'), 'ice_cube', 'Ice Caves floor must use ice_cube texture');
   assert.equal(getThemeFloorTextureKey('desert_pyramid'), 'sand_brick', 'Desert Pyramid floor must use sand_brick texture');
   const newTexKeys = ['ice_cube', 'singing_ice', 'snow_drift', 'sand_brick', 'sun_brick', 'clay_tile', 'blue_tile'];
@@ -5983,17 +5996,13 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   for (const texKey of newTexKeys) {
     const tex = getVoxelTexture(texKey);
     assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
-    assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
+    assert.equal(tex.magFilter, THREE.LinearFilter, `${texKey} is a drawing and stays smooth`);
     const ops = [];
-    const mockCtx = {
-      fillStyle: '#000',
-      fillRect(x, y, w, h) {
-        ops.push(`${this.fillStyle}@${x},${y},${w},${h}`);
-      }
-    };
-    drawPixelBlock(mockCtx, texKey);
+    const sheet = createCanvasMock();
+    for (const op of ['fill', 'stroke', 'fillRect', 'lineTo', 'quadraticCurveTo', 'ellipse']) sheet[op] = (...a) => ops.push(`${op} ${sheet.fillStyle} ${sheet.strokeStyle} ${a.map((v) => v?.d ?? v).join()}`);
+    assert.equal(paintPlaceTile(sheet, texKey, 0, 0, 64), true);
     const sig = ops.join('|');
-    assert.ok(!sigs.has(sig), `${texKey} must produce a visually unique 16x16 pixel texture`);
+    assert.ok(!sigs.has(sig), `${texKey} must look like no other`);
     sigs.add(sig);
   }
   assert.equal(sigs.size, 7);
@@ -6066,7 +6075,7 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.notEqual(arena.iceCavesCrystalShrine.coreSpire.rotation.y, prevSpireRot, 'Blue Ice Crystal Spire must rotate during update');
   assert.notEqual(arena.iceCavesFrostMotes[0].mesh.position.y, prevMoteY, 'Ice Caves frost motes must drift downward during update');
 
-  // 3. Stage 24: Desert Pyramid Interior (immediately before Stage 25 Overworld Village!)
+  // 3. Stage 24: Desert Pyramid Interior (immediately before Stage 25 Half-Drawn Village!)
   stageManager.loadStage(24);
   waveDirector.generateWaveQueue(24);
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
@@ -6074,17 +6083,17 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.equal(queuedTotal, 16, 'Stage 24 Desert Pyramid Interior wave recipe must queue 16 enemies');
   assert.equal(stageManager.platforms.length, 3);
   assert.equal(stageManager.movingPlatforms.length, 1);
-  assert.equal(stageManager.movingPlatforms[0].title, 'Sandstone_Counterweight');
+  assert.equal(stageManager.movingPlatforms[0].title, 'Sand_Counterweight');
   assert.equal(DESERT_PYRAMID_TRAP_BLOCKS.length, 5, 'DESERT_PYRAMID_TRAP_BLOCKS must define 5 destructible temple blocks');
-  assert.ok(DESERT_PYRAMID_TRAP_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Desert Pyramid must include a hit-ignitable TNT trap block');
+  assert.ok(DESERT_PYRAMID_TRAP_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Desert Pyramid must include a hit-ignitable fireworks trap block');
 
   arena.rebuildForStage();
   assert.equal(arena.iceCavesCrystalShrine, null, 'Ice Caves crystal shrine ref must clear when rebuilding for Desert Pyramid');
   assert.equal(arena.iceCavesFrostMotes.length, 0, 'Ice Caves frost motes must clear when rebuilding for Desert Pyramid');
   assert.equal(arena.standNeck.visible, false, 'Desert Pyramid interior must hide monitor stand neck');
   assert.ok(arena.group.getObjectByName('desertPyramidVaultWalls'), 'Desert Pyramid must build sloped inner sand_brick vault walls');
-  assert.ok(arena.group.getObjectByName('desertPyramidCenterSanctum'), 'Desert Pyramid must build Orange & Blue Terracotta Mosaic center sanctum');
-  assert.ok(arena.group.getObjectByName('desertPyramidBlueTile'), 'Desert Pyramid must include the iconic center Blue Terracotta tile');
+  assert.ok(arena.group.getObjectByName('desertPyramidCenterSanctum'), 'Desert Pyramid must build the tile mosaic center sanctum');
+  assert.ok(arena.group.getObjectByName('desertPyramidBlueTile'), 'Desert Pyramid must include the iconic center blue tile');
   assert.ok(arena.group.getObjectByName('desertPyramidTreasureVault'), 'Desert Pyramid must build West Treasure Vault');
   assert.ok(arena.group.getObjectByName('desertPyramidSarcophagus'), 'Desert Pyramid must build East Pharaoh Sarcophagus');
   assert.equal(arena.desertPyramidSunbeams.length, 3, 'Desert Pyramid must build 3 golden skylight sunbeams');
@@ -6100,14 +6109,14 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   // Verify Game3D spawns DESERT_PYRAMID_TRAP_BLOCKS in desert_pyramid theme
   const { game } = createHeadlessGame3DHarness('desert_pyramid');
   game.spawnStageVoxelProps3D();
-  assert.equal(game.creativeBlocks.length, DESERT_PYRAMID_TRAP_BLOCKS.length, 'Game3D must spawn 5 Desert Pyramid voxel blocks including TNT');
+  assert.equal(game.creativeBlocks.length, DESERT_PYRAMID_TRAP_BLOCKS.length, 'Game3D must spawn 5 Desert Pyramid voxel blocks including fireworks');
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sun_brick'), 'Desert Pyramid props must include sun_brick');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'firework_box' && b.fuseTimer === null), 'Desert Pyramid TNT trap must wait unlit until struck');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'firework_box' && b.fuseTimer === null), 'Desert Pyramid fireworks trap must wait unlit until struck');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 
-  // 4. Transition from Stage 24 (Desert Pyramid Interior) to Stage 25 (Overworld Village) clears refs cleanly
+  // 4. Transition from Stage 24 (Desert Pyramid Interior) to Stage 25 (Half-Drawn Village) clears refs cleanly
   stageManager.loadStage(25);
-  assert.equal(stageManager.stageName, 'Overworld');
+  assert.equal(stageManager.stageName, 'Half-Drawn Village');
   assert.equal(stageManager.theme, 'pencil_village');
   arena.rebuildForStage();
   assert.equal(arena.desertPyramidSunbeams.length, 0, 'Desert Pyramid sunbeam refs must clear on rebuild');
@@ -6161,7 +6170,7 @@ test('The Spillover 3D [7]: Stage 26 builds the torn counter, falling digits, st
   extendCampaignFor3D(stageManager, waveDirector);
   const arena = new Arena3DBuilder(scene, stageManager);
 
-  // 2. Load Stage 26: The Spillover (immediately after Stage 25 Overworld Village)
+  // 2. Load Stage 26: The Spillover (immediately after Stage 25 Half-Drawn Village)
   stageManager.loadStage(26);
   waveDirector.generateWaveQueue(26);
   assert.equal(stageManager.stageName, 'The Spillover');
@@ -6212,24 +6221,20 @@ test('The Spillover 3D [7]: Stage 26 builds the torn counter, falling digits, st
 });
 
 test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Meadow, White Sift Trees, Sonorous Portal, Ichor Pools & Cascades, Blub Stack, Sift Blocks & disposes cleanly', () => {
-  // 1. Verify The Sift 16x16 voxel textures & theme floor key
-  assert.equal(getThemeFloorTextureKey('the_sift'), 'sift_grass', 'The Sift floor must use sift_grass texture');
+  // 1. Verify The Sift's tiles & theme floor key
+  assert.equal(getThemeFloorTextureKey('the_sift'), 'sift_floor', 'the meadow from above');
   const siftTexKeys = ['sift_grass', 'sift_wood', 'siftite_ore', 'sift_ichor'];
   const sigs = new Set();
   for (const texKey of siftTexKeys) {
     const tex = getVoxelTexture(texKey);
     assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
-    assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
+    assert.equal(tex.magFilter, THREE.LinearFilter, `${texKey} is a drawing and stays smooth`);
     const ops = [];
-    const mockCtx = {
-      fillStyle: '#000',
-      fillRect(x, y, w, h) {
-        ops.push(`${this.fillStyle}@${x},${y},${w},${h}`);
-      }
-    };
-    drawPixelBlock(mockCtx, texKey);
+    const sheet = createCanvasMock();
+    for (const op of ['fill', 'stroke', 'fillRect', 'lineTo', 'quadraticCurveTo', 'ellipse']) sheet[op] = (...a) => ops.push(`${op} ${sheet.fillStyle} ${sheet.strokeStyle} ${a.map((v) => v?.d ?? v).join()}`);
+    assert.equal(paintPlaceTile(sheet, texKey, 0, 0, 64), true);
     const sig = ops.join('|');
-    assert.ok(!sigs.has(sig), `${texKey} must produce a visually unique 16x16 pixel texture`);
+    assert.ok(!sigs.has(sig), `${texKey} must look like no other`);
     sigs.add(sig);
   }
   assert.equal(sigs.size, 4);
@@ -6290,7 +6295,7 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   assert.equal(stageManager.lavaHazards.length, 2, 'The Sift must feature two glowing Ichor floor pools');
   assert.equal(stageManager.lavaHazards[0].hazardKind, 'ichor');
   assert.equal(THE_SIFT_SANCTUM_BLOCKS.length, 5, 'THE_SIFT_SANCTUM_BLOCKS must define 5 Sift voxel blocks');
-  assert.ok(THE_SIFT_SANCTUM_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'The Sift must include hit-ignitable TNT');
+  assert.ok(THE_SIFT_SANCTUM_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'The Sift must include hit-ignitable fireworks');
 
   // 3. Build 3D arena & verify landmarks + Ichor slabs + live animations
   arena.rebuildForStage();
@@ -6317,7 +6322,7 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sift_grass'), 'Sift props must include sift_grass');
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'sift_wood'), 'Sift props must include sift_wood');
   assert.ok(game.creativeBlocks.some((b) => b.texKey === 'siftite_ore'), 'Sift props must include siftite_ore');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'firework_box' && b.fuseTimer === null), 'Sift TNT must wait unlit until struck');
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'firework_box' && b.fuseTimer === null), 'Sift fireworks must wait unlit until struck');
 
   withHeadlessDocument(getOrMakeNode, () => {
     game.stageManager.lavaHazards = [{ x: -500, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' }];
@@ -6509,15 +6514,15 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
   const chosenRig = Game3D.prototype.rebuildPlayerRig3D.call(fakeGame3D);
   assert.equal(chosenRig.isHollowHead, true, '3D Chosen One player rig must use hollow head ring');
 
-  // 2. 3D Stage Toys (Overworld Slime Pads + Minecart), 3D Loot Drops & 3D P2 StickRig3D
+  // 2. 3D Stage Toys (Half-Drawn Village Slime Pads + toy wagon), 3D Loot Drops & 3D P2 StickRig3D
   mega.spawnStageToys({ theme: 'pencil_village' }, 0);
-  mega.spawnLootDrop(40, 0, 'golden_apple');
+  mega.spawnLootDrop(40, 0, 'golden_pear');
   mega.spawnLootDrop(120, 0, 'lucky_dice');
   mega.startP2Mode('coop', player, 0);
 
   Game3D.prototype.syncMega3DEntities.call(fakeGame3D, 1 / 60);
   assert.ok(fakeGame3D.p2Rig3D instanceof StickRig3D, '3D syncMega3DEntities must build P2 StickRig3D');
-  assert.equal(fakeGame3D.stageToyMeshes3D.size, 3, 'Overworld 3D must render 2 Slime Pads + 1 Minecart');
+  assert.equal(fakeGame3D.stageToyMeshes3D.size, 3, 'Half-Drawn Village 3D must render 2 Slime Pads + 1 toy wagon');
   assert.equal(fakeGame3D.lootDropMeshes3D.size, 2, '3D must render both active rare loot drops');
 
   // Rotate loot drops & remove when stopped/cleared

@@ -172,7 +172,7 @@ export class AllyManager {
 			};
 			turret.takeDamage = (amount, knockbackDir = 0) => this.damageTurret(turret, amount, knockbackDir);
 			this.turrets.push(turret);
-			particles.addTextBanner(ally.x, ally.y - 50, 'REDSTONE TURRET ACTIVE!', '#ffcc00');
+			particles.addTextBanner(ally.x, ally.y - 50, 'TURRET ACTIVE!', '#ffcc00');
 			speech.shout(ally.x, ally.y, 'allies', 'yellow', 1.35, {
 			  anchor: ally,
 			  priority: 2

@@ -333,7 +333,7 @@ function visibleThreats(run, threats) {
   });
 }
 
-/** The stage's hazards as { x, half } spans: beams, pools and unlit TNT. */
+/** The stage's hazards as { x, half } spans: beams, pools and unlit fireworks. */
 export function hazardSpans(run) {
   const sm = run.game.stageManager;
   const out = [];
@@ -429,7 +429,7 @@ function makeBot(kind, run) {
     },
     /**
      * Uses the arena: holds the far end of a beam or a pool, so that whoever comes
-     * for it has to cross, and hits TNT once a crowd is on it.
+     * for it has to cross, and hits fireworks once a crowd is on it.
      * Returns false when there is nothing to use.
      */
     lure(player, dt) {

@@ -905,7 +905,7 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
 
   for (let i = 0; i < 5; i++) sleeper.update(DT, 0, player, [], null);
   assert.equal(sleeper.lastNoiseX, -350, 'noisy sprint/attack updates lastNoiseX to x1');
-  assert.ok(sleeper.vx < 0, 'warden tracks toward noise at x1');
+  assert.ok(sleeper.vx < 0, 'the Light Sleeper tracks toward noise at x1');
 
   // Player silently moves to x2 and stands still
   player.x = 650;
@@ -924,10 +924,10 @@ test('M2 [LightSleeperBoss]: acoustic tracking, sniffing pause re-acquisition, s
       sniffMinSpeed = Math.min(sniffMinSpeed, Math.abs(sleeper.vx));
     }
   }
-  assert.equal(sawSniff, true, 'warden must enter periodic sniffing pause');
+  assert.equal(sawSniff, true, 'the Light Sleeper must enter periodic sniffing pause');
   assert.ok(sniffMinSpeed < 25, `sleeper vx must ease toward 0 during sniffing (min ${sniffMinSpeed.toFixed(1)})`);
   assert.equal(sleeper.lastNoiseX, 650, 'sniffing must re-acquire silent player at x2');
-  assert.equal(sleeper.facing, 1, 'warden turns toward re-acquired noise');
+  assert.equal(sleeper.facing, 1, 'the Light Sleeper turns toward re-acquired noise');
 
   // takeDamage snaps lastNoiseX to silent player
   player.x = -500;

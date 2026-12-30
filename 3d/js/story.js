@@ -259,7 +259,7 @@ export const SCENES = {
   team_orange_blue_1: [['blue', '!', 'POTION BREWED! DRINK!'], ['orange', '★', 'TASTES LIKE PIXELS!']],
   team_orange_blue_2: [['blue', '★', 'SIDE EFFECT: WINNING.'], ['orange', '⚡', "I'LL TAKE TWO!"]],
   team_orange_blue_clutch: [['orange', '💧', 'BLUE! I NEED A REFILL!'], ['blue', '⚡', 'HEAL SPLASH! CHUG IT!']],
-  team_orange_yellow_1: [['yellow', '⚡', 'REDSTONE TURRET SET!'], ['orange', '!', 'LIGHT THEM UP!']],
+  team_orange_yellow_1: [['yellow', '⚡', 'BUTTON TURRET SET!'], ['orange', '!', 'LIGHT THEM UP!']],
   team_orange_yellow_2: [['orange', '!', 'HOLD THE FLANK!'], ['yellow', '⚡', 'MATH SAYS WE WIN.']],
   team_orange_yellow_3: [['yellow', '?', 'I MADE A BUTTON.'], ['orange', '!', "DON'T PRESS IT YET!"]],
   team_orange_green_1: [['green', '🎵', 'DROP THE BLOCK BEAT!'], ['orange', '★', "THAT'S OUR SONG!"]],

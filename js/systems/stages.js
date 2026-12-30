@@ -489,8 +489,8 @@ buildStage11CommandThrone() {
 	this.stageName = 'King Orange: Corrupted Replay';
 	this.theme = 'command_realm';
 	this.platforms = [
-		{ x: -560, y: -170, width: 260, height: 24, title: 'GOLD_BLOCK_RAMPART', appType: 'command' },
-		{ x: 0, y: -310, width: 340, height: 26, title: 'COMMAND_BLOCK_THRONE', appType: 'command' },
+		{ x: -560, y: -170, width: 260, height: 24, title: 'GOLD_BAR_RAMPART', appType: 'command' },
+		{ x: 0, y: -310, width: 340, height: 26, title: 'ALL_BUTTONS_THRONE', appType: 'command' },
 		{ x: 560, y: -170, width: 260, height: 24, title: 'DOUBLE_ANVIL', appType: 'command' }
 	];
 	this.desktopIcons = [
@@ -573,9 +573,9 @@ buildStage17LuckyDimension() {
 	this.stageName = 'Lucky Dimension Cache';
 	this.theme = 'lucky_orb';
 	this.platforms = [
-		{ x: -590, y: -175, width: 250, height: 24, title: 'LUCKY_BLOCK_LEFT', appType: 'command' },
+		{ x: -590, y: -175, width: 250, height: 24, title: 'PRESENT_LEFT', appType: 'command' },
 		{ x: 0, y: -315, width: 330, height: 26, title: 'CHANCE_ENGINE_???', appType: 'command' },
-		{ x: 590, y: -175, width: 250, height: 24, title: 'LUCKY_BLOCK_RIGHT', appType: 'command' }
+		{ x: 590, y: -175, width: 250, height: 24, title: 'PRESENT_RIGHT', appType: 'command' }
 	];
 	this.desktopIcons = [
 		{ x: -850, y: -110, label: 'roll_again.dat', icon: '?' },

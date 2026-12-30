@@ -145,7 +145,7 @@ function createRecordingCtx() {
 }
 
 // ----------------------------------------------------------------------------
-// T1 Minecart
+// T1 toy wagon
 // ----------------------------------------------------------------------------
 test('Stage toys [T1]: a kicked wagon rams each enemy once per pass and cannot one-shot a high-HP boss', () => {
   const { mega, stageManager } = makeMega('pencil_village');

@@ -55,7 +55,7 @@ export const SPEECH_CORPUS = {
 	],
 	yellow: [
 	  'I MADE A BUTTON.',
-	  'REDSTONE SAYS HI.',
+	  'THE WIRES SAY HI.',
 	  'LOGIC BOMB!',
 	  'ONE MORE REPEATER.'
 	],

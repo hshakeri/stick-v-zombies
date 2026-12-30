@@ -1084,7 +1084,7 @@ export function install2DExpansion(game) {
         particles.createHitSparks(other.x, otherCenterY, 6, '#f87171');
       } else if (opens(other.texKey)) {
         detachEntitiesStandingOn(other);
-        crackLuckyBlock(other);
+        openPresent(other);
         destroyedCount++;
       } else {
         other.broken = true;
@@ -1166,7 +1166,7 @@ export function install2DExpansion(game) {
     }
   }
 
-  function crackLuckyBlock(block) {
+  function openPresent(block) {
     if (!block || block.broken) return;
     block.broken = true;
     detachEntitiesStandingOn(block);
@@ -1203,7 +1203,7 @@ export function install2DExpansion(game) {
           b.fuseTimer = Math.min(b.fuseTimer ?? 99, 0.65);
           particles.addDamageText(b.x, b.y - b.height - 12, '🧨 FUSE LIT!', false, '#f87171');
         } else if (opens(b.texKey)) {
-          crackLuckyBlock(b);
+          openPresent(b);
         } else if (b.texKey === 'clock_heart') {
           particles.addShockwave(b.x, centerY, 155, '#f97316', 9);
           particles.createHitSparks(b.x, centerY, 12, '#fde047');
@@ -2883,7 +2883,7 @@ export function install2DExpansion(game) {
     carveGroundCrater2D,
     isOverGroundHole2D,
     spawnStageVoxelProps,
-    crackLuckyBlock,
+    openPresent,
     spawnCreativeEntity,
     summonAllAllies,
     nukeAllEnemies,

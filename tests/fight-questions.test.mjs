@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
+import { createCanvasMock } from './support/stub-dom.mjs';
+import { DOOR_LIES, dropDoor } from '../3d/js/doorman.js?v=1.0';
 import { Zombie } from '../js/entities/zombies.js?v=11.5';
 import { projectiles } from '../js/entities/projectiles.js?v=11.5';
 import { enforceWindupCap, isWindingUp } from '../3d/js/game_feel.js?v=3.7';
@@ -187,9 +189,37 @@ test('Answers: a doorman loses its shield to a weapon, and a grab finishes the l
   heavy(player, z);
   assert.equal(z.hasShield, false);
   assert.equal(hasLearned('doorman'), false, 'half the answer');
-  assert.equal(lessonTarget([z], player), null, 'the lesson makes room for SHIELD DOWN! GRAB!');
+  assert.equal(lessonTarget([z], player), null, 'the lesson makes room for DOOR OFF! GRAB!');
   z.die(true);
   assert.ok(hasLearned('doorman'));
+});
+
+test('The Doorman: the door comes off, lies on the floor for a while and is gone', () => {
+  const { z } = rig('doorman');
+  const paint = () => {
+    const ctx = createCanvasMock();
+    const seen = { texts: [], depth: 0, scale: 1, stack: [] };
+    ctx.save = () => { seen.depth++; seen.stack.push(seen.scale); };
+    ctx.restore = () => { seen.depth--; seen.scale = seen.stack.pop() ?? 1; };
+    ctx.scale = (x) => { seen.scale *= Math.sign(x) || 1; };
+    ctx.fillText = (t) => seen.texts.push([t, seen.scale]);
+    z.drawTypeSilhouette(ctx);
+    assert.equal(seen.depth, 0);
+    return seen.texts;
+  };
+  for (const facing of [1, -1]) {
+    z.facing = facing;
+    assert.deepEqual(paint(), [['NOPE', 1]], 'the sign never reads backwards');
+  }
+  z.hasShield = false;
+  assert.deepEqual(paint(), [], 'no door without a blow that took it');
+  z.animTimer = 5;
+  dropDoor(z);
+  z.x += 200;
+  assert.deepEqual(paint(), [['NOPE', 1]]);
+  assert.ok(Math.abs(z._door.x - z.x) > 150, 'it stays where it fell');
+  z.animTimer += DOOR_LIES + 0.1;
+  assert.deepEqual(paint(), []);
 });
 
 test('Answers: acid goes back to whoever spat it', () => {

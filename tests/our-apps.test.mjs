@@ -28,7 +28,7 @@ function notebook() {
   return { ctx, seen };
 }
 
-test('Our names: no real app, no Minecraft creature or place and no Mario is named anywhere in the game', () => {
+test('Our names: no real app, no Minecraft creature, place or block and no Mario is named anywhere in the game', () => {
   const files = ['index.html', '3d/index.html'];
   for (const dir of ['js', '2d', '3d/js', 'css']) {
     for (const f of readdirSync(join(ROOT, dir), { recursive: true })) if (/\.(js|css)$/.test(f)) files.push(`${dir}/${f}`);
@@ -37,7 +37,7 @@ test('Our names: no real app, no Minecraft creature or place and no Mario is nam
   for (const f of files) {
     let text = readFileSync(join(ROOT, f), 'utf8');
     if (f === '3d/js/debug_overlay.js') text = text.replace(/browser: .*/, ''); // the browser you play in
-    const hit = text.match(/.{0,40}(you ?tube|spotify|google|\bchrome\b|incognito|omnibox|minecraft|mojang|\bnether\b|mario\b|bowser|bowsy|koopa|nintendo|creeper|enderman|ender ?dragon|herobrine|elytra|\bcreaking\b|stronghold|end.?portal|\baether|ancient.?city|deep.?dark|pale.?(?:garden|oak|moss)|far.?lands|sculk|\bender\b|netherite|deepslate|eyeblossom|holystone|purpur|swiss.?cheese|12,?550,?821).{0,40}/i);
+    const hit = text.match(/.{0,40}(you ?tube|spotify|google|\bchrome\b|incognito|omnibox|minecraft|mojang|\bnether\b|mario\b|bowser|bowsy|koopa|nintendo|creeper|enderman|ender ?dragon|herobrine|elytra|\bcreaking\b|stronghold|end.?portal|\baether|ancient.?city|deep.?dark|pale.?(?:garden|oak|moss)|far.?lands|sculk|\bender\b|netherite|deepslate|eyeblossom|holystone|purpur|swiss.?cheese|12,?550,?821|\btnt\b|crafting.?table|cobblestone|obsidian|terracotta|netherrack|sandstone|bedrock|command.?block|lucky.?block|grass.?block|\boverworld\b|minecart|redstone|diamond.?(?:sword|pick|katana)|voxel.?bow|golden.?apple|\bwarden).{0,40}/i);
     assert.equal(hit, null, `${f}: ${hit?.[0]}`);
   }
 });

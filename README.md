@@ -214,7 +214,7 @@ Six of them are characters of our own who took over older fights:
 
 [cast2d.js](2d/cast2d.js) draws them in 2D, [cast_rigs3d.js](3d/js/cast_rigs3d.js) builds them in 3D.
 
-### Six places of our own
+### Seven places of our own
 
 | Stage | Place | What it is |
 | --- | --- | --- |
@@ -223,9 +223,12 @@ Six of them are characters of our own who took over older fights:
 | 20 | The Updraft | A paper sky on strings. The pinwheels and the windsock follow the tailwind |
 | 21 | Hushabye City | Everybody is asleep. Noise lights the nearest star of the quilt |
 | 22 | Thyme Garden | Clocks grow here. The warm one in the arch is Old Tock's heart |
+| 25 | The Half-Drawn Village | Paint on the left, a sheet of paper on the right, and a giant pencil in between. The paint follows the three houses, so every knock-out colours in a bit more |
 | 26 | The Spillover | The counter ran out of room at 9,999,999. The zip file bursts when you hit it |
 
-One pen draws them for both editions: [place_props.js](3d/js/place_props.js) has the things, [place_tiles.js](3d/js/place_tiles.js) the floors and blocks. [places2d.js](2d/places2d.js) sets up the 2D rooms, [places3d.js](3d/js/places3d.js) the 3D scenery, and [place_life.js](3d/js/place_life.js) is what moves because of the fight.
+One pen draws them for both editions: [place_props.js](3d/js/place_props.js) has the things, [place_tiles.js](3d/js/place_tiles.js) and [block_tiles.js](3d/js/block_tiles.js) the floors and blocks. [places2d.js](2d/places2d.js) sets up the 2D rooms, [places3d.js](3d/js/places3d.js) the 3D scenery, and [place_life.js](3d/js/place_life.js) is what moves because of the fight.
+
+The building blocks are drawings too: Firework Boxes go off, Presents open, and Crates, Pebble Walls, Ink Stones and Button Boxes are for building.
 
 ### Drawing
 

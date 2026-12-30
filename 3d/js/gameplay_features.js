@@ -83,7 +83,7 @@ export const VIDEO_PAUSE_WARN_TIME = 0.6;  // the Pause console blinks for the l
 const VIDEO_PAUSE_THAW = 1.0;              // short post-pause slow (was a hidden 3.5 s)
 const TOY_FACING_SLACK = 24;               // px behind the fighter that still counts as "facing"
 const LOOT_ICONS_2D = Object.freeze({
-  golden_apple: Object.freeze({ icon: '🍎', color: '#facc15' }),
+  golden_pear: Object.freeze({ icon: '🍐', color: '#facc15' }),
   firework_rocket: Object.freeze({ icon: '🎆', color: '#f43f5e' }),
   lucky_dice: Object.freeze({ icon: '🎲', color: '#c084fc' }),
   glitch_bomb: Object.freeze({ icon: '⚡', color: '#38bdf8' })
@@ -444,7 +444,7 @@ export class MegaFeaturesController {
     this.bossRushComplete = false;
     this.endlessWave = 0;
     this.endlessMutator = ENDLESS_MUTATORS[0];
-    this.endlessTntTimer = 4.0;
+    this.endlessBoxTimer = 4.0;
     this.stageElapsed = 0;
     this.stageRankAwardedFor = -1;
     this.lastStageRank = null;
@@ -722,7 +722,7 @@ export class MegaFeaturesController {
       if (Math.random() < 0.5) particles.createHitSparks(player.x - player.facing * 14, player.y - 28, 2, '#f43f5e');
     }
 
-    // Golden Apple Shield timer
+    // Golden Pear Shield timer
     if (this.goldenShieldTimer > 0) {
       this.goldenShieldTimer = Math.max(0, this.goldenShieldTimer - dt);
       player.iFrames = Math.max(player.iFrames || 0, 0.15);
@@ -1586,7 +1586,7 @@ export class MegaFeaturesController {
 
   spawnLootDrop(x, y, forceKind = null) {
     if (this.lootDrops.length >= 6) this.lootDrops.shift();
-    const kinds = ['golden_apple', 'firework_rocket', 'lucky_dice', 'glitch_bomb'];
+    const kinds = ['golden_pear', 'firework_rocket', 'lucky_dice', 'glitch_bomb'];
     const kind = forceKind || kinds[Math.floor(Math.random() * kinds.length)];
     this.lootDrops.push({
       kind,
@@ -1606,7 +1606,7 @@ export class MegaFeaturesController {
     }
     if (z.isBoss) {
       this.unlockWeaponsForBoss(z.type, z);
-      this.spawnLootDrop(z.x - 36, groundY, 'golden_apple');
+      this.spawnLootDrop(z.x - 36, groundY, 'golden_pear');
       this.spawnLootDrop(z.x + 36, groundY, 'lucky_dice');
     } else {
       const dropChance = (this.activePerks.has('golden_magnet') || this.endlessMutator?.id === 'ink_jackpot') ? 0.36 : 0.18;
@@ -1666,7 +1666,7 @@ export class MegaFeaturesController {
 
   collectLootDrop(drop, player, zombies, allies, camera, groundY) {
     audio.playUpgradeBuy?.();
-    if (drop.kind === 'golden_apple') {
+    if (drop.kind === 'golden_pear') {
       player.heal?.(40);
       this.goldenShieldTimer = 3.5;
       particles.addTextBanner(player.x, player.y - 84, '🍐 GOLDEN PEAR! +40 HP + SHIELD', '#facc15');
@@ -1711,7 +1711,7 @@ export class MegaFeaturesController {
     const drops = this.lootDrops;
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i];
-      const meta = LOOT_ICONS_2D[d.kind] || LOOT_ICONS_2D.golden_apple;
+      const meta = LOOT_ICONS_2D[d.kind] || LOOT_ICONS_2D.golden_pear;
       const bob = Math.sin(d.bobPhase) * 5;
       ctx.save();
       ctx.translate(d.x, d.y + bob);
@@ -1803,7 +1803,7 @@ export class MegaFeaturesController {
     this.bossRushTimer = 0;
     this.endlessWave = 0;
     this.endlessMutator = ENDLESS_MUTATORS[0];
-    this.endlessTntTimer = 4.0;
+    this.endlessBoxTimer = 4.0;
     this.activePerks.clear();
     this.perkOfferings = [];
     this.perkPickerOpen = false;
@@ -2135,7 +2135,7 @@ export class MegaFeaturesController {
     this.mode = 'endless';
     this.endlessWave = 1;
     this.endlessMutator = ENDLESS_MUTATORS[0];
-    this.endlessTntTimer = 4.0;
+    this.endlessBoxTimer = 4.0;
     this.activePerks.clear();
     jumpToStageFn(ENDLESS_ARENA_ROTATION[0], { freshStart: true, creative: false, suppressModeReset: true });
     const player = typeof playerOrGetter === 'function' ? playerOrGetter() : playerOrGetter;
@@ -2309,9 +2309,9 @@ export class MegaFeaturesController {
           if (z && !z.isDead) z.x = clamp(z.x + (z.vx || 0) * dt * 0.35, -ARENA_BOUND, ARENA_BOUND);
         }
       } else if (this.endlessMutator?.id === 'firework_rain') {
-        this.endlessTntTimer -= dt;
-        if (this.endlessTntTimer <= 0) {
-          this.endlessTntTimer = 4.2;
+        this.endlessBoxTimer -= dt;
+        if (this.endlessBoxTimer <= 0) {
+          this.endlessBoxTimer = 4.2;
           callbacks.onFireworkRain?.(clamp((player?.x || 0) + (Math.random() - 0.5) * 420, -820, 820));
         }
       }

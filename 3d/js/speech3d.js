@@ -2287,7 +2287,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
         });
       }
       case 'firework_place': {
-        return this.spawnSpeechBubble(speaker, 'FIREWORKS!\nDON\'T STAND NEAR!', {
+        return this.spawnSpeechBubble(speaker, 'FIREWORK BOX!\nSTAND BACK!', {
           ...bubbleOpts,
           style: payload.style || 'pixel',
           mood: payload.mood || '!',
@@ -2295,7 +2295,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
           duration: 2.0
         });
       }
-      case 'tnt_detonate': {
+      case 'firework_detonate': {
         return this.spawnSpeechBubble(speaker, 'KABOOM! BOOM!\nCHAIN REACTION!', {
           ...bubbleOpts,
           style: 'shout',

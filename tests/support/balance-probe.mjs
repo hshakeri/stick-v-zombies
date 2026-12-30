@@ -24,7 +24,7 @@ import { attackStage, createFightSim, median, runStageToClear, unreadableHits } 
 export const STAGE_COUNT = 34;
 export const BOSS_STAGES = Object.freeze([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34]);
 export const BOTS = Object.freeze(['masher', 'careful']);
-/** Stages whose arena can hurt someone: beams, pools or TNT. */
+/** Stages whose arena can hurt someone: beams, pools or fireworks. */
 export const HAZARD_STAGES = Object.freeze([2, 4, 7, 8, 14, 18, 24, 25, 27, 28, 32]);
 /** Always this many workers: a run's figures depend a little on the runs before it, so the split must not depend on the machine. */
 const LANES = 4;

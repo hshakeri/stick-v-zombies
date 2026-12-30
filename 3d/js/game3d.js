@@ -465,7 +465,7 @@ function isEntityOnAnyPlatform(entity, list) {
 // (press, cooldown, ready pulse) without per-frame allocation.
 // ---------------------------------------------------------------------------
 const LOOT_COLORS_3D = Object.freeze({
-  golden_apple: 0xfacc15,
+  golden_pear: 0xfacc15,
   firework_rocket: 0xf43f5e,
   lucky_dice: 0xc084fc,
   glitch_bomb: 0x38bdf8
@@ -2488,7 +2488,7 @@ export class Game3D {
     particles.addTextBanner(this.player.x, this.player.y - 80, '🗑️ BLOCKS CLEARED', '#94a3b8');
   }
 
-  crackLuckyBlock3D(cb) {
+  openPresent3D(cb) {
     if (!cb || cb.broken) return;
     cb.broken = true;
     this.detachEntitiesStandingOn3D(cb);
@@ -2516,7 +2516,7 @@ export class Game3D {
         other.isIgnited = true;
         other.fuseTimer = Math.min(other.fuseTimer ?? 99, 0.16);
       } else if (opens(other.texKey)) {
-        this.crackLuckyBlock3D(other);
+        this.openPresent3D(other);
         destroyedCount++;
       } else {
         other.broken = true;
@@ -2608,7 +2608,7 @@ export class Game3D {
       }
     }
 
-    speech.onCreativeAction?.('tnt_detonate', { anchor: cb, x: cb.x, y: centerY, z: cz });
+    speech.onCreativeAction?.('firework_detonate', { anchor: cb, x: cb.x, y: centerY, z: cz });
   }
 
   triggerCreativeBlockStrike3D(hitX, hitY, hitZ = 0, radius = 98) {
@@ -2622,7 +2622,7 @@ export class Game3D {
           b.fuseTimer = Math.min(b.fuseTimer ?? 99, 0.65);
           particles.addDamageText?.(b.x, b.y - (b.height || 68) - 12, '🧨 FUSE LIT!', false, '#f87171');
         } else if (opens(b.texKey)) {
-          this.crackLuckyBlock3D(b);
+          this.openPresent3D(b);
           this.creativeBlocks.splice(i, 1);
         } else if (b.texKey === 'clock_heart') {
           particles.addShockwave?.(b.x, centerY, 155, '#f97316', 9);
@@ -2708,7 +2708,7 @@ export class Game3D {
           const idx = this.creativeBlocks.indexOf(cb);
           if (idx >= 0) this.creativeBlocks.splice(idx, 1);
         } else if (opens(cb.texKey)) {
-          this.crackLuckyBlock3D(cb);
+          this.openPresent3D(cb);
           const idx = this.creativeBlocks.indexOf(cb);
           if (idx >= 0) this.creativeBlocks.splice(idx, 1);
         }
@@ -2893,7 +2893,7 @@ export class Game3D {
   }
 
   clearDynamic3DMeshes() {
-    this.fallenDoors.length = 0;
+    this.fallenDoors = [];
     // 1. Recycle active voxel particles into pool (cap 140)
     for (let i = 0; i < this.voxelParticles.length; i++) {
       const p = this.voxelParticles[i];
@@ -4586,7 +4586,7 @@ export class Game3D {
   }
 
   sync3DScene(dt) {
-    if (this.fallenDoors.length) this.stepFallenDoors(dt);
+    if (this.fallenDoors?.length) this.stepFallenDoors(dt);
     // 1. Background & White Void blend
     const voidBlend = this.stageManager.whiteVoidProgress || 0;
     if (voidBlend > 0.2) {
@@ -4856,7 +4856,7 @@ export class Game3D {
     syncSlideWipe3D(this);
     syncShockwaves3D(this);
 
-    // 3. 3D Rare Loot Drops (Golden Apple, Firework Rocket, Lucky Dice, Glitch Bomb)
+    // 3. 3D Rare Loot Drops (Golden Pear, Firework Rocket, Lucky Dice, Glitch Bomb)
     const drops = this.mega.lootDrops || [];
     pruneStaleEntityMeshes(this, this.lootDropMeshes3D, drops);
     const lootColors = LOOT_COLORS_3D;
