@@ -1,0 +1,215 @@
+// The six places of chapters 4 to 6: The Drawing Vault, The Back Cover, The Updraft,
+// Hushabye City, Thyme Garden and The Spillover. One pen draws them for both editions.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
+
+installStubDom();
+globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
+const THREE = await import('../3d/lib/three.module.min.js');
+const { drawPlacePlatform2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS } = await import('../2d/places2d.js?v=1.0');
+const { getDepthProfile2D } = await import('../2d/depth2d.js?v=11.9');
+const { bursts, isLooseFile, isPlaceTile, opens, paintPlaceTile, PLACE_PALETTES } = await import('../3d/js/place_tiles.js?v=1.0');
+const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=1.0');
+const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.0');
+const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=13.9');
+const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.3');
+const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.8');
+const { stageRules } = await import('../3d/js/stage_rules.js?v=1.4');
+const { ROUTE } = await import('../3d/js/route.js?v=1.6');
+const { waves } = await import('../js/systems/waves.js?v=11.4');
+
+const PLACES = [[18, 'drawing_vault'], [19, 'back_cover'], [20, 'updraft'], [21, 'hushabye_city'], [22, 'thyme_garden'], [26, 'spillover']];
+
+/** A canvas that counts: what it was asked to draw, and whether it was left as it was. */
+function notebook() {
+  const ctx = createCanvasMock();
+  const seen = { ops: [], texts: [], depth: 0, low: 0 };
+  const alphas = [];
+  for (const op of ['fillRect', 'strokeRect', 'fill', 'stroke', 'drawImage']) ctx[op] = (...a) => seen.ops.push(`${op} ${ctx.fillStyle} ${ctx.strokeStyle} ${a.map((v) => v?.d ?? v).join()}`);
+  ctx.fillText = (t) => seen.texts.push(String(t));
+  ctx.save = () => { seen.depth++; alphas.push(ctx.globalAlpha); };
+  ctx.restore = () => { seen.depth--; ctx.globalAlpha = alphas.pop() ?? 1; seen.low = Math.min(seen.low, seen.depth); };
+  ctx.globalAlpha = 1;
+  return { ctx, seen };
+}
+const stages = (theme, more = {}) => ({ theme, stageTime: 3.4, currentStage: 18, bounds: { minX: -1100, maxX: 1100, minY: -700 }, lavaHazards: [], ...more });
+
+test('Places: each room draws, signs itself and leaves the canvas as it was, wherever the camera is', () => {
+  for (const [stage, theme] of PLACES) {
+    for (const [viewX0, viewX1] of [[-1500, -400], [-600, 600], [400, 1500], [undefined, undefined]]) {
+      const { ctx, seen } = notebook();
+      let skies = 0;
+      const pools = theme === 'drawing_vault' ? [{ x: 0, width: 165 }] : [];
+      assert.equal(drawPlaceRoom2D(ctx, stages(theme, { viewX0, viewX1, lavaHazards: pools }), 0, (sky) => { skies++; assert.ok(Object.isFrozen(sky) || Array.isArray(sky)); }), true);
+      assert.equal(skies, 1);
+      assert.equal(seen.depth, 0, `${theme} balances save and restore`);
+      assert.equal(seen.low, 0);
+      assert.equal(ctx.globalAlpha > 0.99, true, `${theme} gives the alpha back`);
+      assert.ok(seen.ops.length > 40, `${theme} at ${viewX0}: ${seen.ops.length} shapes`);
+      assert.ok(seen.texts.some((t) => t.includes('://')), `${theme} signs its room`);
+    }
+    assert.equal(ROUTE[stage - 1].name.replace(/^The /, '').toLowerCase().replaceAll(' ', '_'), theme);
+  }
+  assert.equal(drawPlaceRoom2D(notebook().ctx, stages('desktop'), 0, () => {}), false);
+});
+
+test('Places: only what the camera sees is drawn', () => {
+  for (const [, theme] of PLACES) {
+    const near = notebook();
+    const all = notebook();
+    drawPlaceRoom2D(near.ctx, stages(theme, { viewX0: -200, viewX1: 200 }), 0, () => {});
+    drawPlaceRoom2D(all.ctx, stages(theme), 0, () => {});
+    assert.ok(near.seen.ops.length < all.seen.ops.length * 0.75, `${theme}: ${near.seen.ops.length} of ${all.seen.ops.length}`);
+  }
+});
+
+test('Places: platforms, craters, distance and wall screens exist for all six', () => {
+  for (const [, theme] of PLACES) {
+    assert.ok(isPlace(theme));
+    for (const axis of [undefined, 'x']) {
+      const { ctx, seen } = notebook();
+      assert.equal(drawPlacePlatform2D(ctx, theme, { x: 0, y: -100, width: 200, height: 22, axis }, -122, 2), true);
+      assert.equal(seen.depth, 0);
+      assert.ok(seen.ops.length >= 3);
+    }
+    assert.ok(PLACE_CRATERS[theme].lipCol);
+    assert.notEqual(getDepthProfile2D(theme), getDepthProfile2D('desktop'));
+    const { ctx, seen } = notebook();
+    getStoryMonitor(theme).paint(ctx, 1024, 440);
+    assert.equal(seen.depth, 0, `${theme}: the wall leaves the canvas as it was`);
+    assert.ok(seen.ops.length > 30);
+  }
+});
+
+test('Place tiles: every tile covers its square and none looks like another', () => {
+  const kinds = new Set([...Object.keys(PLACE_PALETTES), ...Object.values(PLACE_LOOKS).flatMap((l) => [l.floor, l.sub, l.platform, l.moving, l.door])]);
+  const drawn = new Map();
+  for (const kind of kinds) {
+    assert.ok(isPlaceTile(kind), kind);
+    const { ctx, seen } = notebook();
+    assert.equal(paintPlaceTile(ctx, kind, 0, 0, 64), true);
+    assert.equal(seen.depth, 0);
+    assert.match(seen.ops[0], /^fillRect .* 0,0,64,64$|^fillRect .* 0,0,(16,16|32,32|64,16)$/, `${kind} starts with its ground`);
+    assert.ok(seen.ops.length + seen.texts.length >= 5, `${kind}: ${seen.ops.length} shapes`);
+    const look = seen.ops.join('|');
+    assert.equal(drawn.has(look), false, `${kind} looks like ${drawn.get(look)}`);
+    drawn.set(look, kind);
+  }
+  assert.equal(paintPlaceTile(notebook().ctx, 'tnt_block'), false);
+});
+
+test('The Spillover: the loose files take the blows the old blocks took', () => {
+  assert.ok(SPILLOVER_BLOCKS.every((b) => isLooseFile(b.texKey)));
+  assert.deepEqual(SPILLOVER_BLOCKS.filter((b) => b.armedOnHit).map((b) => b.texKey), ['zip_bomb', 'error_dialog']);
+  assert.ok(bursts('tnt_block') && bursts('zip_bomb') && !bursts('folder'));
+  assert.ok(opens('lucky_block') && opens('error_dialog') && !opens('zip_bomb'));
+});
+
+test('The Drawing Vault: the locks open as the room empties, and the last one with the goal', () => {
+  const was = [waves.zombies, waves.spawnQueue];
+  try {
+    waves.zombies = [];
+    waves.spawnQueue = Array.from({ length: 16 }, () => ({}));
+    const sm = stages('drawing_vault', { stageTime: 0 });
+    placeLife.reset(18);
+    const seen = [];
+    for (let left = 16; left >= 0; left--) {
+      waves.spawnQueue.length = left;
+      sm.stageTime += 0.1;
+      placeLife.step(0.1, sm, null);
+      seen.push(placeLife.locks);
+    }
+    assert.equal(seen[0], 0);
+    assert.ok(seen.every((n, i) => i === 0 || n >= seen[i - 1]), 'a lock never closes again');
+    assert.equal(seen.at(-1), 11, 'one stays shut until the goal is met');
+    sm.isObjectiveComplete = true;
+    placeLife.step(0.1, sm, null);
+    assert.equal(placeLife.locks, 12);
+    placeLife.step(0.1, { ...sm, stageTime: 0, isObjectiveComplete: false }, null);
+    assert.equal(placeLife.locks, 0, 'a fresh try starts with all of them shut');
+  } finally {
+    [waves.zombies, waves.spawnQueue] = was;
+    placeLife.reset();
+  }
+});
+
+test('The Updraft: the pinwheels follow the tailwind', () => {
+  const was = [stageRules.rule, stageRules.s];
+  try {
+    const sm = stages('updraft', { currentStage: 20, stageTime: 0 });
+    const run = (s) => {
+      stageRules.rule = {};
+      stageRules.s = s;
+      const from = placeLife.spin;
+      for (let i = 0; i < 60; i++) { sm.stageTime += 1 / 60; placeLife.step(1 / 60, sm, null); }
+      return placeLife.spin - from;
+    };
+    placeLife.reset(20);
+    const calm = run({ state: 'calm' });
+    const right = run({ state: 'blow', dir: 1 });
+    const left = run({ state: 'blow', dir: -1 }) + run({ state: 'blow', dir: -1 });
+    assert.ok(calm > 0 && right > calm * 3, `${calm} ${right}`);
+    assert.ok(left < 0, 'and turn round with it');
+  } finally {
+    [stageRules.rule, stageRules.s] = was;
+    placeLife.reset();
+  }
+});
+
+test('Hushabye City: a noise lights the nearest star, and it goes out again', () => {
+  const sm = stages('hushabye_city', { currentStage: 21, stageTime: 0 });
+  placeLife.reset(21);
+  const step = (player) => { sm.stageTime += 1 / 60; placeLife.step(1 / 60, sm, player); };
+  step({ x: STAR_GAP * 2 + 20, vx: 0, isGrounded: true, pose: 'idle' });
+  assert.equal(placeLife.star(2), 0, 'standing still is quiet');
+  step({ x: STAR_GAP * 2 + 20, vx: 240, isGrounded: true, pose: 'run' });
+  const steps = placeLife.star(2);
+  step({ x: STAR_GAP * 2 + 20, vx: 0, pose: 'attack_jab' });
+  assert.ok(steps > 0 && placeLife.star(2) > steps, 'a blow is louder than steps');
+  assert.equal(placeLife.star(1), 0);
+  for (let i = 0; i < 90; i++) step(null);
+  assert.equal(placeLife.star(2), 0);
+  assert.equal(placeLife.star(99), 0, 'there are no stars out there');
+  placeLife.reset();
+});
+
+test('Places in 3D: nothing below head height stands where the fighters go, and a new stage clears it all', () => {
+  const stageManager = {
+    currentStage: 1, maxStage: 34, stageName: '', theme: 'desktop', stageTime: 0, isObjectiveComplete: false, isTrophyRoom: false,
+    platforms: [], movingPlatforms: [], laserHazards: [], lavaHazards: [], errorPopups: [], desktopIcons: [],
+    entranceDoor: { x: -930, y: 0 }, exitDoor: { x: 890, y: 0, isOpen: false },
+    loadStage() {}, enterTrophyRoom() {}, update() {}, getAllSolidPlatforms() { return [...this.platforms, ...this.movingPlatforms]; }
+  };
+  const director = { spawnQueue: [], zombies: [], generateWaveQueue() {}, queueWaveRecipe() {}, spawnZombie() {}, update() {}, getSafeSpawnX: () => 520 };
+  extendCampaignFor3D(stageManager, director);
+  const scene = new THREE.Scene();
+  const arena = new Arena3DBuilder(scene, stageManager);
+  const box = new THREE.Box3();
+  for (const [stage, theme] of PLACES) {
+    stageManager.loadStage(stage);
+    assert.equal(stageManager.theme, theme);
+    const empty = new THREE.Group();
+    const props = arena.group;
+    arena.group = empty;
+    assert.equal(arena.buildPlace(theme), true);
+    arena.group = props;
+    empty.updateMatrixWorld(true);
+    let count = 0;
+    empty.traverse((m) => {
+      if (!m.isMesh) return;
+      count++;
+      if (m.name === 'fallingZero' || (m.material.transparent && m.material.opacity < 0.6)) return; // light and digits, not things
+      box.setFromObject(m);
+      const atTheEdge = Math.min(Math.abs(box.min.x), Math.abs(box.max.x)) > 27.5; // flags and ribbons mark where the ground stops
+      if (box.min.y < 2.4 && box.max.y > 0 && !atTheEdge) assert.ok(box.max.z <= -10.6, `${theme}: something reaches z ${box.max.z.toFixed(2)} at height ${box.min.y.toFixed(2)}`);
+    });
+    assert.ok(count > 25 && count < 420, `${theme}: ${count} meshes`);
+    for (let i = 0; i < 40; i++) { stageManager.stageTime = i * 0.37; arena.stepPlace(0.05, stageManager.stageTime); }
+    empty.traverse((o) => assert.ok(Number.isFinite(o.position.x + o.position.y + o.rotation.z + o.scale.y), `${theme} keeps its numbers`));
+  }
+  assert.equal(arena.buildPlace('desktop'), false);
+  stageManager.loadStage(23);
+  arena.rebuildForStage();
+  assert.equal(arena.place, null);
+});

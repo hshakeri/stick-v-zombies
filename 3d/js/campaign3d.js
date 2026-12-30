@@ -1,16 +1,16 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=11.3';
-import { audio } from '../../js/engine/audio.js?v=11.3';
-import { speech3d as speech } from './speech3d.js?v=12.4';
-import { STORY_BEATS } from './story.js?v=1.7';
-import { speakerKey } from './story_cast.js?v=1.7';
-import { combat } from '../../js/systems/combat.js?v=11.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.3';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.3';
+import { particles } from '../../js/engine/particles.js?v=11.4';
+import { audio } from '../../js/engine/audio.js?v=11.4';
+import { speech3d as speech } from './speech3d.js?v=12.5';
+import { STORY_BEATS } from './story.js?v=1.8';
+import { speakerKey } from './story_cast.js?v=1.8';
+import { combat } from '../../js/systems/combat.js?v=11.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.4';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.4';
 import { paceEncounter } from './encounters.js?v=1.3';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.5';
-import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.4';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.6';
+import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.5';
 import {
   dampVx,
   stridePulse,
@@ -23,7 +23,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=2.9';
+} from './boss_motion.js?v=3.0';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -41,7 +41,7 @@ function canHitPlayer(player) {
 }
 
 // ============================================================================
-// 1. FOLDWING BOSS (Stage 18: The End)
+// 1. FOLDWING BOSS (Stage 19: The Back Cover)
 // ============================================================================
 const _FOLDWING_KEYS = ['swoop', 'breath'];
 const _FOLDWING_WEIGHTS = [1, 1];
@@ -947,7 +947,7 @@ export class MercenaryBoss {
 }
 
 // ============================================================================
-// 3. THE LIGHT SLEEPER BOSS (Stage 20: Ancient City / Deep Dark)
+// 3. THE LIGHT SLEEPER BOSS (Stage 21: Hushabye City)
 // ============================================================================
 const _SLEEPER_KEYS = ['sonic', 'slam', 'charge'];
 const _SLEEPER_WEIGHTS = [1, 1, 1];
@@ -1451,7 +1451,7 @@ export class LightSleeperBoss {
 }
 
 // ============================================================================
-// 4. OLD TOCK BOSS (Stage 21: Pale Garden — Asymmetric Puppet & Gaze-Freeze)
+// 4. OLD TOCK BOSS (Stage 22: Thyme Garden, stops when you look)
 // ============================================================================
 const _TOCK_KEYS = ['blink', 'roots', 'surge'];
 const _TOCK_WEIGHTS = [1, 1, 1];
@@ -1605,7 +1605,7 @@ export class OldTockBoss {
         this.isObserved = this.checkPlayerGaze(player);
 
         if (this.isObserved) {
-          // Gaze-Freeze ("Don't Blink"): freezes into a rigid Pale Oak statue when watched (facing locked)!
+          // Gaze-Freeze ("Don't Blink"): freezes into a stopped clock when watched (facing locked)!
           this.vx = 0;
           this.vz = 0;
           this.flinchTimer = 0;
@@ -1677,7 +1677,7 @@ export class OldTockBoss {
           this.attackIndex++;
           if (moveKey === 'blink') this.startBlinkAmbush(player, camera);
           else if (moveKey === 'roots') this.startRootSnare(player, camera);
-          else this.startResinSurge(player, camera);
+          else this.startHeartSurge(player, camera);
         }
         break;
       }
@@ -1766,7 +1766,7 @@ export class OldTockBoss {
         this.vx = 0;
         this.actionKind = 'tock_surge';
         if (!this.surgeResolved && this.stateTimer <= 0.26) {
-          this.resolveResinSurge(player, camera);
+          this.resolveHeartSurge(player, camera);
         }
         if (this.stateTimer <= 0) {
           this.recover(this.phase === 2 ? 0.5 : 0.68);
@@ -1837,7 +1837,7 @@ export class OldTockBoss {
       if (inZ) {
         for (const bx of this.dropXs) {
           if (Math.abs(player.x - bx) < blastRadius + (player.radius || 20)) {
-            player._pendingDamageCause = "The Second Coming was snared by Old Tock's Pale Roots";
+            player._pendingDamageCause = "The Second Coming was snared by Old Tock's roots";
             player.takeDamage(this.phase === 2 ? 30 : 24, player.x >= bx ? 1 : -1, 470);
             break;
           }
@@ -1848,7 +1848,7 @@ export class OldTockBoss {
     camera?.addShake?.(0.36);
   }
 
-  startResinSurge(player, camera) {
+  startHeartSurge(player, camera) {
     this.state = 'surge_windup';
     this.actionKind = 'tock_surge';
     this.stateDuration = this.stateTimer = this.phase === 2 ? 0.52 : 0.65;
@@ -1862,7 +1862,7 @@ export class OldTockBoss {
     camera?.addShake?.(0.2);
   }
 
-  resolveResinSurge(player, camera) {
+  resolveHeartSurge(player, camera) {
     this.surgeResolved = true;
     particles.addShockwave(this.x, this.groundY - 64, 155, '#f97316', 10);
     particles.addShockwave(0, this.groundY - 110, 120, '#fb923c', 7);
@@ -1963,8 +1963,8 @@ export class OldTockBoss {
 }
 
 // ============================================================================
-// 4b. THE LONG ERROR BOSS (Stage 26: The Far Lands — AvM Ep. 38–39 Glitch Entity)
-//     Towering 4-armed frozen window born of the X: 12,550,821 overflow.
+// 4b. THE LONG ERROR BOSS (Stage 26: The Spillover)
+//     Towering 4-armed frozen window born when the counter ran over.
 //     Zero Three.js — shared by both 2D Canvas and 3D Voxel editions.
 // ============================================================================
 const _ERROR_KEYS = ['blink', 'chunks', 'scream'];
@@ -2091,7 +2091,7 @@ export class LongErrorBoss {
     this.isGrounded = true;
     this.x = clamp(this.x, LEFT, RIGHT);
 
-    // Smooth visual envelope for jaw, opacity, and Far Lands glitch intensity
+    // Smooth visual envelope for jaw, opacity, and glitch intensity
     const baseGlitch = this.phase === 2 ? 0.6 : 0.25;
     const stareGlitch = this.state === 'idle' && this.stareCharge > 0 ? Math.max(baseGlitch, 0.55 + 0.35 * this.stareCharge) : baseGlitch;
     const activeGlitch = this.isHurt
@@ -2559,7 +2559,7 @@ export class LongErrorBoss {
 }
 
 // ============================================================================
-// 5. 3D CAMPAIGN EXTENSION (18: Stronghold, 19: The End .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Far Lands, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
+// 5. 3D CAMPAIGN EXTENSION (18: Drawing Vault, 19: The Back Cover .. 23: Ice Caves, 24: Desert Pyramid Interior, 25: Overworld, 26: The Spillover, 27: The Sift .. 32: Outside Rocket Corp, 33: Rocket Corp, 34: H4C3R)
 // ============================================================================
 /** The story of all 34 stages comes from the script (story.js). The core's stages read it from here too. */
 export const CAMPAIGN_BEATS_3D = STORY_BEATS;
@@ -2581,12 +2581,12 @@ export const DESERT_PYRAMID_TRAP_BLOCKS = Object.freeze([
   Object.freeze({ x: 408, y: -68, z: 0, texKey: 'gold_block', armedOnHit: false })
 ]);
 
-export const FAR_LANDS_GLITCH_BLOCKS = Object.freeze([
-  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'far_lands_stone', armedOnHit: false }),
-  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'grass_block', armedOnHit: false }),
-  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'tnt_block', armedOnHit: true }),
-  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'glitch_bedrock', armedOnHit: false }),
-  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'lucky_block', armedOnHit: true })
+export const SPILLOVER_BLOCKS = Object.freeze([
+  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'folder', armedOnHit: false }),
+  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'unknown_file', armedOnHit: false }),
+  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'zip_bomb', armedOnHit: true }),
+  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'broken_image', armedOnHit: false }),
+  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'error_dialog', armedOnHit: true })
 ]);
 
 export const THE_SIFT_SANCTUM_BLOCKS = Object.freeze([
@@ -2839,13 +2839,13 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     stageManager.errorPopups = [];
 
     if (stage === 18) {
-      // STAGE 18: THE STRONGHOLD (Subterranean Stone-Brick Fortress & End Portal Room before The End!)
-      stageManager.stageName = 'The Stronghold';
-      stageManager.theme = 'stronghold';
+      // STAGE 18: THE DRAWING VAULT (where lost drawings are filed away; the pool is sealing wax)
+      stageManager.stageName = 'The Drawing Vault';
+      stageManager.theme = 'drawing_vault';
       stageManager.platforms = [
-        { x: -620, y: -165, width: 245, height: 22, title: 'Stronghold_Library_W', appType: 'stronghold' },
-        { x: 0, y: -275, width: 310, height: 24, title: 'End_Portal_Sanctum', appType: 'stronghold' },
-        { x: 620, y: -165, width: 245, height: 22, title: 'Iron_Prison_Walk_E', appType: 'stronghold' }
+        { x: -620, y: -165, width: 245, height: 22, title: 'Drawer_A_to_F', appType: 'drawing_vault' },
+        { x: 0, y: -275, width: 310, height: 24, title: 'Last_Frames', appType: 'drawing_vault' },
+        { x: 620, y: -165, width: 245, height: 22, title: 'Drawer_S_to_Z', appType: 'drawing_vault' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -2853,8 +2853,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -150,
           width: 195,
           height: 20,
-          title: 'Stone_Brick_Bridge',
-          appType: 'stronghold',
+          title: 'Filing_Trolley',
+          appType: 'drawing_vault',
           minX: -320,
           maxX: 320,
           speed: 125,
@@ -2863,38 +2863,38 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.lavaHazards = [
-        { x: 0, y: 0, z: 0, width: 165, height: 10, depth3d: 185, damage: 20 }
+        { x: 0, y: 0, z: 0, width: 165, height: 10, depth3d: 185, damage: 20, hazardKind: 'wax' }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Eye_of_Ender', icon: '👁', color: '#2dd4bf' },
-        { x: -320, y: -340, label: 'Stronghold_Tome', icon: '📖', color: '#facc15' },
-        { x: 320, y: -340, label: 'Silverfish_Cage', icon: '⛓', color: '#94a3b8' },
-        { x: 800, y: -125, label: 'Portal_Frame', icon: '▣', color: '#34d399' }
+        { x: -800, y: -125, label: 'Twelve_Locks', icon: '🔒', color: '#ffc83d' },
+        { x: -320, y: -340, label: 'Lost_Doodles', icon: '✏', color: '#ff9d5c' },
+        { x: 320, y: -340, label: 'Caged_Eraser', icon: '⛓', color: '#ff9fb4' },
+        { x: 800, y: -125, label: 'Round_Door', icon: '◎', color: '#e2b24a' }
       ];
     } else if (stage === 19) {
-      // STAGE 19: THE END (Foldwing Boss)
-      stageManager.stageName = 'The End';
-      stageManager.theme = 'the_end';
+      // STAGE 19: THE BACK COVER (Foldwing)
+      stageManager.stageName = 'The Back Cover';
+      stageManager.theme = 'back_cover';
       stageManager.platforms = [
-        { x: -620, y: -170, width: 240, height: 22, title: 'Obsidian_Pillar_W', appType: 'lava_core' },
-        { x: 0, y: -270, width: 300, height: 24, title: 'End_Crystal_Altar', appType: 'lava_core' },
-        { x: 620, y: -170, width: 240, height: 22, title: 'Obsidian_Pillar_E', appType: 'lava_core' }
+        { x: -620, y: -170, width: 240, height: 22, title: 'Volume_One', appType: 'lava_core' },
+        { x: 0, y: -270, width: 300, height: 24, title: 'The_Last_Chapter', appType: 'lava_core' },
+        { x: 620, y: -170, width: 240, height: 22, title: 'Volume_Two', appType: 'lava_core' }
       ];
       stageManager.desktopIcons = [
-        { x: -780, y: -130, label: 'End_Crystal', icon: '❖', color: '#e879f9' },
-        { x: -280, y: -330, label: 'Chorus_Fruit', icon: '✦', color: '#c084fc' },
-        { x: 280, y: -330, label: 'Dragon_Egg', icon: '🥚', color: '#d946ef' },
-        { x: 780, y: -130, label: 'End_Portal', icon: '▣', color: '#38bdf8' }
+        { x: -780, y: -130, label: 'Thread_Spool', icon: '🧵', color: '#ff7f50' },
+        { x: -280, y: -330, label: 'Bookmark', icon: '🔖', color: '#f0c65a' },
+        { x: 280, y: -330, label: 'Library_Card', icon: '📇', color: '#5bc6ff' },
+        { x: 780, y: -130, label: 'Last_Page', icon: '📄', color: '#7ee08a' }
       ];
     } else if (stage === 20) {
-      // STAGE 20: THE AETHER (Golden Skylands)
-      stageManager.stageName = 'The Aether';
-      stageManager.theme = 'aether';
+      // STAGE 20: THE UPDRAFT (a paper sky on strings)
+      stageManager.stageName = 'The Updraft';
+      stageManager.theme = 'updraft';
       stageManager.platforms = [
-        { x: -640, y: -165, width: 240, height: 22, title: 'Holystone_Shrine', appType: 'cloud' },
-        { x: -210, y: -285, width: 230, height: 22, title: 'Valkyrie_Temple', appType: 'cloud' },
-        { x: 240, y: -285, width: 230, height: 22, title: 'Golden_Oak_Isle', appType: 'cloud' },
-        { x: 650, y: -165, width: 240, height: 22, title: 'Gravitite_Altar', appType: 'cloud' }
+        { x: -640, y: -165, width: 240, height: 22, title: 'Paper_Cloud_W', appType: 'cloud' },
+        { x: -210, y: -285, width: 230, height: 22, title: 'Kite_Deck_W', appType: 'cloud' },
+        { x: 240, y: -285, width: 230, height: 22, title: 'Kite_Deck_E', appType: 'cloud' },
+        { x: 650, y: -165, width: 240, height: 22, title: 'Paper_Cloud_E', appType: 'cloud' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -2902,7 +2902,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -185,
           width: 210,
           height: 20,
-          title: 'Gold_Aercloud',
+          title: 'Sunday_Cloud',
           appType: 'cloud',
           minX: -320,
           maxX: 320,
@@ -2912,19 +2912,19 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -120, label: 'Glowstone_Gate', icon: '☀', color: '#ffd43b' },
-        { x: -320, y: -360, label: 'Ambrosium', icon: '✦', color: '#facc15' },
-        { x: 320, y: -360, label: 'Valkyrie_Lance', icon: '⚔', color: '#38d9a9' },
-        { x: 800, y: -120, label: 'Sky_Bridge', icon: '☁', color: '#7dd3fc' }
+        { x: -800, y: -120, label: 'Paper_Sun', icon: '☀', color: '#ffc93c' },
+        { x: -320, y: -360, label: 'Pinwheel', icon: '✣', color: '#ff7a59' },
+        { x: 320, y: -360, label: 'Paper_Plane', icon: '✈', color: '#3fa7d6' },
+        { x: 800, y: -120, label: 'Windsock', icon: '🎏', color: '#7dd3fc' }
       ];
     } else if (stage === 21) {
-      // STAGE 21: ANCIENT CITY (Deep Dark — The Light Sleeper Boss)
-      stageManager.stageName = 'Ancient City';
-      stageManager.theme = 'ancient_city';
+      // STAGE 21: HUSHABYE CITY (The Light Sleeper)
+      stageManager.stageName = 'Hushabye City';
+      stageManager.theme = 'hushabye_city';
       stageManager.platforms = [
-        { x: -620, y: -170, width: 250, height: 22, title: 'Deepslate_Catwalk_W', appType: 'lava_core' },
-        { x: 0, y: -285, width: 320, height: 24, title: 'Sculk_Portal_Altar', appType: 'lava_core' },
-        { x: 620, y: -170, width: 250, height: 22, title: 'Deepslate_Catwalk_E', appType: 'lava_core' }
+        { x: -620, y: -170, width: 250, height: 22, title: 'Shelf_of_Dreams_W', appType: 'lava_core' },
+        { x: 0, y: -285, width: 320, height: 24, title: 'Top_Bunk', appType: 'lava_core' },
+        { x: 620, y: -170, width: 250, height: 22, title: 'Shelf_of_Dreams_E', appType: 'lava_core' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -2932,7 +2932,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -165,
           width: 200,
           height: 20,
-          title: 'Soul_Lantern_Bridge',
+          title: 'Drifting_Pillow',
           appType: 'lava_core',
           minX: -290,
           maxX: 290,
@@ -2942,19 +2942,19 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -130, label: 'Sculk_Sensor', icon: '〰', color: '#22d3ee' },
-        { x: -310, y: -340, label: 'Sculk_Shrieker', icon: '🔊', color: '#67e8f9' },
-        { x: 310, y: -340, label: 'Echo_Shard', icon: '❖', color: '#06b6d4' },
-        { x: 800, y: -130, label: 'Soul_Lantern', icon: '🕯', color: '#38bdf8' }
+        { x: -800, y: -130, label: 'Alarm_Clock', icon: '⏰', color: '#22d3ee' },
+        { x: -310, y: -340, label: 'Lullaby', icon: '♪', color: '#67e8f9' },
+        { x: 310, y: -340, label: 'Earmuffs', icon: '🎧', color: '#e67a9b' },
+        { x: 800, y: -130, label: 'Night_Light', icon: '💡', color: '#ffe2a0' }
       ];
     } else if (stage === 22) {
-      // STAGE 22: PALE GARDEN (Haunted Monochrome Grove — Old Tock Boss)
-      stageManager.stageName = 'Pale Garden';
-      stageManager.theme = 'pale_garden';
+      // STAGE 22: THYME GARDEN (Old Tock)
+      stageManager.stageName = 'Thyme Garden';
+      stageManager.theme = 'thyme_garden';
       stageManager.platforms = [
-        { x: -620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_W', appType: 'lava_core' },
-        { x: 0, y: -285, width: 320, height: 24, title: 'Clock_Heart_Canopy', appType: 'lava_core' },
-        { x: 620, y: -170, width: 250, height: 22, title: 'Pale_Oak_Bough_E', appType: 'lava_core' }
+        { x: -620, y: -170, width: 250, height: 22, title: 'Pergola_W', appType: 'lava_core' },
+        { x: 0, y: -285, width: 320, height: 24, title: 'Clock_Arch', appType: 'lava_core' },
+        { x: 620, y: -170, width: 250, height: 22, title: 'Pergola_E', appType: 'lava_core' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -2962,7 +2962,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -165,
           width: 205,
           height: 20,
-          title: 'Hanging_Moss_Bough',
+          title: 'Garden_Swing',
           appType: 'lava_core',
           minX: -295,
           maxX: 295,
@@ -2973,9 +2973,9 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       ];
       stageManager.desktopIcons = [
         { x: -800, y: -130, label: 'Clock_Heart', icon: '🧡', color: '#f97316' },
-        { x: -310, y: -340, label: 'Open_Eyeblossom', icon: '👁', color: '#fb923c' },
-        { x: 310, y: -340, label: 'Resin_Clump', icon: '❖', color: '#facc15' },
-        { x: 800, y: -130, label: 'Pale_Hanging_Moss', icon: '🌿', color: '#cbd5e1' }
+        { x: -310, y: -340, label: 'Dandelion_Clock', icon: '❋', color: '#fff2d0' },
+        { x: 310, y: -340, label: 'Pocket_Watch', icon: '⌚', color: '#facc15' },
+        { x: 800, y: -130, label: 'Wild_Thyme', icon: '🌿', color: '#c79be0' }
       ];
     } else if (stage === 23) {
       // STAGE 23: ICE CAVES (Subterranean Glacial Cavern, Packed/Blue Ice Archways & Drifting Ice Floe!)
@@ -3068,13 +3068,13 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 800, y: -125, label: 'Diamond_Pick', icon: '⛏️', color: '#38bdf8' }
       ];
     } else if (stage === 26) {
-      // STAGE 26: THE FAR LANDS (X = 12,550,821 World-Edge Noise Overflow — Swiss-Cheese Cliffs & Jittering Chunks!)
-      stageManager.stageName = 'The Far Lands';
-      stageManager.theme = 'far_lands';
+      // STAGE 26: THE SPILLOVER (the counter ran out of room; the Long Error)
+      stageManager.stageName = 'The Spillover';
+      stageManager.theme = 'spillover';
       stageManager.platforms = [
-        { x: -630, y: -165, width: 245, height: 22, title: 'Chunk_Slice_12550821', appType: 'far_lands' },
-        { x: 0, y: -285, width: 315, height: 24, title: 'Swiss_Cheese_Overhang', appType: 'far_lands' },
-        { x: 630, y: -165, width: 245, height: 22, title: 'Corner_Far_Lands_Spire', appType: 'far_lands' }
+        { x: -630, y: -165, width: 245, height: 22, title: 'Not_Responding_1', appType: 'spillover' },
+        { x: 0, y: -285, width: 315, height: 24, title: 'Not_Responding_2', appType: 'spillover' },
+        { x: 630, y: -165, width: 245, height: 22, title: 'Not_Responding_3', appType: 'spillover' }
       ];
       stageManager.movingPlatforms = [
         {
@@ -3082,8 +3082,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -155,
           width: 175,
           height: 20,
-          title: 'Jitter_Chunk_Alpha',
-          appType: 'far_lands',
+          title: 'Stuck_Window_A',
+          appType: 'spillover',
           minX: -410,
           maxX: 60,
           speed: 145,
@@ -3095,8 +3095,8 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
           y: -205,
           width: 175,
           height: 20,
-          title: 'Drifting_Strata_Beta',
-          appType: 'far_lands',
+          title: 'Stuck_Window_B',
+          appType: 'spillover',
           minY: -265,
           maxY: -120,
           speed: 118,
@@ -3105,10 +3105,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'X_12550821', icon: '🌀', color: '#e879f9' },
-        { x: -330, y: -345, label: 'Chunk_Overflow', icon: '⚠️', color: '#22d3ee' },
-        { x: 330, y: -345, label: 'Swiss_Cheese', icon: '🧱', color: '#4ade80' },
-        { x: 810, y: -125, label: 'World_Edge', icon: '👾', color: '#c084fc' }
+        { x: -810, y: -125, label: 'X_9999999', icon: '🔢', color: '#e879f9' },
+        { x: -330, y: -345, label: 'One_Too_Many', icon: '⚠️', color: '#22d3ee' },
+        { x: 330, y: -345, label: 'Lost_Cursor', icon: '🖱', color: '#ffc95a' },
+        { x: 810, y: -125, label: 'Edge_of_Screen', icon: '▦', color: '#c084fc' }
       ];
     } else if (stage === 27) {
       // STAGE 27: THE SIFT (The Surreal Fourth Dimension — Teal Tides Sky, Pink/Coral Singer's Meadow, White Trees & Glowing Ichor Pools!)
@@ -3377,7 +3377,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.85);
       particles.addShockwave(spawnX, groundY - 40, 260, '#d946ef', 12);
-      particles.addTextBanner(spawnX, groundY - 125, '🐉 FOLDWING // THE END 🐉', '#e879f9');
+      particles.addTextBanner(spawnX, groundY - 125, '🐉 FOLDWING // THE BACK COVER 🐉', '#e879f9');
       speech.triggerNamedBanter('boss_foldwing_intro', { anchor: boss });
       return;
     }
@@ -3390,7 +3390,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.92);
       particles.addShockwave(spawnX, groundY - 35, 275, '#06b6d4', 12);
-      particles.addTextBanner(spawnX, groundY - 130, '🔊 THE LIGHT SLEEPER // ANCIENT CITY 🔊', '#22d3ee');
+      particles.addTextBanner(spawnX, groundY - 130, '😴 THE LIGHT SLEEPER // HUSHABYE CITY 😴', '#22d3ee');
       speech.triggerNamedBanter('boss_light_sleeper_intro', { anchor: boss });
       return;
     }
@@ -3403,7 +3403,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.86);
       particles.addShockwave(spawnX, groundY - 35, 265, '#f97316', 12);
-      particles.addTextBanner(spawnX, groundY - 130, '🪵 OLD TOCK // PALE GARDEN 🪵', '#fb923c');
+      particles.addTextBanner(spawnX, groundY - 130, '🕰 OLD TOCK // THYME GARDEN 🕰', '#fb923c');
       speech.triggerNamedBanter('boss_old_tock_intro', { anchor: boss });
       return;
     }
@@ -3417,7 +3417,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.94);
       particles.addShockwave(spawnX, groundY - 64, 290, '#e879f9', 12);
       particles.addShockwave(spawnX, groundY - 64, 200, '#22d3ee', 8);
-      particles.addTextBanner(spawnX, groundY - 156, '👾 THE LONG ERROR // FAR LANDS 👾', '#f0abfc');
+      particles.addTextBanner(spawnX, groundY - 156, '👾 THE LONG ERROR // THE SPILLOVER 👾', '#f0abfc');
       speech.triggerNamedBanter('boss_long_error_intro', { anchor: boss });
       return;
     }

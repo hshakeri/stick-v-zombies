@@ -5,19 +5,19 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.5';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.6';
 import {
   StickRig3D,
   GiantCatRig3D,
   LuckyOrbRig3D
-} from './models3d.js?v=12.8';
+} from './models3d.js?v=12.9';
 import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.4';
-import { laserWarmup } from './hazard_ai.js?v=2.8';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.5';
+import { laserWarmup } from './hazard_ai.js?v=2.9';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -38,13 +38,15 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.4';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.4';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.5';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.5';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.2';
-import { drawWallBand } from './stage_logos.js?v=1.5';
-import { lidAt } from './our_apps.js?v=1.2';
+} from './arena3d_shared.js?v=2.5';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.5';
+import { PLACE_BUILDERS } from './places3d.js?v=1.0';
+import { PLACE_LOOKS } from './place_looks.js?v=1.0';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.6';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.6';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.3';
+import { drawWallBand } from './stage_logos.js?v=1.6';
+import { lidAt } from './our_apps.js?v=1.3';
 
 export {
   WORLD_TO_3D,
@@ -58,7 +60,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=2.4';
+} from './arena3d_shared.js?v=2.5';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -305,9 +307,7 @@ export class Arena3DBuilder {
           ? 0x38bdf8
           : (theme === 'desert_pyramid'
             ? 0xc9a66b
-            : (theme === 'far_lands'
-              ? 0xa855f7
-              : (theme === 'the_sift' ? 0xf472b6 : 0x1e293b)))),
+            : (theme === 'the_sift' ? 0xf472b6 : (PLACE_LOOKS[theme]?.rubble ?? 0x1e293b)))),
       roughness: 0.85
     });
     const abyssMat = (!isFloating && !isLava)
@@ -371,17 +371,12 @@ export class Arena3DBuilder {
     this.lavaSeaMat = null;
     this.floatingProps.length = 0;
     this.trophyKeyGroup = null;
-    this.strongholdEndPortal = null;
+    this.place = null;
     this.rocketExteriorSearchlights = [];
-    this.ancientCityCenterPortal = null;
-    this.paleGardenHeartShrine = null;
     this.iceCavesCrystalShrine = null;
     this.iceCavesFrostMotes = [];
     this.desertPyramidSunbeams = [];
     this.desertPyramidFlames = [];
-    this.farLandsJitterChunks = [];
-    this.farLandsCascades = [];
-    this.farLandsBeacon = null;
     this.siftPortalShrine = null;
     this.siftBlubStack = [];
     this.siftTideSpores = [];
@@ -405,6 +400,7 @@ export class Arena3DBuilder {
     const theme = themeOverride || sm?.theme || 'desktop';
     // Stage 16 shares the Film Set theme but plays out on the cat's wooden desk.
     const floorKey = theme === 'film_set' && sm?.currentStage === 16 ? 'oak_planks' : getThemeFloorTextureKey(theme, false);
+    const look = PLACE_LOOKS[theme];
     const floorW = 62;
     const floorD = 26;
 
@@ -413,32 +409,24 @@ export class Arena3DBuilder {
 
     // Hide PC monitor stand neck when inside non-desktop biomes & Rocket Corp exteriors/facilities
     if (this.standNeck) {
-      this.standNeck.visible = theme !== 'rocket_corp' &&
+      this.standNeck.visible = !look && theme !== 'rocket_corp' &&
         theme !== 'rocket_corp_exterior' &&
-        theme !== 'stronghold' &&
-        theme !== 'ancient_city' &&
-        theme !== 'pale_garden' &&
         theme !== 'ice_caves' &&
         theme !== 'desert_pyramid' &&
-        theme !== 'far_lands' &&
         theme !== 'the_sift' &&
         theme !== 'overworld' &&
         theme !== 'dark_core';
     }
 
     // 1. Voxel Arena Floor + Sub-floor Strata (dynamically sliceable for TNT craters!)
-    const subTexKey = theme === 'lava_core' || theme === 'the_end'
-      ? 'obsidian'
-      : (theme === 'stronghold' ? 'stone_bricks'
+    const subTexKey = look ? look.sub
+      : (theme === 'lava_core' ? 'obsidian'
       : (theme === 'ice_caves' ? 'blue_ice'
       : (theme === 'desert_pyramid' ? 'chiseled_sandstone'
-      : (theme === 'far_lands' ? 'glitch_bedrock'
       : (theme === 'the_sift' ? 'siftite_ore'
       : (theme === 'overworld' ? 'cobblestone'
-      : (theme === 'ancient_city' || theme === 'dark_core' ? 'deepslate_tiles'
-      : (theme === 'pale_garden' ? 'pale_oak_log'
-      : (theme === 'aether' ? 'holystone'
-      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron'))))))))));
+      : (theme === 'dark_core' ? 'slate_tiles'
+      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron')))))));
     this.currentTheme = theme;
     this.currentFloorKey = floorKey;
     this.currentSubTexKey = subTexKey;
@@ -506,16 +494,16 @@ export class Arena3DBuilder {
       : (theme === 'rocket_corp_exterior' ? 'PLAZA GATE'
       : (theme === 'ice_caves' ? 'CAVE ENTRY'
       : (theme === 'desert_pyramid' ? 'TOMB ENTRY'
-      : (theme === 'far_lands' ? 'WORLD EDGE'
+      : (theme === 'spillover' ? 'SCREEN EDGE'
       : (theme === 'the_sift' ? 'TIDES ENTRY' : 'START'))))));
     const exitLabel = sm.isTrophyRoom
       ? 'RESULTS'
       : (theme === 'rocket_corp' ? 'SECTOR EXIT'
       : (theme === 'rocket_corp_exterior' ? 'HQ LOBBY'
-      : (theme === 'stronghold' ? 'END PORTAL'
+      : (theme === 'drawing_vault' ? 'ROUND DOOR'
       : (theme === 'ice_caves' ? 'PYRAMID GATE'
       : (theme === 'desert_pyramid' ? 'VILLAGE EXIT'
-      : (theme === 'far_lands' ? 'SIFT PORTAL'
+      : (theme === 'spillover' ? 'SIFT PORTAL'
       : (theme === 'the_sift' ? 'APP RIFT' : 'EXIT')))))));
     this.buildPortal(to3DX(sm.entranceDoor.x), -2.2, false, startLabel);
     this.buildPortal(to3DX(sm.exitDoor.x), -2.2, true, exitLabel);
@@ -644,15 +632,9 @@ export class Arena3DBuilder {
       root_gateway: 0x22c55e,
       film_set: 0xff9a6b,
       lucky_orb: 0xfacc15,
-      stronghold: 0x2dd4bf,
-      the_end: 0xd946ef,
-      aether: 0x38d9a9,
-      ancient_city: 0x22d3ee,
-      pale_garden: 0xf97316,
       ice_caves: 0x38bdf8,
       desert_pyramid: 0xf59e0b,
       overworld: 0x4ade80,
-      far_lands: 0xe879f9,
       the_sift: 0x2dd4bf,
       video_studio: 0xb9a5ff,
       browser_cache: 0x4a86ff,
@@ -662,7 +644,7 @@ export class Arena3DBuilder {
       rocket_corp: 0xff6b00,
       zero_day: 0x00f5ff,
       trophy: 0xffd54a
-    }[theme] || 0x38bdf8;
+    }[theme] || PLACE_LOOKS[theme]?.accent || 0x38bdf8;
   }
 
   buildLavaSea() {
@@ -701,7 +683,8 @@ export class Arena3DBuilder {
     if (hazard && typeof hazard.cue !== 'number' && Object.isExtensible(hazard)) hazard.cue = 0;
     // Cached + isShared: every pool of this size shares it, so update() sets its scroll
     // from stage time (idempotent) rather than adding to it once per pool.
-    const lavaTex = getVoxelTexture(isIchor ? 'sift_ichor' : 'lava', repX, repZ);
+    const isWax = hazard?.hazardKind === 'wax';
+    const lavaTex = getVoxelTexture(isIchor ? 'sift_ichor' : (isWax ? 'hot_wax' : 'lava'), isWax ? 2 : repX, isWax ? 2 : repZ);
     const look = isIchor ? POOL_LOOK_ICHOR : POOL_LOOK_LAVA;
 
     // Ichor glows through its own texture (emissiveMap = the same shared map, so the
@@ -719,8 +702,8 @@ export class Arena3DBuilder {
         })
       : new THREE.MeshStandardMaterial({
           map: lavaTex,
-          color: 0xff3300,
-          emissive: new THREE.Color(0xff4400),
+          color: isWax ? 0xffb0a8 : 0xff3300,
+          emissive: new THREE.Color(isWax ? 0xa01020 : 0xff4400),
           emissiveIntensity: look.base,
           roughness: 0.35,
           metalness: 0.1
@@ -742,7 +725,7 @@ export class Arena3DBuilder {
           roughness: 0.55
         })
       : new THREE.MeshStandardMaterial({
-          map: getVoxelTexture('obsidian', 1, 1),
+          map: getVoxelTexture(isWax ? 'vault_floor' : 'obsidian', 1, 1),
           emissive: new THREE.Color(0xff5a1f),
           emissiveIntensity: 0,
           roughness: 0.8
@@ -776,27 +759,21 @@ export class Arena3DBuilder {
     group.position.set(x3d, 0, z3d);
 
     const theme = this.stageManager?.theme;
+    const look = PLACE_LOOKS[theme];
     const isRocketCorp = theme === 'rocket_corp' || theme === 'rocket_corp_exterior';
-    const isStronghold = theme === 'stronghold';
-    const isAncientCity = theme === 'ancient_city';
-    const isPaleGarden = theme === 'pale_garden';
     const isIceCaves = theme === 'ice_caves';
     const isDesertPyramid = theme === 'desert_pyramid';
-    const isFarLands = theme === 'far_lands';
     const isTheSift = theme === 'the_sift';
     const isOverworld = theme === 'overworld';
     const frameMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(
         isRocketCorp
           ? 'rocket_corp_wall'
-          : (isStronghold ? 'stone_bricks'
-          : (isAncientCity ? 'reinforced_deepslate'
-          : (isPaleGarden ? 'pale_oak_log'
+          : (look ? look.door
           : (isIceCaves ? 'blue_ice'
           : (isDesertPyramid ? 'chiseled_sandstone'
-          : (isFarLands ? 'glitch_bedrock'
           : (isTheSift ? 'sift_wood'
-          : (isOverworld ? 'oak_log' : 'obsidian')))))))),
+          : (isOverworld ? 'oak_log' : 'obsidian'))))),
         1,
         2
       ),
@@ -834,25 +811,19 @@ export class Arena3DBuilder {
       theme === 'rocket_corp_exterior'
         ? 'OUTSIDE HQ'
         : (isRocketCorp ? 'ROCKET CORP'
-        : (isStronghold ? 'STRONGHOLD'
-        : (isAncientCity ? 'DEEP DARK'
-        : (isPaleGarden ? 'PALE GARDEN'
+        : (look ? String(this.stageManager.stageName).toUpperCase()
         : (isIceCaves ? 'ICE CAVES'
         : (isDesertPyramid ? 'DESERT PYRAMID'
-        : (isFarLands ? 'FAR LANDS'
         : (isTheSift ? 'THE SIFT'
-        : (isOverworld ? 'OVERWORLD' : (isExit ? 'PORTAL' : 'SPAWN')))))))))),
+        : (isOverworld ? 'OVERWORLD' : (isExit ? 'PORTAL' : 'SPAWN'))))))),
       '#0f172a',
       isRocketCorp
         ? '#ff6b00'
-        : (isStronghold ? '#2dd4bf'
-        : (isAncientCity ? '#22d3ee'
-        : (isPaleGarden ? '#fb923c'
+        : (look ? look.title
         : (isIceCaves ? '#38bdf8'
         : (isDesertPyramid ? '#f59e0b'
-        : (isFarLands ? '#e879f9'
         : (isTheSift ? '#2dd4bf'
-        : (isOverworld ? '#4ade80' : (isExit ? '#10b981' : '#38bdf8')))))))))
+        : (isOverworld ? '#4ade80' : (isExit ? '#10b981' : '#38bdf8'))))))
     );
     const signMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.9),
@@ -876,25 +847,21 @@ export class Arena3DBuilder {
     const d = (p.depth3d || 170) * WORLD_TO_3D;
 
     const group = new THREE.Group();
-    const texKey = theme === 'command_realm' ? 'gold_block'
+    const look = PLACE_LOOKS[theme];
+    const texKey = look ? (isMoving ? look.moving : look.platform)
+      : theme === 'command_realm' ? 'gold_block'
       : (theme === 'lava_core' ? 'obsidian'
-      : (theme === 'stronghold' ? 'stone_bricks'
       : (theme === 'ice_caves' ? (isMoving ? 'blue_ice' : 'packed_ice')
       : (theme === 'desert_pyramid' ? (isMoving ? 'chiseled_sandstone' : 'sandstone')
-      : (theme === 'far_lands' ? (isMoving ? 'glitch_bedrock' : 'far_lands_stone')
       : (theme === 'the_sift' ? (isMoving ? 'sift_wood' : 'siftite_ore')
       : (theme === 'overworld' ? (isMoving ? 'cobblestone' : 'oak_planks')
-      : (theme === 'the_end' ? 'purpur_block'
-      : (theme === 'aether' ? 'holystone'
-      : (theme === 'ancient_city' ? 'deepslate_tiles'
-      : (theme === 'pale_garden' ? 'pale_oak_log'
       : (theme === 'video_studio' ? 'video_studio_floor'
       : (theme === 'browser_cache' ? 'browser_cache_floor'
       : (theme === 'music_player' ? 'music_player_floor'
       : (theme === 'slides' ? 'slides_floor'
       : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
       : (theme === 'lucky_orb' ? 'lucky_block'
-      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron'))))))))))))))))));
+      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron'))))))))))));
 
     const bodyMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, Math.max(2, Math.round(w / 2)), 2),
@@ -916,14 +883,14 @@ export class Arena3DBuilder {
     const isAppTheme = theme === 'video_studio' || theme === 'browser_cache' || theme === 'music_player' || theme === 'slides';
     const accentHex = p.accent
       ? new THREE.Color(p.accent).getHex()
-      : (isMoving && !isAppTheme ? 0x38bdf8 : this.getThemeAccentColor(theme));
+      : (look ? (isMoving ? look.movingTop : look.top) : (isMoving && !isAppTheme ? 0x38bdf8 : this.getThemeAccentColor(theme)));
 
     const headerMat = (theme === 'rocket_corp' || theme === 'rocket_corp_exterior') && !isMoving
       ? new THREE.MeshStandardMaterial({
           map: getVoxelTexture('rocket_corp_hazard', Math.max(4, Math.round(w)), 1),
           roughness: 0.35
         })
-      : ((theme === 'overworld' || theme === 'far_lands') && !isMoving
+      : (theme === 'overworld' && !isMoving
         ? new THREE.MeshStandardMaterial({
             map: getVoxelTexture('grass_top', Math.max(2, Math.round(w / 2)), 2),
             roughness: 0.55
@@ -946,7 +913,7 @@ export class Arena3DBuilder {
               : new THREE.MeshStandardMaterial({
                   color: accentHex,
                   emissive: accentHex,
-                  emissiveIntensity: 0.38
+                  emissiveIntensity: look ? 0.1 : 0.38
                 })))));
     const headerBar = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.04, barH, d + 0.04),
@@ -956,6 +923,7 @@ export class Arena3DBuilder {
     headerBar.castShadow = true;
     headerBar.receiveShadow = true;
     group.add(headerBar);
+    if (look) this.dressPlatform(group, p, theme, d);
 
     return group;
   }
@@ -1195,22 +1163,14 @@ export class Arena3DBuilder {
       ctx.fillText('untitled.fla — 100% — WHITE VOID OVERRIDE', 48, 72);
       ctx.fillStyle = '#00f5ff';
       ctx.fillRect(48, 100, w - 96, 6);
-    } else if (sm.theme === 'stronghold') {
-      this.drawStrongholdMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'rocket_corp_exterior') {
       this.drawRocketCorpExteriorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'rocket_corp') {
       this.drawRocketCorpControlRoom(ctx, w, h, sm);
-    } else if (sm.theme === 'ancient_city') {
-      this.drawAncientCityCavernBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'pale_garden') {
-      this.drawPaleGardenBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'ice_caves') {
       this.drawIceCavesMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'desert_pyramid') {
       this.drawDesertPyramidMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'far_lands') {
-      this.drawFarLandsMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'the_sift') {
       this.drawTheSiftMonitorBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'overworld') {
@@ -1225,10 +1185,8 @@ export class Arena3DBuilder {
       this.drawMusicPlayerBackdrop(ctx, w, h, sm);
     } else if (sm.theme === 'slides') {
       this.drawSlideDeckBackdrop(ctx, w, h, sm);
-    } else if (getStoryMonitor(sm.theme, sm.currentStage)) {
-      drawStoryMonitor(ctx, w, h, sm, keyPieces);
     } else {
-      this.drawSkyMonitorBackdrop(ctx, w, h, sm, keyPieces);
+      drawStoryMonitor(ctx, w, h, sm, keyPieces);
     }
     // The app stages keep their own footers: they are part of the joke.
     if (!whiteVoid && !sm.isTrophyRoom && (sm.currentStage < 28 || sm.currentStage > 30)) drawWallBand(ctx, w, h, sm.currentStage);
@@ -1472,15 +1430,7 @@ export class Arena3DBuilder {
       }
     }
 
-    // Pulse Stronghold End Portal Eyes of Ender & Starry Void Rift
-    if (this.strongholdEndPortal) {
-      if (this.strongholdEndPortal.eyeMat) {
-        this.strongholdEndPortal.eyeMat.emissiveIntensity = 0.85 + Math.sin(stageT * 4.2) * 0.25;
-      }
-      if (this.strongholdEndPortal.riftMat) {
-        this.strongholdEndPortal.riftMat.opacity = 0.86 + Math.sin(stageT * 3.4) * 0.1;
-      }
-    }
+    this.stepPlace(dt, stageT);
 
     // Sweep Outside Rocket Corp Perimeter Searchlights
     const searchlights = this.rocketExteriorSearchlights;
@@ -1490,21 +1440,6 @@ export class Arena3DBuilder {
         if (beam.pivot) {
           beam.pivot.rotation.z = beam.baseAngle + Math.sin(stageT * beam.speed + beam.phase) * 0.34;
         }
-      }
-    }
-
-    // Pulse Ancient City Center Portal soul veil
-    if (this.ancientCityCenterPortal?.veilMat) {
-      this.ancientCityCenterPortal.veilMat.opacity = 0.28 + Math.sin(stageT * 3.2) * 0.07;
-    }
-
-    // Pulse Pale Garden Clock Heart Shrine & Resin Halo
-    if (this.paleGardenHeartShrine) {
-      if (this.paleGardenHeartShrine.heartMat) {
-        this.paleGardenHeartShrine.heartMat.emissiveIntensity = 0.75 + Math.sin(stageT * 4.2) * 0.25;
-      }
-      if (this.paleGardenHeartShrine.resinRing) {
-        this.paleGardenHeartShrine.resinRing.rotation.z = stageT * 0.9;
       }
     }
 
@@ -1546,37 +1481,6 @@ export class Arena3DBuilder {
         const s = 0.88 + Math.sin(stageT * 10.5 + flame.phase) * 0.18;
         flame.mesh.scale.set(1, s, 1);
         flame.mesh.position.y = flame.baseY + (s - 1) * 0.14;
-      }
-    }
-
-    // Animate Far Lands Jittering Chunks, Flowing Cascades & Overflow Beacon
-    const chunks = this.farLandsJitterChunks;
-    if (chunks && chunks.length > 0) {
-      const stepTick = Math.floor(stageT * 7);
-      for (let i = 0; i < chunks.length; i++) {
-        const chunk = chunks[i];
-        // Subtle 32-bit floating-point coordinate stutter + vertical bob
-        const jitterX = Math.sin(stepTick * 2.1 + chunk.phase) * 0.16;
-        chunk.mesh.position.x = chunk.baseX + jitterX;
-        chunk.mesh.position.y = chunk.baseY + Math.sin(stageT * 2.3 + chunk.phase) * 0.35;
-      }
-    }
-    const farCascades = this.farLandsCascades;
-    if (farCascades && farCascades.length > 0) {
-      for (let i = 0; i < farCascades.length; i++) {
-        const cas = farCascades[i];
-        if (cas.mat?.map?.offset) {
-          cas.mat.map.offset.y = (cas.mat.map.offset.y + dt * cas.speed) % 1;
-        }
-      }
-    }
-    if (this.farLandsBeacon) {
-      if (this.farLandsBeacon.glitchRing) {
-        this.farLandsBeacon.glitchRing.rotation.z += dt * 1.4;
-        this.farLandsBeacon.glitchRing.rotation.y = Math.sin(stageT * 1.8) * 0.45;
-      }
-      if (this.farLandsBeacon.magentaGlowMat) {
-        this.farLandsBeacon.magentaGlowMat.emissiveIntensity = 0.78 + Math.sin(stageT * 5.2) * 0.25;
       }
     }
 
@@ -1653,8 +1557,8 @@ export class Arena3DBuilder {
 
 // The theme builders and monitor backdrops live in their own modules; they are
 // Arena3DBuilder methods, put back on the prototype the way class methods are
-// (non-enumerable), so `this.buildStrongholdSanctum()` and friends work as before.
-for (const methods of [WORLD_THEME_BUILDERS, DESKTOP_THEME_BUILDERS, MONITOR_BACKDROPS]) {
+// (non-enumerable), so `this.buildIceCavesCavern()` and friends work as before.
+for (const methods of [WORLD_THEME_BUILDERS, DESKTOP_THEME_BUILDERS, PLACE_BUILDERS, MONITOR_BACKDROPS]) {
   for (const name of Object.keys(methods)) {
     Object.defineProperty(Arena3DBuilder.prototype, name, { value: methods[name], writable: true, configurable: true, enumerable: false });
   }

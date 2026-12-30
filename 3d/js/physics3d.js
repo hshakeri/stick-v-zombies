@@ -25,7 +25,7 @@ export const VOID_FALL_THRESHOLD = 180;
  * Returns true if the stage theme is an open floating island with no perimeter walls/rails.
  */
 export function isFloatingIslandTheme(theme) {
-  return theme === 'the_end' || theme === 'aether' || theme === 'cloud_cache' || theme === 'lucky_orb';
+  return theme === 'back_cover' || theme === 'updraft' || theme === 'cloud_cache' || theme === 'lucky_orb';
 }
 
 /**

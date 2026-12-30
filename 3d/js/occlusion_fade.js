@@ -4,9 +4,8 @@
 //
 // Measured across all 34 stages and the three camera views, the player was
 // hidden by floating platforms overhead in the isometric view (every stage),
-// by the large set pieces at the back of the arena (village house, Ancient
-// City portal, Heart shrine, glaciers, the Stronghold's End Portal sanctum in
-// the Chef Scorch fight), by the campaign's solid blocks in the fighting lane, and
+// by the large set pieces at the back of the arena (village house, glaciers,
+// portals), by the campaign's solid blocks in the fighting lane, and
 // by the portal frames at the arena ends.
 //
 // - Candidates are the arena's top-level props, the campaign/creative blocks

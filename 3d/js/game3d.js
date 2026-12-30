@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=2.3';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=2.4';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=11.3';
-import { input } from '../../js/engine/input.js?v=11.3';
-import { Camera } from '../../js/engine/camera.js?v=11.3';
-import { particles } from '../../js/engine/particles.js?v=11.3';
-import { Player } from '../../js/entities/player.js?v=11.3';
-import { waves } from '../../js/systems/waves.js?v=11.3';
-import { combat } from '../../js/systems/combat.js?v=11.3';
-import { shop } from '../../js/systems/shop.js?v=11.3';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=11.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
-import { allies } from '../../js/entities/allies.js?v=11.3';
-import { speech3d as speech } from './speech3d.js?v=12.4';
-import { save } from '../../js/systems/save.js?v=11.3';
+import { audio } from '../../js/engine/audio.js?v=11.4';
+import { input } from '../../js/engine/input.js?v=11.4';
+import { Camera } from '../../js/engine/camera.js?v=11.4';
+import { particles } from '../../js/engine/particles.js?v=11.4';
+import { Player } from '../../js/entities/player.js?v=11.4';
+import { waves } from '../../js/systems/waves.js?v=11.4';
+import { combat } from '../../js/systems/combat.js?v=11.4';
+import { shop } from '../../js/systems/shop.js?v=11.4';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=11.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
+import { allies } from '../../js/entities/allies.js?v=11.4';
+import { speech3d as speech } from './speech3d.js?v=12.5';
+import { save } from '../../js/systems/save.js?v=11.4';
 
 import {
   Arena3DBuilder,
@@ -21,9 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=13.8';
-import { getStoryMonitor } from './story_monitors.js?v=1.2';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=1.9';
+} from './arena3d.js?v=13.9';
+import { getStoryMonitor } from './story_monitors.js?v=1.3';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=2.0';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -44,28 +44,28 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint,
   isInHazardFootprint
-} from './physics3d.js?v=11.1';
+} from './physics3d.js?v=11.2';
 import {
   applyHazardAvoidance,
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=2.8';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.6';
-import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.4';
-import { bossActs } from './boss_acts.js?v=1.4';
-import { installStageRules, stageRules } from './stage_rules.js?v=1.3';
-import { installDaily } from './daily_ui.js?v=1.3';
-import { outline } from './outline.js?v=1.3';
-import { drawCopied, installNewFoes } from './new_foes.js?v=1.3';
-import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.3';
-import { StageRules3D } from './stage_rules3d.js?v=1.3';
-import { forkTime, installForks } from './choices.js?v=1.4';
-import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.4';
-import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.5';
-import { drawPencilFront } from './pencil_art.js?v=1.5';
-import { Pencil3D } from './pencil3d.js?v=1.5';
-import { noteBurn, withArena } from './world_play.js?v=1.6';
+} from './hazard_ai.js?v=2.9';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=1.7';
+import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=1.5';
+import { bossActs } from './boss_acts.js?v=1.5';
+import { installStageRules, stageRules } from './stage_rules.js?v=1.4';
+import { installDaily } from './daily_ui.js?v=1.4';
+import { outline } from './outline.js?v=1.4';
+import { drawCopied, installNewFoes } from './new_foes.js?v=1.4';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=1.4';
+import { StageRules3D } from './stage_rules3d.js?v=1.4';
+import { forkTime, installForks } from './choices.js?v=1.5';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=1.5';
+import { installPencil, installPencilTouch, pencil } from './pencil.js?v=1.6';
+import { drawPencilFront } from './pencil_art.js?v=1.6';
+import { Pencil3D } from './pencil3d.js?v=1.6';
+import { noteBurn, withArena } from './world_play.js?v=1.7';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -73,7 +73,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=2.4';
+} from './stage_toy_fx.js?v=2.5';
 import { installMenuInput } from './menu_input.js?v=1.6';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
@@ -83,32 +83,32 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=12.8';
+} from './models3d.js?v=12.9';
 import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
-import { getVoxelTexture } from './textures3d.js?v=11.5';
-import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.4';
+import { getVoxelTexture } from './textures3d.js?v=11.6';
+import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.5';
 import {
   extendCampaignFor3D,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
-  FAR_LANDS_GLITCH_BLOCKS,
+  SPILLOVER_BLOCKS,
   THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=13.7';
+} from './campaign3d.js?v=13.8';
 import {
   chefState,
   updateChefWorld,
   resetChefWorld
-} from './chef_scorch.js?v=2.8';
+} from './chef_scorch.js?v=2.9';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.1';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=12.7';
+} from './purple_ally.js?v=12.8';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -123,7 +123,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=14.0';
+} from './gameplay_features.js?v=14.1';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -141,33 +141,34 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=3.5';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.5';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=2.9';
-import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.4';
+} from './game_feel.js?v=3.6';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=2.6';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=3.0';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.5';
 import { installMusicDirector } from './music_director.js?v=1.6';
-import { installVoices } from './voice_fx.js?v=1.7';
+import { installVoices } from './voice_fx.js?v=1.8';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=1.7';
+import { createCast } from './story_cast.js?v=1.8';
 import { createHudSpace } from './hud_space.js?v=1.0';
-import { dressRig } from './characters3d.js?v=1.7';
-import { FightTalk, nextLine } from './fight_talk.js?v=1.9';
+import { dressRig } from './characters3d.js?v=1.8';
+import { FightTalk, nextLine } from './fight_talk.js?v=2.0';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=2.5';
+} from './combat_juice.js?v=2.6';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.6';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.5';
-import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.4';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=2.6';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.5';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
 import { lastPage } from './last_page.js?v=1.0';
-import { DoorSign } from './stage_logos.js?v=1.5';
+import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.0';
+import { DoorSign } from './stage_logos.js?v=1.6';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.1';
-import { OcclusionFader } from './occlusion_fade.js?v=1.1';
+import { OcclusionFader } from './occlusion_fade.js?v=1.2';
 import {
   DEATH_VOXELS,
   easeYaw,
@@ -196,7 +197,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=2.6';
+} from './combo_cam.js?v=2.7';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -248,14 +249,8 @@ const THEME_BG_HEX = {
   overworld: 0x78b9ff,
   dark_core: 0x0c4a6e,
   command_realm: 0x1f1105,
-  stronghold: 0x161b22,
-  the_end: 0x0c0517,
-  aether: 0x1a4b75,
-  ancient_city: 0x040d14,
-  pale_garden: 0x1a1e24,
   ice_caves: 0x082038,
   desert_pyramid: 0x241608,
-  far_lands: 0x1a1033,
   the_sift: 0x0a2e38,
   video_studio: 0x17122a,
   browser_cache: 0x152038,
@@ -268,8 +263,8 @@ const THEME_BG_HEX = {
 };
 const DEFAULT_FOG_DENSITY = 0.016;
 const THEME_FOG_DENSITY = {
-  overworld: 0.01, aether: 0.01, far_lands: 0.012, the_sift: 0.013, desert_pyramid: 0.018,
-  stronghold: 0.02, ancient_city: 0.022, ice_caves: 0.02, the_end: 0.018, pale_garden: 0.02
+  overworld: 0.01, the_sift: 0.013, desert_pyramid: 0.018,
+  ice_caves: 0.02
 };
 const SHADOW_FRUSTUM_HALF = 20;
 const ALLY_TYPES = ['red', 'blue', 'yellow', 'green', 'cursor', 'chosen', 'purple', 'king'];
@@ -1604,15 +1599,15 @@ export class Game3D {
       '15: Director Kaboom Replay',
       '16: Giant Cat Replay',
       '17: Lucky Dimension (Lucky Orb)',
-      '18: 🏰 The Stronghold (End Portal)',
-      '19: The End (Foldwing)',
-      '20: The Aether (Skylands)',
-      '21: Ancient City (The Light Sleeper)',
-      '22: Pale Garden (Old Tock)',
+      '18: 🗝 The Drawing Vault',
+      '19: The Back Cover (Foldwing)',
+      '20: The Updraft',
+      '21: Hushabye City (The Light Sleeper)',
+      '22: Thyme Garden (Old Tock)',
       '23: 🧊 Ice Caves (Glacial Cavern)',
       '24: 🏜️ Desert Pyramid Interior',
       '25: 🏡 Overworld',
-      '26: 🌀 The Far Lands (The Long Error)',
+      '26: 🔢 The Spillover (The Long Error)',
       '27: ✨ The Sift (Fourth Dimension)',
       '28: 👁️ Video Studio',
       '29: 🚪 Browser Cache',
@@ -2261,7 +2256,7 @@ export class Game3D {
     return {
       grass_block: '#4da82c',
       cobblestone: '#878787',
-      stone_bricks: '#9ca3af',
+      vault_drawers: '#9ca3af',
       packed_ice: '#7dd3fc',
       blue_ice: '#2563eb',
       snow_block: '#f0f9ff',
@@ -2269,8 +2264,6 @@ export class Game3D {
       chiseled_sandstone: '#dfc184',
       terracotta_orange: '#b95826',
       terracotta_blue: '#3b528c',
-      far_lands_stone: '#e879f9',
-      glitch_bedrock: '#22d3ee',
       sift_grass: '#f472b6',
       sift_wood: '#e2e8f0',
       siftite_ore: '#2dd4bf',
@@ -2282,24 +2275,18 @@ export class Game3D {
       gold_block: '#facc15',
       tnt_block: '#ef4444',
       lucky_block: '#facc15',
-      purpur_block: '#a855f7',
-      holystone: '#cbd5e1',
       rocket_corp_wall: '#64748b',
-      sculk: '#06b6d4',
-      deepslate_tiles: '#475569',
-      pale_moss: '#94a3b8',
-      pale_oak_log: '#a1a1aa',
-      clock_heart: '#f97316',
+      slate_tiles: '#475569',
       sketch_block: '#fb923c',
       lava: '#ff6600'
-    }[texKey] || '#38bdf8';
+    }[texKey] || PLACE_PALETTES[texKey]?.accent || '#38bdf8';
   }
 
   recycleCreativeBlockMesh(cb) {
     if (!cb?.mesh) return;
     cb.mesh.visible = false;
     cb.mesh.scale.set(1, 1, 1);
-    if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'clock_heart' && cb.texKey !== 'siftite_ore') {
+    if (cb.texKey !== 'lava' && cb.texKey !== 'star_quilt' && cb.texKey !== 'clock_heart' && cb.texKey !== 'siftite_ore') {
       cb.mesh.material?.emissive?.setHex?.(0x000000);
       if (cb.mesh.material) cb.mesh.material.emissiveIntensity = 0;
     }
@@ -2337,7 +2324,7 @@ export class Game3D {
     const blockSelect = this.getHudElement('creative-block-select');
     const texKey = explicitTexKey || blockSelect?.value || 'command_block';
     const isLava = texKey === 'lava';
-    const isSculk = texKey === 'sculk';
+    const isQuilt = texKey === 'star_quilt';
     const isClockHeart = texKey === 'clock_heart';
     const isSiftite = texKey === 'siftite_ore';
     const blockW = 68;
@@ -2362,16 +2349,16 @@ export class Game3D {
     if (!mat) {
       mat = new THREE.MeshStandardMaterial({
         map: getVoxelTexture(texKey),
-        roughness: isLava ? 0.25 : (isSculk ? 0.65 : (isClockHeart ? 0.72 : 0.4)),
+        roughness: isLava ? 0.25 : (isQuilt ? 0.65 : (isClockHeart ? 0.72 : 0.4)),
         metalness: texKey === 'gold_block' ? 0.55 : 0.15,
         emissive: isLava
           ? new THREE.Color(0xff4400)
-          : (isSculk
+          : (isQuilt
             ? new THREE.Color(0x06b6d4)
             : (isClockHeart
               ? new THREE.Color(0xf97316)
               : (isSiftite ? new THREE.Color(0x14b8a6) : new THREE.Color(0x000000)))),
-        emissiveIntensity: isLava ? 0.8 : (isSculk ? 0.35 : (isClockHeart ? 0.55 : (isSiftite ? 0.32 : 0)))
+        emissiveIntensity: isLava ? 0.8 : (isQuilt ? 0.35 : (isClockHeart ? 0.55 : (isSiftite ? 0.32 : 0)))
       });
       mat.isShared = true;
       this.creativeMaterialCache.set(texKey, mat);
@@ -2379,7 +2366,7 @@ export class Game3D {
     if (isLava) {
       mat.emissive?.setHex?.(0xff4400);
       mat.emissiveIntensity = 0.8;
-    } else if (isSculk) {
+    } else if (isQuilt) {
       mat.emissive?.setHex?.(0x06b6d4);
       mat.emissiveIntensity = 0.35;
     } else if (isClockHeart) {
@@ -2404,9 +2391,9 @@ export class Game3D {
     mesh.visible = true;
     mesh.position.set(to3DX(bx), to3DY(by - blockH / 2), to3DZ(bz));
 
-    const fuseTimer = texKey === 'tnt_block'
+    const fuseTimer = bursts(texKey)
       ? (options?.armedOnHit ? null : 2.2)
-      : (texKey === 'lucky_block' ? (options?.armedOnHit ? null : 1.1) : null);
+      : (opens(texKey) ? (options?.armedOnHit ? null : 1.1) : null);
 
     const blockRecord = {
       x: bx,
@@ -2428,9 +2415,9 @@ export class Game3D {
     if (!options?.silent) {
       const burstColor = this.getBlockBurstColor3D(texKey);
       this.spawnVoxelBurst(bx, by - blockH / 2, bz, burstColor, isLava ? 8 : 6);
-      if (texKey === 'tnt_block') {
+      if (bursts(texKey)) {
         speech.onCreativeAction?.('tnt_place', { anchor: blockRecord });
-      } else if (texKey === 'lucky_block') {
+      } else if (opens(texKey)) {
         speech.onCreativeAction?.('lucky_block', { anchor: blockRecord });
       } else if (isLava) {
         particles.addTextBanner(bx, by - 80, '🔥 LAVA HAZARD PLACED', '#ff5500');
@@ -2446,8 +2433,8 @@ export class Game3D {
       ? OVERWORLD_OUTPOST_BLOCKS
       : (theme === 'desert_pyramid'
         ? DESERT_PYRAMID_TRAP_BLOCKS
-        : (theme === 'far_lands'
-          ? FAR_LANDS_GLITCH_BLOCKS
+        : (theme === 'spillover'
+          ? SPILLOVER_BLOCKS
           : (theme === 'the_sift' ? THE_SIFT_SANCTUM_BLOCKS : null)));
     if (!specs) return;
     for (let i = 0; i < specs.length; i++) {
@@ -2549,10 +2536,10 @@ export class Game3D {
       const dist = Math.hypot(other.x - cx, otherCenterY - cy, (other.z || 0) - cz);
       if (dist > radius) continue;
 
-      if (other.texKey === 'tnt_block') {
+      if (bursts(other.texKey)) {
         other.isIgnited = true;
         other.fuseTimer = Math.min(other.fuseTimer ?? 99, 0.16);
-      } else if (other.texKey === 'lucky_block') {
+      } else if (opens(other.texKey)) {
         this.crackLuckyBlock3D(other);
         destroyedCount++;
       } else {
@@ -2654,11 +2641,11 @@ export class Game3D {
       if (!b || b.broken) continue;
       const centerY = b.y - (b.height || 68) * 0.5;
       if (Math.hypot(b.x - hitX, centerY - hitY, ((b.z || 0) - hitZ) * 0.65) <= radius) {
-        if (b.texKey === 'tnt_block') {
+        if (bursts(b.texKey)) {
           b.isIgnited = true;
           b.fuseTimer = Math.min(b.fuseTimer ?? 99, 0.65);
           particles.addDamageText?.(b.x, b.y - (b.height || 68) - 12, '🧨 FUSE LIT!', false, '#f87171');
-        } else if (b.texKey === 'lucky_block') {
+        } else if (opens(b.texKey)) {
           this.crackLuckyBlock3D(b);
           this.creativeBlocks.splice(i, 1);
         } else if (b.texKey === 'clock_heart') {
@@ -2695,7 +2682,7 @@ export class Game3D {
       }
 
       // Pairwise 2: Lava proximity or player heavy-attack strike ignites / accelerates TNT detonation
-      if (cb.texKey === 'tnt_block' && (cb.fuseTimer === null || cb.fuseTimer === undefined || cb.fuseTimer > 0.5)) {
+      if (bursts(cb.texKey) && (cb.fuseTimer === null || cb.fuseTimer === undefined || cb.fuseTimer > 0.5)) {
         let nearLava = false;
         for (let j = 0; j < this.creativeBlocks.length; j++) {
           const other = this.creativeBlocks[j];
@@ -2732,7 +2719,7 @@ export class Game3D {
       if (cb.fuseTimer === null || cb.fuseTimer === undefined) continue;
       cb.fuseTimer -= dt;
 
-      if (cb.texKey === 'tnt_block' && cb.mesh) {
+      if (bursts(cb.texKey) && cb.mesh) {
         const flash = Math.sin(cb.fuseTimer * 24) > 0;
         cb.mesh.scale.setScalar(1 + Math.max(0, (2.2 - cb.fuseTimer) * 0.08));
         cb.mesh.material.emissive?.setHex(flash ? 0xff2222 : 0x000000);
@@ -2740,11 +2727,11 @@ export class Game3D {
       }
 
       if (cb.fuseTimer <= 0) {
-        if (cb.texKey === 'tnt_block') {
+        if (bursts(cb.texKey)) {
           this.detonateCreativeTNT(cb);
           const idx = this.creativeBlocks.indexOf(cb);
           if (idx >= 0) this.creativeBlocks.splice(idx, 1);
-        } else if (cb.texKey === 'lucky_block') {
+        } else if (opens(cb.texKey)) {
           this.crackLuckyBlock3D(cb);
           const idx = this.creativeBlocks.indexOf(cb);
           if (idx >= 0) this.creativeBlocks.splice(idx, 1);
@@ -3007,7 +2994,7 @@ export class Game3D {
       if (cb.mesh) {
         cb.mesh.visible = false;
         cb.mesh.scale.set(1, 1, 1);
-        if (cb.texKey !== 'lava' && cb.texKey !== 'sculk' && cb.texKey !== 'clock_heart') {
+        if (cb.texKey !== 'lava' && cb.texKey !== 'star_quilt' && cb.texKey !== 'clock_heart') {
           cb.mesh.material?.emissive?.setHex?.(0x000000);
           if (cb.mesh.material) cb.mesh.material.emissiveIntensity = 0;
         }
@@ -3918,12 +3905,8 @@ export class Game3D {
           // One footprint shared with 2D: the burn band ends just above the visible liquid.
           if (isInHazardFootprint(p, h, pz)) {
             const dmg = h.damage !== undefined ? h.damage : 20;
-            const isIchor = h.texKey !== 'lava' && (h.hazardKind === 'ichor' || this.stageManager?.theme === 'the_sift');
-            const lavaCause = h.texKey === 'lava'
-              ? 'The Second Coming stepped onto a molten Lava Block'
-              : (isIchor
-                ? 'The Second Coming dissolved in glowing Ichor in The Sift'
-                : 'The Second Coming tried to swim in lava');
+            const burn = getHazardBurnStyle(h, this.stageManager?.theme);
+            const lavaCause = burn.cause;
             p._pendingDamageCause = lavaCause;
             p.lastDamageCause = lavaCause;
             this.lastDamageCause = lavaCause;
@@ -3943,9 +3926,9 @@ export class Game3D {
               audio.playAcidSizzle?.();
             }
             audio.playPlayerHurt?.();
-            const burnColor = isIchor ? '#f472b6' : '#ff6600';
+            const burnColor = burn.burstColor;
             particles.addDamageText?.(p.x, p.y - 40, dmg, false, burnColor);
-            particles.createHitSparks?.(p.x, p.y - 20, 8, isIchor ? '#2dd4bf' : '#ff6600');
+            particles.createHitSparks?.(p.x, p.y - 20, 8, burn.sparkColor);
             this.spawnVoxelBurst(p.x, p.y - 10, pz, burnColor, 12);
 
             if (p.hp <= 0 && typeof p.die === 'function') {

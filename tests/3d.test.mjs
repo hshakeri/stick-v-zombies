@@ -11,7 +11,9 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.6';
+import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.0';
+import { placeLife } from '../3d/js/place_life.js?v=1.0';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.7';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -114,7 +116,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=12.8';
+import * as models3d from '../3d/js/models3d.js?v=12.9';
 const {
   StickRig3D,
   GiantCatRig3D,
@@ -132,13 +134,13 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=13.8';
+} from '../3d/js/arena3d.js?v=13.9';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
-  FAR_LANDS_GLITCH_BLOCKS,
+  SPILLOVER_BLOCKS,
   THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
@@ -148,37 +150,37 @@ import {
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss
-} from '../3d/js/campaign3d.js?v=13.7';
+} from '../3d/js/campaign3d.js?v=13.8';
 import {
   ChefScorchBoss,
   chefState,
   resetChefWorld,
   spawnChefCleaver,
   spawnChefMeatball
-} from '../3d/js/chef_scorch.js?v=2.8';
+} from '../3d/js/chef_scorch.js?v=2.9';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.1';
 import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from '../3d/js/cast_rigs3d.js?v=1.0';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.5';
-import { Game3D } from '../3d/js/game3d.js?v=15.9';
-import { Player } from '../js/entities/player.js?v=11.3';
-import { allies } from '../js/entities/allies.js?v=11.3';
-import { projectiles } from '../js/entities/projectiles.js?v=11.3';
-import { waves } from '../js/systems/waves.js?v=11.3';
-import { save } from '../js/systems/save.js?v=11.3';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=11.6';
+import { Game3D } from '../3d/js/game3d.js?v=16.0';
+import { Player } from '../js/entities/player.js?v=11.4';
+import { allies } from '../js/entities/allies.js?v=11.4';
+import { projectiles } from '../js/entities/projectiles.js?v=11.4';
+import { waves } from '../js/systems/waves.js?v=11.4';
+import { save } from '../js/systems/save.js?v=11.4';
 import {
   OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=12.7';
+} from '../3d/js/purple_ally.js?v=12.8';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.3';
+} from '../3d/js/secret_bosses.js?v=13.4';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=14.0';
+} from '../3d/js/gameplay_features.js?v=14.1';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1052,7 +1054,7 @@ test('Tier 2 [F4.4] Extreme Altitude and Depth: converts high/low coordinates li
 test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps valid and fallback themes', () => {
   assert.equal(getThemeFloorTextureKey('desktop'), 'desktop_floor');
   assert.equal(getThemeFloorTextureKey('lava_core'), 'netherrack');
-  assert.equal(getThemeFloorTextureKey('the_end'), 'end_stone');
+  assert.equal(getThemeFloorTextureKey('back_cover'), 'cover_cloth');
   assert.equal(getThemeFloorTextureKey('film_set'), 'stage_boards');
   assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'desktop_floor', 'fallback must be desktop_floor');
   assert.equal(getThemeFloorTextureKey('desktop', true), 'white_void_floor', 'white void override');
@@ -1401,16 +1403,16 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   extendCampaignFor3D(stageManager, waveDirector);
   assert.equal(stageManager.maxStage, 34, 'extendCampaignFor3D must set maxStage to 34');
 
-  // Check 3D custom late-game, Stronghold, Ice Caves, Desert Pyramid Interior, Overworld, The Far Lands, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
-  assert.ok(CAMPAIGN_BEATS_3D[18], 'stage 18 (The Stronghold) must exist in CAMPAIGN_BEATS_3D');
+  // Check 3D custom late-game, Drawing Vault, Ice Caves, Desert Pyramid Interior, Overworld, The Spillover, The Sift, App Gauntlet & Outside Rocket Corp campaign beats
+  assert.ok(CAMPAIGN_BEATS_3D[18], 'stage 18 (The Drawing Vault) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[19], 'stage 19 (The End) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[20], 'stage 20 (The Aether) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[21], 'stage 21 (Ancient City) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[22], 'stage 22 (Pale Garden) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[20], 'stage 20 (The Updraft) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[21], 'stage 21 (Hushabye City) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[22], 'stage 22 (Thyme Garden) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[23], 'stage 23 (Ice Caves) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[24], 'stage 24 (Desert Pyramid Interior) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[25], 'stage 25 (Overworld) must exist in CAMPAIGN_BEATS_3D');
-  assert.ok(CAMPAIGN_BEATS_3D[26], 'stage 26 (The Far Lands) must exist in CAMPAIGN_BEATS_3D');
+  assert.ok(CAMPAIGN_BEATS_3D[26], 'stage 26 (The Spillover) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[27], 'stage 27 (The Sift) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[28], 'stage 28 (Video Studio) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[29], 'stage 29 (Browser Cache) must exist in CAMPAIGN_BEATS_3D');
@@ -1420,10 +1422,10 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
   assert.ok(CAMPAIGN_BEATS_3D[33], 'stage 33 (Rocket Corp HQ) must exist in CAMPAIGN_BEATS_3D');
   assert.ok(CAMPAIGN_BEATS_3D[34], 'stage 34 (Zero-Day Mainframe) must exist in CAMPAIGN_BEATS_3D');
 
-  assert.equal(CAMPAIGN_BEATS_3D[18].mission, 'LIGHT THE STRONGHOLD END PORTAL');
+  assert.equal(CAMPAIGN_BEATS_3D[18].mission, 'UNLOCK THE DRAWING VAULT');
   assert.equal(CAMPAIGN_BEATS_3D[19].bossLabel, 'FOLDWING');
   assert.equal(CAMPAIGN_BEATS_3D[19].mission, 'UNFOLD THE PAPER DRAGON');
-  assert.equal(CAMPAIGN_BEATS_3D[20].mission, 'CROSS THE AETHER SKYLANDS');
+  assert.equal(CAMPAIGN_BEATS_3D[20].mission, 'RIDE THE UPDRAFT');
   assert.equal(CAMPAIGN_BEATS_3D[21].bossLabel, 'THE LIGHT SLEEPER');
   assert.equal(CAMPAIGN_BEATS_3D[21].mission, 'PUT THE LIGHT SLEEPER TO BED');
   assert.equal(CAMPAIGN_BEATS_3D[22].bossLabel, 'OLD TOCK');
@@ -1467,7 +1469,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=12.4');
+    speech3dModule = await import('../3d/js/speech3d.js?v=12.5');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -2991,7 +2993,7 @@ test('Tier 4 [Speech Scenario 4] Creative Mode Sandbox Workflow: 3D Flight, Weap
 
 let physicsModule = null;
 try {
-  physicsModule = await import('../3d/js/physics3d.js?v=11.1');
+  physicsModule = await import('../3d/js/physics3d.js?v=11.2');
 } catch {
   // physics3d.js will be loaded once created by worker_m1
 }
@@ -3114,7 +3116,7 @@ function refClampEnclosedWalls(entity, isEnclosedStage = true) {
   return clamped;
 }
 
-const REF_FLOATING_ISLAND_THEMES = ['the_end', 'aether', 'cloud_cache', 'lucky_orb'];
+const REF_FLOATING_ISLAND_THEMES = ['back_cover', 'updraft', 'cloud_cache', 'lucky_orb'];
 const REF_ISLAND_FLOOR_BOUNDS = { halfX: 980, halfZ: 380 };
 
 function refIsFloatingIslandTheme(theme) {
@@ -3474,8 +3476,8 @@ test('Tier 1 [Physics F4.5] Wall Velocity Damping: walking into boundary cancels
 // Feature 5: Floating-Island Open Edges & Rail Omission
 // ----------------------------------------------------------------------------
 
-test('Tier 1 [Void F5.1] Floating Island Theme Identification: isFloatingIslandTheme recognizes the_end, aether, cloud_cache, lucky_orb', () => {
-  const islands = ['the_end', 'aether', 'cloud_cache', 'lucky_orb'];
+test('Tier 1 [Void F5.1] Floating Island Theme Identification: isFloatingIslandTheme recognizes back_cover, updraft, cloud_cache, lucky_orb', () => {
+  const islands = ['back_cover', 'updraft', 'cloud_cache', 'lucky_orb'];
   for (const theme of islands) {
     assert.ok(refIsFloatingIslandTheme(theme), `${theme} must be recognized as floating island`);
   }
@@ -3486,13 +3488,13 @@ test('Tier 1 [Void F5.1] Floating Island Theme Identification: isFloatingIslandT
 
 test('Tier 1 [Void F5.2] Open Edge Theme Identification: isOpenEdgeTheme includes floating islands plus the Lava Core', () => {
   assert.ok(refIsOpenEdgeTheme('lava_core'), 'the Lava Core must be open-edge');
-  assert.ok(refIsOpenEdgeTheme('the_end'), 'the_end must be open-edge');
-  assert.ok(refIsOpenEdgeTheme('aether'), 'aether must be open-edge');
+  assert.ok(refIsOpenEdgeTheme('back_cover'), 'back_cover must be open-edge');
+  assert.ok(refIsOpenEdgeTheme('updraft'), 'updraft must be open-edge');
   assert.ok(!refIsOpenEdgeTheme('firewall'), 'firewall must not be open-edge');
 });
 
 test('Tier 1 [Void F5.3] Border Rail Omission: open edge stages do not generate perimeter border rails', () => {
-  const openThemes = ['the_end', 'aether', 'cloud_cache', 'lucky_orb', 'lava_core'];
+  const openThemes = ['back_cover', 'updraft', 'cloud_cache', 'lucky_orb', 'lava_core'];
   for (const t of openThemes) {
     assert.ok(refIsOpenEdgeTheme(t), `border rails must be omitted for ${t}`);
   }
@@ -3517,21 +3519,21 @@ test('Tier 1 [Void F5.5] Island Floor Bounds Constant: ISLAND_FLOOR_BOUNDS defin
 
 test('Tier 1 [Void F6.1] Island Footprint Transition: walking beyond |x| > 980 or |z| > 380 activates open void space', () => {
   const onIsland = { x: 900, z: 200 };
-  const resOn = refUpdateVoidPhysics(onIsland, 'the_end', 0.016);
+  const resOn = refUpdateVoidPhysics(onIsland, 'back_cover', 0.016);
   assert.equal(resOn.effectiveGroundY, 0, 'on island effectiveGroundY must be 0');
 
   const offX = { x: 990, z: 0 };
-  const resOffX = refUpdateVoidPhysics(offX, 'the_end', 0.016);
+  const resOffX = refUpdateVoidPhysics(offX, 'back_cover', 0.016);
   assert.equal(resOffX.effectiveGroundY, 99999, 'past halfX effectiveGroundY must be 99999');
 
   const offZ = { x: 0, z: 395 };
-  const resOffZ = refUpdateVoidPhysics(offZ, 'the_end', 0.016);
+  const resOffZ = refUpdateVoidPhysics(offZ, 'back_cover', 0.016);
   assert.equal(resOffZ.effectiveGroundY, 99999, 'past halfZ effectiveGroundY must be 99999');
 });
 
 test('Tier 1 [Void F6.2] Dynamic effectiveGroundY: stepping into open space sets effectiveGroundY = 99999', () => {
   const entity = { x: 1020, z: 0, y: 0, vy: 0 };
-  const res = refUpdateVoidPhysics(entity, 'aether', 0.016);
+  const res = refUpdateVoidPhysics(entity, 'updraft', 0.016);
   assert.equal(res.effectiveGroundY, 99999);
   assert.ok(entity.y > 0, 'entity must accelerate below 0');
 });
@@ -3539,7 +3541,7 @@ test('Tier 1 [Void F6.2] Dynamic effectiveGroundY: stepping into open space sets
 test('Tier 1 [Void F6.3] Sub-Ground Gravity Plunge: entity accelerates downwards past groundY = 0 into 3D negative space', () => {
   const entity = { x: 1050, z: 0, y: 0, vy: 0 };
   for (let step = 0; step < 10; step++) {
-    refUpdateVoidPhysics(entity, 'the_end', 0.016);
+    refUpdateVoidPhysics(entity, 'back_cover', 0.016);
   }
   assert.ok(entity.y > 0, '2D Y must plunge downwards');
   assert.ok(to3DY(entity.y) < 0, '3D Y must be in negative space below arena floor');
@@ -3563,19 +3565,19 @@ test('Tier 1 [Void F6.5] Safe Surface Return: stepping back onto island footprin
 
 test('Tier 1 [Void F7.1] Void Threshold Trigger: entity reaching y >= 180 triggers void penalty', () => {
   const player = { x: 1000, z: 0, y: 180, hp: 100 };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.ok(res.fellIntoVoid, 'y >= 180 must trigger fellIntoVoid');
 });
 
 test('Tier 1 [Void F7.2] Void Damage Infliction: falling into void deducts exactly 40 HP from player', () => {
   const player = { x: 1000, z: 0, y: 185, hp: 100 };
-  refUpdateVoidPhysics(player, 'the_end', 0.016);
+  refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 60, 'player must lose exactly 40 HP');
 });
 
 test('Tier 1 [Void F7.3] Safe Island Respawn: surviving player respawns at island center (0, 0, 0) with zero velocity', () => {
   const player = { x: 1000, z: 50, y: 185, hp: 100, vx: 200, vy: 800, vz: 100 };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.ok(res.respawned, 'player must trigger respawn');
   assert.equal(player.x, 0, 'respawn X must be 0');
   assert.equal(player.y, 0, 'respawn Y must be 0');
@@ -3588,13 +3590,13 @@ test('Tier 1 [Void F7.3] Safe Island Respawn: surviving player respawns at islan
 
 test('Tier 1 [Void F7.4] Post-Respawn Invulnerability: respawn grants 1.6 seconds of invulnerability (iFrames = 1.6)', () => {
   const player = { x: 1000, z: 0, y: 180, hp: 90 };
-  refUpdateVoidPhysics(player, 'the_end', 0.016);
+  refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.iFrames, 1.6, 'player must receive 1.6 s of iFrames on respawn');
 });
 
 test('Tier 1 [Void F7.5] Fatal Void Fall: falling into void with HP <= 40 sets player.isDead = true', () => {
   const player = { x: 1000, z: 0, y: 185, hp: 40 };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 0, 'HP must be 0');
   assert.equal(player.isDead, true, 'player must be dead');
   assert.ok(!res.respawned, 'fatal fall must NOT respawn');
@@ -3606,34 +3608,34 @@ test('Tier 1 [Void F7.5] Fatal Void Fall: falling into void with HP <= 40 sets p
 
 test('Tier 1 [Void F8.1] Creative God Mode Void Immunity: god mode prevents void damage even past y >= 180', () => {
   const player = { x: 1050, z: 0, y: 200, hp: 100, isGodMode: true };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 100, 'God Mode player must take zero void damage');
   assert.ok(!player.isDead, 'God Mode player must not die in void');
 });
 
 test('Tier 1 [Void F8.2] Creative Flight Over Void: flight allows controlled descent below groundY down to lowerY = 220', () => {
   const player = { x: 1050, z: 0, y: 100, vy: 150, isCreativeFlight: true };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.ok(player.y > 100, 'flying player should move smoothly downward without gravity acceleration');
   assert.ok(!res.fellIntoVoid, 'flight overrides void threshold damage');
 });
 
 test('Tier 1 [Void F8.3] Free Flight Recovery: player can fly upward from void space back onto the island surface', () => {
   const player = { x: 1050, z: 0, y: 150, vy: -300, isCreativeFlight: true };
-  refUpdateVoidPhysics(player, 'the_end', 0.016);
+  refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.ok(player.y < 150, 'flying player must ascend upward');
 });
 
 test('Tier 1 [Void F8.4] Creative Flight Grounded Bypass: flight mode overrides ground clamping and void kill checks', () => {
   const player = { x: 0, z: 0, y: -50, isCreativeFlight: true };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(res.fellIntoVoid, false);
 });
 
 test('Tier 1 [Void F8.5] Velocity Zeroing on Flight Toggle: toggling flight halts vertical gravity acceleration', () => {
   const player = { x: 1000, z: 0, y: 50, vy: 500, isCreativeFlight: true };
   player.vy = 0; // Simulated flight hover toggle
-  refUpdateVoidPhysics(player, 'the_end', 0.016);
+  refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.vy, 0, 'flight hover maintains zero vertical velocity');
 });
 
@@ -3643,7 +3645,7 @@ test('Tier 1 [Void F8.5] Velocity Zeroing on Flight Toggle: toggling flight halt
 
 test('Tier 1 [Void F9.1] Zombie Void Threshold Elimination: non-flying zombie at y >= 180 is eliminated (isDead = true)', () => {
   const zombie = { x: 1020, z: 0, y: 185, hp: 80, isZombie: true, isFlying: false };
-  const res = refUpdateVoidPhysics(zombie, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(zombie, 'back_cover', 0.016);
   assert.ok(res.eliminated, 'zombie must be eliminated');
   assert.equal(zombie.isDead, true, 'zombie.isDead must be true');
   assert.equal(zombie.pendingRemoval, true, 'zombie.pendingRemoval must be true');
@@ -3653,7 +3655,7 @@ test('Tier 1 [Void F9.2] Specialized Ground Zombie Void Drop: brutes, spitters, 
   const types = ['brute', 'spitter', 'shieldbearer', 'boom_bug'];
   for (const t of types) {
     const e = { x: 1010, z: 0, y: 180, hp: 120, zombieType: t, isZombie: true };
-    const res = refUpdateVoidPhysics(e, 'the_end', 0.016);
+    const res = refUpdateVoidPhysics(e, 'back_cover', 0.016);
     assert.equal(e.isDead, true, `${t} must be eliminated at void threshold`);
     assert.equal(e.pendingRemoval, true);
   }
@@ -3661,7 +3663,7 @@ test('Tier 1 [Void F9.2] Specialized Ground Zombie Void Drop: brutes, spitters, 
 
 test('Tier 1 [Void F9.3] Flying Boss Hover Immunity: Foldwing hovers safely above void and does not drop', () => {
   const dragon = { x: 1050, z: 0, y: -150, isZombie: true, isFlying: true };
-  const res = refUpdateVoidPhysics(dragon, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(dragon, 'back_cover', 0.016);
   assert.ok(!res.eliminated, 'flying boss must never be eliminated in void');
   assert.ok(!dragon.isDead, 'flying boss must remain alive');
 });
@@ -3670,7 +3672,7 @@ test('Tier 1 [Void F9.4] Elimination Particle Burst: void eliminated enemy trigg
   let burstTriggered = false;
   const triggerBurst = () => { burstTriggered = true; };
   const zombie = { x: 1050, z: 0, y: 190, isZombie: true };
-  const res = refUpdateVoidPhysics(zombie, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(zombie, 'back_cover', 0.016);
   if (res.eliminated) triggerBurst();
   assert.ok(burstTriggered, 'elimination must trigger death particle burst');
 });
@@ -3682,7 +3684,7 @@ test('Tier 1 [Void F9.5] Active Enemy Wave Decrement: void eliminated zombies de
     { x: 0, z: 0, y: 0, isZombie: true }
   ];
   for (const e of enemies) {
-    const res = refUpdateVoidPhysics(e, 'the_end', 0.016);
+    const res = refUpdateVoidPhysics(e, 'back_cover', 0.016);
     if (res.eliminated) activeCount--;
   }
   assert.equal(activeCount, 4, 'active enemies must decrement upon void elimination');
@@ -3838,7 +3840,7 @@ test('Tier 1 [Lava F12.5] Grounded State Reset on Scorch: lava recoil clears isG
 // ----------------------------------------------------------------------------
 
 test('Tier 1 [Lava F13.1] Selectable Lava Option: creative block selector includes lava block definition', () => {
-  const blockTypes = ['command_block', 'obsidian', 'gold_block', 'tnt_block', 'lucky_block', 'purpur_block', 'lava'];
+  const blockTypes = ['command_block', 'obsidian', 'gold_block', 'tnt_block', 'lucky_block', 'book_spine', 'lava'];
   assert.ok(blockTypes.includes('lava'), 'lava must be an available creative block type');
 });
 
@@ -3959,8 +3961,8 @@ test('Tier 2 [Boundary B1.1] Exact Island Edge Threshold: x = 980 is on island, 
   const atEdge = { x: 980.0, z: 0 };
   const pastEdge = { x: 980.01, z: 0 };
 
-  const resAt = refUpdateVoidPhysics(atEdge, 'the_end', 0.016);
-  const resPast = refUpdateVoidPhysics(pastEdge, 'the_end', 0.016);
+  const resAt = refUpdateVoidPhysics(atEdge, 'back_cover', 0.016);
+  const resPast = refUpdateVoidPhysics(pastEdge, 'back_cover', 0.016);
 
   assert.equal(resAt.effectiveGroundY, 0, 'x = 980 must remain on island ground');
   assert.equal(resPast.effectiveGroundY, 99999, 'x = 980.01 must activate open void space');
@@ -3970,8 +3972,8 @@ test('Tier 2 [Boundary B1.2] Exact Z Island Edge Threshold: z = 380 is on island
   const atEdgeZ = { x: 0, z: 380.0 };
   const pastEdgeZ = { x: 0, z: 380.01 };
 
-  const resAtZ = refUpdateVoidPhysics(atEdgeZ, 'aether', 0.016);
-  const resPastZ = refUpdateVoidPhysics(pastEdgeZ, 'aether', 0.016);
+  const resAtZ = refUpdateVoidPhysics(atEdgeZ, 'updraft', 0.016);
+  const resPastZ = refUpdateVoidPhysics(pastEdgeZ, 'updraft', 0.016);
 
   assert.equal(resAtZ.effectiveGroundY, 0, 'z = 380 must remain on island ground');
   assert.equal(resPastZ.effectiveGroundY, 99999, 'z = 380.01 must activate open void space');
@@ -4047,7 +4049,7 @@ test('Tier 2 [Boundary B2.4] Dive Kick Swept Contact at Slanted Angle: high vx c
 
 test('Tier 2 [Boundary B3.1] Void Fall with Exactly 40 HP: drops player to 0 HP and triggers death instead of respawn', () => {
   const player = { x: 1000, z: 0, y: 185, hp: 40 };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 0);
   assert.equal(player.isDead, true);
   assert.equal(res.respawned, false);
@@ -4062,7 +4064,7 @@ test('Tier 2 [Boundary B3.2] Lava Burn with Exactly 20 HP: drops player to 0 HP 
 
 test('Tier 2 [Boundary B3.3] 1 HP Survival Respawn: player with 41 HP takes 40 void damage, survives at 1 HP, and respawns safely', () => {
   const player = { x: 1000, z: 0, y: 185, hp: 41 };
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 1);
   assert.equal(res.respawned, true);
   assert.equal(player.x, 0);
@@ -4072,14 +4074,14 @@ test('Tier 2 [Boundary B3.3] 1 HP Survival Respawn: player with 41 HP takes 40 v
 test('Tier 2 [Boundary B3.4] Rapid Successive Void Falls: consecutive falls deplete player HP to 0 and halt respawn loop', () => {
   const player = { x: 1000, z: 0, y: 185, hp: 80 };
   // Fall 1: 80 -> 40, respawns
-  let res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  let res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 40);
   assert.equal(res.respawned, true);
 
   // Fall 2: pushed back into void: 40 -> 0, dies
   player.x = 1000;
   player.y = 185;
-  res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.hp, 0);
   assert.equal(player.isDead, true);
   assert.equal(res.respawned, false);
@@ -4244,7 +4246,7 @@ test('Tier 2 [Boundary B6.3] Respawn i-Frames Window: respawn 1.6 s i-frames pro
   const hazard = { x: 0, y: 0, z: 0, width: 100, height: 10, depth3d: 100, damage: 20 };
   const player = { x: 1000, z: 0, y: 185, hp: 80 };
   // Trigger void fall and respawn at (0, 0, 0)
-  refUpdateVoidPhysics(player, 'the_end', 0.016);
+  refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(player.iFrames, 1.6);
 
   // If a hazard is located at spawn (0, 0, 0), player must be immune due to respawn i-frames
@@ -4402,7 +4404,7 @@ test('Tier 3 [Pairwise 4] Dive Kick + Platform Edge Drop: dive kick lands on pla
   assert.ok(!isInside, 'player slid past platform edge');
 
   // 3. Entity drops into void
-  const res = refUpdateVoidPhysics(player, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(player, 'back_cover', 0.016);
   assert.equal(res.effectiveGroundY, 99999, 'sliding past island edge triggers void plunge');
 });
 
@@ -4417,7 +4419,7 @@ test('Tier 3 [Pairwise 5] God Mode + Floor Lava Hazard + Island Void Fall: god m
   // 2. Walk off island edge
   godPlayer.x = 1050;
   godPlayer.y = 250;
-  const res = refUpdateVoidPhysics(godPlayer, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(godPlayer, 'back_cover', 0.016);
   assert.equal(godPlayer.hp, 100, 'void fall must deal 0 damage to god mode');
   assert.ok(!godPlayer.isDead, 'god mode character must not die in void');
 });
@@ -4433,7 +4435,7 @@ test('Tier 3 [Pairwise 6] Non-Flying Enemy Knockback: comparing floor lava burn 
   assert.equal(zombieLava.isDead, undefined, 'zombie is damaged but not eliminated by lava pool');
 
   // Void contact eliminates enemy permanently
-  const res = refUpdateVoidPhysics(zombieVoid, 'the_end', 0.016);
+  const res = refUpdateVoidPhysics(zombieVoid, 'back_cover', 0.016);
   assert.equal(zombieVoid.isDead, true, 'void elimination kills enemy');
   assert.equal(res.eliminated, true);
 });
@@ -4500,8 +4502,8 @@ test('Tier 4 [Scenario 1] Lava Core (Stage 7) Lava Hazard Combat: Orange battles
   assert.ok(!rollBurn, 'dodge roll safely traverses lava pool without additional damage');
 });
 
-test('Tier 4 [Scenario 2] The End (Stage 18) Floating Island Void Combat: Orange and allies battle Foldwing and ground horde on open-edge void island', () => {
-  const theme = 'the_end';
+test('Tier 4 [Scenario 2] The Back Cover (Stage 19) Floating Island Void Combat: Orange and allies battle Foldwing and ground horde on open-edge void island', () => {
+  const theme = 'back_cover';
   assert.ok(refIsFloatingIslandTheme(theme), 'Stage 18 must be a floating island');
 
   const groundZombies = [
@@ -4554,7 +4556,7 @@ test('Tier 4 [Scenario 3] Creative Sandbox Lava Trap & Defense Engineering: sand
   assert.equal(intruder.hp, 20);
 });
 
-test('Tier 4 [Scenario 4] Aether Sky Realm Combat with Flight Recovery: high-altitude aerial battle with platform hopping and emergency flight recovery', () => {
+test('Tier 4 [Scenario 4] Updraft Sky Combat with Flight Recovery: high-altitude aerial battle with platform hopping and emergency flight recovery', () => {
   const skyPlatform = { x: 500, y: -100, width: 160, height: 20, depth3d: 170, z3d: 0 };
   const player = { x: 500, z: 0, y: -120, vy: 400, isGrounded: false };
 
@@ -4563,17 +4565,17 @@ test('Tier 4 [Scenario 4] Aether Sky Realm Combat with Flight Recovery: high-alt
   assert.ok(landed, 'player lands on high-altitude sky platform');
   assert.equal(player.y, -120);
 
-  // 2. Enemy hits player off platform edge into open Aether sky
+  // 2. Enemy hits player off platform edge into open Updraft sky
   player.x = 1050; // Off island bounds
   player.y = 50;
   player.vy = 800;
-  refUpdateVoidPhysics(player, 'aether', 0.016);
+  refUpdateVoidPhysics(player, 'updraft', 0.016);
 
   // 3. Player activates Creative Flight to recover
   player.isCreativeFlight = true;
   player.vy = -500;
   for (let step = 0; step < 5; step++) {
-    refUpdateVoidPhysics(player, 'aether', 0.016);
+    refUpdateVoidPhysics(player, 'updraft', 0.016);
   }
   assert.ok(player.y < 50, 'flight recovery ascends player back to safety');
 });
@@ -4614,22 +4616,22 @@ test('Tier 4 [Scenario 5] Multi-Elevation Platform Gauntlet with Swept CCD & Enc
 });
 
 // ============================================================================
-// Stage 20: Ancient City & The Light Sleeper Boss Suite
+// Stage 21: Hushabye City & The Light Sleeper Boss Suite
 // ============================================================================
 
-test('Ancient City [1] Deep Dark Voxel Textures: sculk, deepslate_tiles, and reinforced_deepslate generate cached CanvasTextures', () => {
-  const sculk = getVoxelTexture('sculk');
-  const deepslate = getVoxelTexture('deepslate_tiles');
-  const reinforced = getVoxelTexture('reinforced_deepslate');
+test('Hushabye City [1] Tiles: star_quilt, slate_tiles and bed_wood generate cached CanvasTextures', () => {
+  const star_quilt = getVoxelTexture('star_quilt');
+  const deepslate = getVoxelTexture('slate_tiles');
+  const reinforced = getVoxelTexture('bed_wood');
 
-  assert.ok(sculk instanceof THREE.CanvasTexture, 'sculk must be a THREE.CanvasTexture');
-  assert.ok(deepslate instanceof THREE.CanvasTexture, 'deepslate_tiles must be a THREE.CanvasTexture');
-  assert.ok(reinforced instanceof THREE.CanvasTexture, 'reinforced_deepslate must be a THREE.CanvasTexture');
-  assert.equal(getVoxelTexture('sculk'), sculk, 'sculk texture must be singleton-cached');
-  assert.equal(getThemeFloorTextureKey('ancient_city'), 'sculk', 'ancient_city floor must map to sculk');
+  assert.ok(star_quilt instanceof THREE.CanvasTexture, 'star_quilt must be a THREE.CanvasTexture');
+  assert.ok(deepslate instanceof THREE.CanvasTexture, 'slate_tiles must be a THREE.CanvasTexture');
+  assert.ok(reinforced instanceof THREE.CanvasTexture, 'bed_wood must be a THREE.CanvasTexture');
+  assert.equal(getVoxelTexture('star_quilt'), star_quilt, 'star_quilt texture must be singleton-cached');
+  assert.equal(getThemeFloorTextureKey('hushabye_city'), 'star_quilt', 'hushabye_city floor must map to star_quilt');
 });
 
-test('Ancient City [2] Stage 20 Arena3DBuilder: builds Center Reinforced Deepslate Portal Monument, ruins, Deep Dark portal sign, and disposes cleanly', () => {
+test('Hushabye City [2] Stage 21 Arena3DBuilder: the empty bed, sleeping houses, stars in the quilt, and a clean rebuild', () => {
   const scene = new THREE.Scene();
   const stageManager = {
     currentStage: 1,
@@ -4661,29 +4663,35 @@ test('Ancient City [2] Stage 20 Arena3DBuilder: builds Center Reinforced Deepsla
   extendCampaignFor3D(stageManager, waveDirector);
   stageManager.loadStage(21);
 
-  assert.equal(stageManager.stageName, 'Ancient City');
-  assert.equal(stageManager.theme, 'ancient_city');
-  assert.equal(stageManager.platforms.length, 3, 'Ancient City must have 3 static deepslate catwalk/altar platforms');
-  assert.equal(stageManager.movingPlatforms.length, 1, 'Ancient City must have 1 moving Soul_Lantern_Bridge');
-  assert.equal(stageManager.movingPlatforms[0].title, 'Soul_Lantern_Bridge');
-  assert.equal(refIsOpenEdgeTheme('ancient_city'), false, 'ancient_city is an enclosed subterranean sanctum');
+  assert.equal(stageManager.stageName, 'Hushabye City');
+  assert.equal(stageManager.theme, 'hushabye_city');
+  assert.equal(stageManager.platforms.length, 3, 'Hushabye City must have 3 static shelf platforms');
+  assert.equal(stageManager.movingPlatforms.length, 1, 'Hushabye City must have 1 moving Drifting_Pillow');
+  assert.equal(stageManager.movingPlatforms[0].title, 'Drifting_Pillow');
+  assert.equal(refIsOpenEdgeTheme('hushabye_city'), false, 'hushabye_city is an enclosed subterranean sanctum');
 
   const arena = new Arena3DBuilder(scene, stageManager);
   arena.rebuildForStage();
 
-  assert.ok(arena.ancientCityCenterPortal, 'Ancient City must construct the iconic Center Portal monument');
-  assert.equal(arena.standNeck.visible, false, 'monitor stand neck must be hidden in subterranean Ancient City');
+  assert.ok(arena.place?.bed, "the guard's bed stands in the middle");
+  assert.ok(arena.group.getObjectByName('emptyBed'));
+  assert.ok(arena.place.sleepers.length >= 8, 'a street of sleeping houses');
+  assert.equal(arena.standNeck.visible, false, 'no monitor stand in the city');
+  const breath = arena.place.sleepers[0].house.scale.y;
+  stageManager.stageTime = 1.1;
   arena.update(0.25);
-  assert.ok(arena.ancientCityCenterPortal.veilMat.opacity > 0.2, 'Center Portal cyan soul veil must pulse');
+  assert.notEqual(arena.place.sleepers[0].house.scale.y, breath, 'the houses breathe');
+  const { bed } = arena.place;
 
-  // Verify clean rebuild transition to Stage 22 (Pale Garden)
+  // Verify clean rebuild transition to Stage 22 (Thyme Garden)
   stageManager.loadStage(22);
-  assert.equal(stageManager.stageName, 'Pale Garden');
+  assert.equal(stageManager.stageName, 'Thyme Garden');
   arena.rebuildForStage();
-  assert.equal(arena.ancientCityCenterPortal, null, 'Center Portal reference must clear on stage rebuild');
+  assert.notEqual(arena.place.bed, bed, 'the bed is gone on the next stage');
+  assert.ok(arena.place.arch, 'and the clock arch is there');
 });
 
-test('Ancient City [3] LightSleeperRig3D: shut eyes, horn ears, a loudspeaker for a heart, and the rings of its Sonic Boom', () => {
+test('Hushabye City [3] LightSleeperRig3D: shut eyes, horn ears, a loudspeaker for a heart, and the rings of its Sonic Boom', () => {
   const rig = new LightSleeperRig3D();
   assert.ok(rig.root instanceof THREE.Group);
   assert.equal(rig.sonicGroup.visible, false, 'Sonic Boom rings must start hidden');
@@ -4709,7 +4717,7 @@ test('Ancient City [3] LightSleeperRig3D: shut eyes, horn ears, a loudspeaker fo
   assert.ok(Number.isFinite(rig.hornL.rotation.z) && Number.isFinite(rig.hornR.rotation.z));
 });
 
-test('Ancient City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Sculk Seismic Slam, Blind Charge, Phase 2 Overdrive, and Defeat', () => {
+test('Hushabye City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Seismic Slam, Blind Charge, Phase 2 Overdrive, and Defeat', () => {
   const warden = new LightSleeperBoss(320, 0);
   assert.equal(warden.type, 'light_sleeper', 'Boss type must be light_sleeper so regular warden shield-zombies remain distinct');
   assert.equal(warden.name, 'THE LIGHT SLEEPER');
@@ -4747,7 +4755,7 @@ test('Ancient City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Sculk S
   assert.equal(playerHits, 1, 'Player in Sonic Boom beam corridor must take damage');
   assert.equal(lastDamage, 28);
 
-  // 2. Trigger Attack 1: Sculk Seismic Slam
+  // 2. Trigger Attack 1: Seismic Slam
   warden.state = 'idle';
   warden.actionCooldown = 0;
   warden.update(0.05, 0, mockPlayer, [], null);
@@ -4755,7 +4763,7 @@ test('Ancient City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Sculk S
   for (let i = 0; i < 25; i++) {
     warden.update(0.05, 0, mockPlayer, [], null);
   }
-  assert.ok(warden.dropResolved, 'Sculk Seismic Slam must resolve');
+  assert.ok(warden.dropResolved, 'Seismic Slam must resolve');
   assert.equal(playerHits, 2, 'Grounded player in Seismic Slam zone must take damage');
 
   // 3. Trigger Attack 2: Blind Charge
@@ -4781,39 +4789,37 @@ test('Ancient City [4] LightSleeperBoss Combat AI Lifecycle: Sonic Boom, Sculk S
   assert.equal(warden.state, 'defeated');
 });
 
-test('Ancient City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html exposes light_sleeper, sculk, deepslate_tiles, and Stage 21 pill', () => {
+test('Hushabye City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html exposes light_sleeper, star_quilt, slate_tiles, and Stage 21 pill', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('value="light_sleeper"'), '3d/index.html must include light_sleeper in Creative spawn select');
-  assert.ok(html.includes('value="sculk"'), '3d/index.html must include sculk in Creative block select');
-  assert.ok(html.includes('value="deepslate_tiles"'), '3d/index.html must include deepslate_tiles in Creative block select');
-  assert.ok(html.includes('data-jump-stage="21">🔊 21: Ancient City (The Light Sleeper)'), 'Title screen must include Stage 21 Ancient City quick-jump pill');
+  assert.ok(html.includes('value="star_quilt"'), '3d/index.html must include star_quilt in Creative block select');
+  assert.ok(html.includes('value="slate_tiles"'), '3d/index.html must include slate_tiles in Creative block select');
+  assert.ok(html.includes('data-jump-stage="21">😴 21: Hushabye City (The Light Sleeper)'), 'Title screen must include Stage 21 Hushabye City quick-jump pill');
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), 'Outside Rocket Corp pill must be Stage 32 right before Stage 33 Rocket Corp');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must be Stage 33 right before Stage 34 H4C3R');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 });
 
 // ============================================================================
-// Stage 22: Pale Garden & Old Tock Boss Suite
+// Stage 22: Thyme Garden & Old Tock Boss Suite
 // ============================================================================
 
-test('Pale Garden [1] Pale Garden Voxel Textures: pale_moss, pale_oak_log, pale_oak_leaves, clock_heart, and resin_block generate cached CanvasTextures', () => {
-  const paleMoss = getVoxelTexture('pale_moss');
-  const paleOakLog = getVoxelTexture('pale_oak_log');
-  const paleOakLeaves = getVoxelTexture('pale_oak_leaves');
+test('Thyme Garden [1] Tiles: garden_turf, garden_beam, hedge_leaves and clock_heart generate cached CanvasTextures', () => {
+  const paleMoss = getVoxelTexture('garden_turf');
+  const paleOakLog = getVoxelTexture('garden_beam');
+  const paleOakLeaves = getVoxelTexture('hedge_leaves');
   const clockHeart = getVoxelTexture('clock_heart');
-  const resinBlock = getVoxelTexture('resin_block');
 
-  assert.ok(paleMoss instanceof THREE.CanvasTexture, 'pale_moss must be a THREE.CanvasTexture');
-  assert.ok(paleOakLog instanceof THREE.CanvasTexture, 'pale_oak_log must be a THREE.CanvasTexture');
-  assert.ok(paleOakLeaves instanceof THREE.CanvasTexture, 'pale_oak_leaves must be a THREE.CanvasTexture');
+  assert.ok(paleMoss instanceof THREE.CanvasTexture, 'garden_turf must be a THREE.CanvasTexture');
+  assert.ok(paleOakLog instanceof THREE.CanvasTexture, 'garden_beam must be a THREE.CanvasTexture');
+  assert.ok(paleOakLeaves instanceof THREE.CanvasTexture, 'hedge_leaves must be a THREE.CanvasTexture');
   assert.ok(clockHeart instanceof THREE.CanvasTexture, 'clock_heart must be a THREE.CanvasTexture');
-  assert.ok(resinBlock instanceof THREE.CanvasTexture, 'resin_block must be a THREE.CanvasTexture');
-  assert.equal(getVoxelTexture('pale_moss'), paleMoss, 'pale_moss texture must be singleton-cached');
-  assert.equal(getThemeFloorTextureKey('pale_garden'), 'pale_moss', 'pale_garden floor must map to pale_moss');
+  assert.equal(getVoxelTexture('garden_turf'), paleMoss, 'garden_turf texture must be singleton-cached');
+  assert.equal(getThemeFloorTextureKey('thyme_garden'), 'garden_turf', 'thyme_garden floor must map to garden_turf');
 });
 
-test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & Clock Heart Shrine, twisted trees, Eyeblossoms, and disposes cleanly', () => {
+test('Thyme Garden [2] Stage 22 Arena3DBuilder: the clock arch and its beating heart, dandelion clocks, and a clean rebuild', () => {
   const scene = new THREE.Scene();
   const stageManager = {
     currentStage: 1,
@@ -4845,35 +4851,37 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   extendCampaignFor3D(stageManager, waveDirector);
   stageManager.loadStage(22);
 
-  assert.equal(stageManager.stageName, 'Pale Garden');
-  assert.equal(stageManager.theme, 'pale_garden');
-  assert.equal(stageManager.platforms.length, 3, 'Pale Garden must have 3 static Pale Oak bough platforms');
-  assert.equal(stageManager.movingPlatforms.length, 1, 'Pale Garden must have 1 moving Hanging_Moss_Bough bridge');
-  assert.equal(stageManager.movingPlatforms[0].title, 'Hanging_Moss_Bough');
-  assert.equal(refIsOpenEdgeTheme('pale_garden'), false, 'pale_garden is an enclosed haunted forest glade');
+  assert.equal(stageManager.stageName, 'Thyme Garden');
+  assert.equal(stageManager.theme, 'thyme_garden');
+  assert.equal(stageManager.platforms.length, 3, 'Thyme Garden must have 3 static pergola platforms');
+  assert.equal(stageManager.movingPlatforms.length, 1, 'Thyme Garden must have 1 moving Garden_Swing bridge');
+  assert.equal(stageManager.movingPlatforms[0].title, 'Garden_Swing');
+  assert.equal(refIsOpenEdgeTheme('thyme_garden'), false, 'thyme_garden is an enclosed haunted forest glade');
 
   const arena = new Arena3DBuilder(scene, stageManager);
   arena.rebuildForStage();
 
-  assert.ok(arena.paleGardenHeartShrine, 'Pale Garden must construct the Center Clock Heart Shrine');
-  assert.equal(arena.standNeck.visible, false, 'monitor stand neck must be hidden in Pale Garden');
-  const prevRingRot = arena.paleGardenHeartShrine.resinRing.rotation.z;
-  stageManager.stageTime = 0.5;
+  assert.ok(arena.place?.arch && arena.group.getObjectByName('clockArch'), 'the clock arch stands in the middle');
+  assert.ok(arena.place.heads.length >= 6, 'dandelion clocks');
+  assert.equal(arena.standNeck.visible, false, 'no monitor stand in the garden');
+  const { minute, heart, heartMat } = arena.place;
+  const before = minute.rotation.z;
+  stageManager.stageTime = 0.4;
   arena.update(0.25);
-  assert.ok(arena.paleGardenHeartShrine.heartMat.emissiveIntensity >= 0.4, 'Clock Heart emissive must pulse');
-  assert.notEqual(arena.paleGardenHeartShrine.resinRing.rotation.z, prevRingRot, 'Resin ring around Clock Heart must rotate');
+  assert.ok(heartMat.emissiveIntensity > 0.7 && heart.scale.x > 1, 'the heart beats');
+  assert.notEqual(minute.rotation.z, before, 'the minute hand moves');
 
-  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Overworld), Stage 26 (The Far Lands), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
+  // Verify clean rebuild transition to Stage 23 (Ice Caves), Stage 24 (Desert Pyramid Interior), Stage 25 (Overworld), Stage 26 (The Spillover), Stage 27 (The Sift), Stage 28 (Video Studio), Stage 32 (Outside Rocket Corp), and Stage 33 (Rocket Corp HQ)
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
-  assert.equal(arena.paleGardenHeartShrine, null, 'Clock Heart Shrine reference must clear on stage rebuild');
+  assert.equal(arena.place, null, 'a stage that is not one of the places has none');
   stageManager.loadStage(24);
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
   stageManager.loadStage(25);
   assert.equal(stageManager.stageName, 'Overworld');
   stageManager.loadStage(26);
-  assert.equal(stageManager.stageName, 'The Far Lands');
+  assert.equal(stageManager.stageName, 'The Spillover');
   stageManager.loadStage(27);
   assert.equal(stageManager.stageName, 'The Sift');
   stageManager.loadStage(28);
@@ -4884,7 +4892,7 @@ test('Pale Garden [2] Stage 22 Arena3DBuilder: builds Center Ancient Pale Oak & 
   assert.equal(stageManager.stageName, 'Rocket Corp HQ');
 });
 
-test('Pale Garden [3] OldTockRig3D: a dial for a face, a pendulum for a heart, and a dead stop when somebody looks', () => {
+test('Thyme Garden [3] OldTockRig3D: a dial for a face, a pendulum for a heart, and a dead stop when somebody looks', () => {
   const rig = new OldTockRig3D();
   assert.ok(rig.root instanceof THREE.Group);
   assert.ok(rig.eyeL && rig.eyeR && rig.handL && rig.handR && rig.pendulum, 'a clock, with a temper');
@@ -4922,7 +4930,7 @@ test('Pale Garden [3] OldTockRig3D: a dial for a face, a pendulum for a heart, a
   assert.equal(rig.tetherMotes.length, 4, 'four of them');
 });
 
-test('Pale Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blink"), Blink Ambush, Pale Root Snare, Heart-Link Resin Surge, Phase 2 Overdrive, and Defeat', () => {
+test('Thyme Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blink"), Blink Ambush, Root Snare, Heart-Link Heart Surge, Phase 2 Overdrive, and Defeat', () => {
   const creaking = new OldTockBoss(360, 0);
   assert.equal(creaking.type, 'old_tock');
   assert.equal(creaking.name, 'OLD TOCK');
@@ -4977,7 +4985,7 @@ test('Pale Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blin
   assert.equal(playerHits, 1, 'Player in Weeping Blink Ambush path must take damage');
   assert.equal(lastDamage, 26);
 
-  // 3. Attack 1: Pale Root Snare
+  // 3. Attack 1: Root Snare
   creaking.state = 'idle';
   creaking.actionCooldown = 0;
   creaking.update(0.05, 0, mockPlayer, [], null);
@@ -4986,10 +4994,10 @@ test('Pale Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blin
   for (let i = 0; i < 25; i++) {
     creaking.update(0.05, 0, mockPlayer, [], null);
   }
-  assert.ok(creaking.dropResolved, 'Pale Root Snare must resolve');
-  assert.equal(playerHits, 2, 'Grounded player in Pale Root Snare zone must take damage');
+  assert.ok(creaking.dropResolved, 'Root Snare must resolve');
+  assert.equal(playerHits, 2, 'Grounded player in Root Snare zone must take damage');
 
-  // 4. Attack 2: Heart-Link Resin Surge (move player close for resin burst AoE)
+  // 4. Attack 2: Heart-Link Heart Surge (move player close for heart burst AoE)
   creaking.state = 'idle';
   creaking.actionCooldown = 0;
   mockPlayer.x = creaking.x - 60;
@@ -4999,13 +5007,13 @@ test('Pale Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blin
   for (let i = 0; i < 25; i++) {
     creaking.update(0.05, 0, mockPlayer, [], null);
   }
-  assert.ok(creaking.surgeResolved, 'Heart-Link Resin Surge must resolve');
-  assert.equal(playerHits, 3, 'Nearby player in Resin Surge blast must take damage');
+  assert.ok(creaking.surgeResolved, 'Heart-Link Heart Surge must resolve');
+  assert.equal(playerHits, 3, 'Nearby player in Heart Surge blast must take damage');
 
-  // 5. Phase 2 Resin Overdrive at <= 50% HP and final defeat
+  // 5. Phase 2 Overdrive at <= 50% HP and final defeat
   creaking.takeDamage(Math.ceil(creaking.maxHp * 0.52), -1, 300, true);
   creaking.update(0.016, 0, mockPlayer, [], null);
-  assert.equal(creaking.phase, 2, 'Creaking must enter Phase 2 Resin Overdrive at <= 50% HP');
+  assert.equal(creaking.phase, 2, 'Creaking must enter Phase 2 Overdrive at <= 50% HP');
   assert.equal(creaking.isAwakened, true);
 
   creaking.takeDamage(creaking.maxHp, -1, 400, true);
@@ -5013,14 +5021,14 @@ test('Pale Garden [4] OldTockBoss Combat AI Lifecycle: Gaze-Freeze ("Don\'t Blin
   assert.equal(creaking.state, 'defeated');
 });
 
-test('Pale Garden [5] Creative Sandbox, Title Quick-Jump UI & Speech: 3d/index.html & speech3d know Old Tock', () => {
+test('Thyme Garden [5] Creative Sandbox, Title Quick-Jump UI & Speech: 3d/index.html & speech3d know Old Tock', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('value="old_tock"'), '3d/index.html must include old_tock in Creative spawn select');
-  assert.ok(html.includes('value="pale_moss"'), '3d/index.html must include pale_moss in Creative block select');
-  assert.ok(html.includes('value="pale_oak_log"'), '3d/index.html must include pale_oak_log in Creative block select');
+  assert.ok(html.includes('value="garden_turf"'), '3d/index.html must include garden_turf in Creative block select');
+  assert.ok(html.includes('value="garden_beam"'), '3d/index.html must include garden_beam in Creative block select');
   assert.ok(html.includes('value="clock_heart"'), '3d/index.html must include clock_heart in Creative block select');
-  assert.ok(html.includes('data-jump-stage="22">🪵 22: Pale Garden (Old Tock)'), 'Title screen must include Stage 22 Pale Garden quick-jump pill');
+  assert.ok(html.includes('data-jump-stage="22">🕰️ 22: Thyme Garden (Old Tock)'), 'Title screen must include Stage 22 Thyme Garden quick-jump pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must remain immediately before Zero-Day H4C3R');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 
@@ -5103,21 +5111,21 @@ test('AvA 8 Showdown Lake [1] Stage 10 Arena3DBuilder & Title Pill: builds Outer
   );
 });
 
-test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct 16x16 Pixel-Art Textures', () => {
+test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct Textures', () => {
   const creativeBlockKeys = [
     'command_block',
     'obsidian',
     'gold_block',
     'grass_block',
     'cobblestone',
-    'stone_bricks',
+    'vault_drawers',
     'packed_ice',
     'blue_ice',
     'sandstone',
     'chiseled_sandstone',
     'terracotta_orange',
-    'far_lands_stone',
-    'glitch_bedrock',
+    'window_pile',
+    'blank_canvas',
     'sift_grass',
     'sift_wood',
     'siftite_ore',
@@ -5125,20 +5133,21 @@ test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct 16x16
     'crafting_table',
     'tnt_block',
     'lucky_block',
-    'purpur_block',
-    'holystone',
+    'book_spine',
+    'cardboard',
     'rocket_corp_wall',
-    'sculk',
-    'deepslate_tiles',
-    'pale_moss',
-    'pale_oak_log',
+    'star_quilt',
+    'slate_tiles',
+    'garden_turf',
+    'garden_beam',
     'clock_heart',
     'sketch_block',
     'lava'
   ];
 
+  // The blocks of the six places are drawn, not set in pixels: tests/places.test.mjs has them.
   const signatures = new Map();
-  for (const key of creativeBlockKeys) {
+  for (const key of creativeBlockKeys.filter((kind) => !isPlaceTile(kind))) {
     const tex = getVoxelTexture(key);
     assert.ok(tex && tex.isTexture, `${key} must return a valid Three.js CanvasTexture`);
 
@@ -5174,7 +5183,7 @@ test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct 16x16
     }
     signatures.set(key, sig);
   }
-  assert.equal(signatures.size, 30);
+  assert.equal(signatures.size + creativeBlockKeys.filter(isPlaceTile).length, 30);
 });
 
 // ============================================================================
@@ -5319,16 +5328,16 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.html & game3d.js expose Stages 18–34 + Trophy 35 + Sift/Far Lands/Ice/Pyramid/Stronghold/Overworld Blocks + Death Banner', () => {
+test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.html & game3d.js expose Stages 18–34 + Trophy 35 + Sift/Spillover/Ice/Pyramid/Drawing Vault/Overworld Blocks + Death Banner', () => {
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('34 Stages'), '3d/index.html tagline must announce 34 Stages');
-  assert.ok(html.includes('data-jump-stage="18">🏰 18: Stronghold'), '3d/index.html must include Stage 18 Stronghold pill');
-  assert.ok(html.includes('data-jump-stage="19">🐉 19: The End (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
+  assert.ok(html.includes('data-jump-stage="18">🗝️ 18: Drawing Vault'), '3d/index.html must include Stage 18 Drawing Vault pill');
+  assert.ok(html.includes('data-jump-stage="19">🐉 19: The Back Cover (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
   assert.ok(html.includes('data-jump-stage="23">🧊 23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
   assert.ok(html.includes('data-jump-stage="24">🏜️ 24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
   assert.ok(html.includes('data-jump-stage="25">⛏️ 25: Overworld'), '3d/index.html must include Stage 25 Overworld pill');
-  assert.ok(html.includes('data-jump-stage="26">🌀 26: Far Lands'), '3d/index.html must include Stage 26 Far Lands pill');
+  assert.ok(html.includes('data-jump-stage="26">🔢 26: The Spillover'), '3d/index.html must include the Stage 26 pill');
   assert.ok(html.includes('data-jump-stage="27">✨ 27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
   assert.ok(html.includes('data-jump-stage="28">👁️ 28: Video Studio'), '3d/index.html must include Stage 28 Lonelyvision pill');
   assert.ok(html.includes('data-jump-stage="29">🚪 29: Browser Cache'), '3d/index.html must include Stage 29 Ajar pill');
@@ -5337,10 +5346,10 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=15.9"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=16.0"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
-  for (const key of ['grass_block', 'cobblestone', 'stone_bricks', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'far_lands_stone', 'glitch_bedrock', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
+  for (const key of ['grass_block', 'cobblestone', 'vault_drawers', 'packed_ice', 'blue_ice', 'sandstone', 'chiseled_sandstone', 'terracotta_orange', 'window_pile', 'blank_canvas', 'sift_grass', 'sift_wood', 'siftite_ore', 'oak_planks', 'crafting_table']) {
     assert.ok(html.includes(`<option value="${key}">`), `3d/index.html Creative palette must include ${key}`);
   }
 
@@ -5577,7 +5586,7 @@ test('How You Died 3D [2]: Exact cause-of-death attribution across 3D bosses, pr
     game.player.z = 0;
     game.player.hp = 25;
     game.decoratePlayer3D(game.player);
-    game.stageManager.theme = 'the_end';
+    game.stageManager.theme = 'back_cover';
     game.checkPlayerVoidFall();
     assert.equal(game.lastDeathReason, 'The Second Coming fell out of the world');
   } finally {
@@ -5844,14 +5853,12 @@ test('TNT Ground Crater Destruction 3D [4]: Ground TNT slices genuine 3D open ch
   }
 });
 
-test('Stronghold & Outside Rocket Corp 3D [5]: Stage 18 Stronghold End Portal Sanctum & Stage 31 Outside Rocket Corp Skyscraper Plaza build, animate, attribute hazards, and dispose cleanly', () => {
-  assert.equal(getThemeFloorTextureKey('stronghold'), 'stone_bricks', 'Stronghold floor must use stone_bricks 16x16 voxel texture');
+test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & the Skyscraper Plaza of Stage 32 build, animate, attribute hazards, and dispose cleanly', () => {
+  assert.equal(getThemeFloorTextureKey('drawing_vault'), 'vault_floor');
   assert.equal(getThemeFloorTextureKey('rocket_corp_exterior'), 'rocket_plaza_asphalt', 'Outside Rocket Corp floor must use rocket_plaza_asphalt texture');
-  for (const texKey of ['stone_bricks', 'end_portal_frame', 'rocket_plaza_asphalt']) {
-    const tex = getVoxelTexture(texKey);
-    assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
-    assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
-  }
+  assert.equal(getVoxelTexture('rocket_plaza_asphalt').magFilter, THREE.NearestFilter, 'pixel blocks stay crisp');
+  assert.equal(getVoxelTexture('vault_drawers').magFilter, THREE.LinearFilter, 'drawn tiles are smooth');
+  assert.ok(getVoxelTexture('vault_drawers').image.width > 16);
 
   const scene = new THREE.Scene();
   const stageManager = {
@@ -5898,29 +5905,31 @@ test('Stronghold & Outside Rocket Corp 3D [5]: Stage 18 Stronghold End Portal Sa
 
   const arena = new Arena3DBuilder(scene, stageManager);
 
-  // 1. Stage 18: The Stronghold (Before Stage 19: The End)
+  // 1. Stage 18: The Drawing Vault (Before Stage 19: The End)
   stageManager.loadStage(18);
   waveDirector.generateWaveQueue(18);
-  assert.equal(stageManager.stageName, 'The Stronghold');
-  assert.equal(stageManager.theme, 'stronghold');
-  assert.equal(queuedTotal, 16, 'Stage 18 Stronghold wave recipe must queue 16 enemies');
-  assert.equal(stageManager.platforms.length, 3, 'Stronghold must feature Library, End Portal Sanctum, and Iron Prison platforms');
-  assert.equal(stageManager.movingPlatforms.length, 1, 'Stronghold must feature Stone_Brick_Bridge moving platform');
-  assert.equal(stageManager.lavaHazards.length, 1, 'Stronghold must feature 1 bubbling lava pool beneath End Portal Sanctum');
+  assert.equal(stageManager.stageName, 'The Drawing Vault');
+  assert.equal(stageManager.theme, 'drawing_vault');
+  assert.equal(queuedTotal, 16, 'Stage 18 Drawing Vault wave recipe must queue 16 enemies');
+  assert.equal(stageManager.platforms.length, 3, 'Drawing Vault must feature Library, Last Frames, and Iron Prison platforms');
+  assert.equal(stageManager.movingPlatforms.length, 1, 'Drawing Vault must feature Filing_Trolley moving platform');
+  assert.equal(stageManager.lavaHazards.length, 1, 'Drawing Vault must feature 1 bubbling lava pool beneath Last Frames');
 
   arena.rebuildForStage();
-  assert.equal(arena.standNeck.visible, false, 'Stronghold subterranean arena must hide desktop monitor stand neck');
-  assert.ok(arena.strongholdEndPortal?.group, 'Stronghold 3D arena must build central 12-frame End Portal Sanctum');
-  assert.ok(arena.group.children.some((c) => c.name === 'strongholdLibraryWing'), 'Stronghold 3D arena must build West Library Wing');
-  assert.ok(arena.group.children.some((c) => c.name === 'strongholdPrisonCell'), 'Stronghold 3D arena must build East Iron Prison Cell');
-  assert.ok(arena.group.children.some((c) => c.name === 'strongholdEndPortalSanctum'), 'Stronghold 3D arena must attach End Portal Sanctum');
-
-  const prevEyeEmissive = arena.strongholdEndPortal.eyeMat.emissiveIntensity;
-  const prevRiftOpacity = arena.strongholdEndPortal.riftMat.opacity;
+  assert.equal(arena.standNeck.visible, false, 'Drawing Vault subterranean arena must hide desktop monitor stand neck');
+  assert.ok(arena.group.getObjectByName('vaultDoor'), 'the round door');
+  assert.equal(arena.place.locks.length, 12);
+  const { locks, open, shut, bolts } = arena.place;
+  placeLife.reset(18);
   stageManager.stageTime = 0.65;
   arena.update(0.25);
-  assert.notEqual(arena.strongholdEndPortal.eyeMat.emissiveIntensity, prevEyeEmissive, 'Socketed Eyes of Ender must pulse during update');
-  assert.notEqual(arena.strongholdEndPortal.riftMat.opacity, prevRiftOpacity, 'Starry End Portal rift must shimmer during update');
+  assert.ok(locks.every((l) => l.material === shut), 'all locks shut at first');
+  placeLife.locks = 5;
+  placeLife.turn = 1.2;
+  arena.update(0.25);
+  assert.equal(locks.filter((l) => l.material === open).length, 5, 'five locks open');
+  assert.equal(bolts.rotation.z, -1.2, 'and the bolts have turned');
+  placeLife.reset();
 
   // 2. Stage 32: Outside Rocket Corp (Before Stage 33: Rocket Corp HQ)
   stageManager.loadStage(32);
@@ -5933,7 +5942,7 @@ test('Stronghold & Outside Rocket Corp 3D [5]: Stage 18 Stronghold End Portal Sa
   assert.equal(stageManager.laserHazards.length, 1, 'Outside Rocket Corp must feature 1 perimeter security laser gate');
 
   arena.rebuildForStage();
-  assert.equal(arena.strongholdEndPortal, null, 'Stronghold End Portal ref must clear when rebuilding for Outside Rocket Corp');
+  assert.equal(arena.place, null, 'the vault is gone when Outside Rocket Corp is built');
   assert.equal(arena.standNeck.visible, false, 'Outside Rocket Corp exterior plaza must hide desktop monitor stand neck');
   assert.ok(arena.group.children.some((c) => c.name === 'rocketCorpExteriorTower'), 'Outside Rocket Corp 3D arena must build monolithic Rocket Corp HQ Skyscraper');
   assert.ok(arena.group.children.some((c) => c.name === 'rocketCorpGatehouse'), 'Outside Rocket Corp 3D arena must build West Security Gatehouse & boom barrier');
@@ -6107,29 +6116,8 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('The Far Lands 3D [7]: Stage 26 The Far Lands (X: 12,550,821) builds Swiss-Cheese Monolith Wall, Cascades, Jittering Chunks, Overflow Beacon, Glitch Blocks & disposes cleanly', () => {
-  // 1. Verify Far Lands 16x16 voxel textures & theme floor key
-  assert.equal(getThemeFloorTextureKey('far_lands'), 'far_lands_stone', 'Far Lands floor must use far_lands_stone texture');
-  const flTexKeys = ['far_lands_stone', 'glitch_bedrock'];
-  const sigs = new Set();
-  for (const texKey of flTexKeys) {
-    const tex = getVoxelTexture(texKey);
-    assert.ok(tex && tex.image, `getVoxelTexture('${texKey}') must return a valid CanvasTexture`);
-    assert.equal(tex.magFilter, THREE.NearestFilter, `${texKey} texture must use crisp NearestFilter`);
-    const ops = [];
-    const mockCtx = {
-      fillStyle: '#000',
-      fillRect(x, y, w, h) {
-        ops.push(`${this.fillStyle}@${x},${y},${w},${h}`);
-      }
-    };
-    drawPixelBlock(mockCtx, texKey);
-    const sig = ops.join('|');
-    assert.ok(!sigs.has(sig), `${texKey} must produce a visually unique 16x16 pixel texture`);
-    sigs.add(sig);
-  }
-  assert.equal(sigs.size, 2);
-
+test('The Spillover 3D [7]: Stage 26 builds the torn counter, falling digits, stray windows and loose files, and disposes cleanly', () => {
+  assert.equal(getThemeFloorTextureKey('spillover'), 'window_floor');
   const scene = new THREE.Scene();
   const stageManager = {
     currentStage: 1,
@@ -6173,57 +6161,52 @@ test('The Far Lands 3D [7]: Stage 26 The Far Lands (X: 12,550,821) builds Swiss-
   extendCampaignFor3D(stageManager, waveDirector);
   const arena = new Arena3DBuilder(scene, stageManager);
 
-  // 2. Load Stage 26: The Far Lands (immediately after Stage 25 Overworld Village)
+  // 2. Load Stage 26: The Spillover (immediately after Stage 25 Overworld Village)
   stageManager.loadStage(26);
   waveDirector.generateWaveQueue(26);
-  assert.equal(stageManager.stageName, 'The Far Lands');
-  assert.equal(stageManager.theme, 'far_lands');
-  assert.equal(waveDirector.spawnQueue.length, 1, 'Stage 26 The Far Lands must queue the Long Error boss');
+  assert.equal(stageManager.stageName, 'The Spillover');
+  assert.equal(stageManager.theme, 'spillover');
+  assert.equal(waveDirector.spawnQueue.length, 1, 'Stage 26 The Spillover must queue the Long Error boss');
   assert.equal(waveDirector.spawnQueue[0]?.type, 'long_error', 'Stage 26 must queue long_error');
   assert.equal(stageManager.platforms.length, 3);
   assert.equal(stageManager.movingPlatforms.length, 2);
-  assert.equal(stageManager.movingPlatforms[0].title, 'Jitter_Chunk_Alpha');
+  assert.equal(stageManager.movingPlatforms[0].title, 'Stuck_Window_A');
   assert.equal(stageManager.movingPlatforms[0].axis, 'x');
-  assert.equal(stageManager.movingPlatforms[1].title, 'Drifting_Strata_Beta');
+  assert.equal(stageManager.movingPlatforms[1].title, 'Stuck_Window_B');
   assert.equal(stageManager.movingPlatforms[1].axis, 'y');
-  assert.equal(FAR_LANDS_GLITCH_BLOCKS.length, 5, 'FAR_LANDS_GLITCH_BLOCKS must define 5 glitch voxel blocks');
-  assert.ok(FAR_LANDS_GLITCH_BLOCKS.some((b) => b.texKey === 'tnt_block' && b.armedOnHit), 'Far Lands must include hit-ignitable TNT');
-  assert.ok(FAR_LANDS_GLITCH_BLOCKS.some((b) => b.texKey === 'lucky_block'), 'Far Lands must include a Lucky Block');
+  assert.equal(SPILLOVER_BLOCKS.length, 5, 'SPILLOVER_BLOCKS must define 5 glitch voxel blocks');
+  assert.ok(SPILLOVER_BLOCKS.some((b) => bursts(b.texKey) && b.armedOnHit), 'one of them bursts when hit');
+  assert.ok(SPILLOVER_BLOCKS.some((b) => opens(b.texKey) && b.armedOnHit), 'and one opens');
 
   // 3. Build 3D arena & verify landmarks + live animations
   arena.rebuildForStage();
-  assert.equal(arena.standNeck.visible, false, 'Far Lands biome must hide desktop monitor stand neck');
-  assert.ok(arena.group.getObjectByName('farLandsMonolithWall'), 'Far Lands 3D arena must build Swiss-cheese monolith wall');
-  assert.ok(arena.group.getObjectByName('farLandsCascades'), 'Far Lands 3D arena must build water & lava cascades');
-  assert.ok(arena.group.getObjectByName('farLandsCoordBeacon'), 'Far Lands 3D arena must build X: 12,550,821 overflow beacon');
-  assert.equal(arena.farLandsJitterChunks.length, 12, 'Far Lands 3D arena must build 12 floating jittering chunk slices');
-  assert.ok(arena.farLandsCascades.length >= 2, 'Far Lands 3D arena must animate water & lava cascades');
-  assert.ok(arena.farLandsBeacon?.glitchRing, 'Far Lands beacon must include rotating glitch ring');
-
-  const prevChunkX = arena.farLandsJitterChunks[0].mesh.position.x;
-  const prevRingZ = arena.farLandsBeacon.glitchRing.rotation.z;
+  assert.equal(arena.standNeck.visible, false, 'Spillover biome must hide desktop monitor stand neck');
+  assert.ok(arena.group.getObjectByName('tornCounter'), 'the counter that ran out of room');
+  assert.ok(arena.place.falls.length >= 3, 'digits pour down');
+  assert.equal(arena.place.strays.length, 9, 'windows that lost their place');
+  const strayX = arena.place.strays[1].mesh.position.x;
+  const zeroY = arena.place.zeros[0].position.y;
+  const poured = arena.place.falls[0].map?.offset.y;
   stageManager.stageTime = 0.85;
   arena.update(0.25);
-  assert.notEqual(arena.farLandsJitterChunks[0].mesh.position.x, prevChunkX, 'Far Lands floating chunks must jitter during update');
-  assert.notEqual(arena.farLandsBeacon.glitchRing.rotation.z, prevRingZ, 'Far Lands overflow beacon ring must rotate during update');
+  assert.notEqual(arena.place.strays[1].mesh.position.x, strayX, 'stray windows stutter');
+  assert.notEqual(arena.place.zeros[0].position.y, zeroY, 'the zeros fall out');
+  assert.notEqual(arena.place.falls[0].map?.offset.y, poured);
 
-  // 4. Verify Game3D spawns FAR_LANDS_GLITCH_BLOCKS in far_lands theme
-  const { game } = createHeadlessGame3DHarness('far_lands');
+  // 4. Verify Game3D spawns SPILLOVER_BLOCKS in spillover theme
+  const { game } = createHeadlessGame3DHarness('spillover');
   game.spawnStageVoxelProps3D();
-  assert.equal(game.creativeBlocks.length, FAR_LANDS_GLITCH_BLOCKS.length, 'Game3D must spawn 5 Far Lands glitch voxel blocks');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'far_lands_stone'), 'Far Lands props must include far_lands_stone');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'glitch_bedrock'), 'Far Lands props must include glitch_bedrock');
-  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'tnt_block' && b.fuseTimer === null), 'Far Lands TNT must wait unlit until struck');
+  assert.equal(game.creativeBlocks.length, SPILLOVER_BLOCKS.length, 'Game3D must spawn 5 Spillover glitch voxel blocks');
+  assert.deepEqual(game.creativeBlocks.map((b) => b.texKey), SPILLOVER_BLOCKS.map((b) => b.texKey));
+  assert.ok(game.creativeBlocks.some((b) => b.texKey === 'zip_bomb' && b.fuseTimer === null), 'the zip file waits until struck');
   verifyDisposeHierarchy(game.dynamicGroup, false);
 
-  // 5. Transition to Stage 27 (The Sift) clears Far Lands refs cleanly
+  // 5. Transition to Stage 27 (The Sift) clears Spillover refs cleanly
   stageManager.loadStage(27);
   assert.equal(stageManager.stageName, 'The Sift');
   assert.equal(stageManager.theme, 'the_sift');
   arena.rebuildForStage();
-  assert.equal(arena.farLandsJitterChunks.length, 0, 'Far Lands jitter chunks must clear on rebuild');
-  assert.equal(arena.farLandsCascades.length, 0, 'Far Lands cascades must clear on rebuild');
-  assert.equal(arena.farLandsBeacon, null, 'Far Lands beacon ref must clear on rebuild');
+  assert.equal(arena.place, null, 'nothing of the place is left');
 
   verifyDisposeHierarchy(arena.group, true);
 });
@@ -6294,7 +6277,7 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   extendCampaignFor3D(stageManager, waveDirector);
   const arena = new Arena3DBuilder(scene, stageManager);
 
-  // 2. Load Stage 27: The Sift (immediately after Stage 26 The Far Lands)
+  // 2. Load Stage 27: The Sift (immediately after Stage 26 The Spillover)
   stageManager.loadStage(27);
   waveDirector.generateWaveQueue(27);
   assert.equal(stageManager.stageName, 'The Sift');
@@ -6397,7 +6380,7 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
   assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
   assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6456,7 +6439,7 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Nobody & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=12.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=12.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.nobody_boss, '🎩 NOBODY');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('nobody_boss'), 'shout');
@@ -6663,7 +6646,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=12.4');
+  const mod = await import('../3d/js/speech3d.js?v=12.5');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6714,12 +6697,12 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=15.9');
+  const game3dModule = await import('../3d/js/game3d.js?v=16.0');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
     const sign = { dispose: () => { signFreed = true; } };
-    const shared = getVoxelTexture('sculk');
+    const shared = getVoxelTexture('star_quilt');
     const originalDispose = shared.dispose;
     shared.dispose = () => { sharedFreed = true; };
     const meshes = [{ material: { map: sign, dispose() {} } }, { material: { map: shared, dispose() {} } }];
@@ -6745,7 +6728,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.6');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=2.7');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6793,9 +6776,9 @@ test('Combo cam 3D: the camera swings low beside the fighters with a tighter len
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.6');
-  const { combat } = await import('../js/systems/combat.js?v=11.3');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=2.7');
+  const { combat } = await import('../js/systems/combat.js?v=11.4');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('lava_core');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
@@ -6821,9 +6804,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.3');
-  const { audio } = await import('../js/engine/audio.js?v=11.3');
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
+  const { particles } = await import('../js/engine/particles.js?v=11.4');
+  const { audio } = await import('../js/engine/audio.js?v=11.4');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6910,7 +6893,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.3');
+  const { particles } = await import('../js/engine/particles.js?v=11.4');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6979,7 +6962,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=11.3');
+  const { particles } = await import('../js/engine/particles.js?v=11.4');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7032,7 +7015,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.4');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=2.5');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7066,9 +7049,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=11.3');
+  const { Zombie } = await import('../js/entities/zombies.js?v=11.4');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.5');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=3.6');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7265,7 +7248,7 @@ test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes 
   verifyDisposeHierarchy(rig.root, false);
 
   // Game3D factory + Trophy Room miniature + Creative UI & CSS styling
-  const { game } = createHeadlessGame3DHarness('far_lands');
+  const { game } = createHeadlessGame3DHarness('spillover');
   const boss = new LongErrorBoss(320, 0);
   const builtRig = game.createEnemyRig3D(boss);
   assert.ok(builtRig instanceof LongErrorRig3D, 'Game3D.createEnemyRig3D must return LongErrorRig3D');
@@ -7295,7 +7278,7 @@ test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes 
   // Creative spawn option + quick-jump pill + CSS boss health bar classes
   const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
   assert.ok(html3d.includes('value="long_error"'), '3d/index.html must include long_error in Creative spawn select');
-  assert.ok(html3d.includes('data-jump-stage="26">🌀 26: Far Lands (The Long Error)'), '3d/index.html Stage 26 pill must advertise The Long Error');
+  assert.ok(html3d.includes('data-jump-stage="26">🔢 26: The Spillover (The Long Error)'), '3d/index.html Stage 26 pill must advertise The Long Error');
   const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
   const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
   assert.ok(css3d.includes('.long-error-boss'), '3d/css/style3d.css must style long-error-boss health bar');
@@ -7308,7 +7291,7 @@ test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes 
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'chunk_slam' }), /Chunk of Screen/);
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=12.4');
+  const speechMod = await import('../3d/js/speech3d.js?v=12.5');
   assert.ok(speechMod.SPEAKER_BADGES.long_error, 'SPEAKER_BADGES must define long_error');
   assert.ok(speechMod.BANTER_CHAINS.boss_long_error_intro, 'BANTER_CHAINS must define boss_long_error_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -7358,7 +7341,7 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
     verifyDisposeHierarchy(fbMesh, false);
 
     // Game3D factory + syncChefExtras3D + stomp telegraph ring + trophy miniature
-    const { game } = createHeadlessGame3DHarness('stronghold');
+    const { game } = createHeadlessGame3DHarness('drawing_vault');
     const boss = new ChefScorchBoss(260, 0);
     const built = game.createEnemyRig3D(boss);
     assert.ok(built instanceof ChefScorchRig3D, 'Game3D.createEnemyRig3D must return ChefScorchRig3D');
@@ -7406,7 +7389,7 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.chef-scorch-boss') && css3d.includes('.chef-boss-pill'));
     assert.ok(css2d.includes('.chef-scorch-boss') && css2d.includes('.chef-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=2.9');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=3.0');
     assert.ok(BOSS_WEIGHT_TURN_RATES.chef_scorch > 0, 'BOSS_WEIGHT_TURN_RATES must define chef_scorch');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);

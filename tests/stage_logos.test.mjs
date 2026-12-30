@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOSS_STAGES, DoorSign, EPILOGUE_LOGO, drawLogo, drawMural, drawWallBand, logoSVG, logoShapes } from '../3d/js/stage_logos.js?v=1.5';
-import { CHAPTERS, ROUTE } from '../3d/js/route.js?v=1.5';
-import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.4';
+import { BOSS_STAGES, DoorSign, EPILOGUE_LOGO, drawLogo, drawMural, drawWallBand, logoSVG, logoShapes } from '../3d/js/stage_logos.js?v=1.6';
+import { CHAPTERS, ROUTE } from '../3d/js/route.js?v=1.6';
+import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.5';
 
 const stages = [...ROUTE.map((r) => r.stage), EPILOGUE_LOGO];
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };

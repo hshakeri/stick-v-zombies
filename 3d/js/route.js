@@ -44,17 +44,17 @@ const scenes = [
   ['Film Set', 'The new ending has a beret, a fuse and a very short temper.', 'Leave the landing ring early. Strike when he comes down.', lure(2), guard(25)],
   ['Cat Archive', 'A giant paw pins the timeline. The real cat is asleep at home.', 'Roll through the paw sweep. Move off the pounce marker.', ending(), guard(25)],
   ['Lucky Dimension', 'A golden ball falls out of the film. It bounces three times.', 'Count the three bounces. Stand between the landing rings.', lure(2), guard(30)],
-  ['Stronghold', 'The last bounce cracks a vault. Your key fits the door inside.', 'Cross on the bridge. Leave room to retreat from the lava.', mix(6), answer(5)],
+  ['Drawing Vault', 'The last bounce cracks a vault full of lost drawings. Your key fits its round door.', 'Cross on the trolley. Leave room to retreat from the hot wax.', mix(6), answer(5)],
 
-  ['The End', 'A dragon folded from torn pages guards one tiny scrap.', 'Move out of the breath trail. Strike on the low pass.', ending(), guard(35)],
-  ['The Aether', 'The scrap is blank. Up here you can hear a tune coming from it.', 'Fight near the middle of an island. Save a jump for the return.', answer(6), dodge(2)],
-  ['Ancient City', 'A single note wakes the whole city. A second one wakes its guard.', 'Move across the warning line. Punish the pause after the blast.', dodge(1), lure(2)],
-  ['Pale Garden', 'Every time the tune stops, the old clock takes a step.', 'Face the clock. Strike before you turn away.', ending(), guard(25)],
+  ['The Back Cover', 'The pages run out here. A dragon folded from the torn ones guards a tiny scrap.', 'Move out of the breath trail. Strike on the low pass.', ending(), guard(35)],
+  ['The Updraft', 'The scrap is blank. Up here you can hear a tune coming from it.', 'Fight near the middle of the cloud. Save a jump for the return.', answer(6), dodge(2)],
+  ['Hushabye City', 'A single note wakes the whole city. A second one wakes its guard.', 'Move across the warning line. Punish the pause after the blast.', dodge(1), lure(2)],
+  ['Thyme Garden', 'Every time the tune stops, the old clock takes a step.', 'Face the clock. Strike before you turn away.', ending(), guard(25)],
   ['Ice Caves', 'The last note is frozen in the wall. Inside it, one grain of sand.', 'Let them close in. Roll through the warning twice.', dodge(2), answer(5)],
 
   ['Desert Pyramid', 'That grain belongs to a drawing of a desert. The ink is still wet.', 'Stay clear of the blue tile. Hit TNT from a safe distance.', arena(6), guard(20)],
   ['Overworld', 'A village is drawing itself back in, one roof at a time.', 'Face the minecart and strike it into the crowd.', toy('Kick the minecart'), mix(7)],
-  ['The Far Lands', 'The pencil line runs off the edge. Something pulls from the other end.', 'Watch where the rift opens. Roll as the attacker returns.', ending(), guard(35)],
+  ['The Spillover', 'The pencil line runs off the edge of the screen. Something pulls from the other end.', 'Watch where the rift opens. Roll as the attacker returns.', ending(), guard(35)],
   ['The Sift', 'The chime plays your tune. For the first time, someone plays it back.', 'Face the Tide Chime and strike it when enemies gather.', toy('Ring the Tide Chime'), arena(9)],
 
   ['Video Studio', 'Your missing frame just went live. The viewer count is one.', 'Hit Pause to freeze the crowd. Reposition before it thaws.', dodge(2), answer(4)],

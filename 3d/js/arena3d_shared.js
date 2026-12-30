@@ -5,7 +5,7 @@
 // keep importing from arena3d.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { SIFT_TIDES } from './stage_toy_fx.js?v=2.4';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=2.5';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 export const EMPTY_MONITOR_BEAT = Object.freeze({});
@@ -43,7 +43,7 @@ export const ARENA_HALF_Z = 380;
 export const ISLAND_FLOOR_BOUNDS = Object.freeze({ halfX: 980, halfZ: 380 });
 
 export function isFloatingIslandTheme(theme) {
-  return theme === 'the_end' || theme === 'aether' || theme === 'cloud_cache' || theme === 'lucky_orb';
+  return theme === 'back_cover' || theme === 'updraft' || theme === 'cloud_cache' || theme === 'lucky_orb';
 }
 
 export function isOpenEdgeTheme(theme) {

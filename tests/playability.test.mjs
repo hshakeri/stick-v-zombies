@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.0';
-import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.5';
-import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.6';
-import { SaveSystem } from '../js/systems/save.js?v=11.3';
-import { Player } from '../js/entities/player.js?v=11.3';
-import { CampaignRoute } from '../3d/js/route_ui.js?v=2.3';
+import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.1';
+import { ENEMY_HIT_DEPTH, PLAYER_HIT_DEPTH, filterTargetsByDepth, wrapMeleeFeedback } from '../3d/js/game_feel.js?v=3.6';
+import { ComboCam, wrapComboFinisher } from '../3d/js/combo_cam.js?v=2.7';
+import { SaveSystem } from '../js/systems/save.js?v=11.4';
+import { Player } from '../js/entities/player.js?v=11.4';
+import { CampaignRoute } from '../3d/js/route_ui.js?v=2.4';
 import { ENCORES } from '../3d/js/encore.js?v=1.0';
-import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.5';
+import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.6';
 
 test('a close-up releases near a hot pool or live laser without changing combat time', () => {
   function shot(stage, x = 0) {

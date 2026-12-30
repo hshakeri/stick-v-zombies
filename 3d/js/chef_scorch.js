@@ -1,9 +1,9 @@
 // ============================================================================
-// Stick vs Zombies — CHEF SCORCH (secret boss of the Stronghold)
+// Stick vs Zombies — CHEF SCORCH (secret boss of the Drawing Vault)
 // Zero Three.js: shared by the 2D canvas and the 3D edition. The drawings are in
 // 2d/chef2d.js and chef_rig3d.js.
 //
-// The castle's cook caught fire one service and never noticed. Three dishes:
+// The vault's cook caught fire one service and never noticed. Three dishes:
 //   1. Potato Mash (`stomp_windup` -> `stomp_leap` -> `stomp_slam`):
 //      a high jump that lands flat, with a telegraphed ring; in phase 2 two
 //      flaming meatballs roll out of the landing.
@@ -16,18 +16,18 @@
 // waves his ladle and offers everyone soup.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.3';
-import { audio } from '../../js/engine/audio.js?v=11.3';
-import { speech3d as speech } from './speech3d.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=11.3';
-import { FACING_DEADZONE } from './crowd_motion.js?v=2.5';
+import { particles } from '../../js/engine/particles.js?v=11.4';
+import { audio } from '../../js/engine/audio.js?v=11.4';
+import { speech3d as speech } from './speech3d.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=11.4';
+import { FACING_DEADZONE } from './crowd_motion.js?v=2.6';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=2.9';
+} from './boss_motion.js?v=3.0';
 
 const LEFT = -960;
 const RIGHT = 960;

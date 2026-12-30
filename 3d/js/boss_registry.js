@@ -97,7 +97,7 @@ const BOSS_ROWS = [
     trophy: { label: 'OLD TOCK', icon: 'OT', color: '#f97316' },
     death: 'The Second Coming blinked and was ambushed by Old Tock',
     deathBy: [
-      [/root/, "The Second Coming was snared by Old Tock's Pale Roots"],
+      [/root/, "The Second Coming was snared by Old Tock's roots"],
       [/surge/, "The Second Coming was overwhelmed by Old Tock's Heart Surge"]
     ]
   },

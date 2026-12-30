@@ -12,12 +12,12 @@
 //   Hazard Sign    the shock jumps on to the next one
 //   Vira-Blades    quick cuts that charge the Awakening
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.3';
-import { particles } from '../../js/engine/particles.js?v=11.3';
-import { weapons } from '../../js/entities/weapons.js?v=11.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.3';
-import { combat } from '../../js/systems/combat.js?v=11.3';
-import { chefState } from './chef_scorch.js?v=2.8';
+import { audio } from '../../js/engine/audio.js?v=11.4';
+import { particles } from '../../js/engine/particles.js?v=11.4';
+import { weapons } from '../../js/entities/weapons.js?v=11.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.4';
+import { combat } from '../../js/systems/combat.js?v=11.4';
+import { chefState } from './chef_scorch.js?v=2.9';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 
 const arm = (name, job, note, damage, range, knockback, cooldown, more = {}) => Object.freeze({ name, job, note, damage, range, knockback, cooldown, slashArc: Math.PI, stun: 0, ...more });

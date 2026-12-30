@@ -7,6 +7,9 @@
 // arena3d.js repaints this only when the stage or the mission changes.
 // ============================================================================
 
+import { paintPlaceWall } from './place_walls.js?v=1.0';
+import { PLACE_LOOKS } from './place_looks.js?v=1.0';
+
 const HEADER_H = 128;
 
 function hash(i, j = 0) {
@@ -443,6 +446,8 @@ function trophy(ctx, w, h) {
   ctx.fillRect(0, h - 74, w, 74);
 }
 
+const PLACE_WALLS = Object.fromEntries(Object.entries(PLACE_LOOKS).map(([theme, { back, frame, air, title }]) => [theme, { back, frame, air, title, paint: paintPlaceWall(theme) }]));
+
 /** theme -> { back: screen colour, frame: bezel hex, air: sky and fog hex, title: heading colour, paint }. */
 export const STORY_MONITORS = Object.freeze({
   desktop: { back: '#08305f', frame: 0x0f172a, air: 0x0b1a33, title: '#8fdcff', paint: desktop },
@@ -461,6 +466,7 @@ export const STORY_MONITORS = Object.freeze({
   film_set: { back: '#2a1626', frame: 0x5a2436, air: 0x1c1224, title: '#ffb58a', paint: filmSet },
   giant_cat: { back: '#2b1710', frame: 0x6d4022, air: 0x22130b, title: '#ffcf96', paint: giantCat },
   lucky_orb: { back: '#331a49', frame: 0xc8951a, air: 0x21112d, title: '#ffe06b', paint: luckyOrb },
+  ...PLACE_WALLS,
   zero_day: { back: '#060a14', frame: 0x0b2b38, air: 0x060a14, title: '#67e8f9', paint: zeroDay },
   trophy: { back: '#071c3c', frame: 0xd6a92c, air: 0x041838, title: '#ffd54a', paint: trophy }
 });

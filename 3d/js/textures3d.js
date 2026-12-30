@@ -1,4 +1,6 @@
 import * as THREE from '../lib/three.module.min.js';
+import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.0';
+import { PLACE_LOOKS } from './place_looks.js?v=1.0';
 
 const TEXTURE_CACHE = new Map();
 
@@ -23,15 +25,16 @@ export function getVoxelTexture(kind, repeatX = 1, repeatY = 1) {
   if (TEXTURE_CACHE.has(key)) return TEXTURE_CACHE.get(key);
 
   const canvas = document.createElement('canvas');
-  canvas.width = 16;
-  canvas.height = 16;
+  const smooth = isPlaceTile(kind); // the six places are drawn, the rest is pixel blocks
+  canvas.width = canvas.height = smooth ? 128 : 16;
   const ctx = canvas.getContext('2d');
-  drawPixelBlock(ctx, kind);
+  if (smooth) paintPlaceTile(ctx, kind, 0, 0, 128);
+  else drawPixelBlock(ctx, kind);
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.magFilter = THREE.NearestFilter;
+  tex.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
   // Mipmapped min filter keeps the pixel look up close but stops distant floors shimmering.
-  tex.minFilter = THREE.NearestMipmapLinearFilter;
+  tex.minFilter = smooth ? THREE.LinearMipmapLinearFilter : THREE.NearestMipmapLinearFilter;
   tex.anisotropy = 4;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -434,83 +437,6 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(13, 7, 1, 3);
       break;
     }
-    case 'end_stone': {
-      fillNoisyPixels(ctx, '#dce39c', 0.14, 230);
-      for (let i = 0; i < 14; i++) {
-        const x = (i * 7 + 2) % 14;
-        const y = (i * 5 + 1) % 14;
-        ctx.fillStyle = i % 2 === 0 ? '#b5bc76' : '#eaefb4';
-        ctx.fillRect(x, y, 2, 2);
-      }
-      drawBevelBorder(ctx, '#eef2be', '#9ca362');
-      break;
-    }
-    case 'purpur_block': {
-      fillNoisyPixels(ctx, '#a879a8', 0.1, 235);
-      for (let qy = 0; qy < 16; qy += 4) {
-        for (let qx = 0; qx < 16; qx += 4) {
-          ctx.fillStyle = '#d8b4d8';
-          ctx.fillRect(qx, qy, 4, 1);
-          ctx.fillRect(qx, qy, 1, 4);
-          ctx.fillStyle = '#6b426b';
-          ctx.fillRect(qx, qy + 3, 4, 1);
-          ctx.fillRect(qx + 3, qy, 1, 4);
-          if (((qx + qy) / 4) % 2 === 1) {
-            ctx.fillStyle = '#b589b5';
-            ctx.fillRect(qx + 1, qy + 1, 2, 2);
-          }
-        }
-      }
-      break;
-    }
-    case 'end_portal': {
-      fillNoisyPixels(ctx, '#06030f', 0.12, 238);
-      const starCols = ['#e879f9', '#38bdf8', '#c084fc', '#ffffff'];
-      for (let i = 0; i < 12; i++) {
-        ctx.fillStyle = starCols[i % starCols.length];
-        ctx.fillRect((i * 5 + 3) % 15, (i * 9 + 2) % 15, 1, 1);
-      }
-      break;
-    }
-    case 'aether_grass': {
-      fillNoisyPixels(ctx, '#38d9a9', 0.14, 240);
-      drawBevelBorder(ctx, '#63e6be', '#12b886');
-      ctx.fillStyle = '#ffd43b';
-      ctx.fillRect(3, 4, 2, 1);
-      ctx.fillRect(11, 9, 2, 1);
-      ctx.fillStyle = '#96f2d7';
-      ctx.fillRect(6, 12, 3, 1);
-      break;
-    }
-    case 'holystone': {
-      paintPixelMap(ctx, [
-        '3332033332033320',
-        '3442034432034320',
-        '2211023321022110',
-        '0000101100100001',
-        '3320334432033432',
-        '4420344321034432',
-        '2110221105602211',
-        '0015600016510000',
-        '3325333201033432',
-        '4320344203324431',
-        '2110233103422210',
-        '0001011056210001',
-        '3432033263103342',
-        '4431034200013442',
-        '2210122103322211',
-        '0100001002110010'
-      ], {
-        '0': '#64748b',
-        '1': '#94a3b8',
-        '2': '#cbd5e1',
-        '3': '#e2e8f0',
-        '4': '#f8fafc',
-        '5': '#eab308',
-        '6': '#fef08a'
-      });
-      break;
-    }
     case 'rocket_corp_floor': {
       fillNoisyPixels(ctx, '#cbd5e1', 0.06, 250);
       drawBevelBorder(ctx, '#f1f5f9', '#64748b');
@@ -575,36 +501,7 @@ export function drawPixelBlock(ctx, kind) {
       }
       break;
     }
-    case 'sculk': {
-      paintPixelMap(ctx, [
-        '2100122100121001',
-        '1231011002310012',
-        '0153000123421001',
-        '0021010012100120',
-        '1000134100010252',
-        '2100246201000131',
-        '1210123100121000',
-        '0001000012342001',
-        '0123100123531012',
-        '1245201001210023',
-        '0123100010001242',
-        '0001001231001363',
-        '1000012452100131',
-        '2101001231010010',
-        '1232100010021001',
-        '0121001100122100'
-      ], {
-        '0': '#030b12',
-        '1': '#061621',
-        '2': '#0b2636',
-        '3': '#0e4f68',
-        '4': '#06b6d4',
-        '5': '#22d3ee',
-        '6': '#a5f3fc'
-      });
-      break;
-    }
-    case 'deepslate_tiles': {
+    case 'slate_tiles': {
       fillNoisyPixels(ctx, '#2f3744', 0.1, 265);
       const courses = [
         { y: 0, joints: [7, 15] },
@@ -626,130 +523,6 @@ export function drawPixelBlock(ctx, kind) {
           ctx.fillRect((jx + 15) % 16, y + 1, 1, 2);
         }
       }
-      break;
-    }
-    case 'reinforced_deepslate': {
-      fillNoisyPixels(ctx, '#1b222c', 0.12, 270);
-      ctx.fillStyle = '#d6d3c4';
-      ctx.fillRect(0, 0, 16, 3);
-      ctx.fillRect(0, 13, 16, 3);
-      ctx.fillStyle = '#a8a29e';
-      ctx.fillRect(3, 1, 2, 2);
-      ctx.fillRect(11, 1, 2, 2);
-      ctx.fillRect(3, 13, 2, 2);
-      ctx.fillRect(11, 13, 2, 2);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(2, 6, 3, 4);
-      ctx.fillRect(11, 6, 3, 4);
-      ctx.fillStyle = '#67e8f9';
-      ctx.fillRect(3, 7, 1, 2);
-      ctx.fillRect(12, 7, 1, 2);
-      break;
-    }
-    case 'pale_moss': {
-      paintPixelMap(ctx, [
-        '2332123443212332',
-        '3443212343101233',
-        '2332101221112343',
-        '1221222112323442',
-        '2343343223432331',
-        '3454344312321121',
-        '2343223201110012',
-        '1121112112221233',
-        '1232233223432344',
-        '2343345434431233',
-        '2332234322320122',
-        '1121012111100123',
-        '2232123322212343',
-        '3443234543323442',
-        '2332123432212231',
-        '1121011211001121'
-      ], {
-        '0': '#646c75',
-        '1': '#7c858e',
-        '2': '#969fa8',
-        '3': '#aeb7c0',
-        '4': '#c7cfd7',
-        '5': '#e2e8f0'
-      });
-      break;
-    }
-    case 'pale_oak_log': {
-      paintPixelMap(ctx, [
-        '1342023431024431',
-        '1342023421024321',
-        '0231012320123320',
-        '0232102310134310',
-        '1343101210244210',
-        '1443200011243201',
-        '1342100021133101',
-        '0232101232022102',
-        '0233212342012213',
-        '1344212443101223',
-        '1343201343100012',
-        '0232101232010012',
-        '0122112331012223',
-        '1233212442123433',
-        '1344201343123442',
-        '1233101232112332'
-      ], {
-        '0': '#2d3138',
-        '1': '#494f59',
-        '2': '#68707c',
-        '3': '#88919e',
-        '4': '#aeb6c2'
-      });
-      break;
-    }
-    case 'pale_oak_leaves': {
-      fillNoisyPixels(ctx, '#888e96', 0.2, 285);
-      drawBevelBorder(ctx, '#a8aeb6', '#5e646c');
-      ctx.fillStyle = '#535860';
-      ctx.fillRect(3, 4, 2, 2);
-      ctx.fillRect(10, 6, 2, 2);
-      ctx.fillRect(6, 11, 2, 2);
-      break;
-    }
-    case 'clock_heart': {
-      paintPixelMap(ctx, [
-        '1210210340120121',
-        '1201200453021021',
-        '0102103564012010',
-        '0112034675302110',
-        '1221045786401221',
-        '1210357898640121',
-        '0000124798520000',
-        '0011103687401110',
-        '0122035798630220',
-        '1210046898740011',
-        '1201035787530101',
-        '0102104676401200',
-        '0112103564301210',
-        '1221000453001221',
-        '1210210340120121',
-        '0110220030220110'
-      ], {
-        '0': '#1f2228',
-        '1': '#323640',
-        '2': '#4a505c',
-        '3': '#9a3412',
-        '4': '#c2410c',
-        '5': '#ea580c',
-        '6': '#f97316',
-        '7': '#fb923c',
-        '8': '#fde047',
-        '9': '#fef9c3'
-      });
-      break;
-    }
-    case 'resin_block': {
-      fillNoisyPixels(ctx, '#ea580c', 0.16, 295);
-      drawBevelBorder(ctx, '#fdba74', '#9a3412');
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(3, 3, 4, 3);
-      ctx.fillRect(9, 9, 4, 3);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(4, 4, 2, 1);
       break;
     }
     // Stages 28 to 31, in the colours of our_apps.js
@@ -920,59 +693,6 @@ export function drawPixelBlock(ctx, kind) {
       drawBevelBorder(ctx, '#3b82f6', '#1d4ed8');
       break;
     }
-    case 'stone_bricks': {
-      fillNoisyPixels(ctx, '#6e7681', 0.12, 425);
-      // Horizontal & staggered vertical stone-brick mortar joints
-      ctx.fillStyle = '#363b42';
-      ctx.fillRect(0, 0, 16, 1);
-      ctx.fillRect(0, 7, 16, 1);
-      ctx.fillRect(0, 15, 16, 1);
-      ctx.fillRect(7, 0, 1, 7);
-      ctx.fillRect(15, 0, 1, 7);
-      ctx.fillRect(3, 8, 1, 7);
-      ctx.fillRect(11, 8, 1, 7);
-      // Top bevel highlights per brick
-      ctx.fillStyle = '#9ca3af';
-      ctx.fillRect(1, 1, 5, 1);
-      ctx.fillRect(9, 1, 5, 1);
-      ctx.fillRect(5, 9, 5, 1);
-      ctx.fillRect(13, 9, 2, 1);
-      // Stronghold cracks & mossy patches
-      ctx.fillStyle = '#272b30';
-      ctx.fillRect(4, 3, 1, 3);
-      ctx.fillRect(5, 5, 1, 2);
-      ctx.fillRect(13, 11, 1, 3);
-      ctx.fillStyle = '#3f6212';
-      ctx.fillRect(1, 5, 2, 2);
-      ctx.fillRect(8, 13, 2, 2);
-      ctx.fillStyle = '#65a30d';
-      ctx.fillRect(1, 5, 1, 1);
-      ctx.fillRect(9, 13, 1, 1);
-      break;
-    }
-    case 'end_portal_frame': {
-      fillNoisyPixels(ctx, '#d6cf9f', 0.08, 435);
-      // Teal/dark-emerald ornamental corners & rim
-      ctx.fillStyle = '#0f766e';
-      ctx.fillRect(0, 0, 4, 4);
-      ctx.fillRect(12, 0, 4, 4);
-      ctx.fillRect(0, 12, 4, 4);
-      ctx.fillRect(12, 12, 4, 4);
-      ctx.fillStyle = '#14b8a6';
-      ctx.fillRect(2, 2, 12, 2);
-      ctx.fillRect(2, 12, 12, 2);
-      ctx.fillRect(2, 2, 2, 12);
-      ctx.fillRect(12, 2, 2, 12);
-      // Dark socket + glowing Eye of Ender core
-      ctx.fillStyle = '#042f2e';
-      ctx.fillRect(4, 4, 8, 8);
-      ctx.fillStyle = '#34d399';
-      ctx.fillRect(5, 5, 6, 6);
-      ctx.fillStyle = '#ecfdf5';
-      ctx.fillRect(7, 6, 2, 4);
-      drawBevelBorder(ctx, '#fef9c3', '#134e4a');
-      break;
-    }
     case 'packed_ice': {
       // Crisp glacial cyan-blue packed ice with diagonal crystalline specular facets
       fillNoisyPixels(ctx, '#7dd3fc', 0.1, 455);
@@ -1103,52 +823,6 @@ export function drawPixelBlock(ctx, kind) {
       drawBevelBorder(ctx, '#6886cf', '#1e2c52');
       break;
     }
-    case 'far_lands_stone': {
-      // Glitched Far Lands Swiss-Cheese Strata: fractured stone/dirt/grass + cyan/magenta overflow seams
-      fillNoisyPixels(ctx, '#64707d', 0.14, 525);
-      // Warped overhang grass strip & exposed dirt strata
-      ctx.fillStyle = '#4d9b2a';
-      ctx.fillRect(0, 0, 10, 3);
-      ctx.fillRect(12, 0, 4, 2);
-      ctx.fillStyle = '#85532f';
-      ctx.fillRect(0, 3, 9, 2);
-      ctx.fillRect(11, 2, 5, 3);
-      // Iconic Far Lands dark Swiss-cheese tunnel pockets
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(2, 6, 4, 3);
-      ctx.fillRect(10, 7, 4, 2);
-      ctx.fillRect(5, 11, 5, 3);
-      // Coordinate-overflow magenta & cyan pixel-shear seams
-      ctx.fillStyle = '#e879f9';
-      ctx.fillRect(1, 5, 5, 1);
-      ctx.fillRect(9, 10, 5, 1);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(7, 6, 3, 1);
-      ctx.fillRect(2, 13, 4, 1);
-      ctx.fillRect(12, 13, 3, 1);
-      drawBevelBorder(ctx, '#86efac', '#1e293b');
-      break;
-    }
-    case 'glitch_bedrock': {
-      // Corrupted Far Lands Bedrock with high-contrast jagged static & overflow rift veins
-      fillNoisyPixels(ctx, '#272a30', 0.24, 535);
-      ctx.fillStyle = '#090b10';
-      ctx.fillRect(1, 2, 5, 3);
-      ctx.fillRect(9, 5, 5, 4);
-      ctx.fillRect(3, 10, 6, 4);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(6, 1, 4, 2);
-      ctx.fillRect(1, 7, 5, 2);
-      ctx.fillRect(10, 11, 4, 2);
-      ctx.fillStyle = '#d946ef';
-      ctx.fillRect(4, 5, 4, 1);
-      ctx.fillRect(11, 9, 3, 1);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(8, 3, 3, 1);
-      ctx.fillRect(2, 13, 5, 1);
-      drawBevelBorder(ctx, '#64748b', '#05070c');
-      break;
-    }
     case 'sift_grass': {
       // The Sift Singer's Meadow Turf: vibrant pink & coral-orange infrared grass over dark Siftslate soil
       fillNoisyPixels(ctx, '#2e2438', 0.14, 545);
@@ -1271,6 +945,7 @@ export function drawPixelBlock(ctx, kind) {
 
 export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
   if (isWhiteVoid) return 'white_void_floor';
+  if (PLACE_LOOKS[theme]) return PLACE_LOOKS[theme].floor;
   switch (theme) {
     case 'desktop': return 'desktop_floor';
     case 'animate': return 'animate_floor';
@@ -1289,14 +964,8 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'cloud_cache': return 'cloud_floor';
     case 'film_set': return 'stage_boards';
     case 'lucky_orb': return 'lucky_block';
-    case 'stronghold': return 'stone_bricks';
-    case 'the_end': return 'end_stone';
-    case 'aether': return 'aether_grass';
-    case 'ancient_city': return 'sculk';
-    case 'pale_garden': return 'pale_moss';
     case 'ice_caves': return 'packed_ice';
     case 'desert_pyramid': return 'sandstone';
-    case 'far_lands': return 'far_lands_stone';
     case 'the_sift': return 'sift_grass';
     case 'video_studio': return 'video_studio_floor';
     case 'browser_cache': return 'browser_cache_floor';

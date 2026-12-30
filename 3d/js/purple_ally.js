@@ -3,10 +3,10 @@
 // & Old Updates Playable Archive Catalog (Zero Three.js — Shared by 2D & 3D!)
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.3';
-import { particles } from '../../js/engine/particles.js?v=11.3';
-import { audio } from '../../js/engine/audio.js?v=11.3';
-import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=11.3';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.4';
+import { particles } from '../../js/engine/particles.js?v=11.4';
+import { audio } from '../../js/engine/audio.js?v=11.4';
+import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=11.4';
 
 const ALLY_ARENA_BOUND = 1030;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -100,7 +100,7 @@ export const OLD_UPDATES_ARCHIVE = Object.freeze([
     date: 'Oct 22, 2026',
     commit: '796a395',
     title: 'Original 3D Voxel Edition Launch',
-    summary: 'Revisit the very first 3D Voxel launch with natural FK 3D stick figures and the original 18 stages — before Creative Sandbox, The End, the Ancient City, the Pale Garden, or App Gauntlet.',
+    summary: 'Revisit the very first 3D Voxel launch with natural FK 3D stick figures and the original 18 stages — before Creative Sandbox, the later worlds, or App Gauntlet.',
     highlights: ['First 3D Voxel Engine', '18 Classic 3D Stages', '3 Camera Modes', 'Pre-Sandbox Era'],
     path: 'legacy/v4-3d/index.html',
     accent: '#22c55e'
@@ -882,7 +882,7 @@ export function installOldUpdatesMenu(options = {}) {
         </div>
         <div class="current-update-banner">
           <span class="current-update-pill">✨ CURRENT (LATEST)</span>
-          <span>34 Stages • The Sift • The Far Lands • Ice Caves • Desert Pyramid • Purple Paper Wings Ally (7) • Stronghold • Outside Rocket Corp • TNT Craters • Creative Sandbox</span>
+          <span>34 Stages • The Sift • The Spillover • Ice Caves • Desert Pyramid • Purple Paper Wings Ally (7) • The Drawing Vault • Outside Rocket Corp • TNT Craters • Creative Sandbox</span>
         </div>
         <div class="modal-content">
           <div class="old-updates-grid">

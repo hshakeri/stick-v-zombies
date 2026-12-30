@@ -92,7 +92,7 @@ test('Debug: the overlay shows frame times, quality, what is on screen and the d
   const save = fakeSave();
   const overlay = new DebugOverlay({
     edition: '3d', save, doc, win: phone, nav: iphoneNav,
-    getInfo: () => ({ state: 'PLAYING', stage: 21, theme: 'ancient_city', quality: { tier: 1, max: 3 }, enemies: 4, projectiles: 2, particles: 120, allies: 1, render: { calls: 210, triangles: 51234, textures: 40, geometries: 300 }, canvas: { w: 1170, h: 2532, ratio: 2 } })
+    getInfo: () => ({ state: 'PLAYING', stage: 21, theme: 'hushabye_city', quality: { tier: 1, max: 3 }, enemies: 4, projectiles: 2, particles: 120, allies: 1, render: { calls: 210, triangles: 51234, textures: 40, geometries: 300 }, canvas: { w: 1170, h: 2532, ratio: 2 } })
   });
   for (let i = 0; i < 60; i++) overlay.frame(16.7);
   assert.equal(overlay.root, null, 'nothing is added to the page while it is off');
@@ -100,7 +100,7 @@ test('Debug: the overlay shows frame times, quality, what is on screen and the d
   assert.equal(save.settings[DEBUG_OVERLAY_SETTING], true, 'remembered');
   assert.ok(overlay.root && doc.body.children.includes(overlay.root), 'mounted on the page');
   const text = overlay.lines().join('\n');
-  assert.match(text, /3D · PLAYING · stage 21 \(ancient_city\)/);
+  assert.match(text, /3D · PLAYING · stage 21 \(hushabye_city\)/);
   assert.match(text, /fps 60 · frame 16\.7 ms avg/);
   assert.match(text, /quality tier 1\/3/);
   assert.match(text, /enemies 4 · shots 2 · particles 120 · allies 1/);

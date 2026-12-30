@@ -15,10 +15,10 @@ const {
   OCCLUSION_MAX_SPAN,
   OcclusionFader,
   segmentHitsBox
-} = await import('../3d/js/occlusion_fade.js?v=1.1');
-const { Game3D } = await import('../3d/js/game3d.js?v=15.9');
-const { input } = await import('../js/engine/input.js?v=11.3');
-const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=13.8');
+} = await import('../3d/js/occlusion_fade.js?v=1.2');
+const { Game3D } = await import('../3d/js/game3d.js?v=16.0');
+const { input } = await import('../js/engine/input.js?v=11.4');
+const { to3DX, to3DY, to3DZ } = await import('../3d/js/arena3d.js?v=13.9');
 
 const cam = { x: 0, y: 4, z: 12 };
 const chestAndHead = [{ x: 0, y: 1.2, z: 0 }, { x: 0, y: 2.1, z: 0 }];
@@ -170,13 +170,12 @@ function playerHiddenBy() {
     .filter((hit) => hit.object.isMesh && hit.object.visible && !(hit.object.material.transparent && hit.object.material.opacity < 0.5));
 }
 
-test('Occlusion in 3D: the Stronghold sanctum (the Chef Scorch fight) fades when the player walks behind it', () => {
+test('Occlusion in 3D: nothing in the Drawing Vault (the Chef Scorch fight) hides the player in the back lane', () => {
   game.jumpToStage(18);
-  standAt(0, -330, 2);
-  const sanctum = game.arena3D.group.children.find((c) => c.name === 'strongholdEndPortalSanctum');
-  assert.ok(sanctum, 'the sanctum exists');
-  assert.ok(game.occlusionFader.states.has(sanctum), 'the sanctum is fading');
-  assert.deepEqual(playerHiddenBy().map((h) => h.object.name), [], 'nothing solid hides the player');
+  for (const x of [-420, 0, 350]) {
+    standAt(x, -330, 2);
+    assert.deepEqual(playerHiddenBy().map((h) => h.object.name), [], `nothing solid hides the player at x=${x}`);
+  }
 });
 
 test('Occlusion in 3D: platforms overhead fade in the isometric view, and blocks in the lane fade', () => {
@@ -196,16 +195,18 @@ test('Occlusion in 3D: platforms overhead fade in the isometric view, and blocks
 });
 
 test('Occlusion in 3D: changing stage gives every faded prop its material back before the arena is rebuilt', () => {
-  game.jumpToStage(18);
-  standAt(0, -330, 2);
-  const sanctum = game.arena3D.group.children.find((c) => c.name === 'strongholdEndPortalSanctum');
-  const swaps = game.occlusionFader.states.get(sanctum)?.swaps;
-  assert.ok(swaps?.length > 0);
+  game.jumpToStage(5);
+  let faded = null;
+  for (let x = -900; x <= 900 && !faded; x += 60) {
+    standAt(x, -300, 1);
+    for (const [object, state] of game.occlusionFader.states) if (state.swaps?.length && game.arena3D.group.children.includes(object)) faded = { object, swaps: state.swaps };
+  }
+  assert.ok(faded, 'a platform overhead has faded');
   const restored = [];
   game.jumpToStage(19);
-  for (const { mesh, original } of swaps) restored.push(mesh.material === original);
+  for (const { mesh, original } of faded.swaps) restored.push(mesh.material === original);
   game.updateOcclusionFade(1 / 60); // the next frame picks up the new arena
-  assert.ok(restored.every(Boolean), 'the old sanctum got its own materials back before it was disposed');
-  assert.equal(game.occlusionFader.states.has(sanctum), false);
-  assert.ok(!game.occlusionFader.candidates.some((c) => c.object === sanctum), 'the old arena is no longer watched');
+  assert.ok(restored.length > 0 && restored.every(Boolean), 'the old platform got its own materials back before it was disposed');
+  assert.equal(game.occlusionFader.states.has(faded.object), false);
+  assert.ok(!game.occlusionFader.candidates.some((c) => c.object === faded.object), 'the old arena is no longer watched');
 });

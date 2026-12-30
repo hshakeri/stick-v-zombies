@@ -629,7 +629,7 @@ export function drawLongError(c, { t = 0, walk = 0, jaw = 0, glitch = 0.3, reach
     const a = t * (lift ? 5.6 : 2.1) + (i * TAU) / 3;
     drawScreenChunk(c, Math.cos(a) * (lift ? 58 : 66), (lift ? -210 : -104) + Math.sin(a) * (lift ? 10 : 22), 20, a);
   }
-  words(c, (12550821 + Math.floor(t * 9)).toLocaleString('en-US'), -78, -168, 'bold 11px monospace', '#c9b8ff', facing);
+  words(c, (9999990 + (Math.floor(t * 9) % 10)).toLocaleString('en-US'), -78, -168, 'bold 11px monospace', '#c9b8ff', facing);
   end(c);
 }
 

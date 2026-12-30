@@ -1,9 +1,9 @@
 // ============================================================================
 // Stick vs Zombies — 2D Full Campaign, Creative Sandbox, Physics & Speech
 // Expansion Module (2d/expansion2d.js)
-//   - 34-Stage Campaign + 11-Boss Trophy Room (Stages 18–34: Stronghold,
-//     The End, Aether, Ancient City + The Light Sleeper, Pale Garden + Old Tock,
-//     Ice Caves, Desert Pyramid Interior, Overworld, The Far Lands,
+//   - 34-Stage Campaign + 11-Boss Trophy Room (Stages 18–34: Drawing Vault,
+//     The Back Cover, The Updraft, Hushabye City + The Light Sleeper, Thyme Garden + Old Tock,
+//     Ice Caves, Desert Pyramid Interior, Overworld, The Spillover,
 //     The Sift, Video Studio, Browser Cache, Music Player, Slide Deck,
 //     Outside Rocket Corp, Rocket Corp HQ + Mercenaries, Zero-Day + H4C3R)
 //   - Prominent Level Selector (Title Screen, Top HUD & Pause Menu)
@@ -16,35 +16,35 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.3';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.4';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=11.3';
-import { input } from '../js/engine/input.js?v=11.3';
-import { particles } from '../js/engine/particles.js?v=11.3';
-import { Player } from '../js/entities/player.js?v=11.3';
-import { waves } from '../js/systems/waves.js?v=11.3';
-import { combat } from '../js/systems/combat.js?v=11.3';
-import { shop } from '../js/systems/shop.js?v=11.3';
-import { projectiles } from '../js/entities/projectiles.js?v=11.3';
-import { allies } from '../js/entities/allies.js?v=11.3';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.3';
-import { save } from '../js/systems/save.js?v=11.3';
+import { audio } from '../js/engine/audio.js?v=11.4';
+import { input } from '../js/engine/input.js?v=11.4';
+import { particles } from '../js/engine/particles.js?v=11.4';
+import { Player } from '../js/entities/player.js?v=11.4';
+import { waves } from '../js/systems/waves.js?v=11.4';
+import { combat } from '../js/systems/combat.js?v=11.4';
+import { shop } from '../js/systems/shop.js?v=11.4';
+import { projectiles } from '../js/entities/projectiles.js?v=11.4';
+import { allies } from '../js/entities/allies.js?v=11.4';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.4';
+import { save } from '../js/systems/save.js?v=11.4';
 
 import {
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
-  FAR_LANDS_GLITCH_BLOCKS,
+  SPILLOVER_BLOCKS,
   THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=13.7';
+} from '../3d/js/campaign3d.js?v=13.8';
 import {
   chefState,
   updateChefWorld,
   resetChefWorld
-} from '../3d/js/chef_scorch.js?v=2.8';
+} from '../3d/js/chef_scorch.js?v=2.9';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -60,15 +60,15 @@ import {
   findContainingGroundHole,
   isPointInGroundHole,
   findSafeGroundPoint
-} from '../3d/js/physics3d.js?v=11.1';
-import { speech3d } from '../3d/js/speech3d.js?v=12.4';
+} from '../3d/js/physics3d.js?v=11.2';
+import { speech3d } from '../3d/js/speech3d.js?v=12.5';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   installOldUpdatesMenu,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=12.7';
+} from '../3d/js/purple_ally.js?v=12.8';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -82,7 +82,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=14.0';
+} from '../3d/js/gameplay_features.js?v=14.1';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -98,11 +98,11 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=13.4';
+} from './arenas2d.js?v=13.5';
 import {
   install2DBossAndWeaponRenderers
-} from './bosses2d.js?v=13.2';
-import { drawChefShots2D, drawCuredChefs2D } from './chef2d.js?v=1.1';
+} from './bosses2d.js?v=13.3';
+import { drawChefShots2D, drawCuredChefs2D } from './chef2d.js?v=1.2';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -115,7 +115,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=3.5';
+} from '../3d/js/game_feel.js?v=3.6';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -128,57 +128,59 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=2.6';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.8';
+} from '../3d/js/combo_cam.js?v=2.7';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=11.9';
+import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.0';
+import { isPlace } from './places2d.js?v=1.0';
 import { drawStageFloor2D } from './floors2d.js?v=1.1';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.8';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.6';
-import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.4';
-import { bossActs } from '../3d/js/boss_acts.js?v=1.4';
-import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=1.3';
-import { installDaily } from '../3d/js/daily_ui.js?v=1.3';
-import { outline } from '../3d/js/outline.js?v=1.3';
-import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=1.3';
-import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.3';
-import { forkTime, installForks } from '../3d/js/choices.js?v=1.4';
-import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=1.4';
-import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.5';
-import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=1.5';
-import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.6';
+} from '../3d/js/hazard_ai.js?v=2.9';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=1.7';
+import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=1.5';
+import { bossActs } from '../3d/js/boss_acts.js?v=1.5';
+import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=1.4';
+import { installDaily } from '../3d/js/daily_ui.js?v=1.4';
+import { outline } from '../3d/js/outline.js?v=1.4';
+import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=1.4';
+import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=1.4';
+import { forkTime, installForks } from '../3d/js/choices.js?v=1.5';
+import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=1.5';
+import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=1.6';
+import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=1.6';
+import { noteBurn, withArena } from '../3d/js/world_play.js?v=1.7';
 import { installMenuInput } from '../3d/js/menu_input.js?v=1.6';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
-import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.4';
+import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.5';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.6';
-import { installVoices } from '../3d/js/voice_fx.js?v=1.7';
+import { installVoices } from '../3d/js/voice_fx.js?v=1.8';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
-import { createCast } from '../3d/js/story_cast.js?v=1.7';
+import { createCast } from '../3d/js/story_cast.js?v=1.8';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.0';
-import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.7';
-import { FightTalk } from '../3d/js/fight_talk.js?v=1.9';
+import { dressCast2D, dressSquad2D } from './characters2d.js?v=1.8';
+import { FightTalk } from '../3d/js/fight_talk.js?v=2.0';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=2.5';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=1.9';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.5';
-import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.4';
+} from '../3d/js/combat_juice.js?v=2.6';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=2.0';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=2.6';
+import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.5';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
 import { lastPage } from '../3d/js/last_page.js?v=1.0';
-import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.5';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.6';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.6';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 // Backgrounds in arenas2d.js that paint their own ground.
 const OWN_GROUND_THEMES_2D = new Set([
-  'dark_core', 'stronghold', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands',
+  'dark_core', 'drawing_vault', 'hushabye_city', 'thyme_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'spillover',
   'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp'
 ]);
 
@@ -203,15 +205,15 @@ export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 15, label: '15: 🎬 Film Set — Director Kaboom' },
   { value: 16, label: '16: 🐾 Cat Archive — Giant Cat' },
   { value: 17, label: '17: 🟡 Lucky Dimension — The Lucky Orb' },
-  { value: 18, label: '18: 🏰 The Stronghold — End Portal' },
-  { value: 19, label: '19: 🐉 The End — Foldwing' },
-  { value: 20, label: '20: ☁️ The Aether — Golden Skylands' },
-  { value: 21, label: '21: 🔊 Ancient City — The Light Sleeper' },
-  { value: 22, label: '22: 🪵 Pale Garden — Old Tock' },
+  { value: 18, label: '18: 🗝️ The Drawing Vault' },
+  { value: 19, label: '19: 🐉 The Back Cover — Foldwing' },
+  { value: 20, label: '20: ☁️ The Updraft' },
+  { value: 21, label: '21: 😴 Hushabye City — The Light Sleeper' },
+  { value: 22, label: '22: 🕰️ Thyme Garden — Old Tock' },
   { value: 23, label: '23: 🧊 Ice Caves — Frozen Cavern' },
   { value: 24, label: '24: 🏜️ Desert Pyramid Interior — Temple Vault' },
   { value: 25, label: '25: 🏡 Overworld' },
-  { value: 26, label: '26: 👾 The Far Lands — The Long Error' },
+  { value: 26, label: '26: 🔢 The Spillover — The Long Error' },
   { value: 27, label: '27: ✨ The Sift — Fourth Dimension' },
   { value: 28, label: '28: 👁️ Video Studio' },
   { value: 29, label: '29: 🚪 Browser Cache' },
@@ -230,7 +232,7 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 function ensure2DExpansionDOM() {
   if (typeof document === 'undefined') return;
 
-  // 0. Title Quick-Jump Pills for Stage 10, Stage 18 (Stronghold), Ice Caves (23), Desert Pyramid (24), Overworld (25), Far Lands (26), The Sift (27), Apps (28..31) & Stage 32 (Outside Rocket Corp)
+  // 0. Title Quick-Jump Pills for Stage 10, Stage 18 (Drawing Vault), Ice Caves (23), Desert Pyramid (24), Overworld (25), The Spillover (26), The Sift (27), Apps (28..31) & Stage 32 (Outside Rocket Corp)
   const quickPills = document.querySelector('.quick-stage-pills');
   if (quickPills) {
     if (!quickPills.querySelector('[data-jump-stage="10"]')) {
@@ -247,7 +249,7 @@ function ensure2DExpansionDOM() {
       pill18.type = 'button';
       pill18.className = 'quick-stage-btn';
       pill18.setAttribute('data-jump-stage', '18');
-      pill18.textContent = '🏰 18: Stronghold';
+      pill18.textContent = '🗝️ 18: Drawing Vault';
       if (anchor19) quickPills.insertBefore(pill18, anchor19);
       else quickPills.appendChild(pill18);
     }
@@ -256,7 +258,7 @@ function ensure2DExpansionDOM() {
       { stage: '23', label: '🧊 23: Ice Caves' },
       { stage: '24', label: '🏜️ 24: Desert Pyramid' },
       { stage: '25', label: '⛏️ 25: Overworld' },
-      { stage: '26', label: '🌀 26: Far Lands (The Long Error)' },
+      { stage: '26', label: '🔢 26: The Spillover (The Long Error)' },
       { stage: '27', label: '✨ 27: The Sift' },
       { stage: '28', label: '👁️ 28: Video Studio' },
       { stage: '29', label: '🚪 29: Browser Cache' },
@@ -401,26 +403,26 @@ function ensure2DExpansionDOM() {
             <option value="lucky_block">❓ Lucky Block</option>
             <option value="grass_block">🟩 Grass Block (Overworld)</option>
             <option value="cobblestone">🪨 Cobblestone</option>
-            <option value="stone_bricks">🧱 Stone Bricks (Stronghold)</option>
+            <option value="vault_drawers">🗄️ Drawer Fronts (Drawing Vault)</option>
             <option value="packed_ice">🧊 Packed Ice (Ice Caves)</option>
             <option value="blue_ice">💎 Blue Ice (Ice Caves)</option>
             <option value="sandstone">🏜️ Sandstone (Desert Pyramid)</option>
             <option value="chiseled_sandstone">🏛️ Chiseled Sandstone (Pyramid)</option>
             <option value="terracotta_orange">🟧 Orange Terracotta (Pyramid)</option>
-            <option value="far_lands_stone">🌀 Far Lands Block (Glitch Strata)</option>
-            <option value="glitch_bedrock">👾 Glitch Bedrock (Far Lands)</option>
+            <option value="window_pile">🗔 Window Pile (The Spillover)</option>
+            <option value="blank_canvas">▦ Empty Canvas (The Spillover)</option>
             <option value="sift_grass">🌸 Sift Grass (The Sift)</option>
             <option value="sift_wood">🤍 White Sift Wood (The Sift)</option>
             <option value="siftite_ore">💎 Siftite Ore (The Sift)</option>
             <option value="oak_planks">🪵 Oak Planks</option>
             <option value="crafting_table">🛠️ Crafting Table</option>
-            <option value="purpur_block">🟪 Purpur Block</option>
-            <option value="holystone">☁️ Aether Holystone</option>
+            <option value="book_spine">📕 Book Spine (The Back Cover)</option>
+            <option value="cardboard">☁️ Cardboard Cloud (The Updraft)</option>
             <option value="rocket_corp_wall">🏢 Rocket Corp Panel</option>
-            <option value="sculk">🌌 Sculk Block</option>
-            <option value="deepslate_tiles">🧱 Deepslate Tiles</option>
-            <option value="pale_moss">🌿 Pale Moss Block</option>
-            <option value="pale_oak_log">🪵 Pale Oak Log</option>
+            <option value="star_quilt">🌟 Star Quilt (Hushabye City)</option>
+            <option value="slate_tiles">🧱 Slate Tiles</option>
+            <option value="garden_turf">🌿 Garden Turf (Thyme Garden)</option>
+            <option value="garden_beam">🪵 Garden Beam (Thyme Garden)</option>
             <option value="clock_heart">🧡 Clock Heart</option>
             <option value="sketch_block">✏️ Sketch Block</option>
             <option value="lava">🔥 Lava Block</option>
@@ -432,10 +434,10 @@ function ensure2DExpansionDOM() {
           <label for="creative-spawn-select" class="creative-row-label">👾 SPAWN</label>
           <select id="creative-spawn-select" class="creative-select" aria-label="Select Boss or Zombie to Spawn">
             <optgroup label="★ STORY BOSSES">
-              <option value="old_tock">🪵 Old Tock (Pale Garden)</option>
+              <option value="old_tock">🕰️ Old Tock (Thyme Garden)</option>
               <option value="chef_scorch">🍳🔥 Chef Scorch</option>
-              <option value="long_error">👾 The Long Error (Far Lands)</option>
-              <option value="light_sleeper">🔊 The Light Sleeper (Ancient City)</option>
+              <option value="long_error">👾 The Long Error (The Spillover)</option>
+              <option value="light_sleeper">😴 The Light Sleeper (Hushabye City)</option>
               <option value="foldwing">🐉 Foldwing</option>
               <option value="mercenary_squad">🕶️ All 4 Mercenaries Squad</option>
               <option value="mercenary_agent">🕶️ Agent (Rocket Corp)</option>
@@ -710,7 +712,8 @@ export function install2DExpansion(game) {
       stageManager,
       game.camera,
       depthPlaneGroundY,
-      particles.reducedEffects === true || qualityTier >= 1
+      // The six places fill the middle distance themselves
+      particles.reducedEffects === true || qualityTier >= 1 || isPlace(stageManager.theme)
     );
     drawMural(depthPlaneCtx, stageManager, game.camera, depthPlaneGroundY);
   };
@@ -718,14 +721,16 @@ export function install2DExpansion(game) {
     depthPlaneCtx = ctx;
     depthPlaneGroundY = groundY;
 
+    const halfView = game.camera.getViewportSize().width / 2 / (game.camera.getEffectiveZoom?.() || 1) + 80;
+    stageManager.viewX0 = game.camera.x - halfView;
+    stageManager.viewX1 = game.camera.x + halfView;
+    stageManager.reducedMotion2D = particles.reducedEffects === true;
     const handledCustom = drawExpandedStageBackground2D(stageManager, ctx, groundY, renderDepthPlanes);
     if (handledCustom) {
-      const suppressLegacyMotifs = stageManager.theme === 'dark_core' ||
-        stageManager.theme === 'stronghold' ||
+      const suppressLegacyMotifs = isPlace(stageManager.theme) || stageManager.theme === 'dark_core' ||
         stageManager.theme === 'ice_caves' ||
         stageManager.theme === 'desert_pyramid' ||
         stageManager.theme === 'overworld' ||
-        stageManager.theme === 'far_lands' ||
         stageManager.theme === 'the_sift' ||
         stageManager.theme === 'video_studio' ||
         stageManager.theme === 'browser_cache' ||
@@ -807,8 +812,7 @@ export function install2DExpansion(game) {
   // Stages with their own landscape paint the ground with it; the rest have a themed floor.
   stageManager.drawFloor = (ctx, groundY) => {
     if (OWN_GROUND_THEMES_2D.has(stageManager.theme) || isOpenEdgeTheme(stageManager.theme)) return;
-    const halfView = game.camera.getViewportSize().width / 2 / (game.camera.getEffectiveZoom?.() || 1) + 80;
-    drawStageFloor2D(stageManager, ctx, groundY, game.camera.x - halfView, game.camera.x + halfView);
+    drawStageFloor2D(stageManager, ctx, groundY, stageManager.viewX0, stageManager.viewX1);
   };
 
   // --------------------------------------------------------------------------
@@ -922,7 +926,7 @@ export function install2DExpansion(game) {
       sandbox.selectedBlock = sel.value;
     }
     requestedKey = requestedKey || sandbox.selectedBlock;
-    const validKey = CREATIVE_BLOCK_TYPES_2D.includes(requestedKey) ? requestedKey : 'command_block';
+    const validKey = CREATIVE_BLOCK_TYPES_2D.includes(requestedKey) || isLooseFile(requestedKey) ? requestedKey : 'command_block';
     if (!options?.silent) {
       sandbox.selectedBlock = validKey;
       if (sel && sel.value !== validKey) {
@@ -961,7 +965,7 @@ export function install2DExpansion(game) {
       title: validKey.toUpperCase(),
       appType: 'creative',
       damage: validKey === 'lava' ? 20 : 0,
-      fuseTimer: validKey === 'tnt_block' && !options?.armedOnHit ? 2.2 : undefined,
+      fuseTimer: bursts(validKey) && !options?.armedOnHit ? 2.2 : undefined,
       broken: false
     };
     if (sandbox.blocks.length >= 64) {
@@ -981,8 +985,8 @@ export function install2DExpansion(game) {
       ? OVERWORLD_OUTPOST_BLOCKS
       : (stageManager.theme === 'desert_pyramid'
         ? DESERT_PYRAMID_TRAP_BLOCKS
-        : (stageManager.theme === 'far_lands'
-          ? FAR_LANDS_GLITCH_BLOCKS
+        : (stageManager.theme === 'spillover'
+          ? SPILLOVER_BLOCKS
           : (stageManager.theme === 'the_sift' ? THE_SIFT_SANCTUM_BLOCKS : null)));
     if (!specs) return;
     for (let i = 0; i < specs.length; i++) {
@@ -1075,11 +1079,11 @@ export function install2DExpansion(game) {
       const dist = Math.hypot(other.x - cx, otherCenterY - cy);
       if (dist > radius) continue;
 
-      if (other.texKey === 'tnt_block') {
+      if (bursts(other.texKey)) {
         other.isIgnited = true;
         other.fuseTimer = Math.min(other.fuseTimer ?? 99, 0.25);
         particles.createHitSparks(other.x, otherCenterY, 6, '#f87171');
-      } else if (other.texKey === 'lucky_block') {
+      } else if (opens(other.texKey)) {
         detachEntitiesStandingOn(other);
         crackLuckyBlock(other);
         destroyedCount++;
@@ -1195,11 +1199,11 @@ export function install2DExpansion(game) {
       if (!b || b.broken) continue;
       const centerY = b.y - b.height * 0.5;
       if (Math.hypot(b.x - hitX, centerY - hitY) <= radius) {
-        if (b.texKey === 'tnt_block') {
+        if (bursts(b.texKey)) {
           b.isIgnited = true;
           b.fuseTimer = Math.min(b.fuseTimer ?? 99, 0.65);
           particles.addDamageText(b.x, b.y - b.height - 12, '🧨 FUSE LIT!', false, '#f87171');
-        } else if (b.texKey === 'lucky_block') {
+        } else if (opens(b.texKey)) {
           crackLuckyBlock(b);
         } else if (b.texKey === 'clock_heart') {
           particles.addShockwave(b.x, centerY, 155, '#f97316', 9);
@@ -1908,7 +1912,7 @@ export function install2DExpansion(game) {
         sandbox.blocks.splice(i, 1);
         continue;
       }
-      if (b.texKey === 'tnt_block' && b.fuseTimer === undefined) {
+      if (bursts(b.texKey) && b.fuseTimer === undefined) {
         const bCenterY = b.y - b.height * 0.5;
         let nearHeat = false;
         for (let h = 0; h < activeLavaHazards.length; h++) {
@@ -2112,16 +2116,14 @@ export function install2DExpansion(game) {
       const lh = activeLavaHazards[i];
       const hpBeforeBurn = player.hp;
       if (checkLavaHazard(player, lh, simDt)) {
-        const isIchor = lh?.hazardKind === 'ichor' || stageManager.theme === 'the_sift';
         // Count the HP actually lost (a 20-point burn at 6 HP costs 6).
         player.stageDamageTaken = (player.stageDamageTaken || 0) + Math.max(0, hpBeforeBurn - player.hp);
         if (!sizzledThisFrame) {
           sizzledThisFrame = true;
           audio.playAcidSizzle?.();
         }
-        const lavaCause = isIchor
-          ? 'The Second Coming dissolved in glowing Ichor in The Sift'
-          : 'The Second Coming tried to swim in lava';
+        const burn = getHazardBurnStyle(lh, stageManager.theme);
+        const lavaCause = burn.cause;
         player._pendingDamageCause = lavaCause;
         player.lastDamageCause = lavaCause;
         sandbox.lastDamageCause = lavaCause;
@@ -2129,13 +2131,13 @@ export function install2DExpansion(game) {
         player.isHurt = true;
         player.hurtTimer = 0.22;
         audio.playPlayerHurt?.();
-        particles.createHitSparks(player.x, player.y - 16, 12, isIchor ? '#2dd4bf' : '#f97316');
+        particles.createHitSparks(player.x, player.y - 16, 12, burn.sparkColor);
         particles.addComicPopup(
           player.x,
           player.y - 54,
-          isIchor ? `ICHOR! -${lh?.damage ?? 20}` : `HOT! -${lh?.damage ?? 20}`,
-          isIchor ? '#d946ef' : '#ea580c',
-          isIchor ? '#5eead4' : '#fde047'
+          `${burn.popupLabel} -${lh?.damage ?? 20}`,
+          burn.popupColor,
+          burn.popupOutline
         );
         if (player.hp <= 0) player.die();
         else player._pendingDamageCause = null;

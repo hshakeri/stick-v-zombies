@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.3';
-import { audio } from '../engine/audio.js?v=11.3';
-import { projectiles } from '../entities/projectiles.js?v=11.3';
-import { speech } from '../engine/speech.js?v=11.3';
-import { combat } from './combat.js?v=11.3';
-import { save } from './save.js?v=11.3';
+import { particles } from '../engine/particles.js?v=11.4';
+import { audio } from '../engine/audio.js?v=11.4';
+import { projectiles } from '../entities/projectiles.js?v=11.4';
+import { speech } from '../engine/speech.js?v=11.4';
+import { combat } from './combat.js?v=11.4';
+import { save } from './save.js?v=11.4';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -491,7 +491,7 @@ buildStage11CommandThrone() {
 	this.platforms = [
 		{ x: -560, y: -170, width: 260, height: 24, title: 'GOLD_BLOCK_RAMPART', appType: 'command' },
 		{ x: 0, y: -310, width: 340, height: 26, title: 'COMMAND_BLOCK_THRONE', appType: 'command' },
-		{ x: 560, y: -170, width: 260, height: 24, title: 'NETHERITE_RAMPART', appType: 'command' }
+		{ x: 560, y: -170, width: 260, height: 24, title: 'DOUBLE_ANVIL', appType: 'command' }
 	];
 	this.desktopIcons = [
 		{ x: -850, y: -115, label: 'gold_block.dat', icon: '🟨' },

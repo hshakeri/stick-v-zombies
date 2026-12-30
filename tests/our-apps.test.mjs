@@ -1,5 +1,5 @@
 // Our own names. Stages 28 to 31 play inside four apps made up for this game
-// (3d/js/our_apps.js), and the secret boss of the Stronghold is a cook of ours, so the
+// (3d/js/our_apps.js), stages 18 to 26 in places of ours, and the secret boss is a cook of ours, so the
 // names and signature colours of real apps and other games stay out of what we ship.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,11 +7,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.2';
-import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=2.5';
-import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.2';
-import { ROUTE } from '../3d/js/route.js?v=1.5';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=14.8';
+import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.3';
+import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=2.6';
+import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.3';
+import { ROUTE } from '../3d/js/route.js?v=1.6';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=14.9';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOMS = [[28, 'video_studio', 'drawVideoStudioBackdrop'], [29, 'browser_cache', 'drawBrowserCacheBackdrop'], [30, 'music_player', 'drawMusicPlayerBackdrop'], [31, 'slides', 'drawSlideDeckBackdrop']];
@@ -28,7 +28,7 @@ function notebook() {
   return { ctx, seen };
 }
 
-test('Our names: no real app, no Minecraft creature and no Mario is named anywhere in the game', () => {
+test('Our names: no real app, no Minecraft creature or place and no Mario is named anywhere in the game', () => {
   const files = ['index.html', '3d/index.html'];
   for (const dir of ['js', '2d', '3d/js', 'css']) {
     for (const f of readdirSync(join(ROOT, dir), { recursive: true })) if (/\.(js|css)$/.test(f)) files.push(`${dir}/${f}`);
@@ -37,7 +37,7 @@ test('Our names: no real app, no Minecraft creature and no Mario is named anywhe
   for (const f of files) {
     let text = readFileSync(join(ROOT, f), 'utf8');
     if (f === '3d/js/debug_overlay.js') text = text.replace(/browser: .*/, ''); // the browser you play in
-    const hit = text.match(/.{0,40}(you ?tube|spotify|google|\bchrome\b|incognito|omnibox|minecraft|mojang|\bnether\b|mario\b|bowser|bowsy|koopa|nintendo|creeper|enderman|ender ?dragon|herobrine|elytra|\bcreaking\b).{0,40}/i);
+    const hit = text.match(/.{0,40}(you ?tube|spotify|google|\bchrome\b|incognito|omnibox|minecraft|mojang|\bnether\b|mario\b|bowser|bowsy|koopa|nintendo|creeper|enderman|ender ?dragon|herobrine|elytra|\bcreaking\b|stronghold|end.?portal|\baether|ancient.?city|deep.?dark|pale.?(?:garden|oak|moss)|far.?lands|sculk|\bender\b|netherite|deepslate|eyeblossom|holystone|purpur|swiss.?cheese|12,?550,?821).{0,40}/i);
     assert.equal(hit, null, `${f}: ${hit?.[0]}`);
   }
 });

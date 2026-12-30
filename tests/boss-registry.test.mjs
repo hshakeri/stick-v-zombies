@@ -5,8 +5,8 @@
 // fails loudly here until its row, module and spawn options agree.
 // Headless: no Three.js, no DOM.
 // ============================================================================
-import { SCENES } from '../3d/js/story.js?v=1.7';
-import { speakerKey } from '../3d/js/story_cast.js?v=1.7';
+import { SCENES } from '../3d/js/story.js?v=1.8';
+import { speakerKey } from '../3d/js/story_cast.js?v=1.8';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,16 +27,16 @@ import {
   resolveBossType,
   secretBossPillLabel,
   secretBossStage
-} from '../3d/js/boss_registry.js?v=1.4';
+} from '../3d/js/boss_registry.js?v=1.5';
 import {
   BOSS_RUSH_ROSTER,
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=14.0';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=2.9';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.4';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.7';
+} from '../3d/js/gameplay_features.js?v=14.1';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=3.0';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.5';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=13.8';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

@@ -7,22 +7,22 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.3';
-import { installArsenal } from '../3d/js/arsenal.js?v=1.4';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.4';
+import { installArsenal } from '../3d/js/arsenal.js?v=1.5';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=13.7';
+} from '../3d/js/campaign3d.js?v=13.8';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=2.8';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.3';
-import { Zombie } from '../js/entities/zombies.js?v=11.3';
-import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.0';
-import { drawChefScorch2D } from './chef2d.js?v=1.1';
+} from '../3d/js/chef_scorch.js?v=2.9';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.4';
+import { Zombie } from '../js/entities/zombies.js?v=11.4';
+import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.1';
+import { drawChefScorch2D } from './chef2d.js?v=1.2';
 
 let installed2DBosses = false;
 
@@ -176,7 +176,7 @@ export function install2DBossAndWeaponRenderers() {
     ctx.restore();
   };
 
-  // 4. LightSleeperBoss 2D Canvas Renderer (Stage 20: Ancient City)
+  // 4. LightSleeperBoss 2D Canvas Renderer (Stage 21: Hushabye City)
   LightSleeperBoss.prototype.draw = function drawLightSleeperInWorld(ctx, crowded = false) {
     if (this.isDead) return;
     const t = this.animTimer || 0;
@@ -244,7 +244,7 @@ export function install2DBossAndWeaponRenderers() {
     ctx.restore();
   };
 
-  // 5. OldTockBoss 2D Canvas Renderer (Stage 21: Pale Garden)
+  // 5. OldTockBoss 2D Canvas Renderer (Stage 22: Thyme Garden)
   OldTockBoss.prototype.draw = function drawOldTockInWorld(ctx, crowded = false) {
     if (this.isDead) return;
     const isStatue = Boolean(this.isObserved || this.actionKind === 'tock_statue');
@@ -278,11 +278,11 @@ export function install2DBossAndWeaponRenderers() {
       ctx.restore();
     }
 
-    // 1. Resin Heart-Tether Particle Stream to Center Pale Oak Shrine (0, groundY - 165)
+    // 1. The thread of sparks from Old Tock to the clock in the arch (0, groundY - 134)
     const showTether = this.isHurt || this.actionKind === 'tock_surge' || this.state === 'phase_shift' || this.isAwakened;
     if (showTether) {
       const shrineX = 0;
-      const shrineY = (this.groundY || 0) - 165;
+      const shrineY = (this.groundY || 0) - 134;
       const chestX = this.x;
       const chestY = this.y - 78;
 
@@ -296,7 +296,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Streaming Orange Resin Orbs along the tether
+      // Orange sparks along the tether
       for (let p = 0; p < 6; p++) {
         const u = ((rawT * 2.4 + p / 6) % 1);
         const px = chestX + (shrineX - chestX) * u;
@@ -307,7 +307,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.restore();
     }
 
-    // 2. Pale Root Snare Spikes erupting during roots_active
+    // 2. Root Snare Spikes erupting during roots_active
     if (this.state === 'roots_active' && this.dropXs) {
       ctx.save();
       for (let k = 0; k < this.dropXs.length; k++) {
@@ -355,7 +355,7 @@ export function install2DBossAndWeaponRenderers() {
     ctx.restore();
   };
 
-  // 5b. LongErrorBoss 2D Canvas Renderer (Stage 26: The Far Lands — AvM 38–39)
+  // 5b. LongErrorBoss 2D Canvas Renderer (Stage 26: The Spillover)
   LongErrorBoss.prototype.draw = function drawLongErrorInWorld(ctx, crowded = false) {
     if (this.isDead) return;
     const t = this.animTimer || 0;
@@ -453,7 +453,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.restore();
     }
 
-    // 2. Slammed Corrupted Far Lands Voxel Chunks during chunk_slam
+    // 2. Slammed chunks of screen during chunk_slam
     if (this.state === 'chunk_slam' && this.dropXs) {
       ctx.save();
       for (let k = 0; k < this.dropXs.length; k++) {

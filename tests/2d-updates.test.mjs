@@ -1,25 +1,26 @@
 import test from 'node:test';
+import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.0';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.6';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.7';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.3';
-import { Camera } from '../js/engine/camera.js?v=11.3';
-import { input } from '../js/engine/input.js?v=11.3';
-import { particles } from '../js/engine/particles.js?v=11.3';
-import { audio } from '../js/engine/audio.js?v=11.3';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.3';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.3';
-import { projectiles } from '../js/entities/projectiles.js?v=11.3';
-import { allies } from '../js/entities/allies.js?v=11.3';
-import { weapons } from '../js/entities/weapons.js?v=11.3';
-import { StageManager } from '../js/systems/stages.js?v=11.3';
-import { waves } from '../js/systems/waves.js?v=11.3';
-import { combat } from '../js/systems/combat.js?v=11.3';
-import { shop } from '../js/systems/shop.js?v=11.3';
-import { save } from '../js/systems/save.js?v=11.3';
+import { Game } from '../js/main.js?v=11.4';
+import { Camera } from '../js/engine/camera.js?v=11.4';
+import { input } from '../js/engine/input.js?v=11.4';
+import { particles } from '../js/engine/particles.js?v=11.4';
+import { audio } from '../js/engine/audio.js?v=11.4';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.4';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.4';
+import { projectiles } from '../js/entities/projectiles.js?v=11.4';
+import { allies } from '../js/entities/allies.js?v=11.4';
+import { weapons } from '../js/entities/weapons.js?v=11.4';
+import { StageManager } from '../js/systems/stages.js?v=11.4';
+import { waves } from '../js/systems/waves.js?v=11.4';
+import { combat } from '../js/systems/combat.js?v=11.4';
+import { shop } from '../js/systems/shop.js?v=11.4';
+import { save } from '../js/systems/save.js?v=11.4';
 
 import {
   FoldwingBoss,
@@ -29,12 +30,12 @@ import {
   MercenaryBoss,
   OVERWORLD_OUTPOST_BLOCKS,
   DESERT_PYRAMID_TRAP_BLOCKS,
-  FAR_LANDS_GLITCH_BLOCKS,
+  SPILLOVER_BLOCKS,
   THE_SIFT_SANCTUM_BLOCKS,
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=13.7';
+} from '../3d/js/campaign3d.js?v=13.8';
 import {
   ChefScorchBoss,
   chefState,
@@ -42,11 +43,11 @@ import {
   resetChefWorld,
   CHEF_CURED_LINE,
   CHEF_CURED_BUBBLE
-} from '../3d/js/chef_scorch.js?v=2.8';
-import { clipFor } from '../3d/js/voice_fx.js?v=1.7';
+} from '../3d/js/chef_scorch.js?v=2.9';
+import { clipFor } from '../3d/js/voice_fx.js?v=1.8';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=1.4';
-import { speech3d } from '../3d/js/speech3d.js?v=12.4';
+import { ACTS } from '../3d/js/boss_acts.js?v=1.5';
+import { speech3d } from '../3d/js/speech3d.js?v=12.5';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -56,27 +57,27 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintVoxelBlockPixels2D
-} from '../2d/arenas2d.js?v=13.4';
-import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.1';
+} from '../2d/arenas2d.js?v=13.5';
+import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.2';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=11.8';
+} from '../2d/depth2d.js?v=11.9';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=14.8';
+} from '../2d/expansion2d.js?v=14.9';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=12.7';
+} from '../3d/js/purple_ally.js?v=12.8';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.3';
+} from '../3d/js/secret_bosses.js?v=13.4';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -86,10 +87,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=14.0';
+} from '../3d/js/gameplay_features.js?v=14.1';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.3';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.3';
+import { Zombie } from '../js/entities/zombies.js?v=11.4';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.4';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -103,7 +104,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=3.5';
+} from '../3d/js/game_feel.js?v=3.6';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -128,7 +129,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.6';
+} from '../3d/js/combo_cam.js?v=2.7';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -254,7 +255,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.4"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.8"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=14\.9"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -268,45 +269,45 @@ test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansi
   assert.equal(STAGE_OPTIONS_2D.length, 35, 'selector must expose Stages 1–34 plus Stage 35 Trophy Room');
 });
 
-test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) precedes The End (19), Ice Caves (23) & Desert Pyramid Interior (24) precede Overworld Village (25), Far Lands (26), The Sift (27), App Gauntlet (28–31), Outside Rocket Corp (32) precedes Rocket Corp (33) & Zero-Day (34)', () => {
+test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Drawing Vault (18) precedes The Back Cover (19), Ice Caves (23) & Desert Pyramid Interior (24) precede Overworld Village (25), Spillover (26), The Sift (27), App Gauntlet (28–31), Outside Rocket Corp (32) precedes Rocket Corp (33) & Zero-Day (34)', () => {
   resetGlobalSystems();
   const { game, controller } = create2DGameHarness();
 
   assert.equal(game.stageManager.maxStage, 34);
 
-  // Verify Stage 18: The Stronghold right before The End
+  // Verify Stage 18: The Drawing Vault right before The End
   controller.jumpToStage(18, { freshStart: true });
   assert.equal(game.stageManager.currentStage, 18);
-  assert.equal(game.stageManager.theme, 'stronghold');
-  assert.equal(game.stageManager.stageName, 'The Stronghold');
+  assert.equal(game.stageManager.theme, 'drawing_vault');
+  assert.equal(game.stageManager.stageName, 'The Drawing Vault');
 
   // Verify Stage 19: The End + Foldwing
   controller.jumpToStage(19);
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 19);
-  assert.equal(game.stageManager.theme, 'the_end');
+  assert.equal(game.stageManager.theme, 'back_cover');
   assert.ok(waves.zombies.some((z) => z instanceof FoldwingBoss), 'Stage 19 must spawn FoldwingBoss');
 
-  // Verify Stage 20: The Aether + horizontal moving platform axis
+  // Verify Stage 20: The Updraft + horizontal moving platform axis
   controller.jumpToStage(20);
   assert.equal(game.stageManager.currentStage, 20);
-  assert.equal(game.stageManager.theme, 'aether');
+  assert.equal(game.stageManager.theme, 'updraft');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Gold_Aercloud must move horizontally in 2D');
 
-  // Verify Stage 21: Ancient City + The Light Sleeper
+  // Verify Stage 21: Hushabye City + The Light Sleeper
   controller.jumpToStage(21);
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 21);
-  assert.equal(game.stageManager.theme, 'ancient_city');
-  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Soul_Lantern_Bridge must move horizontally in 2D');
+  assert.equal(game.stageManager.theme, 'hushabye_city');
+  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Drifting_Pillow must move horizontally in 2D');
   assert.ok(waves.zombies.some((z) => z instanceof LightSleeperBoss), 'Stage 21 must spawn LightSleeperBoss');
 
-  // Verify Stage 22: Pale Garden + Old Tock
+  // Verify Stage 22: Thyme Garden + Old Tock
   controller.jumpToStage(22);
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 22);
-  assert.equal(game.stageManager.theme, 'pale_garden');
-  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Hanging_Moss_Bough must move horizontally in 2D');
+  assert.equal(game.stageManager.theme, 'thyme_garden');
+  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x', 'Garden_Swing must move horizontally in 2D');
   assert.ok(waves.zombies.some((z) => z instanceof OldTockBoss), 'Stage 22 must spawn OldTockBoss');
 
   // Verify Stage 23: Ice Caves & Stage 24: Desert Pyramid Interior immediately precede Stage 25: Overworld (Village)
@@ -320,15 +321,15 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Stronghold (18) 
   assert.equal(game.stageManager.theme, 'desert_pyramid');
   assert.equal(game.stageManager.stageName, 'Desert Pyramid Interior');
 
-  // Verify Stage 25: Overworld (Village) & Stage 26: The Far Lands
+  // Verify Stage 25: Overworld (Village) & Stage 26: The Spillover
   controller.jumpToStage(25);
   assert.equal(game.stageManager.currentStage, 25);
   assert.equal(game.stageManager.theme, 'overworld');
 
   controller.jumpToStage(26);
   assert.equal(game.stageManager.currentStage, 26);
-  assert.equal(game.stageManager.theme, 'far_lands');
-  assert.equal(game.stageManager.stageName, 'The Far Lands');
+  assert.equal(game.stageManager.theme, 'spillover');
+  assert.equal(game.stageManager.stageName, 'The Spillover');
 
   controller.jumpToStage(27);
   assert.equal(game.stageManager.currentStage, 27);
@@ -384,7 +385,7 @@ test('2D Expansion [4] Pure 2D Canvas Rendering & Gaze-Freeze: all new arenas, v
     assert.equal(game.reportedLayerErrors.size, 0, `Stage ${stage} must render with zero layer errors`);
   }
 
-  // Exercise special boss states in 2D Canvas (Warden Sonic Boom, Creaking Gaze-Freeze Statue & Resin Tether)
+  // Exercise special boss states in 2D Canvas (Warden Sonic Boom, Creaking Gaze-Freeze Statue & Heart Tether)
   controller.jumpToStage(21, { freshStart: true });
   advanceWaveSpawns(game, 2.0);
   const warden = waves.zombies.find((z) => z instanceof LightSleeperBoss);
@@ -417,7 +418,7 @@ test('2D Expansion [4] Pure 2D Canvas Rendering & Gaze-Freeze: all new arenas, v
   game.render();
   assert.equal(calls.save, calls.restore, 'Creaking Gaze-Freeze statue 2D renderer must balance save/restore');
 
-  // Look away & trigger hurt Resin Heart-Tether -> unfreezes Old Tock!
+  // Look away & trigger hurt Heart-Tether -> unfreezes Old Tock!
   game.player.facing = -1;
   creaking.isHurt = true;
   creaking.hurtTimer = 0.25;
@@ -648,8 +649,8 @@ test('2D Expansion [7] Expressive 2D Comic Speech Bubbles: banter bridge, boss i
 test('2D Expansion [8] Depth-of-Field, Cached Offscreen Far/Mid Blur, Parallax, Contact Shadows & Foreground Bokeh', () => {
   resetGlobalSystems();
 
-  // 1. Theme depth profiles cover classic, open-edge, Stronghold, App Gauntlet, Outside Rocket Corp, and expanded biomes cleanly
-  for (const theme of ['desktop', 'lava_core', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'far_lands', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp', 'zero_day', 'trophy']) {
+  // 1. Theme depth profiles cover classic, open-edge, Drawing Vault, App Gauntlet, Outside Rocket Corp, and expanded biomes cleanly
+  for (const theme of ['desktop', 'lava_core', 'drawing_vault', 'back_cover', 'updraft', 'hushabye_city', 'thyme_garden', 'ice_caves', 'desert_pyramid', 'overworld', 'spillover', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp', 'zero_day', 'trophy']) {
     const profile = getDepthProfile2D(theme);
     assert.ok(profile.farTint && profile.midTint && profile.bokehTint, `theme ${theme} must provide full depth palette`);
   }
@@ -720,7 +721,7 @@ test('2D Expansion [8] Depth-of-Field, Cached Offscreen Far/Mid Blur, Parallax, 
   const depth = new Depth2DRenderer({ createCanvas: createOffscreenMock });
   const stageStub = {
     currentStage: 21,
-    theme: 'pale_garden',
+    theme: 'thyme_garden',
     isTrophyRoom: false,
     stageTime: 1.5,
     crowdedRender: false,
@@ -783,7 +784,7 @@ test('2D Expansion [8] Depth-of-Field, Cached Offscreen Far/Mid Blur, Parallax, 
 
   // Stage transition triggers a single clean re-bake for the new biome
   stageStub.currentStage = 20;
-  stageStub.theme = 'ancient_city';
+  stageStub.theme = 'hushabye_city';
   depth.drawBackgroundDepthPlanes(liveCtx, stageStub, { x: 0, y: -140 }, 0, false);
   assert.equal(bakeFilterHistory.length, 4, 'changing stages must re-bake Far + Mid depth buffers once');
   assert.equal(liveSaves, liveRestores, 'Depth2DRenderer passes must strictly balance save/restore');
@@ -830,7 +831,8 @@ test('2D Expansion [9] Crisp 16x16 Voxel Block Pixel-Art Textures & Selector Syn
   resetGlobalSystems();
   const signatures = new Set();
 
-  for (const texKey of CREATIVE_BLOCK_TYPES_2D) {
+  // The blocks of the six places are drawn, not set in pixels: tests/places.test.mjs has them.
+  for (const texKey of CREATIVE_BLOCK_TYPES_2D.filter((kind) => !isPlaceTile(kind))) {
     const ops = [];
     const coveredTexels = new Set();
     let smoothingDuringBake = true;
@@ -863,7 +865,7 @@ test('2D Expansion [9] Crisp 16x16 Voxel Block Pixel-Art Textures & Selector Syn
     assert.ok(!signatures.has(sig), `${texKey} pixel-art texture must be visually distinct from every other block`);
     signatures.add(sig);
   }
-  assert.equal(signatures.size, 30, 'all 30 2D Creative voxel block types must produce unique pixel-art textures');
+  assert.equal(signatures.size + CREATIVE_BLOCK_TYPES_2D.filter(isPlaceTile).length, 30, 'every pixel block is unlike the others');
 
   // Calling placeCreativeBlock() with no explicit arg uses sandbox.selectedBlock and preserves texKey
   const { game, controller } = create2DGameHarness();
@@ -1028,7 +1030,7 @@ test('2D Expansion [12] All 30 Placed Block Voxel Textures, KeyV Isolation & E-K
   // 1. Rasterize all 30 16x16 voxel block sprites into an exact 16x16 pixel grid and verify richness + uniqueness
   assert.equal(CREATIVE_BLOCK_TYPES_2D.length, 30, 'All 30 Creative block types must be registered');
   const signatures = new Map();
-  for (const key of CREATIVE_BLOCK_TYPES_2D) {
+  for (const key of CREATIVE_BLOCK_TYPES_2D.filter((kind) => !isPlaceTile(kind))) {
     const grid = new Array(16 * 16).fill('');
     const rasterCtx = {
       fillStyle: '#000000',
@@ -1061,7 +1063,7 @@ test('2D Expansion [12] All 30 Placed Block Voxel Textures, KeyV Isolation & E-K
     }
     signatures.set(key, sig);
   }
-  assert.equal(signatures.size, 30);
+  assert.equal(signatures.size + CREATIVE_BLOCK_TYPES_2D.filter(isPlaceTile).length, 30);
 
   // 2. Verify KeyV in Creative Mode places each of the 19 blocks WITHOUT double-spawning a flat #1c1b29 SketchBlock
   const { game, controller, ctx } = create2DGameHarness();
@@ -1684,7 +1686,7 @@ test('2D Expansion [17] TNT Blows Up The Ground: Ground TNT carves 2D craters, s
   resetGlobalSystems();
 });
 
-test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 32 Outside Rocket Corp (Before Rocket Corp HQ): Arenas, Depth Motifs, Hazards & Stone Bricks Block', () => {
+test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Stage 32 Outside Rocket Corp (Before Rocket Corp HQ): Arenas, Depth Motifs, Hazards & Drawer Block', () => {
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
@@ -1693,54 +1695,54 @@ test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 32 Outs
   const opt19 = STAGE_OPTIONS_2D.find((o) => o.value === 19);
   const opt32 = STAGE_OPTIONS_2D.find((o) => o.value === 32);
   const opt33 = STAGE_OPTIONS_2D.find((o) => o.value === 33);
-  assert.ok(opt18 && opt18.label.includes('Stronghold'), 'Stage 18 selector must be The Stronghold');
-  assert.ok(opt19 && opt19.label.includes('The End'), 'Stage 19 selector must be The End right after The Stronghold');
+  assert.ok(opt18 && opt18.label.includes('The Drawing Vault'), 'Stage 18 selector must be The Drawing Vault');
+  assert.ok(opt19 && opt19.label.includes('The Back Cover'), 'Stage 19 selector must be The End right after The Drawing Vault');
   assert.ok(opt32 && opt32.label.includes('Outside Rocket Corp'), 'Stage 32 selector must be Outside Rocket Corp');
   assert.ok(opt33 && opt33.label.includes('Rocket Corp HQ'), 'Stage 33 selector must be Rocket Corp HQ right after Outside Rocket Corp');
 
-  assert.equal(getDepthProfile2D('stronghold').motif, 'stronghold_vault', 'stronghold theme must use stronghold_vault depth motif');
+  assert.equal(getDepthProfile2D('drawing_vault').motif, 'vault_shelves', 'drawing_vault theme must use vault_shelves depth motif');
   assert.equal(getDepthProfile2D('rocket_corp_exterior').motif, 'rocket_skyline', 'rocket_corp_exterior theme must use rocket_skyline depth motif');
 
-  // Stage 17 clue leads into Stage 18 The Stronghold
+  // Stage 17 clue leads into Stage 18 The Drawing Vault
   controller.jumpToStage(17, { freshStart: true, creative: false });
-  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /STRONGHOLD/i, 'Stage 17 clue must point into The Stronghold');
+  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /DRAWING VAULT/i, 'Stage 17 clue must point into The Drawing Vault');
 
-  // 2. Stage 18: The Stronghold — platforms, End Portal lava pool hazard, wave count, rendering & stone_bricks block
+  // 2. Stage 18: The Drawing Vault — platforms, round door lava pool hazard, wave count, rendering & vault_drawers block
   controller.jumpToStage(18, { freshStart: true, creative: false });
   assert.equal(game.stageManager.currentStage, 18);
-  assert.equal(game.stageManager.theme, 'stronghold');
-  assert.equal(game.stageManager.stageName, 'The Stronghold');
-  assert.equal(game.stageManager.platforms.length, 3, 'Stronghold must have Library, End Portal Sanctum, and Prison Walk platforms');
-  assert.equal(game.stageManager.platforms[0]?.title, 'Stronghold_Library_W');
-  assert.equal(game.stageManager.platforms[1]?.title, 'End_Portal_Sanctum');
-  assert.equal(game.stageManager.platforms[2]?.title, 'Iron_Prison_Walk_E');
+  assert.equal(game.stageManager.theme, 'drawing_vault');
+  assert.equal(game.stageManager.stageName, 'The Drawing Vault');
+  assert.equal(game.stageManager.platforms.length, 3, 'Drawing Vault must have Library, Last Frames, and Prison Walk platforms');
+  assert.equal(game.stageManager.platforms[0]?.title, 'Drawer_A_to_F');
+  assert.equal(game.stageManager.platforms[1]?.title, 'Last_Frames');
+  assert.equal(game.stageManager.platforms[2]?.title, 'Drawer_S_to_Z');
   assert.equal(game.stageManager.movingPlatforms.length, 1);
-  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Stone_Brick_Bridge');
+  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Filing_Trolley');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
-  assert.equal(game.stageManager.lavaHazards.length, 1, 'Stronghold must feature the central End Portal lava pool');
-  assert.equal(waves.zombies.length + waves.spawnQueue.length, 16, 'Stronghold wave recipe must queue 16 enemies');
+  assert.equal(game.stageManager.lavaHazards.length, 1, 'Drawing Vault must feature the central round door lava pool');
+  assert.equal(waves.zombies.length + waves.spawnQueue.length, 16, 'Drawing Vault wave recipe must queue 16 enemies');
 
-  // Verify stone_bricks Creative voxel block places cleanly
-  const brickBlock = controller.placeCreativeBlock('stone_bricks');
-  assert.equal(brickBlock.texKey, 'stone_bricks');
+  // Verify vault_drawers Creative voxel block places cleanly
+  const brickBlock = controller.placeCreativeBlock('vault_drawers');
+  assert.equal(brickBlock.texKey, 'vault_drawers');
 
   calls.save = 0;
   calls.restore = 0;
   calls.fillText.length = 0;
   game.update(1 / 60);
   game.render();
-  assert.equal(calls.save, calls.restore, 'Stage 18 Stronghold must balance ctx.save and ctx.restore');
-  assert.equal(game.reportedLayerErrors.size, 0, 'Stage 18 Stronghold must render with zero layer errors');
+  assert.equal(calls.save, calls.restore, 'Stage 18 Drawing Vault must balance ctx.save and ctx.restore');
+  assert.equal(game.reportedLayerErrors.size, 0, 'Stage 18 Drawing Vault must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('DUNGEON://THE_STRONGHOLD')),
-    'Stage 18 Stronghold must paint DUNGEON://THE_STRONGHOLD header'
+    calls.fillText.some((t) => t.includes('ARCHIVE://THE_DRAWING_VAULT')),
+    'Stage 18 Drawing Vault must sign its room'
   );
   assert.ok(
     !calls.fillText.some((t) => t.includes('🪟 START') || t.includes('Stick_vs_Zombies.exe')),
-    'Stage 18 Stronghold must suppress the Windows taskbar'
+    'Stage 18 Drawing Vault must suppress the Windows taskbar'
   );
 
-  // Stepping into the Stronghold End Portal lava pool at 15 HP deals 20 burn damage -> "tried to swim in lava"
+  // Stepping into the hot wax at 15 HP deals 20 burn damage
   controller.nukeAllEnemies();
   controller.clearCreativeBlocks();
   game.player.x = 0;
@@ -1749,7 +1751,7 @@ test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 32 Outs
   game.player.iFrames = 0;
   game.update(1 / 60);
   assert.equal(game.player.isDead, true);
-  assert.equal(controller.getLastDeathReason(), 'The Second Coming tried to swim in lava');
+  assert.equal(controller.getLastDeathReason(), 'The Second Coming was sealed in hot wax');
 
   // 3. Stage 32: Outside Rocket Corp — perimeter plaza platforms, hover drone, security laser gate, skyscraper background & ground craters
   controller.jumpToStage(32, { freshStart: true, creative: false });
@@ -1766,13 +1768,13 @@ test('2D Expansion [18] Stage 18 The Stronghold (Before The End) & Stage 32 Outs
   assert.equal(game.stageManager.laserHazards.length, 1, 'Outside Rocket Corp must feature the perimeter security laser gate');
   assert.equal(waves.zombies.length + waves.spawnQueue.length, 18, 'Outside Rocket Corp wave recipe must queue 18 enemies');
 
-  // Test ground crater rendering for both stronghold & rocket_corp_exterior
+  // Test ground crater rendering for both drawing_vault & rocket_corp_exterior
   controller.carveGroundCrater2D(-260, 0);
   calls.save = 0;
   calls.restore = 0;
-  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'stronghold', 1.0);
+  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'drawing_vault', 1.0);
   drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'rocket_corp_exterior', 1.0);
-  assert.equal(calls.save, calls.restore, 'drawGroundCraters2D for stronghold & rocket_corp_exterior must balance save/restore');
+  assert.equal(calls.save, calls.restore, 'drawGroundCraters2D for drawing_vault & rocket_corp_exterior must balance save/restore');
   controller.clearCreativeBlocks();
 
   calls.save = 0;
@@ -2439,12 +2441,12 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Verify exact campaign order: Pale Garden (22) -> Ice Caves (23) -> Desert Pyramid Interior (24) -> Overworld Village (25)
+  // 1. Verify exact campaign order: Thyme Garden (22) -> Ice Caves (23) -> Desert Pyramid Interior (24) -> Overworld Village (25)
   const opt22 = STAGE_OPTIONS_2D.find((o) => o.value === 22);
   const opt23 = STAGE_OPTIONS_2D.find((o) => o.value === 23);
   const opt24 = STAGE_OPTIONS_2D.find((o) => o.value === 24);
   const opt25 = STAGE_OPTIONS_2D.find((o) => o.value === 25);
-  assert.ok(opt22 && opt22.label.includes('Pale Garden'));
+  assert.ok(opt22 && opt22.label.includes('Thyme Garden'));
   assert.ok(opt23 && opt23.label.includes('Ice Caves'), 'Stage 23 must be Ice Caves');
   assert.ok(opt24 && opt24.label.includes('Desert Pyramid Interior'), 'Stage 24 must be Desert Pyramid Interior');
   assert.ok(opt25 && opt25.label.includes('Overworld'), 'Stage 25 must be Overworld Village right after the 2 new levels');
@@ -2550,24 +2552,24 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   resetGlobalSystems();
 });
 
-test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cliff Arena, X+Y Jitter Chunks, Glitch Blocks, Depth Motif & Ground Craters', () => {
+test('2D Expansion [26] Stage 26 The Spillover: the torn counter, stuck windows that move in X and Y, loose files, Depth Motif & Ground Craters', () => {
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Verify campaign placement: Overworld Village (25) -> The Far Lands (26) -> The Sift (27)
+  // 1. Verify campaign placement: Overworld Village (25) -> The Spillover (26) -> The Sift (27)
   const opt25 = STAGE_OPTIONS_2D.find((o) => o.value === 25);
   const opt26 = STAGE_OPTIONS_2D.find((o) => o.value === 26);
   const opt27 = STAGE_OPTIONS_2D.find((o) => o.value === 27);
   assert.ok(opt25 && opt25.label.includes('Overworld'));
-  assert.ok(opt26 && opt26.label.includes('The Far Lands'), 'Stage 26 must be The Far Lands');
-  assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift right after The Far Lands');
+  assert.ok(opt26 && opt26.label.includes('The Spillover'), 'Stage 26 must be The Spillover');
+  assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift right after The Spillover');
 
-  // Verify Stage 25 clue points into The Far Lands
+  // Verify Stage 25 clue points into The Spillover
   controller.jumpToStage(25, { freshStart: true, creative: false });
-  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /FAR LANDS/i);
+  assert.match(String(game.stageManager.campaignBeat?.clue || ''), /SPILLOVER/i);
 
-  // Verify Depth-of-Field profile & offscreen plane baking for far_lands_wall motif
-  assert.equal(getDepthProfile2D('far_lands').motif, 'far_lands_wall');
+  // Verify Depth-of-Field profile & offscreen plane baking for window_piles motif
+  assert.equal(getDepthProfile2D('spillover').motif, 'window_piles');
   let baked = 0;
   const depth = new Depth2DRenderer({
     createCanvas: (w, h) => ({
@@ -2581,52 +2583,49 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   });
   depth.drawBackgroundDepthPlanes(
     createCanvasMock().ctx,
-    { currentStage: 26, theme: 'far_lands', isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
+    { currentStage: 26, theme: 'spillover', isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
     { x: 0, y: -140 },
     0,
     false
   );
-  assert.equal(baked, 2, 'far_lands must bake both Far and Mid blurred depth planes');
+  assert.equal(baked, 2, 'spillover must bake both Far and Mid blurred depth planes');
 
-  // 2. Jump to Stage 26: The Far Lands — verify platforms, X & Y moving jitter chunks, wave count & pre-spawned glitch blocks
+  // 2. Jump to Stage 26: The Spillover — verify platforms, X & Y moving jitter chunks, wave count & pre-spawned glitch blocks
   controller.jumpToStage(26, { freshStart: true, creative: false });
   assert.equal(game.stageManager.currentStage, 26);
-  assert.equal(game.stageManager.theme, 'far_lands');
-  assert.equal(game.stageManager.stageName, 'The Far Lands');
+  assert.equal(game.stageManager.theme, 'spillover');
+  assert.equal(game.stageManager.stageName, 'The Spillover');
   assert.match(String(game.stageManager.campaignBeat?.clue || ''), /THE SIFT/i);
   assert.equal(game.stageManager.platforms.length, 3);
   assert.equal(game.stageManager.movingPlatforms.length, 2);
-  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Jitter_Chunk_Alpha');
+  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Stuck_Window_A');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
-  assert.equal(game.stageManager.movingPlatforms[1]?.title, 'Drifting_Strata_Beta');
+  assert.equal(game.stageManager.movingPlatforms[1]?.title, 'Stuck_Window_B');
   assert.equal(game.stageManager.movingPlatforms[1]?.axis, 'y');
-  assert.equal(waves.zombies.length + waves.spawnQueue.length, 1, 'The Far Lands must queue the Long Error boss');
+  assert.equal(waves.zombies.length + waves.spawnQueue.length, 1, 'The Spillover must queue the Long Error boss');
   assert.equal(waves.spawnQueue[0]?.type, 'long_error', 'Stage 26 must queue long_error');
   advanceWaveSpawns(game, 2.0);
   assert.ok(waves.zombies.some((z) => z instanceof LongErrorBoss), 'Stage 26 must spawn LongErrorBoss');
 
   assert.equal(
     controller.sandbox.blocks.length,
-    FAR_LANDS_GLITCH_BLOCKS.length,
-    'Stage 26 The Far Lands must pre-spawn its 5 glitch voxel blocks'
+    SPILLOVER_BLOCKS.length,
+    'Stage 26 The Spillover must pre-spawn its 5 glitch voxel blocks'
   );
-  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'far_lands_stone'), 'Far Lands props must include far_lands_stone');
-  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'glitch_bedrock'), 'Far Lands props must include glitch_bedrock');
-  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'tnt_block'), 'Far Lands props must include armed-on-hit TNT');
-  assert.ok(controller.sandbox.blocks.some((b) => b.texKey === 'lucky_block'), 'Far Lands props must include a Lucky Block');
+  assert.deepEqual(controller.sandbox.blocks.map((b) => b.texKey), SPILLOVER_BLOCKS.map((b) => b.texKey), 'the loose files, none of them swapped for a default');
 
-  // Creative block placement for far_lands_stone & glitch_bedrock
-  const flBlock = controller.placeCreativeBlock('far_lands_stone');
-  const gbBlock = controller.placeCreativeBlock('glitch_bedrock');
-  assert.equal(flBlock.texKey, 'far_lands_stone');
-  assert.equal(gbBlock.texKey, 'glitch_bedrock');
+  // Creative block placement for window_pile & blank_canvas
+  const flBlock = controller.placeCreativeBlock('window_pile');
+  const gbBlock = controller.placeCreativeBlock('blank_canvas');
+  assert.equal(flBlock.texKey, 'window_pile');
+  assert.equal(gbBlock.texKey, 'blank_canvas');
 
-  // Ground craters balance save/restore on far_lands
+  // Ground craters balance save/restore on spillover
   controller.carveGroundCrater2D(-260, 0);
   calls.save = 0;
   calls.restore = 0;
-  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'far_lands', 1.2);
-  assert.equal(calls.save, calls.restore, 'drawGroundCraters2D for far_lands must balance save/restore');
+  drawGroundCraters2D(ctx, controller.sandbox.groundHoles, 0, 'spillover', 1.2);
+  assert.equal(calls.save, calls.restore, 'drawGroundCraters2D for spillover must balance save/restore');
   controller.clearCreativeBlocks();
 
   // 3. Full 2D Canvas render check + coordinate overflow text + taskbar suppression
@@ -2635,11 +2634,11 @@ test('2D Expansion [26] Stage 26 The Far Lands (X: 12,550,821): Swiss-Cheese Cli
   calls.fillText.length = 0;
   game.update(1 / 60);
   game.render();
-  assert.equal(calls.save, calls.restore, 'Stage 26 The Far Lands must balance ctx.save and ctx.restore');
-  assert.equal(game.reportedLayerErrors.size, 0, 'Stage 26 The Far Lands must render with zero layer errors');
-  assert.ok(calls.fillText.some((t) => t.includes('BIOME://THE_FAR_LANDS')), 'Stage 26 must paint BIOME://THE_FAR_LANDS header');
-  assert.ok(calls.fillText.some((t) => t.includes('12,550,821')), 'Stage 26 must paint iconic X: 12,550,821 overflow readout');
-  assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 26 The Far Lands must suppress Windows taskbar');
+  assert.equal(calls.save, calls.restore, 'Stage 26 The Spillover must balance ctx.save and ctx.restore');
+  assert.equal(game.reportedLayerErrors.size, 0, 'Stage 26 The Spillover must render with zero layer errors');
+  assert.ok(calls.fillText.some((t) => t.includes('SCREEN://THE_SPILLOVER')), 'Stage 26 must sign its room');
+  assert.ok(calls.fillText.some((t) => t.includes('9,999,999')), 'Stage 26 must show the last number');
+  assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 26 The Spillover must suppress Windows taskbar');
 
   resetGlobalSystems();
 });
@@ -2648,11 +2647,11 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, 
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
-  // 1. Verify campaign placement: The Far Lands (26) -> The Sift (27) -> Video Studio (28)
+  // 1. Verify campaign placement: The Spillover (26) -> The Sift (27) -> Video Studio (28)
   const opt26 = STAGE_OPTIONS_2D.find((o) => o.value === 26);
   const opt27 = STAGE_OPTIONS_2D.find((o) => o.value === 27);
   const opt28 = STAGE_OPTIONS_2D.find((o) => o.value === 28);
-  assert.ok(opt26 && opt26.label.includes('The Far Lands'));
+  assert.ok(opt26 && opt26.label.includes('The Spillover'));
   assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift');
   assert.ok(opt28 && opt28.label.includes('Video Studio'), 'Stage 28 must be Video Studio right after The Sift');
 
@@ -3597,7 +3596,7 @@ test('The Long Error 2D: AI attacks, snatch pull, Phase 2 overdrive, 2D renderer
     boss.draw(ctx, false);
     assert.equal(calls.save, calls.restore, 'blink_swipe draw must balance save/restore');
 
-    // 2. Far Lands Chunk Slam (3 drop zones, heldChunks drops to 0 on resolve)
+    // 2. Spillover Chunk Slam (3 drop zones, heldChunks drops to 0 on resolve)
     boss.startChunkSlam(game.player, game.camera);
     assert.equal(boss.state, 'chunk_windup');
     assert.equal(boss.dropXs.length, 3);
@@ -3686,10 +3685,10 @@ test('Chef Scorch 2D: Potato Mash, cleavers, meatballs, the kitchen fire in phas
   resetChefWorld();
   const { game, controller, ctx, calls } = create2DGameHarness();
   try {
-    // 1. launchSecretBoss spawns Chef Scorch on Stage 18 (Stronghold lava dungeon)
+    // 1. launchSecretBoss spawns Chef Scorch on Stage 18 (Drawing Vault lava dungeon)
     controller.launchSecretBoss('chef_scorch');
     assert.equal(game.stageManager.currentStage, 18);
-    assert.equal(game.stageManager.theme, 'stronghold');
+    assert.equal(game.stageManager.theme, 'drawing_vault');
     const boss = waves.zombies.find((z) => z instanceof ChefScorchBoss);
     assert.ok(boss, 'launchSecretBoss must spawn ChefScorchBoss');
     assert.equal(boss.type, 'chef_scorch');

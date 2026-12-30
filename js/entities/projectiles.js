@@ -1,6 +1,6 @@
-import { particles } from '../engine/particles.js?v=11.3';
-import { audio } from '../engine/audio.js?v=11.3';
-import { combat } from '../systems/combat.js?v=11.3';
+import { particles } from '../engine/particles.js?v=11.4';
+import { audio } from '../engine/audio.js?v=11.4';
+import { combat } from '../systems/combat.js?v=11.4';
 const MAX_PROJECTILES = 64;
 const MAX_HOSTILE_PROJECTILES = 32;
 const MAX_ACID_POOLS = 12;
@@ -597,7 +597,7 @@ for (const p of this.projectiles) {
 	const blockColors = {
 	  gold: ['#f4c542', '#fff19a', '#9b6500'],
 	  obsidian: ['#241c35', '#8f62bd', '#0c0714'],
-	  netherite: ['#4f4852', '#a89ead', '#201d22']
+	  iron: ['#4f4852', '#a89ead', '#201d22']
 	};
 	const palette = blockColors[p.material] || blockColors.gold;
 	const size = p.radius * 1.5;

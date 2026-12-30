@@ -6,7 +6,7 @@
 // constants. The burn footprint itself lives in physics3d.js
 // (isInHazardFootprint / getHazardBurnTopY) so the two cannot drift apart.
 // =============================================================================
-import { particles } from '../../js/engine/particles.js?v=11.3';
+import { particles } from '../../js/engine/particles.js?v=11.4';
 import {
   getHazardBurnBottomY,
   getHazardBurnTopY,
@@ -14,7 +14,7 @@ import {
   getHazardHalfDepth,
   getHazardHalfWidth,
   isInHazardFootprint
-} from './physics3d.js?v=11.1';
+} from './physics3d.js?v=11.2';
 
 // -----------------------------------------------------------------------------
 // Tuning
@@ -132,6 +132,19 @@ export const LAVA_BURN_STYLE = Object.freeze({
   cause: 'The Second Coming tried to swim in lava'
 });
 
+/** The sealing wax of the Drawing Vault. */
+export const WAX_BURN_STYLE = Object.freeze({
+  kind: 'wax',
+  isIchor: false,
+  textColor: '#ff9a8f',
+  sparkColor: '#ef3b4a',
+  burstColor: '#ef3b4a',
+  popupLabel: 'HOT!',
+  popupColor: '#d92f3c',
+  popupOutline: '#ffd1cc',
+  cause: 'The Second Coming was sealed in hot wax'
+});
+
 export const LAVA_BLOCK_BURN_STYLE = Object.freeze({
   kind: 'lava_block',
   isIchor: false,
@@ -156,6 +169,7 @@ export function getHazardBurnStyle(hazard, theme) {
   if (hazard.texKey === 'lava' || hazard.isLava === true) return LAVA_BLOCK_BURN_STYLE;
   const kind = hazard.hazardKind;
   if (kind === 'ichor') return ICHOR_BURN_STYLE;
+  if (kind === 'wax') return WAX_BURN_STYLE;
   if (!kind && theme === 'the_sift') return ICHOR_BURN_STYLE;
   return LAVA_BURN_STYLE;
 }

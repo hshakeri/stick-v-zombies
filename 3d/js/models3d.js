@@ -1,6 +1,6 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=11.3';
+import { strikeTime } from '../../js/entities/stickman.js?v=11.4';
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.5';
+import { getVoxelTexture } from './textures3d.js?v=11.6';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
 
 export const SHOULDER_Y = 1.60;

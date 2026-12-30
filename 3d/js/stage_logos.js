@@ -8,7 +8,7 @@
 //   - one idea from the stage's story per mark, and no two share a silhouette;
 //   - the frame wears its chapter's colour, and a boss stage's frame has horns.
 // ============================================================================
-import { CHAPTERS, ROUTE } from './route.js?v=1.5';
+import { CHAPTERS, ROUTE } from './route.js?v=1.6';
 
 const INK = '#10132a';
 const PAPER = '#fff8e2';
@@ -301,8 +301,8 @@ export class DoorSign {
 }
 
 /** 2D themes that already have a landmark of their own to look at. */
-const HAS_LANDMARK = new Set(['dark_core', 'stronghold', 'the_end', 'aether', 'ancient_city', 'pale_garden', 'ice_caves', 'desert_pyramid',
-  'overworld', 'far_lands', 'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp']);
+const HAS_LANDMARK = new Set(['dark_core', 'drawing_vault', 'back_cover', 'updraft', 'hushabye_city', 'thyme_garden', 'ice_caves', 'desert_pyramid',
+  'overworld', 'spillover', 'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp']);
 const MURAL_SIZE = 380;
 let mural = null;
 /** A large, faint mark far behind the fight, so a 2D arena has something to be remembered by. */

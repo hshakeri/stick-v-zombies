@@ -19,11 +19,11 @@ import {
   runStageToClear,
   unreadableHits
 } from './support/fight-sim.mjs';
-import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=2.8';
-import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=13.4';
-import { BOSS_REGISTRY, getBossRow } from '../3d/js/boss_registry.js?v=1.4';
-import { waves } from '../js/systems/waves.js?v=11.3';
-import { projectiles } from '../js/entities/projectiles.js?v=11.3';
+import { LASER_WARMUP, laserWarmup } from '../3d/js/hazard_ai.js?v=2.9';
+import { drawLaserWarmups2D } from '../2d/arenas2d.js?v=13.5';
+import { BOSS_REGISTRY, getBossRow } from '../3d/js/boss_registry.js?v=1.5';
+import { waves } from '../js/systems/waves.js?v=11.4';
+import { projectiles } from '../js/entities/projectiles.js?v=11.4';
 import {
   ACID_POOL_ARM_TIME,
   ENEMY_LUNGE_TELL,
@@ -31,11 +31,11 @@ import {
   VIRABOT_AIM_TIME,
   getWindupProgress,
   isWindingUp
-} from '../3d/js/game_feel.js?v=3.5';
-import { Zombie } from '../js/entities/zombies.js?v=11.3';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=14.0';
-import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=2.9';
-import { NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=13.3';
+} from '../3d/js/game_feel.js?v=3.6';
+import { Zombie } from '../js/entities/zombies.js?v=11.4';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=14.1';
+import { DARK_LORD_BLADE_WINDUP } from '../3d/js/boss_motion.js?v=3.0';
+import { NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } from '../3d/js/secret_bosses.js?v=13.4';
 
 const sim = createFightSim({ dom: true });
 // Six seeds each: they steady the kill-time medians, and tell an attack that lies about

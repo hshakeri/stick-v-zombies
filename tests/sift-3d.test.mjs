@@ -74,10 +74,10 @@ if (typeof globalThis.window === 'undefined') {
 }
 
 const THREE = await import('../3d/lib/three.module.min.js');
-const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=13.8');
-const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.7');
-const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.1');
-const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=2.4');
+const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=13.9');
+const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=13.8');
+const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.2');
+const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=2.5');
 
 // The arena is split across arena3d.js and its parts; read them as one source.
 const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js', 'arena3d_themes_world.js', 'arena3d_themes_desktop.js', 'arena3d_backdrops.js']
@@ -428,10 +428,20 @@ test('Sift 3D pools: ichor keeps its own 0.72 base glow (not lava\'s), and lava 
   assert.ok(flowGlow >= 0.72 - 0.15 - 1e-9 && flowGlow <= 0.72 + 0.15 + 1e-9,
     `ichor glow pulses around 0.72 during Flow (got ${flowGlow})`);
 
-  // Lava (Stage 18) keeps 0.85 + sin(4t) * 0.15 and its plain look.
+  // The wax of Stage 18 pulses like lava and is red.
   load(18);
+  const wax = arena.lavaHazardMeshes[0];
+  assert.equal(wax.isIchor, false);
+  assert.equal(wax.slabMat.emissive.getHex(), 0xa01020);
+  sm.stageTime = Math.PI / 8;
+  arena.update(1 / 60);
+  assert.ok(Math.abs(wax.slabMat.emissiveIntensity - 1.0) < 1e-6);
+
+  // Lava keeps 0.85 + sin(4t) * 0.15 and its plain look.
+  sm.lavaHazards = [{ x: 0, y: 0, z: 0, width: 165, height: 10, depth3d: 185, damage: 20 }];
+  arena.rebuildForStage();
   const lava = arena.lavaHazardMeshes[0];
-  assert.ok(lava, 'Stage 18 has a lava pool');
+  assert.ok(lava, 'a pool that names no kind is lava');
   assert.equal(lava.isIchor, false);
   assert.equal(lava.slabMesh.name, 'lavaHazardSlab');
   assert.equal(lava.slabMat.color.getHex(), 0xff3300);

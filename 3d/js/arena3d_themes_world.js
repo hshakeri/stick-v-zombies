@@ -1,370 +1,21 @@
 // ============================================================================
 // The 3D arena's voxel-world stage builders: overworld, ice caves,
-// Ancient City, Far Lands, desert pyramid, Stronghold, Pale Garden, The Sift,
+// desert pyramid, The Sift,
 // the AvA8 lake and the biome columns.
 //
 // Split out of arena3d.js: these are Arena3DBuilder methods (they use `this`),
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.5';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.6';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.4';
+} from './arena3d_shared.js?v=2.5';
 
 export const WORLD_THEME_BUILDERS = {
-  buildAncientCityRuins() {
-    const deepslateTex = getVoxelTexture('deepslate_tiles', 4, 4);
-    deepslateTex.isShared = true;
-    const reinforcedTex = getVoxelTexture('reinforced_deepslate', 6, 2);
-    reinforcedTex.isShared = true;
-    const sculkTex = getVoxelTexture('sculk', 3, 3);
-    sculkTex.isShared = true;
-
-    const deepslateMat = new THREE.MeshStandardMaterial({
-      map: deepslateTex,
-      roughness: 0.65,
-      metalness: 0.15
-    });
-    const reinforcedMat = new THREE.MeshStandardMaterial({
-      map: reinforcedTex,
-      roughness: 0.45,
-      metalness: 0.25
-    });
-    const sculkPatchMat = new THREE.MeshStandardMaterial({
-      map: sculkTex,
-      emissive: new THREE.Color(0x0891b2),
-      emissiveIntensity: 0.55,
-      roughness: 0.5
-    });
-    const boneMat = new THREE.MeshStandardMaterial({
-      color: 0xd6d3c4,
-      roughness: 0.45
-    });
-    const soulCyanGlow = new THREE.MeshStandardMaterial({
-      color: 0x67e8f9,
-      emissive: new THREE.Color(0x06b6d4),
-      emissiveIntensity: 0.95,
-      roughness: 0.2
-    });
-
-    // 1. Center Reinforced Deepslate Ancient City Portal Monument (Warden-head silhouette!)
-    const portalMonument = new THREE.Group();
-    portalMonument.name = 'ancientCityCenterPortal';
-    portalMonument.position.set(0, 0, -11.4);
-
-    // Stepped Deepslate Altar Dais
-    const daisLower = new THREE.Mesh(new THREE.BoxGeometry(19.5, 0.75, 3.6), deepslateMat);
-    daisLower.position.y = 0.38;
-    const daisUpper = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.65, 2.8), deepslateMat);
-    daisUpper.position.y = 1.05;
-    portalMonument.add(daisLower, daisUpper);
-
-    // Wide Rectangular Reinforced Deepslate Frame
-    const frameBottom = new THREE.Mesh(new THREE.BoxGeometry(15.2, 1.15, 1.65), reinforcedMat);
-    frameBottom.position.y = 1.95;
-    const frameTop = new THREE.Mesh(new THREE.BoxGeometry(15.2, 1.25, 1.65), reinforcedMat);
-    frameTop.position.y = 9.35;
-    const frameLeft = new THREE.Mesh(new THREE.BoxGeometry(1.45, 6.25, 1.65), reinforcedMat);
-    frameLeft.position.set(-6.88, 5.65, 0);
-    const frameRight = frameLeft.clone();
-    frameRight.position.set(6.88, 5.65, 0);
-
-    // Iconic Warden-Ear Stone Flanges atop the Center Portal Frame
-    const earFlangeL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.55, 1.35), deepslateMat);
-    earFlangeL.position.set(-7.6, 10.45, 0);
-    earFlangeL.rotation.z = 0.24;
-    const earTipL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 1.4), soulCyanGlow);
-    earTipL.position.set(-8.55, 11.15, 0);
-    const earFlangeR = earFlangeL.clone();
-    earFlangeR.position.set(7.6, 10.45, 0);
-    earFlangeR.rotation.z = -0.24;
-    const earTipR = earTipL.clone();
-    earTipR.position.set(8.55, 11.15, 0);
-
-    // Shimmering Deep Dark Soul Veil inside the Giant Portal
-    const veilMat = new THREE.MeshBasicMaterial({
-      color: 0x06b6d4,
-      transparent: true,
-      opacity: 0.24,
-      side: THREE.DoubleSide
-    });
-    const portalVeil = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 6.15), veilMat);
-    portalVeil.position.set(0, 5.65, 0);
-    const portalEdges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(12.3, 6.2, 0.4)),
-      new THREE.LineBasicMaterial({ color: 0x22d3ee })
-    );
-    portalEdges.position.set(0, 5.65, 0);
-
-    const plaqueTex = makeTextSignTexture('ANCIENT CITY // DEEP DARK', 'REINFORCED DEEPSLATE SANCTUM', '#06141f', '#22d3ee', '#67e8f9');
-    const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.8, 1.05),
-      new THREE.MeshBasicMaterial({ map: plaqueTex })
-    );
-    plaque.position.set(0, 10.45, 0.9);
-
-    portalMonument.add(
-      frameBottom, frameTop, frameLeft, frameRight,
-      earFlangeL, earTipL, earFlangeR, earTipR,
-      portalVeil, portalEdges, plaque
-    );
-    this.ancientCityCenterPortal = { root: portalMonument, veilMat, earTipL, earTipR };
-    this.group.add(portalMonument);
-
-    // 2. Four Ruined Deepslate Watchtowers with Sculk Growth & Soul Fire Braziers
-    const towerXs = [-25.5, -15.5, 15.5, 25.5];
-    towerXs.forEach((tx, idx) => {
-      const h = idx % 2 === 0 ? 9.4 : 8.2;
-      const tower = new THREE.Group();
-      tower.position.set(tx, 0, -11.6);
-
-      const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.5, h, 2.5), deepslateMat);
-      shaft.position.y = h / 2;
-      shaft.castShadow = true;
-      tower.add(shaft);
-
-      const sculkWrap = new THREE.Mesh(new THREE.BoxGeometry(2.68, 2.2, 2.68), sculkPatchMat);
-      sculkWrap.position.y = 1.1;
-      tower.add(sculkWrap);
-
-      // Soul Fire Brazier Basin & Cyan Flame atop each tower
-      const basin = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.65, 2.9), reinforcedMat);
-      basin.position.y = h + 0.32;
-      const soulFlame = new THREE.Mesh(new THREE.ConeGeometry(0.88, 1.85, 5), soulCyanGlow);
-      soulFlame.position.y = h + 1.45;
-      tower.add(basin, soulFlame);
-      this.floatingProps.push(soulFlame);
-
-      this.group.add(tower);
-    });
-
-    // 3. Ruined Deepslate Bridges & Hanging Soul Lanterns between Outer & Inner Towers
-    [-20.5, 20.5].forEach((bx) => {
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.85, 1.4), deepslateMat);
-      bridge.position.set(bx, 7.6, -11.6);
-      this.group.add(bridge);
-
-      const lanternGroup = new THREE.Group();
-      lanternGroup.position.set(bx, 5.85, -11.2);
-      const chain = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.4, 0.14), deepslateMat);
-      chain.position.y = 0.95;
-      const lanternCap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.2, 0.76), deepslateMat);
-      lanternCap.position.y = 0.28;
-      const lanternCore = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.68, 0.58), soulCyanGlow);
-      lanternCore.position.y = -0.15;
-      lanternGroup.add(chain, lanternCap, lanternCore);
-      this.group.add(lanternGroup);
-      this.floatingProps.push(lanternGroup);
-    });
-
-    // 4. Sculk Shriekers & Waving Sculk Sensors along the Cavern Edge
-    [-10.2, -4.6, 4.6, 10.2].forEach((sx, idx) => {
-      const prop = new THREE.Group();
-      prop.position.set(sx, 0, -8.8);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.68, 1.35), sculkPatchMat);
-      base.position.y = 0.34;
-      prop.add(base);
-
-      if (idx % 2 === 0) {
-        // Sculk Shrieker: 4 curved bone jaw-horns + glowing cyan soul ring
-        for (const cx of [-0.46, 0.46]) {
-          for (const cz of [-0.46, 0.46]) {
-            const horn = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), boneMat);
-            horn.position.set(cx, 0.92, cz);
-            prop.add(horn);
-          }
-        }
-        const soulRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 8, 14), soulCyanGlow);
-        soulRing.rotation.x = Math.PI / 2;
-        soulRing.position.y = 0.78;
-        prop.add(soulRing);
-        this.floatingProps.push(soulRing);
-      } else {
-        // Sculk Sensor: 4 waving bioluminescent cyan tendrils
-        const tendrilCluster = new THREE.Group();
-        tendrilCluster.position.y = 0.68;
-        for (const cx of [-0.38, 0.38]) {
-          for (const cz of [-0.38, 0.38]) {
-            const tendril = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), soulCyanGlow);
-            tendril.position.set(cx, 0.28, cz);
-            tendril.rotation.z = cx > 0 ? -0.25 : 0.25;
-            tendrilCluster.add(tendril);
-          }
-        }
-        prop.add(tendrilCluster);
-        this.floatingProps.push(tendrilCluster);
-      }
-      this.group.add(prop);
-    });
-  },
-
-  buildPaleGardenGrove() {
-    const oakTex = getVoxelTexture('pale_oak_log', 1, 3);
-    oakTex.isShared = true;
-    const leavesTex = getVoxelTexture('pale_oak_leaves', 2, 2);
-    leavesTex.isShared = true;
-    const mossTex = getVoxelTexture('pale_moss', 2, 1);
-    mossTex.isShared = true;
-    const heartTex = getVoxelTexture('clock_heart', 1, 1);
-    heartTex.isShared = true;
-
-    const oakMat = new THREE.MeshStandardMaterial({
-      map: oakTex,
-      roughness: 0.72,
-      metalness: 0.08
-    });
-    const leavesMat = new THREE.MeshStandardMaterial({
-      map: leavesTex,
-      roughness: 0.78
-    });
-    const mossMat = new THREE.MeshStandardMaterial({
-      map: mossTex,
-      roughness: 0.85
-    });
-    const hangingMossMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      roughness: 0.9
-    });
-    const resinGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xfb923c,
-      emissive: new THREE.Color(0xf97316),
-      emissiveIntensity: 0.92,
-      roughness: 0.25
-    });
-    const heartMat = new THREE.MeshStandardMaterial({
-      map: heartTex,
-      emissive: new THREE.Color(0xf97316),
-      emissiveIntensity: 0.85,
-      roughness: 0.35
-    });
-
-    // 1. Center Gnarled Ancient Pale Oak & Suspended Clock Heart Shrine
-    const shrine = new THREE.Group();
-    shrine.name = 'paleGardenHeartShrine';
-    shrine.position.set(0, 0, -11.4);
-
-    // Moss-covered root mound
-    const rootMound = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.75, 3.4), mossMat);
-    rootMound.position.y = 0.38;
-    const rootStep = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.62, 2.6), oakMat);
-    rootStep.position.y = 0.98;
-    shrine.add(rootMound, rootStep);
-
-    // Twin gnarled Pale Oak trunks arching around the glowing Clock Heart cavity
-    const trunkL = new THREE.Mesh(new THREE.BoxGeometry(1.75, 7.6, 1.75), oakMat);
-    trunkL.position.set(-2.65, 4.4, 0);
-    trunkL.rotation.z = -0.14;
-    const trunkR = new THREE.Mesh(new THREE.BoxGeometry(1.75, 7.6, 1.75), oakMat);
-    trunkR.position.set(2.65, 4.4, 0);
-    trunkR.rotation.z = 0.14;
-    const boughArch = new THREE.Mesh(new THREE.BoxGeometry(7.8, 1.45, 1.85), oakMat);
-    boughArch.position.set(0, 8.15, 0);
-
-    // Wide Pale Oak Leaf Canopy & Hanging Pale Moss Drapes
-    const mainCanopy = new THREE.Mesh(new THREE.BoxGeometry(13.6, 2.6, 3.8), leavesMat);
-    mainCanopy.position.set(0, 9.85, 0);
-    const upperCanopy = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.8, 3.0), leavesMat);
-    upperCanopy.position.set(0, 11.55, 0);
-    shrine.add(trunkL, trunkR, boughArch, mainCanopy, upperCanopy);
-
-    for (const mx of [-5.2, -3.6, 3.6, 5.2]) {
-      const mossStrand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.6, 0.22), hangingMossMat);
-      mossStrand.position.set(mx, 7.35, 1.1);
-      shrine.add(mossStrand);
-      this.floatingProps.push(mossStrand);
-    }
-
-    // Glowing Resin Clump Bark Veins leading into the Clock Heart
-    for (const vx of [-1.85, 1.85]) {
-      const vein = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.8, 0.28), resinGlowMat);
-      vein.position.set(vx, 4.85, 0.82);
-      vein.rotation.z = vx < 0 ? -0.22 : 0.22;
-      shrine.add(vein);
-    }
-
-    // Central Pulsing Clock Heart Block & Resin Aura Ring
-    const heartMesh = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.15, 2.15), heartMat);
-    heartMesh.position.set(0, 5.15, 0.15);
-    const resinRing = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.11, 8, 22), resinGlowMat);
-    resinRing.position.set(0, 5.15, 0.2);
-
-    const plaqueTex = makeTextSignTexture('PALE GARDEN // CLOCK HEART', "DON'T BLINK · STOP THE CLOCK", '#181b20', '#fb923c', '#f8fafc');
-    const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.0, 1.05),
-      new THREE.MeshBasicMaterial({ map: plaqueTex })
-    );
-    plaque.position.set(0, 10.25, 1.98);
-
-    shrine.add(heartMesh, resinRing, plaque);
-    this.paleGardenHeartShrine = { root: shrine, heartMesh, heartMat, resinRing };
-    this.group.add(shrine);
-
-    // 2. Six Haunted Twisted Pale Oak Trees with Hanging Moss Curtains
-    const treeXs = [-25.5, -17.0, -9.2, 9.2, 17.0, 25.5];
-    treeXs.forEach((tx, idx) => {
-      const h = 7.4 + (idx % 3) * 1.35;
-      const tree = new THREE.Group();
-      tree.position.set(tx, 0, -11.8);
-
-      const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.85, h, 1.85), oakMat);
-      trunk.position.y = h / 2;
-      trunk.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.05;
-      trunk.castShadow = true;
-
-      const mossBase = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.85, 2.35), mossMat);
-      mossBase.position.y = 0.42;
-
-      const crown = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.35, 3.6), leavesMat);
-      crown.position.y = h + 0.95;
-
-      const limbDir = tx < 0 ? 1 : -1;
-      const limb = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.55, 0.65), oakMat);
-      limb.position.set(limbDir * 1.45, h - 1.1, 0.45);
-      limb.rotation.z = limbDir * 0.22;
-
-      const drape = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.15, 0.2), hangingMossMat);
-      drape.position.set(limbDir * 2.15, h - 2.25, 0.45);
-      this.floatingProps.push(drape);
-
-      // Subtle orange resin sap knot on alternate Pale Oaks
-      if (idx % 2 === 1) {
-        const resinKnot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.24), resinGlowMat);
-        resinKnot.position.set(0, h * 0.52, 0.92);
-        tree.add(resinKnot);
-      }
-
-      tree.add(trunk, mossBase, crown, limb, drape);
-      this.group.add(tree);
-    });
-
-    // 3. Open Eyeblossom Flower Clusters Glowing in the Pale Moss
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.8 });
-    const petalMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.6 });
-    [-12.8, -5.6, 5.6, 12.8].forEach((fx) => {
-      const cluster = new THREE.Group();
-      cluster.position.set(fx, 0, -8.7);
-      const patch = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 1.3), mossMat);
-      patch.position.y = 0.14;
-      cluster.add(patch);
-
-      for (const ox of [-0.38, 0.36]) {
-        const stemH = ox < 0 ? 0.72 : 0.92;
-        const stem = new THREE.Mesh(new THREE.BoxGeometry(0.12, stemH, 0.12), stemMat);
-        stem.position.set(ox, stemH / 2 + 0.2, 0);
-        const petals = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.46), petalMat);
-        petals.position.set(ox, stemH + 0.24, 0);
-        const eyePupil = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), resinGlowMat);
-        eyePupil.position.set(ox, stemH + 0.32, 0.04);
-        cluster.add(stem, petals, eyePupil);
-      }
-      this.group.add(cluster);
-    });
-  },
-
   buildAvA8ShowdownLake() {
-    const slateTex = getVoxelTexture('deepslate_tiles', 4, 4);
+    const slateTex = getVoxelTexture('slate_tiles', 4, 4);
     slateTex.isShared = true;
     const slateMat = new THREE.MeshStandardMaterial({ map: slateTex, roughness: 0.78 });
     const grassMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.72 });
@@ -663,170 +314,6 @@ export const WORLD_THEME_BUILDERS = {
       this.group.add(cloudGroup);
       return { mesh: cloudGroup, speed: seed.speed };
     });
-  },
-
-  buildStrongholdSanctum() {
-    const stoneBrickTex = getVoxelTexture('stone_bricks', 3, 5);
-    stoneBrickTex.isShared = true;
-    const stoneSlabTex = getVoxelTexture('stone_bricks', 4, 2);
-    stoneSlabTex.isShared = true;
-    const oakPlanksTex = getVoxelTexture('oak_planks', 2, 3);
-    oakPlanksTex.isShared = true;
-    const portalFrameTex = getVoxelTexture('end_portal_frame', 1, 1);
-    portalFrameTex.isShared = true;
-    const portalVoidTex = getVoxelTexture('end_portal', 3, 3);
-    portalVoidTex.isShared = true;
-
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stoneBrickTex, roughness: 0.72 });
-    const daisMat = new THREE.MeshStandardMaterial({ map: stoneSlabTex, roughness: 0.68 });
-    const oakMat = new THREE.MeshStandardMaterial({ map: oakPlanksTex, roughness: 0.6 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.82, roughness: 0.28 });
-    const torchFlameMat = new THREE.MeshStandardMaterial({
-      color: 0xfef08a,
-      emissive: new THREE.Color(0xf97316),
-      emissiveIntensity: 0.95
-    });
-
-    // 1. Subterranean Vaulted Stone-Brick Pillars, Arched Lintels & Wall Torches
-    const pillarXs = [-25.5, -15.5, -6.8, 6.8, 15.5, 25.5];
-    pillarXs.forEach((px, idx) => {
-      const colH = 8.4;
-      const col = new THREE.Mesh(new THREE.BoxGeometry(2.1, colH, 2.1), stoneMat);
-      col.position.set(px, colH / 2, -11.8);
-      col.castShadow = true;
-      col.receiveShadow = true;
-      const capital = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 2.5), daisMat);
-      capital.position.set(px, colH + 0.25, -11.8);
-
-      // Wall torch sconce on inner face
-      const stick = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.72, 0.16),
-        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 })
-      );
-      stick.position.set(px, 4.1, -10.55);
-      stick.rotation.x = 0.28;
-      const flame = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.26), torchFlameMat);
-      flame.position.set(px, 4.48, -10.42);
-
-      this.group.add(col, capital, stick, flame);
-      if (idx < pillarXs.length - 1) {
-        const nextX = pillarXs[idx + 1];
-        const span = nextX - px;
-        const archBeam = new THREE.Mesh(new THREE.BoxGeometry(span, 0.95, 1.5), daisMat);
-        archBeam.position.set((px + nextX) * 0.5, colH + 0.65, -11.8);
-        this.group.add(archBeam);
-      }
-    });
-
-    // 2. West Wing: Stronghold Library Two-Tier Oak Bookshelves + Enchanted Lectern
-    const libraryGroup = new THREE.Group();
-    libraryGroup.name = 'strongholdLibraryWing';
-    libraryGroup.position.set(-20.4, 0, -10.5);
-    const bookColors = [0xef4444, 0x3b82f6, 0x22c55e, 0xeab308, 0xa855f7];
-    [-2.4, 0, 2.4].forEach((bx, bIdx) => {
-      const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.6, 1.2), oakMat);
-      caseMesh.position.set(bx, 2.3, 0);
-      caseMesh.castShadow = true;
-      libraryGroup.add(caseMesh);
-      for (let shelf = 0; shelf < 3; shelf++) {
-        for (let tome = 0; tome < 4; tome++) {
-          const spine = new THREE.Mesh(
-            new THREE.BoxGeometry(0.32, 0.82, 0.16),
-            new THREE.MeshStandardMaterial({
-              color: bookColors[(bIdx + shelf + tome) % bookColors.length],
-              roughness: 0.5
-            })
-          );
-          spine.position.set(bx - 0.62 + tome * 0.42, 0.95 + shelf * 1.35, 0.58);
-          libraryGroup.add(spine);
-        }
-      }
-    });
-    this.group.add(libraryGroup);
-
-    // 3. East Wing: Stronghold Wrought-Iron Prison Cell & Barred Doorway
-    const prisonGroup = new THREE.Group();
-    prisonGroup.name = 'strongholdPrisonCell';
-    prisonGroup.position.set(20.4, 0, -10.4);
-    const cellHeader = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.75, 1.4), daisMat);
-    cellHeader.position.y = 4.55;
-    const cellBase = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.45, 1.4), daisMat);
-    cellBase.position.y = 0.22;
-    prisonGroup.add(cellHeader, cellBase);
-    for (let barIdx = -6; barIdx <= 6; barIdx++) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 6), ironMat);
-      bar.position.set(barIdx * 0.48, 2.3, 0.42);
-      prisonGroup.add(bar);
-    }
-    [1.45, 2.95].forEach((railY) => {
-      const crossRail = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.12, 0.16), ironMat);
-      crossRail.position.set(0, railY, 0.42);
-      prisonGroup.add(crossRail);
-    });
-    this.group.add(prisonGroup);
-
-    // 4. Centerpiece: Raised Stone-Brick Dais & 12-Block End Portal Ring with Lit Eyes of Ender
-    const portalSanctum = new THREE.Group();
-    portalSanctum.name = 'strongholdEndPortalSanctum';
-    portalSanctum.position.set(0, 0, -5.6);
-
-    const lowerStep = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.48, 6.8), daisMat);
-    lowerStep.position.y = 0.24;
-    const upperStep = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.48, 5.6), daisMat);
-    upperStep.position.y = 0.72;
-    portalSanctum.add(lowerStep, upperStep);
-
-    const frameMat = new THREE.MeshStandardMaterial({
-      map: portalFrameTex,
-      roughness: 0.42,
-      metalness: 0.18
-    });
-    const eyeMat = new THREE.MeshStandardMaterial({
-      color: 0x5eead4,
-      emissive: new THREE.Color(0x14b8a6),
-      emissiveIntensity: 0.95,
-      roughness: 0.2
-    });
-    const riftMat = new THREE.MeshBasicMaterial({
-      map: portalVoidTex,
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.94
-    });
-
-    // 12 End Portal Frame Blocks (3 North, 3 South, 3 West, 3 East) + 12 Glowing Eyes of Ender
-    const ringCoords = [
-      [-1.1, -2.0], [0, -2.0], [1.1, -2.0],
-      [-1.1, 2.0], [0, 2.0], [1.1, 2.0],
-      [-2.0, -1.1], [-2.0, 0], [-2.0, 1.1],
-      [2.0, -1.1], [2.0, 0], [2.0, 1.1]
-    ];
-    ringCoords.forEach(([rx, rz]) => {
-      const fBlock = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.76, 0.96), frameMat);
-      fBlock.position.set(rx, 1.34, rz);
-      fBlock.castShadow = true;
-      const eyeBlock = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.46), eyeMat);
-      eyeBlock.position.set(rx, 1.84, rz);
-      portalSanctum.add(fBlock, eyeBlock);
-    });
-
-    // Starry End Void Rift Plane inside the 12-block portal ring
-    const riftMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.15), riftMat);
-    riftMesh.name = 'strongholdEndRift';
-    riftMesh.rotation.x = -Math.PI / 2;
-    riftMesh.position.set(0, 1.56, 0);
-    portalSanctum.add(riftMesh);
-
-    const signTex = makeTextSignTexture('END PORTAL // 12/12 EYES', 'STRONGHOLD SANCTUM', '#0f172a', '#2dd4bf', '#ccfbf1');
-    const signBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.8, 1.1),
-      new THREE.MeshBasicMaterial({ map: signTex })
-    );
-    signBoard.position.set(0, 3.25, -2.2);
-    portalSanctum.add(signBoard);
-
-    this.strongholdEndPortal = { group: portalSanctum, eyeMat, riftMat, riftMesh };
-    this.group.add(portalSanctum);
   },
 
   buildIceCavesCavern() {
@@ -1185,177 +672,6 @@ export const WORLD_THEME_BUILDERS = {
     this.group.add(sarcophagus);
   },
 
-  buildFarLandsWall() {
-    const farStoneTex = getVoxelTexture('far_lands_stone', 2, 3);
-    farStoneTex.isShared = true;
-    const cobbleTex = getVoxelTexture('cobblestone', 2, 2);
-    cobbleTex.isShared = true;
-    const grassBlockTex = getVoxelTexture('grass_block', 2, 1);
-    grassBlockTex.isShared = true;
-    const bedrockTex = getVoxelTexture('glitch_bedrock', 2, 2);
-    bedrockTex.isShared = true;
-    const oakLogTex = getVoxelTexture('oak_log', 1, 2);
-    oakLogTex.isShared = true;
-    const oakLeavesTex = getVoxelTexture('oak_leaves', 2, 2);
-    oakLeavesTex.isShared = true;
-
-    const farStoneMat = new THREE.MeshStandardMaterial({ map: farStoneTex, roughness: 0.72 });
-    const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.8 });
-    const grassMat = new THREE.MeshStandardMaterial({ map: grassBlockTex, roughness: 0.65 });
-    const bedrockMat = new THREE.MeshStandardMaterial({
-      map: bedrockTex,
-      roughness: 0.45,
-      emissive: new THREE.Color(0x581c87),
-      emissiveIntensity: 0.25
-    });
-    const logMat = new THREE.MeshStandardMaterial({ map: oakLogTex, roughness: 0.78 });
-    const leafMat = new THREE.MeshStandardMaterial({ map: oakLeavesTex, roughness: 0.68 });
-    const magentaGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xe879f9,
-      emissive: new THREE.Color(0xd946ef),
-      emissiveIntensity: 0.9,
-      roughness: 0.2
-    });
-    const cyanGlowMat = new THREE.MeshStandardMaterial({
-      color: 0x22d3ee,
-      emissive: new THREE.Color(0x06b6d4),
-      emissiveIntensity: 0.9,
-      roughness: 0.2
-    });
-
-    // 1. Towering Sheer Swiss-Cheese Far Lands Monolith Wall (perforated with authentic horizontal cave cavities!)
-    const wallGroup = new THREE.Group();
-    wallGroup.name = 'farLandsMonolithWall';
-
-    const colXs = [-27.2, -21.8, -16.4, -11.0, -5.6, 5.6, 11.0, 16.4, 21.8, 27.2];
-    colXs.forEach((cx, colIdx) => {
-      // Build 3 stacked cliff tiers per column with deliberate Swiss-cheese horizontal tunnel gaps between them!
-      const tiers = [
-        { y: 2.1, h: 4.2, z: -12.6, w: 3.8, mat: colIdx % 2 === 0 ? farStoneMat : cobbleMat },
-        { y: 7.4 + (colIdx % 3) * 0.45, h: 3.4, z: -12.2 + (colIdx % 2) * 0.6, w: 4.4, mat: farStoneMat },
-        { y: 12.6 + ((colIdx + 1) % 3) * 0.5, h: 3.6, z: -12.5, w: 4.2, mat: colIdx % 3 === 0 ? bedrockMat : farStoneMat }
-      ];
-      tiers.forEach((tier, tIdx) => {
-        const block = new THREE.Mesh(new THREE.BoxGeometry(tier.w, tier.h, 2.6), tier.mat);
-        block.position.set(cx, tier.y, tier.z);
-        block.castShadow = true;
-        block.receiveShadow = true;
-        wallGroup.add(block);
-        // Horizontal Swiss-cheese overhang lintels connecting adjacent monolith pillars
-        if (tIdx >= 1 && colIdx < colXs.length - 1 && (colIdx + tIdx) % 2 === 0) {
-          const spanX = (cx + colXs[colIdx + 1]) * 0.5;
-          const spanW = Math.abs(colXs[colIdx + 1] - cx) - 1.4;
-          if (spanW > 1.0 && spanW < 8.0) {
-            const bridge = new THREE.Mesh(new THREE.BoxGeometry(spanW, 1.35, 2.2), grassMat);
-            bridge.position.set(spanX, tier.y + tier.h * 0.35, tier.z + 0.3);
-            wallGroup.add(bridge);
-          }
-        }
-      });
-
-      // Uneven grass-block cliff crown cap + crooked oak tree perched on high Far Lands ledges
-      const topY = 14.7 + ((colIdx + 1) % 3) * 0.5;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.95, 2.9), grassMat);
-      cap.position.set(cx, topY, -12.4);
-      wallGroup.add(cap);
-
-      if (colIdx % 3 === 1) {
-        const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.6, 0.75), logMat);
-        trunk.position.set(cx, topY + 1.65, -12.2);
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.8, 2.3), leafMat);
-        crown.position.set(cx, topY + 3.25, -12.2);
-        wallGroup.add(trunk, crown);
-      }
-    });
-    this.group.add(wallGroup);
-
-    // 2. Glitched Waterfall & Lavafall Ribbons Spilling Out of Swiss-Cheese Wall Cavities
-    const cascadeGroup = new THREE.Group();
-    cascadeGroup.name = 'farLandsCascades';
-    this.farLandsCascades = [
-      { x: -13.7, y: 6.2, h: 12.2, isLava: false },
-      { x: 13.7, y: 6.6, h: 13.0, isLava: true },
-      { x: -24.5, y: 5.4, h: 10.6, isLava: false },
-      { x: 24.5, y: 5.2, h: 10.2, isLava: false }
-    ].map((spec) => {
-      const tex = getVoxelTexture(spec.isLava ? 'lava' : 'water_still', 1, 5).clone();
-      tex.needsUpdate = true;
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(1, 5);
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        color: spec.isLava ? 0xff5500 : 0x38bdf8,
-        emissive: new THREE.Color(spec.isLava ? 0xff4500 : 0x0284c7),
-        emissiveIntensity: spec.isLava ? 0.85 : 0.42,
-        transparent: !spec.isLava,
-        opacity: spec.isLava ? 1.0 : 0.84,
-        roughness: 0.25
-      });
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.45, spec.h, 0.45), mat);
-      strip.position.set(spec.x, spec.y, -10.8);
-      cascadeGroup.add(strip);
-      return { mesh: strip, mat, speed: spec.isLava ? 0.28 : 0.65 };
-    });
-    this.group.add(cascadeGroup);
-
-    // 3. Centerpiece: Coordinate Overflow Boundary Monolith (X: 12,550,821 // Z: 12,550,821)
-    const beaconGroup = new THREE.Group();
-    beaconGroup.name = 'farLandsCoordBeacon';
-    beaconGroup.position.set(0, 0, -10.4);
-
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.0, 3.2), bedrockMat);
-    plinth.position.y = 0.5;
-    const monolith = new THREE.Mesh(new THREE.BoxGeometry(3.2, 8.2, 2.0), bedrockMat);
-    monolith.position.y = 4.6;
-    monolith.castShadow = true;
-    const seamL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 7.6, 2.15), magentaGlowMat);
-    seamL.position.set(-1.55, 4.6, 0);
-    const seamR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 7.6, 2.15), cyanGlowMat);
-    seamR.position.set(1.55, 4.6, 0);
-
-    const glitchRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.6, 0.16, 8, 24),
-      magentaGlowMat
-    );
-    glitchRing.position.set(0, 6.2, 1.15);
-
-    const signTex = makeTextSignTexture('X: 12,550,821', 'FAR LANDS OVERFLOW', '#120824', '#e879f9', '#67e8f9');
-    const signBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.4, 1.25),
-      new THREE.MeshBasicMaterial({ map: signTex })
-    );
-    signBoard.position.set(0, 9.5, 0.4);
-
-    beaconGroup.add(plinth, monolith, seamL, seamR, glitchRing, signBoard);
-    this.farLandsBeacon = { group: beaconGroup, glitchRing, magentaGlowMat, cyanGlowMat };
-    this.group.add(beaconGroup);
-
-    // 4. Detached Floating & Subtly Jittering Glitched Far Lands Chunk Cubes
-    const chunkMats = [farStoneMat, grassMat, bedrockMat, cobbleMat];
-    this.farLandsJitterChunks = Array.from({ length: 12 }, (_, idx) => {
-      const sizeX = 1.25 + (idx % 3) * 0.55;
-      const sizeY = 1.15 + ((idx + 1) % 3) * 0.45;
-      const chunk = new THREE.Mesh(
-        new THREE.BoxGeometry(sizeX, sizeY, 1.35),
-        chunkMats[idx % chunkMats.length]
-      );
-      chunk.name = 'farLandsJitterChunk';
-      const baseX = -24 + idx * 4.35;
-      const baseY = 3.2 + ((idx * 2.9) % 8.4);
-      const baseZ = -8.8 + (idx % 3) * 1.4;
-      chunk.position.set(baseX, baseY, baseZ);
-      this.group.add(chunk);
-      return {
-        mesh: chunk,
-        baseX,
-        baseY,
-        baseZ,
-        phase: idx * 1.37
-      };
-    });
-  },
-
   buildTheSiftDimension() {
     const siftGrassTex = getVoxelTexture('sift_grass', 2, 2);
     siftGrassTex.isShared = true;
@@ -1363,8 +679,8 @@ export const WORLD_THEME_BUILDERS = {
     siftWoodTex.isShared = true;
     const siftiteTex = getVoxelTexture('siftite_ore', 2, 2);
     siftiteTex.isShared = true;
-    const deepslateTex = getVoxelTexture('reinforced_deepslate', 2, 2);
-    deepslateTex.isShared = true;
+    const slateTex = getVoxelTexture('slate_tiles', 2, 2);
+    slateTex.isShared = true;
 
     const grassMat = new THREE.MeshStandardMaterial({ map: siftGrassTex, roughness: 0.62 });
     const woodMat = new THREE.MeshStandardMaterial({ map: siftWoodTex, roughness: 0.58 });
@@ -1375,7 +691,7 @@ export const WORLD_THEME_BUILDERS = {
       emissiveIntensity: 0.24
     });
     const portalFrameMat = new THREE.MeshStandardMaterial({
-      map: deepslateTex,
+      map: slateTex,
       roughness: 0.45,
       metalness: 0.25
     });
@@ -1643,20 +959,13 @@ export const WORLD_THEME_BUILDERS = {
   },
 
   buildBiomeColumns(theme, accentHex) {
-    if (theme === 'stronghold') {
-      this.buildStrongholdSanctum();
-      return;
-    }
+    if (this.buildPlace(theme)) return;
     if (theme === 'ice_caves') {
       this.buildIceCavesCavern();
       return;
     }
     if (theme === 'desert_pyramid') {
       this.buildDesertPyramidInterior();
-      return;
-    }
-    if (theme === 'far_lands') {
-      this.buildFarLandsWall();
       return;
     }
     if (theme === 'the_sift') {
@@ -1669,14 +978,6 @@ export const WORLD_THEME_BUILDERS = {
     }
     if (theme === 'rocket_corp') {
       this.buildRocketCorpFacility();
-      return;
-    }
-    if (theme === 'ancient_city') {
-      this.buildAncientCityRuins();
-      return;
-    }
-    if (theme === 'pale_garden') {
-      this.buildPaleGardenGrove();
       return;
     }
     if (theme === 'overworld') {
@@ -1704,11 +1005,10 @@ export const WORLD_THEME_BUILDERS = {
       return;
     }
 
-    const texKey = theme === 'lava_core' || theme === 'the_end' ? 'obsidian'
+    const texKey = theme === 'lava_core' ? 'obsidian'
       : (theme === 'command_realm' || theme === 'trophy' ? 'gold_block'
       : (theme === 'lucky_orb' ? 'lucky_block'
-      : (theme === 'aether' ? 'holystone'
-      : (theme === 'film_set' ? this.currentFloorKey : getThemeFloorTextureKey(theme)))));
+      : (theme === 'film_set' ? this.currentFloorKey : getThemeFloorTextureKey(theme))));
     const blockMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, 1, 4),
       roughness: 0.55
@@ -1721,8 +1021,8 @@ export const WORLD_THEME_BUILDERS = {
 
     const columnXs = [-26, -16, -6, 6, 16, 26];
     columnXs.forEach((cx, i) => {
-      const h = theme === 'the_end' ? (5.5 + (i % 3) * 1.8) : (3.2 + (i % 3) * 1.4);
-      const w = theme === 'the_end' ? 2.2 : 1.6;
+      const h = 3.2 + (i % 3) * 1.4;
+      const w = 1.6;
       const col = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), blockMat);
       col.position.set(cx, h / 2, -12.0);
       col.castShadow = true;
@@ -1730,73 +1030,6 @@ export const WORLD_THEME_BUILDERS = {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.35, w + 0.2), capMat);
       cap.position.set(cx, h + 0.18, -12.0);
       this.group.add(col, cap);
-
-      if (theme === 'the_end') {
-        // Floating End Crystal atop each Obsidian Pillar
-        const crystalGroup = new THREE.Group();
-        crystalGroup.position.set(cx, h + 1.25, -12.0);
-        const crystalCore = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.62, 0),
-          new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xd946ef, emissiveIntensity: 0.9 })
-        );
-        const glassCage = new THREE.LineSegments(
-          new THREE.EdgesGeometry(new THREE.BoxGeometry(1.1, 1.1, 1.1)),
-          new THREE.LineBasicMaterial({ color: 0xf5d0fe })
-        );
-        crystalGroup.add(crystalCore, glassCage);
-        this.group.add(crystalGroup);
-        this.floatingProps.push(crystalGroup);
-      } else if (theme === 'aether' && i % 2 === 0) {
-        // Golden Oak Tree Crown atop Aether Sky Pillars
-        const crown = new THREE.Mesh(
-          new THREE.BoxGeometry(2.8, 2.2, 2.8),
-          new THREE.MeshStandardMaterial({ map: getVoxelTexture('gold_block', 2, 2), roughness: 0.5 })
-        );
-        crown.position.set(cx, h + 1.3, -12.0);
-        this.group.add(crown);
-      }
     });
-
-    if (theme === 'the_end') {
-      // Center End Portal Fountain & Dragon Egg Monument
-      const fountain = new THREE.Group();
-      fountain.position.set(0, 0, -6.8);
-      const bedrockMat = new THREE.MeshStandardMaterial({ map: getVoxelTexture('anvil_iron', 2, 2), roughness: 0.8 });
-      const portalMat = new THREE.MeshBasicMaterial({ map: getVoxelTexture('end_portal', 2, 2) });
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.65, 4.4), bedrockMat);
-      rim.position.y = 0.32;
-      const pool = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.72, 3.4), portalMat);
-      pool.position.y = 0.34;
-      const centerPost = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), bedrockMat);
-      centerPost.position.y = 1.2;
-      const dragonEgg = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.58, 1),
-        new THREE.MeshStandardMaterial({ color: 0x1a0b2e, emissive: 0x9333ea, emissiveIntensity: 0.5, roughness: 0.3 })
-      );
-      dragonEgg.scale.set(0.85, 1.25, 0.85);
-      dragonEgg.position.y = 2.85;
-      fountain.add(rim, pool, centerPost, dragonEgg);
-      this.group.add(fountain);
-    } else if (theme === 'aether') {
-      // Glowing Glowstone + Water Aether Portal in Back Center
-      const aetherPortal = new THREE.Group();
-      aetherPortal.position.set(0, 0, -9.2);
-      const glowMat = new THREE.MeshStandardMaterial({
-        map: getVoxelTexture('gold_block', 2, 3),
-        emissive: 0xfacc15,
-        emissiveIntensity: 0.55
-      });
-      const waterMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 4.4, 0.85), glowMat);
-      pL.position.set(-1.5, 2.2, 0);
-      const pR = pL.clone();
-      pR.position.x = 1.5;
-      const pTop = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.85, 0.85), glowMat);
-      pTop.position.set(0, 4.4, 0);
-      const pWater = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.8), waterMat);
-      pWater.position.set(0, 2.2, 0);
-      aetherPortal.add(pL, pR, pTop, pWater);
-      this.group.add(aetherPortal);
-    }
   },
 };

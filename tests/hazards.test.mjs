@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.3';
+import { Zombie } from '../js/entities/zombies.js?v=11.4';
 import {
   checkLavaHazard,
   getHazardBurnBottomY,
   getHazardBurnTopY,
   isInHazardFootprint
-} from '../3d/js/physics3d.js?v=11.1';
+} from '../3d/js/physics3d.js?v=11.2';
 import {
   HAZARD_AVOID_AIRBORNE,
   HAZARD_AVOID_BLOCK,
@@ -36,7 +36,7 @@ import {
   getHazardBurnStyle,
   getHazardDamage,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=2.8';
+} from '../3d/js/hazard_ai.js?v=2.9';
 
 const DT = 1 / 60;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -62,7 +62,7 @@ const STAGE7_PLATFORMS = [
   { x: -200, y: -260, width: 180, height: 24 },
   { x: 200, y: -260, width: 180, height: 24 }
 ];
-const stage18Pools = () => [{ x: 0, y: 0, z: 0, width: 165, height: 10, depth3d: 185, damage: 20 }];
+const stage18Pools = () => [{ x: 0, y: 0, z: 0, width: 165, height: 10, depth3d: 185, damage: 20, hazardKind: 'wax' }];
 const STAGE18_PLATFORMS = [
   { x: -620, y: -165, width: 245, height: 22 },
   { x: 0, y: -275, width: 310, height: 24 },
@@ -552,7 +552,11 @@ test('getHazardBurnStyle returns frozen shared ichor / lava styles for both edit
   assert.equal(lava.isIchor, false);
   assert.equal(lava.textColor, '#fb923c');
   assert.equal(lava.sparkColor, '#ff6600');
-  assert.equal(getHazardBurnStyle(stage18Pools()[0], 'stronghold'), lava);
+  const wax = getHazardBurnStyle(stage18Pools()[0], 'drawing_vault');
+  assert.equal(wax.kind, 'wax');
+  assert.match(wax.cause, /hot wax/);
+  assert.equal(wax.isIchor, false);
+  assert.ok(Object.isFrozen(wax));
 
   const block = getHazardBurnStyle({ x: 0, texKey: 'lava', damage: 20 }, 'the_sift');
   assert.equal(block, LAVA_BLOCK_BURN_STYLE, 'a lava block in the Sift is still lava');

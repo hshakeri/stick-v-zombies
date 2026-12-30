@@ -25,12 +25,12 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=2.5';
+} from '../3d/js/combat_juice.js?v=2.6';
 import { MusicDirector } from '../3d/js/music_director.js?v=1.6';
-import { audio } from '../js/engine/audio.js?v=11.3';
-import { Camera } from '../js/engine/camera.js?v=11.3';
-import { particles } from '../js/engine/particles.js?v=11.3';
-import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.4';
+import { audio } from '../js/engine/audio.js?v=11.4';
+import { Camera } from '../js/engine/camera.js?v=11.4';
+import { particles } from '../js/engine/particles.js?v=11.4';
+import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.5';
 import { fakeContext } from './support/fake-audio.mjs';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
@@ -297,7 +297,7 @@ test('Juice sounds: punches vary in pitch and climb with the combo; new sounds a
   assert.ok(heard(() => { engine.playMultiKill(3); }, 1).length > 0);
   assert.equal(heard(() => engine.playMultiKill(3), 0.1).length, 0, 'the stinger waits its turn');
 
-  const steps = ['desktop', 'ice_caves', 'desert_pyramid', 'stronghold'].map((theme) => heard(() => {
+  const steps = ['desktop', 'ice_caves', 'desert_pyramid', 'drawing_vault'].map((theme) => heard(() => {
     engine.playFootstep(floorSound(theme), true, 1);
     engine.playFootstep(floorSound(theme), false, 1);
   }));

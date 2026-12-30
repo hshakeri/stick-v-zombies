@@ -17,12 +17,12 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=11.3';
-import { audio } from '../../js/engine/audio.js?v=11.3';
-import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.4';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.7';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.7';
-import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.7';
+} from '../../js/engine/speech.js?v=11.4';
+import { audio } from '../../js/engine/audio.js?v=11.4';
+import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.5';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=1.8';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=1.8';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=1.8';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth

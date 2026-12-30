@@ -2,8 +2,8 @@
 // Names, colours and marks are in 3d/js/our_apps.js, which both editions share.
 import {
   APPS, APP_INK as INK, APP_PAPER as PAPER, drawAjar, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark, lidAt
-} from '../3d/js/our_apps.js?v=1.2';
-import { drawLogo } from '../3d/js/stage_logos.js?v=1.5';
+} from '../3d/js/our_apps.js?v=1.3';
+import { drawLogo } from '../3d/js/stage_logos.js?v=1.6';
 
 export const HUM_BACKDROP = Object.freeze([0, '#3a1f6e', 0.45, '#1c1133', 1, '#120a22']);
 const STAGE_OF = Object.freeze({ video_studio: 28, browser_cache: 29, music_player: 30, slides: 31 });

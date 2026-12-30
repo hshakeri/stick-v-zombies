@@ -7,10 +7,12 @@ import {
   ISLAND_FLOOR_BOUNDS,
   getHazardBurnTopY,
   isOpenEdgeTheme
-} from '../3d/js/physics3d.js?v=11.1';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.4';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.8';
-import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.2';
+} from '../3d/js/physics3d.js?v=11.2';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.5';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=2.9';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.0';
+import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.0';
+import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.3';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
@@ -21,32 +23,33 @@ export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
   'lucky_block',
   'grass_block',
   'cobblestone',
-  'stone_bricks',
+  'vault_drawers',
   'packed_ice',
   'blue_ice',
   'sandstone',
   'chiseled_sandstone',
   'terracotta_orange',
-  'far_lands_stone',
-  'glitch_bedrock',
+  'window_pile',
+  'blank_canvas',
   'sift_grass',
   'sift_wood',
   'siftite_ore',
   'oak_planks',
   'crafting_table',
-  'purpur_block',
-  'holystone',
+  'book_spine',
+  'cardboard',
   'rocket_corp_wall',
-  'sculk',
-  'deepslate_tiles',
-  'pale_moss',
-  'pale_oak_log',
+  'star_quilt',
+  'slate_tiles',
+  'garden_turf',
+  'garden_beam',
   'clock_heart',
   'sketch_block',
   'lava'
 ]);
 
 const BLOCK_PALETTES = Object.freeze({
+  ...PLACE_PALETTES,
   command_block: { base: '#c87d4b', dark: '#78421e', light: '#e7a16c', border: '#3b2110', accent: '#38bdf8' },
   obsidian: { base: '#160e26', dark: '#08040f', light: '#3b1f5e', border: '#090512', accent: '#7e22ce' },
   gold_block: { base: '#eab308', dark: '#a16207', light: '#fef08a', border: '#713f12', accent: '#ffffff' },
@@ -54,27 +57,18 @@ const BLOCK_PALETTES = Object.freeze({
   lucky_block: { base: '#f59e0b', dark: '#b45309', light: '#fef08a', border: '#78350f', accent: '#ffffff' },
   grass_block: { base: '#86592d', dark: '#5c3c1e', light: '#4ade80', border: '#3e2712', accent: '#22c55e' },
   cobblestone: { base: '#64748b', dark: '#334155', light: '#cbd5e1', border: '#1e293b', accent: '#94a3b8' },
-  stone_bricks: { base: '#78828f', dark: '#47505c', light: '#aeb7c2', border: '#2a3038', accent: '#4ade80' },
   packed_ice: { base: '#7dd3fc', dark: '#0284c7', light: '#e0f2fe', border: '#0369a1', accent: '#bae6fd' },
   blue_ice: { base: '#2563eb', dark: '#1e3a8a', light: '#7dd3fc', border: '#172554', accent: '#38bdf8' },
   sandstone: { base: '#e2c78c', dark: '#9e7a42', light: '#f5e6bf', border: '#78572a', accent: '#ebd5a3' },
   chiseled_sandstone: { base: '#dfc184', dark: '#7c5a28', light: '#f5e6bf', border: '#6b4d22', accent: '#c8a466' },
   terracotta_orange: { base: '#b95826', dark: '#733010', light: '#e0854a', border: '#5c240a', accent: '#d47138' },
-  far_lands_stone: { base: '#64707d', dark: '#1e293b', light: '#86efac', border: '#0f172a', accent: '#e879f9' },
-  glitch_bedrock: { base: '#272a30', dark: '#090b10', light: '#94a3b8', border: '#05070c', accent: '#d946ef' },
   sift_grass: { base: '#2e2438', dark: '#1a1224', light: '#f472b6', border: '#130e1c', accent: '#fb923c' },
   sift_wood: { base: '#e8edf5', dark: '#94a3b8', light: '#ffffff', border: '#64748b', accent: '#5eead4' },
   siftite_ore: { base: '#282035', dark: '#130e1c', light: '#5eead4', border: '#0f0a17', accent: '#ec4899' },
   oak_planks: { base: '#b88b4a', dark: '#785224', light: '#d9ae6a', border: '#5c3a18', accent: '#eab308' },
   crafting_table: { base: '#b88b4a', dark: '#5c3a18', light: '#d9ae6a', border: '#3b2110', accent: '#cbd5e1' },
-  purpur_block: { base: '#a87ca8', dark: '#6b426b', light: '#d8b4d8', border: '#4a254a', accent: '#f5d0fe' },
-  holystone: { base: '#cbd5e1', dark: '#64748b', light: '#f1f5f9', border: '#475569', accent: '#facc15' },
   rocket_corp_wall: { base: '#475569', dark: '#1e293b', light: '#94a3b8', border: '#0f172a', accent: '#ff6b00' },
-  sculk: { base: '#06141f', dark: '#02080d', light: '#0d3b4c', border: '#042f3e', accent: '#22d3ee' },
-  deepslate_tiles: { base: '#272c35', dark: '#11151a', light: '#3f4756', border: '#090b0e', accent: '#52525b' },
-  pale_moss: { base: '#9ea6ae', dark: '#6e767f', light: '#c5ccd3', border: '#4b525a', accent: '#cfd6dc' },
-  pale_oak_log: { base: '#6e747d', dark: '#494e56', light: '#9aa1ab', border: '#2f3339', accent: '#f97316' },
-  clock_heart: { base: '#3b3f46', dark: '#23262b', light: '#686d75', border: '#181a1f', accent: '#f97316' },
+  slate_tiles: { base: '#272c35', dark: '#11151a', light: '#3f4756', border: '#090b0e', accent: '#52525b' },
   sketch_block: { base: '#f8fafc', dark: '#cbd5e1', light: '#ffffff', border: '#1e293b', accent: '#ff7700' },
   lava: { base: '#ea580c', dark: '#9a3412', light: '#facc15', border: '#7c2d12', accent: '#fef08a' }
 });
@@ -103,6 +97,7 @@ function shadeHex2D(hex, factor) {
 
 // Paints an 16x16 pixel-art voxel face into [ox, oy, size, size]
 export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) {
+  if (paintPlaceTile(ctx, texKey, ox, oy, size)) return;
   const p = size / 16;
   const px = (tx, ty, tw = 1, th = 1, col = null) => {
     if (col) ctx.fillStyle = col;
@@ -274,33 +269,6 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       px(7, 11, 2, 2, '#ffffff');
       break;
     }
-    case 'stone_bricks': {
-      // Voxel Stronghold Stone Bricks: 2 staggered courses, dark mortar, bevels, cracks & moss
-      fillNoise('#78828f', 0.1, 219);
-      // Horizontal mortar seams (y = 0, y = 8) + vertical offset joints (x = 0 on top course, x = 8 on bottom course)
-      px(0, 0, 16, 1, '#374151');
-      px(0, 8, 16, 1, '#374151');
-      px(0, 0, 1, 8, '#374151');
-      px(8, 8, 1, 8, '#374151');
-      // Crisp top/left highlights & bottom/right shadows on each stone brick
-      px(1, 1, 14, 1, '#aeb7c2');
-      px(1, 1, 1, 6, '#aeb7c2');
-      px(1, 7, 15, 1, '#4b5563');
-      px(15, 1, 1, 7, '#4b5563');
-      px(0, 9, 7, 1, '#aeb7c2');
-      px(9, 9, 6, 1, '#aeb7c2');
-      px(9, 9, 1, 6, '#aeb7c2');
-      px(0, 15, 8, 1, '#4b5563');
-      px(9, 15, 7, 1, '#4b5563');
-      px(7, 9, 1, 7, '#4b5563');
-      // Subtle Stronghold crack fissure & mossy emerald creeping seam
-      px(5, 3, 1, 2, '#374151');
-      px(6, 5, 1, 2, '#374151');
-      px(11, 8, 3, 1, '#15803d');
-      px(12, 9, 2, 1, '#22c55e');
-      px(2, 8, 2, 1, '#16a34a');
-      break;
-    }
     case 'packed_ice': {
       // Glacial cyan-blue Packed Ice with diagonal crystalline highlights & frost bevel
       fillNoise('#7dd3fc', 0.1, 455);
@@ -381,42 +349,6 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       bevel('#e0854a', '#733010');
       break;
     }
-    case 'far_lands_stone': {
-      // Glitched Far Lands Swiss-Cheese Strata: fractured stone/dirt/grass + cyan/magenta overflow seams
-      fillNoise('#64707d', 0.14, 525);
-      px(0, 0, 10, 3, '#4d9b2a');
-      px(12, 0, 4, 2, '#4d9b2a');
-      px(0, 3, 9, 2, '#85532f');
-      px(11, 2, 5, 3, '#85532f');
-      // Iconic Far Lands dark Swiss-cheese tunnel pockets
-      px(2, 6, 4, 3, '#0f172a');
-      px(10, 7, 4, 2, '#0f172a');
-      px(5, 11, 5, 3, '#0f172a');
-      // Coordinate-overflow magenta & cyan pixel-shear seams
-      px(1, 5, 5, 1, '#e879f9');
-      px(9, 10, 5, 1, '#e879f9');
-      px(7, 6, 3, 1, '#22d3ee');
-      px(2, 13, 4, 1, '#22d3ee');
-      px(12, 13, 3, 1, '#22d3ee');
-      bevel('#86efac', '#1e293b');
-      break;
-    }
-    case 'glitch_bedrock': {
-      // Corrupted Far Lands Bedrock with jagged static & magenta/cyan overflow rift veins
-      fillNoise('#272a30', 0.24, 535);
-      px(1, 2, 5, 3, '#090b10');
-      px(9, 5, 5, 4, '#090b10');
-      px(3, 10, 6, 4, '#090b10');
-      px(6, 1, 4, 2, '#94a3b8');
-      px(1, 7, 5, 2, '#94a3b8');
-      px(10, 11, 4, 2, '#94a3b8');
-      px(4, 5, 4, 1, '#d946ef');
-      px(11, 9, 3, 1, '#d946ef');
-      px(8, 3, 3, 1, '#38bdf8');
-      px(2, 13, 5, 1, '#38bdf8');
-      bevel('#64748b', '#05070c');
-      break;
-    }
     case 'sift_grass': {
       // The Sift Singer's Meadow Turf: vibrant pink & coral-orange infrared grass over dark Siftslate soil
       fillNoise('#2e2438', 0.14, 545);
@@ -466,52 +398,6 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       bevel('#5eead4', '#130e1c');
       break;
     }
-    case 'purpur_block': {
-      // Voxel Purpur Block: 4x4 grid of 4x4 End City chorus-lavender tiles
-      fillNoise('#a879a8', 0.1, 235);
-      for (let qy = 0; qy < 16; qy += 4) {
-        for (let qx = 0; qx < 16; qx += 4) {
-          px(qx, qy, 4, 1, '#d8b4d8');
-          px(qx, qy, 1, 4, '#d8b4d8');
-          px(qx, qy + 3, 4, 1, '#6b426b');
-          px(qx + 3, qy, 1, 4, '#6b426b');
-          if (((qx + qy) / 4) % 2 === 1) {
-            px(qx + 1, qy + 1, 2, 2, '#b589b5');
-          }
-        }
-      }
-      break;
-    }
-    case 'holystone': {
-      // Authentic Aether Mossy Holystone: organic interlocking pale cobblestones + golden ambrosium moss seams
-      paintMap([
-        '3332033332033320',
-        '3442034432034320',
-        '2211023321022110',
-        '0000101100100001',
-        '3320334432033432',
-        '4420344321034432',
-        '2110221105602211',
-        '0015600016510000',
-        '3325333201033432',
-        '4320344203324431',
-        '2110233103422210',
-        '0001011056210001',
-        '3432033263103342',
-        '4431034200013442',
-        '2210122103322211',
-        '0100001002110010'
-      ], {
-        '0': '#64748b',
-        '1': '#94a3b8',
-        '2': '#cbd5e1',
-        '3': '#e2e8f0',
-        '4': '#f8fafc',
-        '5': '#eab308',
-        '6': '#fef08a'
-      });
-      break;
-    }
     case 'rocket_corp_wall': {
       // AvA Rocket Corp ("The Box") Brushed-Titanium Containment Armor & Rocket Chevron
       for (let ty = 0; ty < 16; ty++) {
@@ -543,38 +429,8 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
       }
       break;
     }
-    case 'sculk': {
-      // Voxel Deep Dark Sculk: organic abyssal biomass + scattered non-collinear soul-cyan stars
-      paintMap([
-        '2100122100121001',
-        '1231011002310012',
-        '0153000123421001',
-        '0021010012100120',
-        '1000134100010252',
-        '2100246201000131',
-        '1210123100121000',
-        '0001000012342001',
-        '0123100123531012',
-        '1245201001210023',
-        '0123100010001242',
-        '0001001231001363',
-        '1000012452100131',
-        '2101001231010010',
-        '1232100010021001',
-        '0121001100122100'
-      ], {
-        '0': '#030b12',
-        '1': '#061621',
-        '2': '#0b2636',
-        '3': '#0e4f68',
-        '4': '#06b6d4',
-        '5': '#22d3ee',
-        '6': '#a5f3fc'
-      });
-      break;
-    }
-    case 'deepslate_tiles': {
-      // Voxel Deepslate Tiles: 4 staggered courses of chiseled slate tiles
+    case 'slate_tiles': {
+      // Slate tiles: 4 staggered courses
       fillNoise('#2f3744', 0.1, 265);
       const courses = [
         { y: 0, joints: [7, 15] },
@@ -598,96 +454,6 @@ export function paintVoxelBlockPixels2D(ctx, texKey, ox = 0, oy = 0, size = 64) 
           px(sx, y + 1, 1, 2, '#1e242e');
         }
       }
-      break;
-    }
-    case 'pale_moss': {
-      // Authentic Pale Garden Pale Moss Block: organic velvety silver-ash lichen tufts & hollows
-      paintMap([
-        '2332123443212332',
-        '3443212343101233',
-        '2332101221112343',
-        '1221222112323442',
-        '2343343223432331',
-        '3454344312321121',
-        '2343223201110012',
-        '1121112112221233',
-        '1232233223432344',
-        '2343345434431233',
-        '2332234322320122',
-        '1121012111100123',
-        '2232123322212343',
-        '3443234543323442',
-        '2332123432212231',
-        '1121011211001121'
-      ], {
-        '0': '#646c75',
-        '1': '#7c858e',
-        '2': '#969fa8',
-        '3': '#aeb7c0',
-        '4': '#c7cfd7',
-        '5': '#e2e8f0'
-      });
-      break;
-    }
-    case 'pale_oak_log': {
-      // Authentic Pale Oak Bark: interlocking jagged vertical ash-grey bark ridges & gnarled fissures
-      paintMap([
-        '1342023431024431',
-        '1342023421024321',
-        '0231012320123320',
-        '0232102310134310',
-        '1343101210244210',
-        '1443200011243201',
-        '1342100021133101',
-        '0232101232022102',
-        '0233212342012213',
-        '1344212443101223',
-        '1343201343100012',
-        '0232101232010012',
-        '0122112331012223',
-        '1233212442123433',
-        '1344201343123442',
-        '1233101232112332'
-      ], {
-        '0': '#2d3138',
-        '1': '#494f59',
-        '2': '#68707c',
-        '3': '#88919e',
-        '4': '#aeb6c2'
-      });
-      break;
-    }
-    case 'clock_heart': {
-      // Authentic Clock Heart: split dark Pale Oak bark clasping branching glowing amber resin veins
-      paintMap([
-        '1210210340120121',
-        '1201200453021021',
-        '0102103564012010',
-        '0112034675302110',
-        '1221045786401221',
-        '1210357898640121',
-        '0000124798520000',
-        '0011103687401110',
-        '0122035798630220',
-        '1210046898740011',
-        '1201035787530101',
-        '0102104676401200',
-        '0112103564301210',
-        '1221000453001221',
-        '1210210340120121',
-        '0110220030220110'
-      ], {
-        '0': '#1f2228',
-        '1': '#323640',
-        '2': '#4a505c',
-        '3': '#9a3412',
-        '4': '#c2410c',
-        '5': '#ea580c',
-        '6': '#f97316',
-        '7': '#fb923c',
-        '8': '#fde047',
-        '9': '#fef9c3'
-      });
       break;
     }
     case 'sketch_block': {
@@ -889,13 +655,21 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
   ctx.save();
 
   // TNT active fuse flash (classic white ignition blink)
-  const fuseFlash = key === 'tnt_block' && block.fuseTimer !== undefined && Math.floor(block.fuseTimer * 10) % 2 === 0;
+  const fuseFlash = bursts(key) && block.fuseTimer !== undefined && Math.floor(block.fuseTimer * 10) % 2 === 0;
   if (fuseFlash) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = '#fca5a5';
     ctx.lineWidth = 2;
     ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.restore();
+    return;
+  }
+
+  if (isLooseFile(key)) {
+    ctx.translate(x, y);
+    ctx.scale(w / 64, h / 64);
+    drawLooseFile(ctx, key);
     ctx.restore();
     return;
   }
@@ -912,7 +686,7 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
   const sprite = getCreativeBlockSprite2D(key);
   if (sprite) {
     const prevSmooth = ctx.imageSmoothingEnabled;
-    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = false;
+    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = isPlaceTile(key);
     ctx.drawImage(sprite, innerX, innerY, innerW, innerH);
     if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = prevSmooth;
   } else {
@@ -925,12 +699,11 @@ export function drawCreativeBlockSingle2D(ctx, block, stageTime = 0) {
   if (key === 'clock_heart') {
     const pulse = 0.22 + (Math.sin(stageTime * 5.5) * 0.5 + 0.5) * 0.35;
     ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
-    ctx.fillRect(innerX + 24 * sx, innerY + 20 * sy, 16 * sx, 20 * sy);
-  } else if (key === 'sculk') {
+    ctx.fillRect(innerX + 22 * sx, innerY + 26 * sy, 20 * sx, 14 * sy);
+  } else if (key === 'star_quilt') {
     const pulse = 0.16 + (Math.sin(stageTime * 4.2 + block.x * 0.03) * 0.5 + 0.5) * 0.32;
     ctx.fillStyle = `rgba(165, 243, 252, ${pulse})`;
-    ctx.fillRect(innerX + 16 * sx, innerY + 20 * sy, 8 * sx, 4 * sy);
-    ctx.fillRect(innerX + 48 * sx, innerY + 44 * sy, 8 * sx, 4 * sy);
+    ctx.fillRect(innerX + 9 * sx, innerY + 9 * sy, 14 * sx, 14 * sy);
   } else if (key === 'lava') {
     const pulse = 0.18 + (Math.sin(stageTime * 4.8 + block.x * 0.04) * 0.5 + 0.5) * 0.28;
     ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
@@ -1283,12 +1056,8 @@ function cachedVGradient2D(ctx, stops, y0, y1, fallback = stops[1]) {
   }
   return grad;
 }
-const VGRAD_AETHER_SKY = Object.freeze([0, '#0284c7', 0.55, '#7dd3fc', 1, '#fef3c7']);
-const VGRAD_PALE_GARDEN_SKY = Object.freeze([0, '#12161c', 0.65, '#1f252e', 1, '#2c333d']);
 const VGRAD_ICE_CAVES_WALL = Object.freeze([0, '#041224', 0.45, '#0b2b4a', 1, '#164e63']);
 const VGRAD_PYRAMID_WALL = Object.freeze([0, '#1c1006', 0.5, '#3e230d', 1, '#6b3e18']);
-const VGRAD_FAR_LANDS_SKY = Object.freeze([0, '#0b071a', 0.38, '#1e1b4b', 0.72, '#3b0764', 1, '#164e63']);
-const VGRAD_STRONGHOLD_VAULT = Object.freeze([0, '#0a0f18', 0.5, '#161e29', 1, '#1f2937']);
 const VGRAD_ROCKET_CORP_DUSK = Object.freeze([0, '#090d1e', 0.38, '#1e1b4b', 0.74, '#4c1d95', 1, '#c2410c']);
 const VGRAD_DARK_CORE_SKY = Object.freeze([0, '#082f49', 0.32, '#0284c7', 0.72, '#38bdf8', 1, '#bae6fd']);
 const VGRAD_DARK_CORE_LAKE = Object.freeze([0, '#0284c7', 0.28, '#0ea5e9', 0.55, '#0369a1', 1, '#082f49']);
@@ -1354,389 +1123,6 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
   FULL_VOID_RECT_2D.y = backdropMinY;
   FULL_VOID_RECT_2D.w = backdropMaxX - backdropMinX;
   FULL_VOID_RECT_2D.h = backdropMaxY - backdropMinY;
-
-  if (theme === 'the_end') {
-    ctx.save();
-    paintFullVoid('#070312');
-
-    // Starry End Void & Nebula bands
-    ctx.fillStyle = 'rgba(168, 85, 247, 0.08)';
-    ctx.fillRect(backdropMinX, minY + 60, backdropMaxX - backdropMinX, 140);
-    ctx.fillRect(backdropMinX, minY + 290, backdropMaxX - backdropMinX, 110);
-
-    for (let i = 0; i < 42; i++) {
-      const sx = -1250 + ((i * 197) % 2500);
-      const sy = minY - 120 + ((i * 131) % 920);
-      const twinkle = 0.35 + Math.sin(t * 3 + i) * 0.3;
-      ctx.fillStyle = i % 3 === 0 ? `rgba(232, 121, 249, ${twinkle})` : `rgba(248, 250, 252, ${twinkle})`;
-      ctx.fillRect(sx, sy, i % 4 === 0 ? 4 : 2.5, i % 4 === 0 ? 4 : 2.5);
-    }
-
-    onSkyPainted?.();
-
-    // 6 Towering Obsidian Pillars + End Crystals
-    const pillarXs = [-780, -500, -240, 240, 500, 780];
-    const pillarHs = [340, 420, 370, 390, 440, 350];
-    for (let i = 0; i < pillarXs.length; i++) {
-      const px = pillarXs[i];
-      const ph = pillarHs[i];
-      const pw = i % 2 === 0 ? 64 : 74;
-      const topY = groundY - ph;
-
-      // Obsidian shaft
-      ctx.fillStyle = '#12091c';
-      ctx.strokeStyle = '#581c87';
-      ctx.lineWidth = 2;
-      ctx.fillRect(px - pw * 0.5, topY, pw, ph);
-      ctx.strokeRect(px - pw * 0.5, topY, pw, ph);
-
-      // Iron cage on pillars 1 & 4
-      if (i === 1 || i === 4) {
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px - 22, topY - 38, 44, 38);
-      }
-
-      // Floating Magenta End Crystal
-      const cy = topY - 22 + Math.sin(t * 4 + i) * 5;
-      ctx.save();
-      ctx.translate(px, cy);
-      ctx.rotate(t * 1.8 + i);
-      ctx.fillStyle = '#e879f9';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-10, -10, 20, 20);
-      ctx.strokeRect(-10, -10, 20, 20);
-      ctx.restore();
-
-      // Crystal Void Beam toward center sky
-      ctx.strokeStyle = 'rgba(217, 70, 239, 0.2)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(px, cy);
-      ctx.lineTo(0, minY + 95);
-      ctx.stroke();
-    }
-
-    // Central Bedrock Fountain & Dragon Egg Pedestal
-    ctx.fillStyle = '#334155';
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-85, groundY - 24, 170, 24);
-    ctx.strokeRect(-85, groundY - 24, 170, 24);
-    ctx.fillStyle = '#020617';
-    ctx.fillRect(-68, groundY - 20, 136, 10);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(-14, groundY - 82, 28, 60);
-    // Dragon Egg
-    ctx.fillStyle = '#1e1b4b';
-    ctx.strokeStyle = '#d946ef';
-    ctx.beginPath();
-    ctx.ellipse(0, groundY - 96, 14, 19, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Pale-Yellow End Stone Floating Island
-    drawFloatingIslandBody2D(ctx, groundY, '#e5de9e', '#b8af72', '#fef08a', t);
-
-    ctx.fillStyle = '#f5d0fe';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('DIMENSION://THE_END — FOLDWING LAIR', minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
-
-  if (theme === 'aether') {
-    ctx.save();
-    const grad = cachedVGradient2D(ctx, VGRAD_AETHER_SKY, minY - 300, groundY + 600);
-    paintFullVoid(grad);
-    onSkyPainted?.();
-
-    // Drifting White & Gold Aerclouds
-    for (let i = 0; i < 10; i++) {
-      const cx = -1100 + (((i * 260 + t * (18 + (i % 3) * 8)) % 2400) + 2400) % 2400 - 100;
-      const cy = minY + 80 + (i % 4) * 145;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(253, 224, 71, 0.52)' : 'rgba(255, 255, 255, 0.65)';
-      ctx.fillRect(cx - 65, cy, 130, 26);
-      ctx.fillRect(cx - 42, cy - 14, 84, 16);
-    }
-
-    // Valkyrie Marble Temple Columns & Golden Oak Trees
-    const treeXs = [-760, -360, 360, 760];
-    for (let i = 0; i < treeXs.length; i++) {
-      const tx = treeXs[i];
-      // Trunk
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(tx - 11, groundY - 165, 22, 165);
-      // Golden Oak Canopy
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(tx - 58, groundY - 235, 116, 78);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(tx - 42, groundY - 262, 84, 42);
-    }
-
-    // Center Valkyrie Marble Archway
-    ctx.fillStyle = '#f8fafc';
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-110, groundY - 190, 26, 190);
-    ctx.fillRect(84, groundY - 190, 26, 190);
-    ctx.fillRect(-124, groundY - 214, 248, 26);
-    ctx.strokeRect(-124, groundY - 214, 248, 26);
-    // Glowing Ambrosium Torch Gem
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.arc(0, groundY - 201, 9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Floating Aether Sky-Island (Teal-Gold Grass + Holystone)
-    drawFloatingIslandBody2D(ctx, groundY, '#38d9a9', '#cbd5e1', '#facc15', t);
-
-    ctx.fillStyle = '#0c4a6e';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('DIMENSION://THE_AETHER — GOLDEN SKYLANDS', minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
-
-  if (theme === 'ancient_city') {
-    ctx.save();
-    paintFullVoid('#030910');
-    onSkyPainted?.();
-
-    // Deep Dark Cavern grid & ruined Deepslate pillars
-    ctx.strokeStyle = 'rgba(14, 116, 144, 0.14)';
-    ctx.lineWidth = 1;
-    for (let x = minX; x <= maxX; x += 90) {
-      ctx.beginPath();
-      ctx.moveTo(x, minY);
-      ctx.lineTo(x, groundY);
-      ctx.stroke();
-    }
-
-    const pillarXs = [-820, -520, 520, 820];
-    for (let i = 0; i < pillarXs.length; i++) {
-      const px = pillarXs[i];
-      ctx.fillStyle = '#18181b';
-      ctx.strokeStyle = '#27272a';
-      ctx.lineWidth = 2;
-      ctx.fillRect(px - 32, minY + 90, 64, groundY - (minY + 90));
-      ctx.strokeRect(px - 32, minY + 90, 64, groundY - (minY + 90));
-
-      // Hanging Cyan Soul Lantern
-      const swing = Math.sin(t * 2.5 + i) * 5;
-      ctx.strokeStyle = '#52525b';
-      ctx.beginPath();
-      ctx.moveTo(px, groundY - 250);
-      ctx.lineTo(px + swing, groundY - 215);
-      ctx.stroke();
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(px + swing - 7, groundY - 215, 14, 16);
-    }
-
-    // Monumental Center Reinforced Deepslate Portal (x = 0)
-    const portalW = 340;
-    const portalH = 225;
-    const portalTop = groundY - portalH;
-    ctx.fillStyle = '#18181b';
-    ctx.strokeStyle = '#d6d3c4'; // Bone-like Reinforced Deepslate trim
-    ctx.lineWidth = 5;
-    ctx.fillRect(-portalW * 0.5, portalTop, portalW, portalH);
-    ctx.strokeRect(-portalW * 0.5, portalTop, portalW, portalH);
-
-    // Inner Pulsing Cyan Sculk / Soul Veil
-    const veilAlpha = 0.22 + Math.sin(t * 3.8) * 0.1;
-    ctx.fillStyle = `rgba(6, 182, 212, ${veilAlpha})`;
-    ctx.fillRect(-portalW * 0.5 + 28, portalTop + 28, portalW - 56, portalH - 52);
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(-portalW * 0.5 + 28, portalTop + 28, portalW - 56, portalH - 52);
-
-    // Flanking Soul Fire Braziers
-    for (const bx of [-215, 215]) {
-      ctx.fillStyle = '#27272a';
-      ctx.fillRect(bx - 18, groundY - 38, 36, 38);
-      const flameH = 22 + Math.sin(t * 9 + bx) * 6;
-      ctx.fillStyle = '#06b6d4';
-      ctx.beginPath();
-      ctx.moveTo(bx - 14, groundY - 38);
-      ctx.lineTo(bx, groundY - 38 - flameH);
-      ctx.lineTo(bx + 14, groundY - 38);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#a5f3fc';
-      ctx.fillRect(bx - 5, groundY - 48, 10, 10);
-    }
-
-    // Sculk Floor Veins & Wiggling Sculk Sensors
-    ctx.fillStyle = '#04131c';
-    ctx.fillRect(minX, groundY, maxX - minX, 340);
-    for (let x = minX + 40; x < maxX - 40; x += 85) {
-      const glow = 0.4 + Math.sin(t * 4 + x * 0.02) * 0.3;
-      ctx.fillStyle = `rgba(34, 211, 238, ${glow})`;
-      ctx.fillRect(x, groundY + 4, 24, 5);
-    }
-    for (const sx of [-680, -370, 370, 680]) {
-      ctx.fillStyle = '#083344';
-      ctx.fillRect(sx - 16, groundY - 10, 32, 10);
-      const wiggle = Math.sin(t * 8 + sx) * 4;
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(sx - 10, groundY - 10);
-      ctx.lineTo(sx - 12 + wiggle, groundY - 24);
-      ctx.moveTo(sx + 10, groundY - 10);
-      ctx.lineTo(sx + 12 - wiggle, groundY - 24);
-      ctx.stroke();
-    }
-
-    // Enclosed Deepslate Perimeter Walls
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(minX, groundY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-    ctx.strokeStyle = '#0891b2';
-    ctx.beginPath();
-    ctx.moveTo(minX, minY);
-    ctx.lineTo(minX, groundY);
-    ctx.moveTo(maxX, minY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#67e8f9';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('DEEP_DARK://ANCIENT_CITY — SILENCE REQUIRED', minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
-
-  if (theme === 'pale_garden') {
-    ctx.save();
-    const grad = cachedVGradient2D(ctx, VGRAD_PALE_GARDEN_SKY, minY - 200, groundY + 200);
-    paintFullVoid(grad);
-    onSkyPainted?.();
-
-    // Drifting Haunted Silver Mist Banks
-    for (let i = 0; i < 7; i++) {
-      const mx = -1150 + (((i * 340 + t * (14 + (i % 3) * 6)) % 2500) + 2500) % 2500 - 120;
-      const my = groundY - 90 - (i % 3) * 85;
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.08)';
-      ctx.fillRect(mx - 140, my, 280, 34);
-    }
-
-    // 6 Twisted Pale Oak Trees + Swaying Pale Hanging Moss
-    const oakXs = [-840, -560, -300, 300, 560, 840];
-    for (let i = 0; i < oakXs.length; i++) {
-      const ox = oakXs[i];
-      const lean = (i % 2 === 0 ? -1 : 1) * 14;
-      // Pale grey-white trunk
-      ctx.fillStyle = '#94a3b8';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(ox - 20, groundY);
-      ctx.lineTo(ox - 14 + lean, groundY - 255);
-      ctx.lineTo(ox + 14 + lean, groundY - 255);
-      ctx.lineTo(ox + 20, groundY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Desaturated Pale Oak Canopy
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(ox - 78 + lean, groundY - 310, 156, 62);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(ox - 56 + lean, groundY - 332, 112, 30);
-
-      // Swaying Pale Hanging Moss curtains
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 3;
-      const sway = Math.sin(t * 2.2 + i) * 6;
-      for (let m = -2; m <= 2; m++) {
-        const mx = ox + lean + m * 26;
-        const mh = 42 + ((i + Math.abs(m)) % 3) * 20;
-        ctx.beginPath();
-        ctx.moveTo(mx, groundY - 248);
-        ctx.lineTo(mx + sway, groundY - 248 + mh);
-        ctx.stroke();
-      }
-    }
-
-    // Center Ancient Pale Oak & Suspended Clock Heart Shrine (x = 0)
-    ctx.fillStyle = '#64748b';
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3;
-    ctx.fillRect(-68, groundY - 250, 38, 250);
-    ctx.fillRect(30, groundY - 250, 38, 250);
-    ctx.fillRect(-84, groundY - 274, 168, 32);
-    ctx.strokeRect(-84, groundY - 274, 168, 32);
-
-    // Rotating Resin Ring + Pulsing Orange Clock Heart at (0, groundY - 165)
-    const heartY = groundY - 165;
-    const pulse = 0.82 + Math.sin(t * 6.5) * 0.18;
-    ctx.save();
-    ctx.translate(0, heartY);
-    ctx.rotate(t * 1.4);
-    ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-26, -26, 52, 52);
-    ctx.restore();
-
-    ctx.save();
-    ctx.shadowColor = '#f97316';
-    ctx.shadowBlur = stageManager.crowdedRender ? 0 : 22 * pulse;
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(-16 * pulse, heartY - 18 * pulse, 32 * pulse, 36 * pulse);
-    ctx.fillStyle = '#fb923c';
-    ctx.fillRect(-10 * pulse, heartY - 12 * pulse, 20 * pulse, 24 * pulse);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-5, heartY - 5, 10, 10);
-    ctx.restore();
-
-    // Pale Moss Floor + Glowing Orange Open Eyeblossoms
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(minX, groundY, maxX - minX, 340);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(minX, groundY, maxX - minX, 12);
-
-    const blossomXs = [-910, -700, -440, -180, 180, 440, 700, 910];
-    for (let i = 0; i < blossomXs.length; i++) {
-      const bx = blossomXs[i];
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(bx - 5, groundY - 12, 10, 12);
-      const blink = Math.sin(t * 3.5 + i * 1.9) > -0.82;
-      if (blink) {
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(bx, groundY - 14, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(bx - 1.5, groundY - 16, 3, 4);
-      }
-    }
-
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(minX, groundY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-    ctx.strokeStyle = '#f97316';
-    ctx.beginPath();
-    ctx.moveTo(minX, minY);
-    ctx.lineTo(minX, groundY);
-    ctx.moveTo(maxX, minY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#fdba74';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('BIOME://PALE_GARDEN — KEEP EYES ON OLD TOCK', minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
 
   if (theme === 'ice_caves') {
     ctx.save();
@@ -2218,206 +1604,6 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     return true;
   }
 
-  if (theme === 'far_lands') {
-    ctx.save();
-    paintFullVoid('#0b071a');
-
-    // 1. World-Edge Glitch Twilight Sky Gradient (X: 12,550,821)
-    const flSky = cachedVGradient2D(ctx, VGRAD_FAR_LANDS_SKY, minY, groundY);
-    ctx.fillStyle = flSky;
-    ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
-    onSkyPainted?.();
-
-    // Chromatic Jittering Pixel Sun/Moon Cube & Floating-Point Scanlines
-    const sunJitterX = Math.round(Math.sin(t * 7.5) * 4);
-    const sunJitterY = Math.round(Math.cos(t * 5.2) * 3);
-    const sunX = 560 + sunJitterX;
-    const sunY = minY + 116 + sunJitterY;
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
-    ctx.fillRect(sunX - 42, sunY - 34, 72, 72);
-    ctx.fillStyle = 'rgba(232, 121, 249, 0.35)';
-    ctx.fillRect(sunX - 28, sunY - 40, 72, 72);
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(sunX - 35, sunY - 37, 70, 70);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(sunX - 25, sunY - 27, 50, 50);
-
-    // Subtle horizontal coordinate-overflow scan-shears across the sky
-    for (let sy = minY + 60; sy < groundY - 40; sy += 78) {
-      const shift = Math.sin(t * 2.4 + sy * 0.03) * 18;
-      ctx.fillStyle = (sy % 156 === 0) ? 'rgba(232, 121, 249, 0.07)' : 'rgba(34, 211, 238, 0.06)';
-      ctx.fillRect(minX + shift, sy, maxX - minX, 3);
-    }
-
-    // 2. Towering Far Lands Swiss-Cheese Monolith Wall across the Horizon
-    const wallColumns = [
-      { x: -1020, w: 230, top: groundY - 495 },
-      { x: -790, w: 215, top: groundY - 460 },
-      { x: -575, w: 225, top: groundY - 510 },
-      { x: -350, w: 230, top: groundY - 472 },
-      { x: -120, w: 240, top: groundY - 525 },
-      { x: 120, w: 230, top: groundY - 480 },
-      { x: 350, w: 225, top: groundY - 515 },
-      { x: 575, w: 215, top: groundY - 465 },
-      { x: 790, w: 230, top: groundY - 500 }
-    ];
-    for (let ci = 0; ci < wallColumns.length; ci++) {
-      const col = wallColumns[ci];
-      const wallH = groundY - col.top;
-      // Sheer cliff body (layered stone/deepslate strata)
-      ctx.fillStyle = ci % 2 === 0 ? '#475569' : '#3b475a';
-      ctx.fillRect(col.x, col.top, col.w, wallH);
-      // Exposed dirt band & grass overhang crust at cliff summit
-      ctx.fillStyle = '#784c2a';
-      ctx.fillRect(col.x, col.top + 16, col.w, 22);
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(col.x, col.top, col.w, 16);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(col.x, col.top, col.w, 6);
-      // Vertical chunk boundary fracture seam
-      ctx.fillStyle = ci % 2 === 0 ? 'rgba(232, 121, 249, 0.35)' : 'rgba(34, 211, 238, 0.32)';
-      ctx.fillRect(col.x, col.top, 4, wallH);
-
-      // Signature Horizontal Swiss-Cheese Tunnel Holes punched through the monolith wall
-      for (let tier = 0; tier < 5; tier++) {
-        const holeY = col.top + 56 + tier * 82 + ((ci * 17 + tier * 23) % 24);
-        if (holeY + 34 >= groundY - 12) continue;
-        const holeW = 68 + ((ci * 31 + tier * 41) % 72);
-        const holeH = 26 + ((ci + tier) % 2) * 14;
-        const holeX = col.x + 18 + ((ci * 29 + tier * 19) % Math.max(18, col.w - holeW - 32));
-        // Deep cave void
-        ctx.fillStyle = '#090617';
-        ctx.fillRect(holeX, holeY, holeW, holeH);
-        // Inner stone tunnel shadow lip + overflow glitch rim
-        ctx.fillStyle = '#1e1b4b';
-        ctx.fillRect(holeX + 4, holeY + 4, holeW - 8, 6);
-        ctx.fillStyle = (tier + ci) % 2 === 0 ? 'rgba(232, 121, 249, 0.45)' : 'rgba(34, 211, 238, 0.45)';
-        ctx.fillRect(holeX, holeY + holeH - 3, holeW, 3);
-      }
-
-      // Perched Glitched Oak Trees atop alternating Far Lands cliff summits
-      if (ci % 2 === 1) {
-        const tx = col.x + col.w * 0.5;
-        ctx.fillStyle = '#6b4423';
-        ctx.fillRect(tx - 10, col.top - 52, 20, 52);
-        ctx.fillStyle = '#15803d';
-        ctx.fillRect(tx - 44, col.top - 84, 88, 38);
-        ctx.fillStyle = '#22c55e';
-        ctx.fillRect(tx - 30, col.top - 106, 60, 26);
-        // Chromatic glitch leaf slice
-        ctx.fillStyle = 'rgba(232, 121, 249, 0.35)';
-        ctx.fillRect(tx - 40 + ((ci % 3) * 6), col.top - 72, 28, 6);
-      }
-    }
-
-    // 3. Cascading Waterfalls & Lavafalls pouring out of the Swiss-Cheese Wall
-    const cascades = [
-      { x: -720, top: groundY - 340, w: 30, lava: false },
-      { x: -240, top: groundY - 385, w: 26, lava: true },
-      { x: 255, top: groundY - 365, w: 32, lava: false },
-      { x: 705, top: groundY - 320, w: 26, lava: true }
-    ];
-    for (let i = 0; i < cascades.length; i++) {
-      const c = cascades[i];
-      const h = groundY - c.top;
-      ctx.fillStyle = c.lava ? 'rgba(234, 88, 12, 0.78)' : 'rgba(14, 165, 233, 0.68)';
-      ctx.fillRect(c.x, c.top, c.w, h);
-      const scroll = (t * (c.lava ? 48 : 115) + i * 37) % 36;
-      ctx.fillStyle = c.lava ? '#facc15' : '#bae6fd';
-      for (let fy = c.top + scroll; fy < groundY - 8; fy += 36) {
-        ctx.fillRect(c.x + 5, fy, c.w - 10, 10);
-      }
-      // Misty splash glow at base
-      ctx.fillStyle = c.lava ? 'rgba(251, 146, 60, 0.32)' : 'rgba(56, 189, 248, 0.3)';
-      ctx.fillRect(c.x - 14, groundY - 14, c.w + 28, 14);
-    }
-
-    // 4. Center Coordinate-Overflow Beacon (X: 12,550,821)
-    const beaconPulse = 0.65 + Math.sin(t * 5.2) * 0.3;
-    ctx.fillStyle = `rgba(232, 121, 249, ${beaconPulse * 0.22})`;
-    ctx.fillRect(-26, minY, 52, groundY - minY);
-    ctx.fillStyle = `rgba(34, 211, 238, ${beaconPulse * 0.45})`;
-    ctx.fillRect(-10, minY, 20, groundY - minY);
-    // Floating Coordinate Display Plate
-    ctx.fillStyle = 'rgba(11, 7, 26, 0.86)';
-    ctx.fillRect(-170, minY + 76, 340, 54);
-    ctx.strokeStyle = '#e879f9';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-170, minY + 76, 340, 54);
-    ctx.fillStyle = '#22d3ee';
-    ctx.font = 'bold 16px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('X: 12,550,821  //  Z: 12,550,821', 0, minY + 100);
-    ctx.fillStyle = '#f0abfc';
-    ctx.font = 'bold 11px monospace';
-    ctx.fillText('FLOAT32 NOISE OVERFLOW • CHUNK BOUNDARY UNSTABLE', 0, minY + 120);
-    ctx.textAlign = 'left';
-
-    // 5. Detached Jittering Floating Chunk Slices drifting in front of the Wall
-    const floatChunks = [
-      { x: -640, y: groundY - 305, w: 62, h: 36, seed: 1.1 },
-      { x: -380, y: groundY - 355, w: 48, h: 48, seed: 2.3 },
-      { x: -95, y: groundY - 335, w: 56, h: 32, seed: 3.7 },
-      { x: 165, y: groundY - 360, w: 52, h: 40, seed: 4.5 },
-      { x: 470, y: groundY - 315, w: 66, h: 34, seed: 5.8 },
-      { x: 760, y: groundY - 345, w: 46, h: 44, seed: 6.4 }
-    ];
-    for (let fi = 0; fi < floatChunks.length; fi++) {
-      const fc = floatChunks[fi];
-      const jx = Math.round(Math.sin(t * 6.5 + fc.seed * 2) * 5);
-      const jy = Math.round(Math.cos(t * 3.8 + fc.seed) * 7);
-      // Chromatic ghost offset
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
-      ctx.fillRect(fc.x + jx - 4, fc.y + jy, fc.w, fc.h);
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.28)';
-      ctx.fillRect(fc.x + jx + 4, fc.y + jy, fc.w, fc.h);
-      // Main glitched voxel chunk slice
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(fc.x + jx, fc.y + jy, fc.w, fc.h);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(fc.x + jx, fc.y + jy, fc.w, 8);
-      ctx.fillStyle = '#090617';
-      ctx.fillRect(fc.x + jx + 12, fc.y + jy + 14, Math.max(12, fc.w - 26), 10);
-    }
-
-    // 6. Fractured Far Lands Combat Floor & Glitched Bedrock Strata
-    ctx.fillStyle = '#3b475a';
-    ctx.fillRect(minX, groundY, maxX - minX, 340);
-    ctx.fillStyle = '#1e1b4b';
-    ctx.fillRect(minX, groundY + 72, maxX - minX, 268);
-    // Warped grass-and-glitch top crust
-    ctx.fillStyle = '#15803d';
-    ctx.fillRect(minX, groundY, maxX - minX, 16);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(minX, groundY, maxX - minX, 6);
-    for (let gx = minX; gx < maxX; gx += 48) {
-      const idx = Math.abs((gx / 48) | 0);
-      // Swiss-cheese subsurface cracks & magenta/cyan overflow veins
-      ctx.fillStyle = '#090617';
-      ctx.fillRect(gx + 8, groundY + 24 + (idx % 3) * 14, 24, 14);
-      ctx.fillStyle = idx % 2 === 0 ? '#e879f9' : '#22d3ee';
-      ctx.fillRect(gx + 2, groundY + 16, 18, 3);
-      if (idx % 3 === 0) {
-        ctx.fillStyle = '#272a30';
-        ctx.fillRect(gx + 14, groundY + 4, 20, 12);
-      }
-    }
-
-    // Glowing Glitch Horizon Line
-    ctx.strokeStyle = '#e879f9';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(minX, groundY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#f0abfc';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('BIOME://THE_FAR_LANDS — X: 12,550,821 · WORLD EDGE OVERFLOW', minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
-
   if (theme === 'the_sift') {
     ctx.save();
     paintFullVoid('#06262d');
@@ -2515,7 +1701,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       ctx.fillRect(tr.x - 76, baseY - tr.h - 46, 152, 54);
       ctx.fillStyle = tr.coral ? '#f472b6' : '#f9a8d4';
       ctx.fillRect(tr.x - 52, baseY - tr.h - 78, 104, 38);
-      // Hanging glowing sculk-floral tendril vine (static from quality tier 1)
+      // Hanging glowing star_quilt-floral tendril vine (static from quality tier 1)
       const sway = thinDecor ? 0 : Math.sin(t * 2.4 + ti) * 4;
       ctx.fillStyle = ti % 2 === 0 ? '#2dd4bf' : '#f472b6';
       ctx.fillRect(tr.x + (ti % 2 === 0 ? 42 : -48) + sway, baseY - tr.h + 8, 6, 46);
@@ -2559,7 +1745,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
       const bx = -72 + b * 36 + Math.sin(t * 3 + b) * 6;
       ctx.fillRect(bx, portalTop + 34, 8, portalH - 42);
     }
-    // Reinforced Deepslate / Siftslate Portal Frame
+    // Siftslate Portal Frame
     ctx.fillStyle = '#1e2432';
     ctx.strokeStyle = '#2dd4bf';
     ctx.lineWidth = 3;
@@ -2667,180 +1853,6 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillStyle = '#5eead4';
     ctx.font = 'bold 14px monospace';
     ctx.fillText(SIFT_HEADERS_2D[headerIndex] || SIFT_HEADERS_2D[0], minX + 60, minY + 58);
-    ctx.restore();
-    return true;
-  }
-
-  if (theme === 'stronghold') {
-    ctx.save();
-    paintFullVoid('#070a10');
-
-    // 1. Subterranean Mossy Stone-Brick Vault Backdrop
-    const vaultGrad = cachedVGradient2D(ctx, VGRAD_STRONGHOLD_VAULT, minY, groundY);
-    ctx.fillStyle = vaultGrad;
-    ctx.fillRect(minX, minY, maxX - minX, groundY - minY);
-    onSkyPainted?.();
-
-    // Staggered Stronghold Stone-Brick Mortar Courses & Mossy Patches
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
-    ctx.lineWidth = 2;
-    for (let y = minY + 48; y < groundY; y += 44) {
-      ctx.beginPath();
-      ctx.moveTo(minX, y);
-      ctx.lineTo(maxX, y);
-      ctx.stroke();
-      const rowOffset = (((y - minY) / 44) & 1) === 0 ? 0 : 48;
-      for (let x = minX + rowOffset; x < maxX; x += 96) {
-        ctx.beginPath();
-        ctx.moveTo(x, y - 44);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-      }
-    }
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.12)';
-    for (const [mx, my, mw, mh] of [
-      [-860, groundY - 210, 92, 42],
-      [-370, groundY - 310, 84, 38],
-      [330, groundY - 295, 96, 40],
-      [790, groundY - 195, 88, 44]
-    ]) {
-      ctx.fillRect(mx, my, mw, mh);
-    }
-
-    // 2. Left Alcove: Stronghold Library Bookshelves & Cobwebs
-    const libX = -760;
-    const libTop = groundY - 220;
-    ctx.fillStyle = '#451a03';
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 3;
-    ctx.fillRect(libX, libTop, 210, 220);
-    ctx.strokeRect(libX, libTop, 210, 220);
-    const bookColors = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
-    for (let row = 0; row < 4; row++) {
-      const sy = libTop + 14 + row * 52;
-      ctx.fillStyle = '#291509';
-      ctx.fillRect(libX + 10, sy, 190, 36);
-      for (let b = 0; b < 11; b++) {
-        ctx.fillStyle = bookColors[(row * 3 + b) % bookColors.length];
-        ctx.fillRect(libX + 16 + b * 16, sy + 6 + ((b + row) % 2) * 3, 12, 28 - ((b + row) % 2) * 3);
-      }
-    }
-
-    // 3. Right Alcove: Wrought-Iron Stronghold Prison Cell & Silverfish Spawner Cage
-    const cellX = 550;
-    const cellTop = groundY - 215;
-    ctx.fillStyle = '#090d14';
-    ctx.fillRect(cellX, cellTop, 215, 215);
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(cellX, cellTop, 215, 215);
-    for (let bx = cellX + 24; bx < cellX + 205; bx += 26) {
-      ctx.beginPath();
-      ctx.moveTo(bx, cellTop);
-      ctx.lineTo(bx, groundY);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(cellX, cellTop + 98, 215, 10);
-
-    // 4. Flickering Dungeon Wall Torches on Stone Pillars
-    for (const tx of [-430, -250, 250, 430]) {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(tx - 22, minY + 90, 44, groundY - (minY + 90));
-      const flicker = 0.65 + Math.sin(t * 9 + tx) * 0.2;
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(tx - 4, groundY - 190, 8, 26);
-      ctx.fillStyle = `rgba(251, 146, 60, ${flicker * 0.28})`;
-      ctx.beginPath();
-      ctx.arc(tx, groundY - 198, 34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(tx - 5, groundY - 202, 10, 12);
-    }
-
-    // 5. Centerpiece: Raised End Portal Sanctum, 12 Lit Eyes of Ender & Bubbling Lava Pit!
-    // Stone-Brick Stepped Altar flanking the central lava basin
-    ctx.fillStyle = '#334155';
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-195, groundY - 56, 95, 56);
-    ctx.strokeRect(-195, groundY - 56, 95, 56);
-    ctx.fillRect(100, groundY - 56, 95, 56);
-    ctx.strokeRect(100, groundY - 56, 95, 56);
-
-    // Starry End Rift hovering inside the active 12-Eye End Portal Ring
-    const riftTop = groundY - 178;
-    const riftW = 236;
-    const riftH = 96;
-    ctx.fillStyle = '#04020a';
-    ctx.fillRect(-riftW * 0.5, riftTop, riftW, riftH);
-    for (let s = 0; s < 18; s++) {
-      const sx = -108 + ((s * 53 + Math.floor(t * 14)) % 216);
-      const sy = riftTop + 10 + ((s * 29) % (riftH - 20));
-      ctx.fillStyle = s % 3 === 0 ? '#2dd4bf' : (s % 2 === 0 ? '#e879f9' : '#e2e8f0');
-      ctx.fillRect(sx, sy, 3, 3);
-    }
-
-    // Iconic Cream-Sandstone & Teal End Portal Frame Blocks + 12 Glowing Eyes of Ender
-    const frameY = groundY - 82;
-    ctx.fillStyle = '#d9f99d';
-    ctx.strokeStyle = '#0f766e';
-    ctx.lineWidth = 2.5;
-    ctx.fillRect(-156, frameY, 312, 26);
-    ctx.strokeRect(-156, frameY, 312, 26);
-    ctx.fillStyle = '#115e59';
-    ctx.fillRect(-154, frameY + 14, 308, 10);
-    for (let e = 0; e < 12; e++) {
-      const ex = -143 + e * 26;
-      ctx.fillStyle = '#2dd4bf';
-      ctx.fillRect(ex - 6, frameY - 9, 12, 10);
-      ctx.fillStyle = '#042f2e';
-      ctx.fillRect(ex - 2, frameY - 7, 4, 6);
-    }
-
-    // Molten Lava Pool bubbling directly beneath the End Portal Frame!
-    const lavaW = 165;
-    ctx.fillStyle = '#9a3412';
-    ctx.fillRect(-lavaW * 0.5 - 6, groundY - 8, lavaW + 12, 24);
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(-lavaW * 0.5, groundY - 6, lavaW, 18);
-    ctx.fillStyle = '#facc15';
-    for (let lx = -lavaW * 0.5 + 10; lx < lavaW * 0.5 - 16; lx += 28) {
-      const bubbleY = Math.sin(t * 5.5 + lx * 0.08) * 2.5;
-      ctx.fillRect(lx, groundY - 5 + bubbleY, 16, 5);
-    }
-
-    // Subterranean Mossy Stone-Brick Combat Floor (preserving lava pool center)
-    ctx.fillStyle = '#0b0f17';
-    ctx.fillRect(minX - 400, groundY + 12, maxX - minX + 800, 400);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(minX, groundY, (-lavaW * 0.5) - minX, 24);
-    ctx.fillRect(lavaW * 0.5, groundY, maxX - (lavaW * 0.5), 24);
-    ctx.fillStyle = '#2dd4bf';
-    ctx.fillRect(minX, groundY, (-lavaW * 0.5) - minX, 4);
-    ctx.fillRect(lavaW * 0.5, groundY, maxX - (lavaW * 0.5), 4);
-
-    // Burn-band column, meniscus and edge posts over the real hazard pool (blur-free, every tier)
-    const strongholdHazards = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
-    for (let hi = 0; hi < strongholdHazards.length; hi++) {
-      const h = strongholdHazards[hi];
-      if (!h) continue;
-      const poolBaseY = h.y || groundY;
-      drawHazardPoolCues2D(ctx, h, poolBaseY, poolBaseY - 6, HAZARD_POOL_STYLES_2D.lava, t, 0);
-    }
-
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(minX, minY);
-    ctx.lineTo(minX, groundY);
-    ctx.moveTo(maxX, minY);
-    ctx.lineTo(maxX, groundY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#5eead4';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('DUNGEON://THE_STRONGHOLD — END PORTAL SANCTUM (12/12 EYES LIT)', minX + 60, minY + 58);
     ctx.restore();
     return true;
   }
@@ -3375,6 +2387,12 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     return true;
   }
 
+  // Stages 18 to 22 and 26: the places
+  if (drawPlaceRoom2D(ctx, stageManager, groundY, (sky) => paintFullVoid(cachedVGradient2D(ctx, sky, minY, groundY)), onSkyPainted)) {
+    const pools = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
+    for (let i = 0; i < pools.length; i++) drawHazardPoolCues2D(ctx, pools[i], groundY, groundY - 8, HAZARD_POOL_STYLES_2D.lava, t, 0);
+    return true;
+  }
   // Stages 28 to 31: the four apps
   if (drawAppStage2D(ctx, theme, { minX, maxX, minY, groundY, t },
     (color) => paintFullVoid(theme === 'music_player' ? cachedVGradient2D(ctx, HUM_BACKDROP, minY, groundY) : color), onSkyPainted)) return true;
@@ -3509,7 +2527,7 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
     const z = zombies[i];
     if (!z || z.isDead) continue;
 
-    // 1. Drop / Root / Breath / Seismic Slam / Far Lands Chunk multi-circle floor telegraphs
+    // 1. Drop / Root / Breath / Seismic Slam / Screen Chunk multi-circle floor telegraphs
     if (
       (z.state === 'breath_windup' || z.state === 'slam_windup' || z.state === 'roots_windup' || z.state === 'chunk_windup') &&
       z.dropXs
@@ -3639,15 +2657,10 @@ const SIFT_FERRY_UNDERSIDE_2D = '#134e4a';
 export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
   const theme = stageManager.theme;
   if (
-    theme !== 'stronghold' &&
-    theme !== 'the_end' &&
-    theme !== 'aether' &&
-    theme !== 'ancient_city' &&
-    theme !== 'pale_garden' &&
+    !isPlace(theme) &&
     theme !== 'ice_caves' &&
     theme !== 'desert_pyramid' &&
     theme !== 'overworld' &&
-    theme !== 'far_lands' &&
     theme !== 'the_sift' &&
     theme !== 'video_studio' &&
     theme !== 'browser_cache' &&
@@ -3668,69 +2681,8 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
     const topY = p.y - p.height;
 
     ctx.save();
-    if (theme === 'stronghold') {
-      // Cracked & Mossy Stronghold Stone-Brick Ledges + Moving Stone-Brick Bridge
-      const isBridge = Boolean(p.axis);
-      ctx.fillStyle = isBridge ? '#283240' : '#374151';
-      ctx.strokeStyle = isBridge ? '#2dd4bf' : '#64748b';
-      ctx.lineWidth = 2;
-      ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-      ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-      ctx.fillStyle = isBridge ? '#2dd4bf' : '#22c55e';
-      ctx.fillRect(p.x - halfW + 2, topY + 2, p.width - 4, 4);
-      ctx.strokeStyle = '#1f2937';
-      ctx.lineWidth = 1.5;
-      for (let bx = p.x - halfW + 28; bx < p.x + halfW - 14; bx += 32) {
-        ctx.beginPath();
-        ctx.moveTo(bx, topY + 6);
-        ctx.lineTo(bx, p.y - 2);
-        ctx.stroke();
-      }
-    } else if (theme === 'the_end') {
-      ctx.fillStyle = '#2d123f';
-      ctx.strokeStyle = '#d946ef';
-      ctx.lineWidth = 2;
-      ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-      ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(p.x - halfW + 2, topY + 2, p.width - 4, 5);
-    } else if (theme === 'aether') {
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2;
-      ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-      ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(p.x - halfW + 2, topY + 2, p.width - 4, 5);
-    } else if (theme === 'ancient_city') {
-      ctx.fillStyle = '#09151d';
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 2;
-      ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-      ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-      const pulse = 0.55 + Math.sin(t * 4 + p.x * 0.02) * 0.35;
-      ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
-      for (let sx = p.x - halfW + 14; sx < p.x + halfW - 14; sx += 28) {
-        ctx.fillRect(sx, topY + 3, 12, 4);
-      }
-    } else if (theme === 'pale_garden') {
-      ctx.fillStyle = '#474d54';
-      ctx.strokeStyle = '#aeb6bf';
-      ctx.lineWidth = 2;
-      ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-      ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-      ctx.fillStyle = '#cfd6dc';
-      ctx.fillRect(p.x - halfW + 2, topY + 2, p.width - 4, 6);
-      // Hanging pale moss strands below bough
-      ctx.strokeStyle = 'rgba(195, 204, 212, 0.72)';
-      ctx.lineWidth = 2;
-      for (let mx = p.x - halfW + 18; mx < p.x + halfW - 14; mx += 34) {
-        const sway = Math.sin(t * 1.8 + mx * 0.05) * 4;
-        ctx.beginPath();
-        ctx.moveTo(mx, p.y);
-        ctx.lineTo(mx + sway, p.y + 18 + ((Math.abs(mx) | 0) % 10));
-        ctx.stroke();
-      }
+    if (drawPlacePlatform2D(ctx, theme, p, topY, t)) {
+      // drawn
     } else if (theme === 'ice_caves') {
       // Glacial Packed-Ice Ledges with Snow Cap + Hanging Icicles, and Glowing Blue-Ice Drifting Floe
       const isFloe = Boolean(p.axis);
@@ -3798,45 +2750,6 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
         ctx.fillRect(p.x - halfW + 1, topY + 1, p.width - 2, 7);
         ctx.fillStyle = '#4ade80';
         ctx.fillRect(p.x - halfW + 2, topY + 1, p.width - 4, 4);
-      }
-    } else if (theme === 'far_lands') {
-      const isJitter = Boolean(p.axis);
-      if (isJitter) {
-        // Moving Corrupted Glitch-Bedrock Chunk with chromatic shear shimmer
-        const jOff = Math.round(Math.sin(t * 14 + p.x * 0.04) * 2);
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
-        ctx.fillRect(p.x - halfW - 3 + jOff, topY, p.width, p.height);
-        ctx.fillStyle = '#272a30';
-        ctx.strokeStyle = '#e879f9';
-        ctx.lineWidth = 2;
-        ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-        ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(p.x - halfW + 2, topY + 2, p.width - 4, 5);
-        ctx.fillStyle = '#090b10';
-        for (let bx = p.x - halfW + 14; bx < p.x + halfW - 18; bx += 28) {
-          ctx.fillRect(bx, topY + 10, 14, Math.max(6, p.height - 14));
-        }
-      } else {
-        // Fractured Far Lands Swiss-Cheese Overhang Ledge with Grass Crust & Glitch Seams
-        ctx.fillStyle = '#52606d';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2;
-        ctx.fillRect(p.x - halfW, topY, p.width, p.height);
-        ctx.strokeRect(p.x - halfW, topY, p.width, p.height);
-        ctx.fillStyle = '#16a34a';
-        ctx.fillRect(p.x - halfW + 1, topY + 1, p.width - 2, 7);
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(p.x - halfW + 2, topY + 1, p.width - 4, 3);
-        // Dark Swiss-cheese pockets + magenta/cyan pixel-shear line
-        ctx.fillStyle = '#090617';
-        for (let hx = p.x - halfW + 16; hx < p.x + halfW - 22; hx += 38) {
-          ctx.fillRect(hx, topY + 11, 18, Math.max(6, p.height - 14));
-        }
-        ctx.fillStyle = '#e879f9';
-        ctx.fillRect(p.x - halfW + 2, p.y - 3, p.width * 0.45, 2);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(p.x + 4, p.y - 3, p.width * 0.42, 2);
       }
     } else if (theme === 'the_sift') {
       const isFerry = Boolean(p.axis);
@@ -3979,7 +2892,7 @@ function drawCraterRimWall2D(ctx, wx, inwardSign, holeIndex, groundY, shaftH, li
 export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desktop', stageTime = 0) {
   if (!ctx || !Array.isArray(groundHoles) || groundHoles.length === 0) return false;
   const t = Number(stageTime) || 0;
-  const isFloating = theme === 'the_end' || theme === 'aether' || theme === 'cloud_cache' || theme === 'lucky_orb';
+  const isFloating = theme === 'back_cover' || theme === 'updraft' || theme === 'cloud_cache' || theme === 'lucky_orb';
   const shaftH = isFloating ? 196 : 336;
 
   let voidTop = '#0b1120';
@@ -3989,13 +2902,9 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
   let strataMid = '#334155';
   let strataDeep = '#1e293b';
 
-  if (theme === 'stronghold') {
-    voidTop = '#090d14';
-    voidDeep = '#03060a';
-    lipCol = '#2dd4bf';
-    strataUpper = '#64748b';
-    strataMid = '#374151';
-    strataDeep = '#1f2937';
+  const place = PLACE_CRATERS[theme];
+  if (place) {
+    ({ voidTop, voidDeep, lipCol, strataUpper, strataMid, strataDeep } = place);
   } else if (theme === 'ice_caves') {
     voidTop = '#041224';
     voidDeep = '#020814';
@@ -4017,13 +2926,6 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#92400e';
     strataMid = '#64748b';
     strataDeep = '#1e293b';
-  } else if (theme === 'far_lands') {
-    voidTop = '#0b071a';
-    voidDeep = '#04020b';
-    lipCol = '#e879f9';
-    strataUpper = '#64707d';
-    strataMid = '#312e81';
-    strataDeep = '#090b10';
   } else if (theme === 'the_sift') {
     voidTop = '#06262d';
     voidDeep = '#041218';
@@ -4038,14 +2940,7 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#991b1b';
     strataMid = '#7f1d1d';
     strataDeep = '#31102f';
-  } else if (theme === 'the_end') {
-    voidTop = '#090414';
-    voidDeep = '#05020b';
-    lipCol = '#e879f9';
-    strataUpper = '#fef08a';
-    strataMid = '#d4d4aa';
-    strataDeep = '#312e81';
-  } else if (theme === 'aether' || theme === 'cloud_cache') {
+  } else if (theme === 'cloud_cache') {
     voidTop = '#0f2942';
     voidDeep = '#081a2c';
     lipCol = '#facc15';
@@ -4059,20 +2954,6 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#eab308';
     strataMid = '#a16207';
     strataDeep = '#422006';
-  } else if (theme === 'ancient_city') {
-    voidTop = '#041019';
-    voidDeep = '#02060c';
-    lipCol = '#22d3ee';
-    strataUpper = '#0e7490';
-    strataMid = '#1e293b';
-    strataDeep = '#0f172a';
-  } else if (theme === 'pale_garden') {
-    voidTop = '#0c0f14';
-    voidDeep = '#040609';
-    lipCol = '#cbd5e1';
-    strataUpper = '#94a3b8';
-    strataMid = '#475569';
-    strataDeep = '#1e293b';
   } else if (theme === 'video_studio') {
     lipCol = '#b9a5ff';
   } else if (theme === 'music_player') {

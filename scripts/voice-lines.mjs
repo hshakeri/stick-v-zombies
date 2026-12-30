@@ -34,7 +34,7 @@ export const CAST = {
 const READ = [
   [/H4C3R/g, 'HACKER'], [/\b404\b:?/g, 'FOUR OH FOUR,'], [/\b8-BIT\b/g, 'EIGHT BIT'], [/\b60 FPS\b/g, 'SIXTY F P S'],
   [/\b10\b/g, 'TEN'], [/\b20\b/g, 'TWENTY'], [/\b30\b/g, 'THIRTY'],
-  [/\.PNG\b/g, ' DOT P N G'], [/\.EXE\b/g, ' DOT E X E'], [/X: 12,550,821/g, 'X, TWELVE MILLION!'],
+  [/\.PNG\b/g, ' DOT P N G'], [/\.EXE\b/g, ' DOT E X E'], [/X: 9,999,999/g, 'X, NINE MILLION!'],
   [/1\.21 GW\b/g, 'ONE POINT TWO ONE GIGAWATTS'], [/\bTNT\b/g, 'T N T'], [/\bPLS\b/g, 'PLEASE'], [/OVERFLOW+/g, 'OVERFLOW'],
   [/\bBR+T\b/g, 'BRRT'], [/\bBR+\b/g, 'BRR'], [/IT'S-A ME/g, "IT'S A ME"], [/^CHECK\.$/g, 'CHECK, MATE.'], [/STICK-TACULAR/g, 'STICKTACULAR'],
   [/\bMR+O+W\b/g, 'MEOW'], [/\bVIRA-/g, 'VIRA '],

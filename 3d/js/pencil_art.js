@@ -8,7 +8,7 @@
 // is already in place, so it needs none.
 // ============================================================================
 import { COLORS, INK, PAPER, drawPencil, path, spark } from './door_motif.js?v=1.1';
-import { DOOR, pencil } from './pencil.js?v=1.5';
+import { DOOR, pencil } from './pencil.js?v=1.6';
 
 export const LINE = '#ff9d2e';
 const LIGHT = '#ffe3a8';

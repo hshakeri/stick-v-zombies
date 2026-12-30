@@ -11,8 +11,9 @@
 //     (ZERO per-frame ctx.filter calls and ZERO per-frame allocations!).
 // ============================================================================
 
-import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.1';
-import { APPS } from '../3d/js/our_apps.js?v=1.2';
+import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.2';
+import { PLACE_DISTANCES, drawPlaceDistance } from './places2d.js?v=1.0';
+import { APPS } from '../3d/js/our_apps.js?v=1.3';
 
 const AJAR_TABS = APPS[29].accents;
 
@@ -25,6 +26,7 @@ export const DEPTH_PARALLAX = Object.freeze({
 });
 
 const THEME_DEPTH_PROFILES = Object.freeze({
+  ...PLACE_DISTANCES,
   desktop: {
     farTint: '#7dd3fc',
     midTint: '#38bdf8',
@@ -169,51 +171,6 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     bokehTint: '#fef08a',
     motif: 'monoliths'
   },
-  the_end: {
-    farTint: '#c084fc',
-    midTint: '#7e22ce',
-    hazeTop: 'rgba(7, 3, 18, 0)',
-    hazeMid: 'rgba(88, 28, 135, 0.2)',
-    hazeBottom: 'rgba(168, 85, 247, 0.28)',
-    bokehTint: '#e879f9',
-    motif: 'end_isles'
-  },
-  aether: {
-    farTint: '#ffffff',
-    midTint: '#fde047',
-    hazeTop: 'rgba(2, 132, 199, 0)',
-    hazeMid: 'rgba(254, 243, 199, 0.2)',
-    hazeBottom: 'rgba(255, 255, 255, 0.34)',
-    bokehTint: '#fef08a',
-    motif: 'sky_isles'
-  },
-  ancient_city: {
-    farTint: '#22d3ee',
-    midTint: '#155e75',
-    hazeTop: 'rgba(3, 9, 16, 0)',
-    hazeMid: 'rgba(8, 51, 68, 0.26)',
-    hazeBottom: 'rgba(6, 182, 212, 0.22)',
-    bokehTint: '#67e8f9',
-    motif: 'cavern'
-  },
-  pale_garden: {
-    farTint: '#cbd5e1',
-    midTint: '#94a3b8',
-    hazeTop: 'rgba(18, 22, 28, 0)',
-    hazeMid: 'rgba(100, 116, 139, 0.22)',
-    hazeBottom: 'rgba(203, 213, 225, 0.28)',
-    bokehTint: '#fdba74',
-    motif: 'pale_forest'
-  },
-  stronghold: {
-    farTint: '#2dd4bf',
-    midTint: '#64748b',
-    hazeTop: 'rgba(9, 13, 20, 0)',
-    hazeMid: 'rgba(15, 38, 42, 0.22)',
-    hazeBottom: 'rgba(20, 28, 36, 0.34)',
-    bokehTint: '#5eead4',
-    motif: 'stronghold_vault'
-  },
   ice_caves: {
     farTint: '#7dd3fc',
     midTint: '#38bdf8',
@@ -240,15 +197,6 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     hazeBottom: 'rgba(220, 252, 231, 0.24)',
     bokehTint: '#fef08a',
     motif: 'overworld_hills'
-  },
-  far_lands: {
-    farTint: '#e879f9',
-    midTint: '#22d3ee',
-    hazeTop: 'rgba(26, 16, 51, 0)',
-    hazeMid: 'rgba(107, 33, 168, 0.22)',
-    hazeBottom: 'rgba(34, 211, 238, 0.20)',
-    bokehTint: '#f0abfc',
-    motif: 'far_lands_wall'
   },
   the_sift: {
     farTint: '#2dd4bf',
@@ -382,22 +330,8 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
     const w = (isMidLayer ? 130 : 175) + (hash % 85);
     const h = (isMidLayer ? 190 : 285) + ((hash >> 3) % 165);
 
-    if (motif === 'pale_forest') {
-      // Distant blurred Pale Oak trunks & misty canopies
-      ctx.fillStyle = isMidLayer ? '#64748b' : '#475569';
-      const trunkW = isMidLayer ? 28 : 38;
-      ctx.fillRect(cx - trunkW * 0.5, groundLocalY - h, trunkW, h + 40);
-      ctx.fillStyle = tint;
-      ctx.beginPath();
-      ctx.ellipse(cx, groundLocalY - h, w * 0.62, 48, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (i % 3 === 0) {
-        // Distant soft-blurred Eyeblossom orange glimmer
-        ctx.fillStyle = '#fb923c';
-        ctx.beginPath();
-        ctx.arc(cx + 18, groundLocalY - 14, isMidLayer ? 6 : 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    if (drawPlaceDistance(ctx, motif, cx, groundLocalY, w, h, i, isMidLayer)) {
+      // drawn
     } else if (motif === 'overworld_hills') {
       // Distant blurred Overworld stepped voxel hills & Oak/Birch tree crowns
       const hillH = Math.round(h * 0.65);
@@ -413,32 +347,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fillStyle = tint;
         ctx.fillRect(treeX - 44, groundLocalY - hillH - trunkH - 36, 88, 44);
         ctx.fillRect(treeX - 28, groundLocalY - hillH - trunkH - 56, 56, 24);
-      }
-    } else if (motif === 'far_lands_wall') {
-      // Distant blurred Corner Far Lands towering Swiss-cheese terrain monoliths & glitched tunnels
-      const cliffH = Math.round(h * 1.15);
-      const cliffTop = Math.max(24, groundLocalY - cliffH);
-      ctx.fillStyle = isMidLayer ? '#475569' : '#312e81';
-      ctx.fillRect(cx - w * 0.56, cliffTop, w * 1.12, groundLocalY - cliffTop + 40);
-      // Grass crust on top of the sheer cliff
-      ctx.fillStyle = isMidLayer ? '#22c55e' : '#15803d';
-      ctx.fillRect(cx - w * 0.56, cliffTop, w * 1.12, 16);
-      // Signature horizontal Swiss-cheese tunnel cutouts punched into the monolith wall
-      ctx.fillStyle = '#09061a';
-      for (let t = 0; t < 3; t++) {
-        const ty = cliffTop + 44 + t * 76 + ((hash + t * 29) % 24);
-        if (ty < groundLocalY - 30) {
-          const tw = Math.round(w * (0.48 + (t % 2) * 0.2));
-          ctx.fillRect(cx - tw * 0.5, ty, tw, 24 + (t % 2) * 10);
-        }
-      }
-      // Magenta & cyan floating-point overflow seam highlights
-      ctx.fillStyle = i % 2 === 0 ? tint : '#22d3ee';
-      ctx.fillRect(cx - w * 0.56, cliffTop + 26 + (hash % 60), w * 1.12, 6);
-      if (i % 3 === 0) {
-        // Detached drifting glitch chunk sliver
-        ctx.fillStyle = '#e879f9';
-        ctx.fillRect(cx - 20, Math.max(12, cliffTop - 44), 40, 22);
       }
     } else if (motif === 'sift_meadow') {
       // Distant blurred Singer's Meadow pink/coral hills, tall white-barked Sift trees & Charoite spires
@@ -465,23 +373,10 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         ctx.fillStyle = tint;
         ctx.fillRect(cx - 12, groundLocalY - hillH - spireH, 24, spireH);
       }
-    } else if (motif === 'cavern') {
-      // Distant Deep Dark hanging stalactites & ruined Deepslate arches
-      ctx.fillStyle = isMidLayer ? '#0f172a' : '#082f49';
-      ctx.beginPath();
-      ctx.moveTo(cx - w * 0.38, 0);
-      ctx.lineTo(cx, 120 + (hash % 150));
-      ctx.lineTo(cx + w * 0.38, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillRect(cx - w * 0.34, groundLocalY - h * 0.72, w * 0.68, h * 0.72 + 40);
-      ctx.fillStyle = tint;
-      ctx.fillRect(cx - 12, groundLocalY - h * 0.52, 24, 10);
-    } else if (motif === 'sky_isles' || motif === 'end_isles') {
-      // Distant floating sky islands & outer End monoliths
+    } else if (motif === 'sky_isles') {
+      // Distant floating islands
       const isleY = 170 + ((hash >> 2) % 270);
-      ctx.fillStyle = motif === 'end_isles' ? '#3b0764' : tint;
+      ctx.fillStyle = tint;
       ctx.beginPath();
       ctx.moveTo(cx - w * 0.55, isleY);
       ctx.lineTo(cx + w * 0.55, isleY);
@@ -489,10 +384,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
       ctx.lineTo(cx - w * 0.2, isleY + 48 + (hash % 28));
       ctx.closePath();
       ctx.fill();
-      if (motif === 'end_isles' && i % 2 === 0) {
-        ctx.fillStyle = '#c084fc';
-        ctx.fillRect(cx - 14, isleY - 95, 28, 95);
-      }
     } else if (motif === 'film_lights') {
       // Lamps on stands, each with a cone of light across the set
       const top = groundLocalY - h * 0.92;
@@ -588,18 +479,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
       ctx.fillRect(cx - slideW * 0.08, slideY + slideH - 46, 16, 36);
       ctx.fillStyle = '#9b7bff';
       ctx.fillRect(cx + slideW * 0.14, slideY + slideH - 30, 16, 20);
-    } else if (motif === 'stronghold_vault') {
-      // Distant blurred stone-brick dungeon arches, iron grates & flickering torch/Eye-of-Ender glimmers
-      ctx.fillStyle = isMidLayer ? '#334155' : '#1e293b';
-      ctx.fillRect(cx - w * 0.42, groundLocalY - h * 0.86, w * 0.84, h * 0.86 + 35);
-      ctx.fillStyle = '#090d14';
-      ctx.fillRect(cx - w * 0.22, groundLocalY - h * 0.54, w * 0.44, h * 0.54 + 20);
-      if (i % 2 === 0) {
-        ctx.fillStyle = i % 4 === 0 ? '#2dd4bf' : '#fb923c';
-        ctx.beginPath();
-        ctx.arc(cx, groundLocalY - h * 0.62, isMidLayer ? 7 : 9, 0, Math.PI * 2);
-        ctx.fill();
-      }
     } else if (motif === 'ice_cavern') {
       // Distant blurred crystalline hanging stalactites & rising glacial stalagmites
       ctx.fillStyle = isMidLayer ? '#0284c7' : '#0c4a6e';
