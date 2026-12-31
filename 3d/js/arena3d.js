@@ -41,6 +41,7 @@ import {
 } from './arena3d_shared.js?v=2.9';
 import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.9';
 import { PLACE_BUILDERS } from './places3d.js?v=1.4';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.0';
 import { PLACE_LOOKS } from './place_looks.js?v=1.2';
 import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=3.0';
 import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=3.0';
@@ -190,7 +191,7 @@ export class Arena3DBuilder {
       const hz0 = Math.max(-floorD * 0.5 + 0.5, to3DZ(h.minZ));
       const hz1 = Math.min(floorD * 0.5 - 0.5, to3DZ(h.maxZ));
       if (hx1 - hx0 > 0.25 && hz1 - hz0 > 0.25) {
-        holes3D.push({ hx0, hx1, hz0, hz1 });
+        holes3D.push({ hx0, hx1, hz0, hz1, gap: h.gap === true });
       }
     }
 
@@ -311,6 +312,7 @@ export class Arena3DBuilder {
 
     for (let i = 0; i < holes3D.length; i++) {
       const h = holes3D[i];
+      if (h.gap) continue; // this floor never was there: no shaft, no rubble
       const hw = h.hx1 - h.hx0;
       const hd = h.hz1 - h.hz0;
       const hmx = (h.hx0 + h.hx1) * 0.5;
@@ -496,13 +498,13 @@ export class Arena3DBuilder {
       : (theme === 'spillover' ? 'SIFT PORTAL'
       : (theme === 'the_sift' ? 'APP RIFT' : 'EXIT')))))));
     this.buildPortal(to3DX(sm.entranceDoor.x), -2.2, false, startLabel);
-    this.buildPortal(to3DX(sm.exitDoor.x), -2.2, true, exitLabel);
+    this.buildPortal(to3DX(sm.exitDoor.x), -2.2, true, exitLabel, to3DY(sm.exitDoor.y || 0));
 
     // 4. Static Platforms (3D Voxel Slabs)
     sm.platforms.forEach((p, idx) => {
       const zOffset = this.getPlatformZ(idx, sm.platforms.length);
       p.z3d = zOffset;
-      p.depth3d = 260;
+      p.depth3d = p.deep || 260;
       const mesh = this.createPlatformMesh(p, theme);
       mesh.position.set(to3DX(p.x), to3DY(p.y - p.height / 2), to3DZ(zOffset));
       this.group.add(mesh);
@@ -513,12 +515,14 @@ export class Arena3DBuilder {
     sm.movingPlatforms.forEach((p) => {
       const zOffset = 0;
       p.z3d = zOffset;
-      p.depth3d = 260;
+      p.depth3d = p.deep || 260;
       const mesh = this.createPlatformMesh(p, theme, true);
       mesh.position.set(to3DX(p.x), to3DY(p.y - p.height / 2), to3DZ(zOffset));
       this.group.add(mesh);
       this.movingPlatformMeshes.push({ data: p, mesh });
     });
+
+    this.roomShape = new RoomShapes3D(this.group, sm); // what else gives a room its shape
 
     // 6. Laser Hazards
     sm.laserHazards.forEach((laser) => {
@@ -727,9 +731,9 @@ export class Arena3DBuilder {
     };
   }
 
-  buildPortal(x3d, z3d, isExit, label) {
+  buildPortal(x3d, z3d, isExit, label, y3d = 0) {
     const group = new THREE.Group();
-    group.position.set(x3d, 0, z3d);
+    group.position.set(x3d, y3d, z3d);
 
     const theme = this.stageManager?.theme;
     const look = PLACE_LOOKS[theme];
@@ -853,6 +857,7 @@ export class Arena3DBuilder {
       ? new THREE.Color(p.accent).getHex()
       : (look ? (isMoving ? look.movingTop : look.top) : (isMoving && !isAppTheme ? 0x38bdf8 : this.getThemeAccentColor(theme)));
 
+    const paved = p.solid || (p.deep > 500 && theme === 'rocket_corp_exterior'); // a floor of its own: tiles on top
     const headerMat = (theme === 'rocket_corp' || theme === 'rocket_corp_exterior') && !isMoving
       ? new THREE.MeshStandardMaterial({
           map: getVoxelTexture('rocket_corp_hazard', Math.max(4, Math.round(w)), 1),
@@ -880,7 +885,11 @@ export class Arena3DBuilder {
                 }))));
     const headerBar = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.04, barH, d + 0.04),
-      headerMat
+      paved ? [headerMat, headerMat, new THREE.MeshStandardMaterial({
+        map: getVoxelTexture(getThemeFloorTextureKey(theme, false), Math.round(w / 2), Math.round(d / 2)),
+        emissive: p.solid ? 0x4a3816 : 0x101c30,
+        roughness: 0.7
+      }), headerMat, headerMat, headerMat] : headerMat
     );
     headerBar.position.y = slabH / 2;
     headerBar.castShadow = true;
@@ -1308,7 +1317,7 @@ export class Arena3DBuilder {
     }
     // Platforms a Smudge has rubbed out (new_foes.js).
     const slabs = this.platformMeshes;
-    for (let i = 0; i < slabs.length; i++) slabs[i].mesh.visible = !(slabs[i].data._gone > 0);
+    for (let i = 0; i < slabs.length; i++) slabs[i].mesh.visible = !(slabs[i].data._gone > 0 || slabs[i].data.off);
 
     // Sync lasers: firing, charging up (laserWarmup: a blinking beam that brightens), or idle
     // (only a faint lane strip, like the 2D dashed line, so the danger zone always shows).
@@ -1316,8 +1325,9 @@ export class Arena3DBuilder {
     const laserHex = telegraphPalette().laser3D;
     for (let i = 0; i < lasers.length; i++) {
       const l = lasers[i];
-      if (l.x0 === undefined) l.x0 = l.data.x;
+      if (l.x0 === undefined) { l.x0 = l.data.x; l.y0 = l.data.y < -100 ? -38 : l.data.y; } // built for a beam on the ground
       l.root.position.x = (l.data.x - l.x0) * WORLD_TO_3D; // some stages move their beams (rule_book.js)
+      l.root.position.y = to3DY(l.data.y - l.y0);
       const isActive = l.data.timer < l.data.activeDuration;
       const warm = isActive ? null : laserWarmup(l.data);
       const crossMat = l.crossBeam.material;
@@ -1396,6 +1406,7 @@ export class Arena3DBuilder {
     }
 
     this.stepPlace(dt, stageT);
+    this.roomShape?.step(sm, stageT);
 
     // Sweep Outside Rocket Corp Perimeter Searchlights
     const searchlights = this.rocketExteriorSearchlights;

@@ -11,6 +11,7 @@
 // ============================================================================
 import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.8';
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
+import { TIDE_LEVEL } from './shape_art.js?v=1.0';
 import { stageRules, ZONE_DEPTH } from './stage_rules.js?v=1.8';
 
 const stay = (x, y) => ({ x, y, scale: 1 });
@@ -384,15 +385,16 @@ const FLOORS = {
     ctx.restore();
   },
   32(ctx, w, s, t, at) {
-    const y = w.groundY;
     const { dir } = s;
-    // The flight of stairs ahead, as steps drawn on the floor.
+    const y = s.flag.y; // the floor this lap runs on, as far as it reaches
+    const [x0, x1] = s.laps ? (s.laps === 1 ? [-980, 600] : [-600, 980]) : [-1080, 1080];
+    // The way ahead, as steps drawn on the floor.
     const from = s.front === null ? -dir * 1000 : s.front;
     ctx.save();
     ctx.lineCap = ctx.lineJoin = 'round';
     for (let x = -900; x <= 900; x += 120) {
       const ahead = (x - from) * dir > 30;
-      if (!ahead || (s.flag.x - x) * dir < 40) continue;
+      if (!ahead || (s.flag.x - x) * dir < 40 || x < x0 + 40 || x > x1 - 40) continue;
       const a = at(x - dir * 30, y + 20, 60); const b = at(x, y + 6, 0); const c = at(x + dir * 30, y + 6, 0);
       ctx.globalAlpha = 0.9;
       path(ctx, [a.x, a.y, b.x, b.y, c.x, c.y], INK, 8); path(ctx, [a.x, a.y, b.x, b.y, c.x, c.y], '#ffd23e', 4);
@@ -401,8 +403,9 @@ const FLOORS = {
     if (s.front === null) return;
     // Behind the eraser there is only paper.
     ctx.save();
-    const back = -dir * 1080;
-    band(ctx, at, Math.min(back, s.front), Math.max(back, s.front), y, 330);
+    const front = clamp(s.front, x0, x1);
+    const back = dir > 0 ? x0 : x1;
+    band(ctx, at, Math.min(back, front), Math.max(back, front), y, s.laps ? 270 : 330);
     ctx.globalAlpha *= 0.82;
     ctx.fillStyle = '#f4f1ea';
     ctx.fill();
@@ -429,7 +432,7 @@ const FLOORS = {
 export function drawFloor(ctx, t, { at = stay, reduced = false } = {}) {
   const w = stageRules;
   if (!w.rule || !w.player) return;
-  for (const z of w.zones) if (z.level < 40) zone(ctx, z, w.groundY, t, at, reduced); // a tide is drawn in front (2d/shapes2d.js, room_shapes3d.js)
+  for (const z of w.zones) if (z.level < TIDE_LEVEL) zone(ctx, z, w.groundY, t, at, reduced); // a tide: 2d/shapes2d.js, room_shapes3d.js
   FLOORS[w.stage]?.(ctx, w, w.s, t, at, reduced);
 }
 
@@ -556,6 +559,13 @@ export function drawSigns(ctx, t, { at = stay, reduced = false } = {}) {
   ctx.lineCap = ctx.lineJoin = 'round';
   if (w.links.length) wires(ctx, w, t, at);
   SIGNS[w.stage]?.(ctx, w, w.s, t, at, reduced);
+  const wish = w.wish();
+  if (wish?.y < w.player.y - 60 || wish?.down) { // up there, or back down
+    const p = at(wish.x, wish.y - 20 - (reduced ? 0 : 9 * Math.abs(Math.sin(t * 5))), 0);
+    const k = Math.min(1.6, p.scale || 1);
+    path(ctx, [p.x - 8 * k, p.y - 44 * k, p.x + 8 * k, p.y - 44 * k, p.x + 8 * k, p.y - 22 * k, p.x + 20 * k, p.y - 22 * k, p.x, p.y, p.x - 20 * k, p.y - 22 * k, p.x - 8 * k, p.y - 22 * k, p.x - 8 * k, p.y - 44 * k],
+      INK, 6, '#ffd23e');
+  }
   for (const p of w.s.picks || []) {
     if (p.on.isDead) continue;
     const at2 = at(p.on.x, p.on.y - (p.on.height || 56) - 12, p.on.z || 0);

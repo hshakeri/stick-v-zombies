@@ -302,8 +302,10 @@ test('18 Stop, thief: the one with the key runs, and catching it stuns the rest'
   const thief = add('walker', 200, { still: false });
   const other = add('walker', 260);
   assert.ok(thief._key && !other._key);
-  seconds(1.5, () => { game.player.x = 0; });
-  assert.ok(thief.x > 420, 'it runs away from the player');
+  let far = 0;
+  seconds(1.5, () => { game.player.x = 0; far = Math.max(far, thief.x); });
+  assert.ok(far > 370 && far < 430, 'it runs away from the player, as far as the shelves');
+  game.stageManager.walls = null;
   seconds(12, () => { game.player.x = thief.x - 300; });
   assert.ok(thief._ran > 9 || Math.abs(thief.x) > 850, 'but not forever, nor through the wall');
   thief.die();
@@ -467,9 +469,12 @@ test('32 Race the eraser: a flag that is guarded cannot be raised; three flags e
   seconds(0.9, () => { game.player.x = s.flag.x; });
   assert.equal(s.laps, 1);
   assert.ok(caught.hp < 300, 'the eraser got one');
-  assert.ok(s.flag.x < 0, 'the next flag is at the other end');
+  assert.ok(s.flag.x < 0 && s.flag.y === -250, 'the next flag is upstairs, at the other end');
   caught.die();
-  for (let i = 0; i < 2; i++) seconds(1, () => { game.player.x = s.flag.x; });
+  const at = (y) => () => Object.assign(game.player, { x: s.flag.x, y, vy: 0 });
+  seconds(1, at(0));
+  assert.equal(s.laps, 1, 'from below it cannot be raised');
+  for (let i = 0; i < 2; i++) seconds(1, at(s.flag.y));
   assert.equal(R.done, true);
 }));
 

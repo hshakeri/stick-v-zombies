@@ -9,6 +9,7 @@
 //
 // They stand on the core's walker and lunge like the others (fight_questions.js).
 // ============================================================================
+import { canRubOut } from './room_shapes.js?v=1.0';
 import { audio } from '../../js/engine/audio.js?v=11.8';
 import { particles } from '../../js/engine/particles.js?v=11.8';
 import { combat } from '../../js/systems/combat.js?v=11.8';
@@ -113,7 +114,7 @@ function stepPlatforms(dt, player, zombies, sm) {
     if (p._shaky > 0) p._shaky -= dt;
   }
   if (!player || player.isDead || !player.isGrounded || player.y > -70) return;
-  const under = all.find((p) => !(p._gone > 0) && Math.abs(player.x - p.x) < (p.width || 60) / 2 + 12 && Math.abs(player.y - (p.y - (p.height || 20))) < 14);
+  const under = all.find((p) => !(p._gone > 0) && canRubOut(p) && Math.abs(player.x - p.x) < (p.width || 60) / 2 + 12 && Math.abs(player.y - (p.y - (p.height || 20))) < 14);
   if (!under) return;
   const z = zombies.find((o) => o.type === 'smudge' && !o.isDead && !(o.stunTimer > 0) && !(o.hurtTimer > 0) && !isAttacking(o)
     && Math.abs(o.x - under.x) < (under.width || 60) / 2 + 90 && o.y > player.y + 40);

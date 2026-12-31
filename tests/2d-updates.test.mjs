@@ -1681,7 +1681,7 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   assert.equal(game.stageManager.movingPlatforms.length, 1);
   assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Filing_Trolley');
   assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
-  assert.equal(game.stageManager.lavaHazards.length, 1, 'Drawing Vault must feature the central round door lava pool');
+  assert.deepEqual(game.stageManager.lavaHazards.map((h) => h.x), [-560, 560], 'the wax waits behind the shelves');
   assert.equal(waves.zombies.length + waves.spawnQueue.length, 16, 'Drawing Vault wave recipe must queue 16 enemies');
 
   // Verify vault_drawers Creative voxel block places cleanly
@@ -1707,10 +1707,14 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   // Stepping into the hot wax at 15 HP deals 20 burn damage
   controller.nukeAllEnemies();
   controller.clearCreativeBlocks();
-  game.player.x = 0;
+  game.player.x = 560;
   game.player.y = 0;
   game.player.hp = 15;
   game.player.iFrames = 0;
+  game.update(1 / 60);
+  assert.ok(game.player.x <= 430 && !game.player.isDead, 'the shelves keep everybody out');
+  Object.assign(game.stageManager.walls, { left: -990, right: 990, to: 990 });
+  game.player.x = 560;
   game.update(1 / 60);
   assert.equal(game.player.isDead, true);
   assert.equal(controller.getLastDeathReason(), 'The Second Coming was sealed in hot wax');
@@ -1720,14 +1724,9 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   assert.equal(game.stageManager.currentStage, 32);
   assert.equal(game.stageManager.theme, 'rocket_corp_exterior');
   assert.equal(game.stageManager.stageName, 'Outside Rocket Corp');
-  assert.equal(game.stageManager.platforms.length, 3, 'Outside Rocket Corp must have Gatehouse, Overpass, and Armored Van platforms');
-  assert.equal(game.stageManager.platforms[0]?.title, 'Security_Gatehouse_W');
-  assert.equal(game.stageManager.platforms[1]?.title, 'Rocket_Plaza_Overpass');
-  assert.equal(game.stageManager.platforms[2]?.title, 'Armored_Transport_Bay');
-  assert.equal(game.stageManager.movingPlatforms.length, 1);
-  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Patrol_Hover_Drone');
-  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
-  assert.equal(game.stageManager.laserHazards.length, 1, 'Outside Rocket Corp must feature the perimeter security laser gate');
+  assert.deepEqual(game.stageManager.platforms.map((p) => [p.title, p.stairs === true]),
+    [['First_Floor', false], ['Second_Floor', false], ['Stairs_East', true], ['Stairs_West', true]], 'two floors, and stairs that come with the flags');
+  assert.equal(game.stageManager.exitDoor.y, -500, 'the door is at the top');
   assert.equal(waves.zombies.length + waves.spawnQueue.length, 18, 'Outside Rocket Corp wave recipe must queue 18 enemies');
 
   // Test ground crater rendering for both drawing_vault & rocket_corp_exterior
@@ -1761,7 +1760,8 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
 
   // Lethal hit from Outside Rocket Corp security laser attributes death to Security Laser
   controller.nukeAllEnemies();
-  const secLaser = game.stageManager.laserHazards[0];
+  const secLaser = { x: -300, y: -38, width: 160, height: 8, timer: 0, cycleDuration: 3, activeDuration: 1.2, damage: 20 };
+  game.stageManager.laserHazards = [secLaser];
   secLaser.timer = 0.1;
   game.player.x = secLaser.x + secLaser.width * 0.5;
   game.player.y = 0;
@@ -2475,10 +2475,8 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   assert.equal(game.stageManager.theme, 'desert_pyramid');
   assert.equal(game.stageManager.stageName, 'Desert Pyramid Interior');
   assert.match(String(game.stageManager.campaignBeat?.clue || ''), /VILLAGE/i);
-  assert.equal(game.stageManager.platforms.length, 3);
-  assert.equal(game.stageManager.movingPlatforms.length, 1);
-  assert.equal(game.stageManager.movingPlatforms[0]?.title, 'Sand_Counterweight');
-  assert.equal(game.stageManager.movingPlatforms[0]?.axis, 'x');
+  assert.deepEqual(game.stageManager.platforms.filter((p) => p.solid).map((p) => p.title), ['First_Step', 'Second_Step', 'Summit']);
+  assert.equal(game.stageManager.platforms.length, 5, 'three steps and two galleries');
   assert.equal(waves.zombies.length + waves.spawnQueue.length, 16, 'Desert Pyramid Interior must queue 16 enemies');
 
   assert.equal(

@@ -9,7 +9,7 @@
 // of a stage. What a layout can use:
 //   platform.deep    how far it reaches in depth in 3D (260 without it)
 //   platform.solid   a block of stone: nobody walks through it, everybody steps up
-//   platform.off     not there yet
+//   platform.off     not there right now; platform.stairs: a rule draws them
 //   sm.gaps          pieces of floor that are missing, in both editions
 //   sm.walls         { left, right }: how far the room reaches right now
 //   sm.draughts      [{ x, half, top }]: rising air
@@ -34,8 +34,8 @@ export const GAP_FALL = 15;         // health lost between two clouds; off the e
 
 const deck = (x, top, width, deep, title, appType, more = {}) => ({ x, y: top + 20, width, height: 20, title, appType, deep, ...more });
 const gap = (x, width) => ({
-  gap: true, x, y: 0, z: 0, width, height: 40, depth3d: 800, damage: 0, // as hazard_ai.js reads it: something to hop over
-  minX: x - width / 2, maxX: x + width / 2, minZ: -400, maxZ: 400, cx: x, cz: 0
+  gap: true, x, y: 0, z: 0, width, height: 40, depth3d: 860, damage: 0, // as hazard_ai.js reads it: something to hop over
+  minX: x - width / 2, maxX: x + width / 2, minZ: -430, maxZ: 430, cx: x, cz: 0
 });
 
 const LAYOUTS = {
@@ -64,9 +64,9 @@ const LAYOUTS = {
     sm.gaps = [gap(-345, 150), gap(345, 150)];
     sm.climbs = true;
   },
-  // The wax waits behind the shelves.
+  // The wax waits behind the shelves. Without the rule (creative, the secret boss) the vault is open.
   18(sm) {
-    sm.walls = { left: -430, right: 430, to: 430 };
+    sm.walls = { left: -990, right: 990, to: 990 }; // the rule closes them, and opens them again
     sm.lavaHazards = [-560, 560].map((x) => ({ ...sm.lavaHazards[0], x, width: 130 }));
   },
   20(sm) {
@@ -88,8 +88,8 @@ const LAYOUTS = {
     sm.platforms = [
       deck(-190, -250, 1580, 560, 'First_Floor', 'rocket_ext'),
       deck(190, -500, 1580, 560, 'Second_Floor', 'rocket_ext'),
-      deck(790, -125, 200, 300, 'Stairs_East', 'rocket_ext', { off: true }), // rubbed out: the flag below draws them back
-      deck(-790, -375, 200, 300, 'Stairs_West', 'rocket_ext', { off: true })
+      deck(790, -125, 200, 300, 'Stairs_East', 'rocket_ext', { stairs: true }), // the rule rubs them out: each flag draws one back
+      deck(-790, -375, 200, 300, 'Stairs_West', 'rocket_ext', { stairs: true })
     ];
     sm.movingPlatforms = [];
     sm.laserHazards = [];
@@ -107,11 +107,18 @@ export function layoutRoom(sm, stage) {
   sm.draughts = [];
   sm.climbs = false;
   sm.skyY = null;
-  sm.exitDoor.y = 0;
+  if (sm.exitDoor) sm.exitDoor.y = 0;
   sm.playerLevel = 0;
   if (Object.hasOwn(LAYOUTS, stage)) LAYOUTS[stage](sm);
 }
 
+/** Not stone, nor a whole floor. */
+export const canRubOut = (p) => !p.solid && !(p.width > 900);
+/** The nearest floor to a spot over a gap. */
+export function besideGap(sm, x) {
+  for (const g of sm.gaps || []) if (x > g.minX - 40 && x < g.maxX + 40) return x < g.cx ? g.minX - 60 : g.maxX + 60;
+  return x;
+}
 export const topOf = (p) => p.y - p.height;
 const inDepth = (e, p) => !Number.isFinite(e.z) || Math.abs(e.z - (p.z3d || 0)) <= (p.deep || p.depth3d || 260) / 2 - 8;
 
@@ -146,6 +153,17 @@ function wayUp(z, sm, level, player) {
   return best;
 }
 
+/** True at the end of the platform it stands on, on the way to the other side of a gap. */
+function atEdge(z, sm) {
+  for (const list of [sm.platforms, sm.movingPlatforms]) {
+    for (const p of list) {
+      if (p.off || p.solid || Math.abs(topOf(p) - z.y) > 3 || Math.abs(z.x - p.x) > p.width / 2 + 10) continue;
+      return (z.x - p.x) * z.facing > p.width / 2 - 16;
+    }
+  }
+  return false;
+}
+
 function hop(z, p) {
   const rise = z.y - topOf(p);
   z.vy = -Math.sqrt(2 * ENEMY_G * (rise + 26));
@@ -162,11 +180,17 @@ export function changeFloor(z, dt, groundY, player, sketchBlocks, sm) {
   if (z.dropTimer > 0) z.dropTimer -= dt;
   const way = z._way;
   if (way?.air > 0) {
-    if (z.hurtTimer > 0 || z.stunTimer > 0) { z._way = null; return false; }
+    if (z.hurtTimer > 0 || z.stunTimer > 0) { // hit in mid-jump: down again
+      z._way = null;
+      z._rest = 0.8;
+      z.vy = Math.max(z.vy, -120);
+      z.dropTimer = 0.35;
+      return false;
+    }
     way.air -= dt;
     z.animTimer += dt;
     z.pose = z.vy < 0 ? 'jump_rise' : 'jump_fall';
-    z.vx = Math.max(-210, Math.min(210, (way.x - z.x) * 4));
+    z.vx = Math.max(-260, Math.min(260, (way.x - z.x) * 4));
     z.applyPhysics(dt, groundY, sketchBlocks);
     if (z.isGrounded || way.air <= 0) { z._way = null; z._rest = 0.25; }
     return true;
@@ -177,6 +201,10 @@ export function changeFloor(z, dt, groundY, player, sketchBlocks, sm) {
   if (Math.abs(up) <= LEVEL) { z._way = null; return false; }
   const dx = player.x - z.x;
   if (up > 0) {
+    // A Smudge rather rubs out what somebody stands on (new_foes.js).
+    if (z.type === 'smudge' && player.standingPlatform && canRubOut(player.standingPlatform)) return false;
+    // Up steps of stone one simply walks.
+    if (Math.abs(stoneUnder(sm, player.x, groundY) - sm.playerLevel) < 6 && sm.playerLevel < -LEVEL) return false;
     // Someone with a long arm stays where the shot is good.
     if (z.preferredDist > 90 && Math.abs(dx) < 560) return false;
     const p = way?.to && !way.to.off && z.y - topOf(way.to) > 30 ? way.to : wayUp(z, sm, sm.playerLevel, player);
@@ -186,7 +214,7 @@ export function changeFloor(z, dt, groundY, player, sketchBlocks, sm) {
     z._way.x = x;
     z.facing = x > z.x || (x === z.x && dx >= 0) ? 1 : -1;
     z.animTimer += dt * 0.4;
-    if (Math.abs(x - z.x) > 10) {
+    if (Math.abs(x - z.x) > 10 && !(Math.abs(x - z.x) < 200 && atEdge(z, sm))) {
       z.vx = z.facing * z.speed * (z.gaitScale || 1) * 1.15 * (z.freezeTimer > 0 ? 0.45 : 1);
       z.pose = 'run';
     } else {
@@ -215,7 +243,12 @@ export function changeFloor(z, dt, groundY, player, sketchBlocks, sm) {
 }
 
 /** Install before installStageRules: a rule may move an enemy first. */
-export function installRoomShapes(stageManager, ZombieClass = Zombie) {
+export function installRoomShapes(stageManager, waves = null, ZombieClass = Zombie) {
+  if (waves?.getSafeSpawnX && !waves._roomShapes) { // nobody comes in where there is no floor
+    waves._roomShapes = true;
+    const orig = waves.getSafeSpawnX.bind(waves);
+    waves.getSafeSpawnX = (...args) => besideGap(stageManager, orig(...args));
+  }
   const proto = ZombieClass?.prototype;
   if (!proto) return;
   proto._shapeStage = stageManager;
@@ -241,7 +274,7 @@ export function installRoomShapes(stageManager, ZombieClass = Zombie) {
 // What holds everybody
 // ---------------------------------------------------------------------------
 
-/** Stone is stone: out at the side one came from, and up the step if one keeps walking. */
+/** Stone is stone: out at the side one came from, and up the step if one keeps walking. A charge ends at it. */
 export function holdOutside(e, sm, gravity) {
   const r = 12;
   for (const p of sm.platforms) {
@@ -253,6 +286,7 @@ export function holdOutside(e, sm, gravity) {
     const side = from < p.x ? -1 : 1;
     e.x = p.x + side * half;
     const inward = (e.vx || 0) * side < -10;
+    if (e.crawlerDashTimer > 0 || e.lungeTimer > 0 || e.leapActive) { e.vx = 0; continue; }
     if (e.isGrounded && inward && e.y - top <= STEP_UP) {
       e.vy = -Math.sqrt(2 * gravity * (e.y - top + 14));
       e.isGrounded = false;
@@ -265,7 +299,7 @@ function ride(e, d, dt, isPlayer) {
   if (Math.abs(e.x - d.x) > d.half || e.isGrounded || (isPlayer && e.diveKick) || (Number.isFinite(e.z) && Math.abs(e.z) > 170)) return false;
   const room = e.y - d.top;
   if (room < -30) return false;
-  const want = room < 60 ? -40 : -DRAUGHT_SPEED * (isPlayer ? 1 : 0.86);
+  const want = room < 60 ? -40 : -DRAUGHT_SPEED * (isPlayer ? 1 : 0.86) - (isPlayer ? PLAYER_G : ENEMY_G) / 9; // against gravity
   e.vy += (want - e.vy) * Math.min(1, 9 * dt);
   if (isPlayer) {
     e.canDoubleJump = true;

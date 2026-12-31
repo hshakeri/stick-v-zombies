@@ -554,7 +554,7 @@ export function install2DExpansion(game) {
   extendCampaignFor3D(game.stageManager, waves);
   installSecretBossesOnWaves(waves, z => dressCreature2D(z, comboCam));
   installNewFoes(game.stageManager);
-  installRoomShapes(game.stageManager);
+  installRoomShapes(game.stageManager, waves);
   installStageRules();
   installPurpleAllySystem(allies, input, speech2d, speech3d, shop);
   dressSquad2D(allies);

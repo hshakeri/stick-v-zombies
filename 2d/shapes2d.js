@@ -3,9 +3,8 @@
 // room from below (a tide of lava, blank paper).
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp } from '../3d/js/pen.js?v=1.1';
 import { shine } from '../3d/js/room_props_a.js?v=1.0';
+import { FILLS, TIDE_LEVEL, drawers, inTide, tideHeight } from '../3d/js/shape_art.js?v=1.0';
 import { stageRules } from '../3d/js/stage_rules.js?v=1.8';
-
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /** Paper strips that ride up a draught. */
 function draught(c, d, t, reduced) {
@@ -81,19 +80,6 @@ export function drawStoneStep(c, p, topY) {
   c.restore();
 }
 
-const DRAWER = 74;
-/** The front of the shelves that close the room in: drawers, floor to ceiling. */
-function drawers(s, w, h) {
-  rect(s, 0, 0, w, h, '#2a3d4c');
-  for (let y = 0, k = 0; y < h; y += DRAWER, k++) {
-    for (let x = 0, i = 0; x < w; x += 132, i++) {
-      rect(s, x + 3, y + 3, 126, DRAWER - 6, (i + k) % 3 ? '#4a6678' : '#56758a', 3, INK, 4);
-      rect(s, x + 7, y + 6, 118, 5, '#7fa0b3', 0, INK, 2);
-      rect(s, x + 40, y + 20, 52, 17, '#f3e6c0', 2.4);
-      rect(s, x + 50, y + 48, 32, 8, '#e2b24a', 2.4, INK, 3);
-    }
-  }
-}
 function shelves(c, walls) {
   if (walls.right > 975) return;
   for (const side of [-1, 1]) {
@@ -116,14 +102,10 @@ export function drawShapeWalls(c, sm, groundY) {
   c.restore();
 }
 
-const FILLS = {
-  lava: { body: 'rgba(255, 106, 26, 0.82)', deep: 'rgba(168, 35, 24, 0.9)', crest: '#ffd24a', mark: '#ffb02e' },
-  erased: { body: 'rgba(250, 246, 236, 0.94)', deep: 'rgba(250, 246, 236, 0.98)', crest: '#ff9cb8', mark: '#ff9cb8' }
-};
 /** What fills the room from below, in front of whoever is still down there. */
 export function drawTide(c, sm, t, { x0 = -1200, x1 = 1200, reduced = false } = {}) {
   for (const z of stageRules.zones) {
-    const look = z.level >= 40 && FILLS[z.kind];
+    const look = z.level >= TIDE_LEVEL && FILLS[z.kind];
     if (!look) continue;
     const y = stageRules.groundY;
     c.save();
@@ -138,12 +120,10 @@ export function drawTide(c, sm, t, { x0 = -1200, x1 = 1200, reduced = false } = 
       c.setLineDash?.([]);
       cells(x0, x1, 260, (x) => poly(c, [x + 118, y - z.level + 34, x + 130, y - z.level + 14, x + 142, y - z.level + 34], look.mark, 3));
       c.globalAlpha = 1;
-      const seep = 34 * k; // it is already coming up through the cracks
+      const seep = tideHeight(z);
       rect(c, x0, y - seep, x1 - x0, seep + 60, look.body);
     } else {
-      const up = clamp((z.age - z.full) / 0.45);
-      const down = z.hold < 0.5 ? clamp(z.hold / 0.5) : 1;
-      const high = z.level * (1 - (1 - up) ** 2) * down;
+      const high = tideHeight(z);
       const top = y - high;
       const wave = (x) => top + (reduced ? 0 : Math.sin(x * 0.013 + t * 3) * 6 + Math.sin(x * 0.03 - t * 4.4) * 3);
       c.beginPath();
@@ -152,7 +132,9 @@ export function drawTide(c, sm, t, { x0 = -1200, x1 = 1200, reduced = false } = 
       c.lineTo(x1 + 30, y + 420);
       c.closePath();
       c.fillStyle = look.body;
+      if (inTide(z, stageRules.player, y)) c.globalAlpha = 0.62;
       c.fill();
+      c.globalAlpha = 1;
       c.beginPath();
       for (let x = x0; x <= x1 + 30; x += 30) c[x === x0 ? 'moveTo' : 'lineTo'](x, wave(x));
       c.lineWidth = 9;

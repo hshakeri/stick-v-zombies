@@ -2742,19 +2742,33 @@ function recipe(...packs) {
   return Object.freeze({ total: list.reduce((n, p) => n + p.enemies.length, 0), bossHelpers: 0, packs: Object.freeze(list) });
 }
 
-/** The crowds of the second half. The Smudge comes in on 20 and the Copycat on 27 (new_foes.js). */
+/**
+ * The crowds of the second half: four or five kinds that belong together and to
+ * their stage. The Smudge comes in on 20 and the Copycat on 27 (new_foes.js).
+ */
 export const LATE_RECIPES = Object.freeze({
-  18: recipe('crawler stalker walker shieldbearer', 'crawler spitter stalker runner', 'brute crawler shieldbearer boom_bug', 'doorman stalker spitter boom_bug'),
-  20: recipe('smudge stalker spitter runner shieldbearer', 'doorman stalker boom_bug spitter smudge', 'brute stalker runner boom_bug shieldbearer spitter'),
-  23: recipe('crawler runner spitter shieldbearer', 'stalker runner boom_bug walker', 'brute spitter smudge shieldbearer', 'doorman crawler spitter boom_bug'),
-  24: recipe('shieldbearer walker crawler', 'runner spitter boom_bug', 'brute stalker walker', 'smudge shieldbearer boom_bug', 'doorman brute spitter boom_bug'),
-  25: recipe('walker runner boom_bug spitter', 'shieldbearer boom_bug walker runner', 'brute spitter smudge crawler', 'doorman boom_bug shieldbearer runner'),
-  27: recipe('copycat spitter crawler runner', 'shieldbearer stalker boom_bug spitter', 'doorman copycat runner boom_bug', 'brute doorman spitter copycat boom_bug'),
-  28: recipe('runner spitter stalker crawler', 'shieldbearer spitter boom_bug runner', 'brute copycat spitter boom_bug', 'doorman runner copycat boom_bug'),
-  29: recipe('runner crawler stalker runner', 'spitter shieldbearer crawler smudge', 'doorman stalker runner spitter', 'brute copycat boom_bug stalker'),
-  30: recipe('stalker runner boom_bug spitter', 'doorman runner stalker boom_bug', 'brute spitter copycat runner', 'runner boom_bug stalker shieldbearer'),
-  31: recipe('walker spitter shieldbearer runner', 'stalker brute crawler smudge', 'doorman shieldbearer boom_bug copycat', 'brute doorman spitter boom_bug runner'),
-  32: recipe('shieldbearer runner spitter brute', 'doorman smudge shieldbearer boom_bug', 'brute copycat stalker runner boom_bug', 'doorman runner shieldbearer smudge stalker')
+  // Out of the drawers: small and sly, and a porter for the big ones
+  18: recipe('spitter stalker shieldbearer crawler', 'shieldbearer stalker spitter stalker', 'stalker shieldbearer spitter crawler', 'doorman shieldbearer stalker spitter'),
+  // Kites: everything with a sail, and a shield is one
+  20: recipe('smudge stalker shieldbearer spitter stalker', 'shieldbearer spitter stalker boom_bug shieldbearer', 'stalker shieldbearer smudge spitter boom_bug shieldbearer'),
+  // Pins in a row, pups that skid into them, and something heavy to bowl with
+  23: recipe('walker walker walker crawler', 'shieldbearer walker crawler walker', 'brute shieldbearer walker crawler', 'brute shieldbearer crawler shieldbearer'),
+  // Diggers
+  24: recipe('crawler walker crawler', 'boom_bug crawler walker', 'brute walker crawler', 'crawler boom_bug walker', 'walker boom_bug brute crawler'),
+  // A siege: shields in front, blasters behind, a ram
+  25: recipe('walker shieldbearer walker spitter', 'shieldbearer boom_bug walker spitter', 'brute walker boom_bug walker', 'brute shieldbearer spitter boom_bug'),
+  // Echoes: what they do comes twice
+  27: recipe('copycat crawler stalker spitter', 'spitter stalker copycat brute', 'copycat stalker crawler spitter', 'spitter brute copycat stalker copycat'),
+  // Everybody wants to be in the video
+  28: recipe('runner spitter shieldbearer runner', 'copycat runner spitter shieldbearer', 'shieldbearer runner copycat spitter', 'copycat spitter shieldbearer boom_bug'),
+  // Tabs in pairs, somebody at the door, somebody who clears the history
+  29: recipe('stalker crawler stalker crawler', 'smudge crawler smudge stalker', 'stalker shieldbearer crawler shieldbearer', 'doorman stalker crawler smudge'),
+  // A dance floor
+  30: recipe('walker walker runner walker', 'runner stalker walker boom_bug', 'stalker runner boom_bug walker', 'boom_bug stalker runner stalker'),
+  // A company in formation, with a cleaner
+  31: recipe('shieldbearer spitter shieldbearer spitter', 'brute shieldbearer smudge spitter', 'shieldbearer smudge spitter smudge', 'brute shieldbearer spitter smudge spitter'),
+  // Guards: one heavy to a patrol
+  32: recipe('brute runner shieldbearer runner', 'doorman copycat runner shieldbearer', 'brute runner shieldbearer copycat runner', 'doorman runner shieldbearer copycat runner')
 });
 const LATE_BOSSES = Object.freeze({
   19: ['foldwing'], 21: ['light_sleeper'], 22: ['old_tock'], 26: ['long_error'],

@@ -374,6 +374,10 @@ function makeBot(kind, run) {
       if (near < (wish.now ? 150 : 420)) return false;
       const dx = wish.x - player.x;
       if (Number.isFinite(wish.y) && wish.y < player.y - 30 && Math.abs(dx) < (wish.leap || 100)) this.climb(player);
+      if (wish.down && player.isGrounded) { // through the floor
+        input.actions.down = input.actions.jump = input.actions.jumpPressed = true;
+        return true;
+      }
       if (Math.abs(dx) > (wish.hit ? 70 : 24)) input.actions[dx > 0 ? 'right' : 'left'] = true;
       else if (!wish.hit) return !target || wish.now === true;
       else if (dx * player.facing < 0) input.actions[dx > 0 ? 'right' : 'left'] = true;

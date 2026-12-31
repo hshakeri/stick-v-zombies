@@ -5927,7 +5927,7 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
   assert.equal(queuedTotal, 16, 'Stage 18 Drawing Vault wave recipe must queue 16 enemies');
   assert.equal(stageManager.platforms.length, 3, 'Drawing Vault must feature Library, Last Frames, and Iron Prison platforms');
   assert.equal(stageManager.movingPlatforms.length, 1, 'Drawing Vault must feature Filing_Trolley moving platform');
-  assert.equal(stageManager.lavaHazards.length, 1, 'Drawing Vault must feature 1 bubbling lava pool beneath Last Frames');
+  assert.deepEqual(stageManager.lavaHazards.map((h) => h.x), [-560, 560], 'two baths of hot wax, behind the shelves');
 
   arena.rebuildForStage();
   assert.equal(arena.standNeck.visible, false, 'Drawing Vault subterranean arena must hide desktop monitor stand neck');
@@ -5951,9 +5951,8 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
   assert.equal(stageManager.stageName, 'Outside Rocket Corp');
   assert.equal(stageManager.theme, 'rocket_corp_exterior');
   assert.equal(queuedTotal, 18, 'Stage 32 Outside Rocket Corp wave recipe must queue 18 enemies');
-  assert.equal(stageManager.platforms.length, 3, 'Outside Rocket Corp must feature Security Gatehouse, Plaza Overpass, and Transport Bay');
-  assert.equal(stageManager.movingPlatforms.length, 1, 'Outside Rocket Corp must feature Patrol_Hover_Drone moving platform');
-  assert.equal(stageManager.laserHazards.length, 1, 'Outside Rocket Corp must feature 1 perimeter security laser gate');
+  assert.equal(stageManager.platforms.length, 4, 'two floors and two flights of stairs');
+  assert.equal(stageManager.exitDoor.y, -500, 'the door is at the top');
 
   arena.rebuildForStage();
   assert.equal(arena.place, null, 'the vault is gone when Outside Rocket Corp is built');
@@ -5973,7 +5972,7 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
   laserPlayer.z = 0;
   laserPlayer.hp = 15;
   laserPlayer.iFrames = 0;
-  stageManager.laserHazards[0].timer = 0.2;
+  stageManager.laserHazards = [{ x: 180, y: -38, width: 160, height: 8, timer: 0.2, cycleDuration: 3, activeDuration: 1.2, damage: 20 }];
   const fakeGame = {
     creativeMode: false,
     creativeGodMode: false,
@@ -6082,9 +6081,8 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
   assert.equal(stageManager.theme, 'desert_pyramid');
   assert.equal(queuedTotal, 16, 'Stage 24 Desert Pyramid Interior wave recipe must queue 16 enemies');
-  assert.equal(stageManager.platforms.length, 3);
-  assert.equal(stageManager.movingPlatforms.length, 1);
-  assert.equal(stageManager.movingPlatforms[0].title, 'Sand_Counterweight');
+  assert.deepEqual(stageManager.platforms.filter((p) => p.solid).map((p) => p.title), ['First_Step', 'Second_Step', 'Summit']);
+  assert.equal(stageManager.platforms.length, 5, 'three steps and two galleries');
   assert.equal(DESERT_PYRAMID_TRAP_BLOCKS.length, 5, 'DESERT_PYRAMID_TRAP_BLOCKS must define 5 destructible temple blocks');
   assert.ok(DESERT_PYRAMID_TRAP_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Desert Pyramid must include a hit-ignitable fireworks trap block');
 

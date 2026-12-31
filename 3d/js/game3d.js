@@ -975,7 +975,7 @@ export class Game3D {
     extendCampaignFor3D(this.stageManager, waves);
     installSecretBossesOnWaves(waves);
     installNewFoes(this.stageManager);
-    installRoomShapes(this.stageManager);
+    installRoomShapes(this.stageManager, waves);
     installStageRules();
     installPurpleAllySystem(allies, input, null, speech, shop);
     this.mega = new MegaFeaturesController({ is3D: true });
@@ -3802,7 +3802,7 @@ export class Game3D {
       if (!isActive) continue;
       const inX = p.x >= laser.x - 22 && p.x <= laser.x + laser.width + 22;
       const inZ = Math.abs(p.z || 0) <= 210;
-      const inY = p.y >= laser.y - 26 && p.y <= laser.y + 46; // from the floor the beam lies over
+      const inY = p.y >= (laser.y ?? -38) - 26 && p.y <= (laser.y ?? -38) + 46; // from the floor the beam lies over
       if (inX && inZ && inY) {
         audio.playLaserZap();
         const knockDir = p.x < laser.x + laser.width * 0.5 ? -1 : 1;

@@ -59,9 +59,9 @@ const RECIPE_PACKS = [
 [[.9,'runner spitter crawler boom_bug crawler'],[1,'runner brute shieldbearer spitter'],[1.1,'crawler runner boom_bug shieldbearer'],[1.2,'brute crawler spitter boom_bug']],
 [[1.2,'dark_lord runner spitter runner brute']],
 [[1.2,'!king_orange']],
-[[.9,'stalker crawler spitter crawler boom_bug'],[1.05,'doorman shieldbearer runner stalker crawler'],[1.2,'crawler spitter boom_bug shieldbearer stalker']],
-[[.9,'spitter stalker crawler boom_bug brute'],[1,'runner doorman spitter crawler'],[1.1,'crawler boom_bug stalker brute'],[1.2,'shieldbearer spitter crawler boom_bug']],
-[[.9,'stalker spitter crawler boom_bug shieldbearer'],[1,'crawler doorman stalker shieldbearer boom_bug'],[1.1,'walker crawler spitter boom_bug brute'],[1.2,'runner doorman crawler spitter boom_bug']],
+[[.9,'stalker crawler spitter crawler stalker'],[1.05,'doorman crawler stalker spitter crawler'],[1.2,'stalker spitter crawler doorman stalker']],
+[[.9,'stalker runner crawler spitter crawler'],[1,'runner stalker spitter crawler'],[1.1,'brute runner crawler stalker'],[1.2,'spitter brute runner stalker']],
+[[.9,'shieldbearer walker spitter walker walker'],[1,'brute walker shieldbearer spitter walker'],[1.1,'doorman walker spitter walker shieldbearer'],[1.2,'brute doorman walker spitter walker']],
 [[1.2,'!director_kaboom']],[[1.2,'!giant_cat']],[[1.2,'!lucky_orb']],[[1.2,'!h4c3r']]
 ];
 export const WAVE_RECIPES = Object.freeze(Object.fromEntries(RECIPE_PACKS.map((packs, index) => {

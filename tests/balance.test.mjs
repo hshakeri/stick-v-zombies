@@ -30,11 +30,11 @@ test('Balance: Story, Normal and Hard never overlap, chapter by chapter', async 
 });
 
 test('Balance: the checker names a stage that drifts', () => {
-  const row = (over) => ({ stage: 4, bot: 'masher', runs: 4, cleared: 4, errors: [], unreadable: 0, time: REFERENCE[3][0], bars: REFERENCE[3][1], ink: 166, damage: 0, ...over });
-  const check = (over) => checkBench(new Map([['masher:4', row(over)]]));
+  const row = (over) => ({ stage: 8, bot: 'masher', runs: 4, cleared: 4, errors: [], unreadable: 0, time: REFERENCE[7][0], bars: REFERENCE[7][1], ink: 192, damage: 0, ...over });
+  const check = (over) => checkBench(new Map([['masher:8', row(over)]]));
   assert.deepEqual(check({}), []);
-  assert.match(check({ time: stageRange(4).seconds[1] + 1 })[0], /stage 4: .* s for the masher/);
-  assert.match(check({ bars: 0 })[0], /stage 4: 0\.00 health bars/);
+  assert.match(check({ time: stageRange(8).seconds[1] + 1 })[0], /stage 8: .* s for the masher/);
+  assert.match(check({ bars: 0 })[0], /stage 8: 0\.00 health bars/);
   assert.match(check({ ink: 80 })[0], /carry 80 ink/);
   assert.match(check({ cleared: 3 })[0], /cleared 3 of 4/);
   assert.match(check({ unreadable: 1 })[0], /too little warning/);

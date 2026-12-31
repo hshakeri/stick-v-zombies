@@ -147,7 +147,7 @@ export const RULES = Object.freeze({
 
   4: {
     name: 'The alarm',
-    brief: 'The beam comes to your floor. Change floors and let them walk in.',
+    brief: 'The beam comes to your floor. Change floors, let them walk in.',
     turns: ['', 'The beam gets faster', 'Two beams: one for each floor', 'Shorter breaks'],
     death: 'The Second Coming stood still under the alarm',
     begin(w, s) { s.beams = null; s.up = -205; },
@@ -441,10 +441,15 @@ export const RULES = Object.freeze({
   // =========================================================================
   18: {
     name: 'Stop, thief!',
-    brief: 'One of them carries a key and runs. Every key opens the vault further.',
+    brief: 'One of them carries a key and runs. Each key opens the vault.',
     turns: ['', 'The shelves slide back', 'Now they pass the key on', 'Two thieves'],
     width: [430, 610, 790, 990],
-    begin(w, s) { s.keys = 0; s.seen = {}; },
+    begin(w, s) {
+      s.keys = 0;
+      s.seen = {};
+      if (w.sm?.walls) Object.assign(w.sm.walls, { left: -this.width[0], right: this.width[0], to: this.width[0] });
+    },
+    leave(w) { if (w.sm?.walls) w.sm.walls.to = 990; },
     step(w, s) {
       const { walls } = w.sm;
       if (!walls) return;
@@ -574,7 +579,7 @@ export const RULES = Object.freeze({
   // =========================================================================
   24: {
     name: 'Under the sand',
-    brief: 'They dig, but not through stone. Hold the steps and throw them down.',
+    brief: 'They dig, but not in stone. Hold the steps, throw them down.',
     turns: ['', 'Faster diggers', 'From both sides', 'The sand is full of them'],
     foot: 566, // where the sand begins
     begin(w, s) { s.mounds = []; s.n = 0; },
@@ -868,7 +873,10 @@ export const RULES = Object.freeze({
       s.wait = 3;
       s.front = null;
       s.flag = w.prop('flag', this.flags[0], { w: 60, h: 128, up: 0 });
+      this.stairs(w, true);
     },
+    leave(w) { this.stairs(w, false); },
+    stairs(w, off) { for (const p of w.sm?.platforms || []) if (p.stairs) p.off = off; },
     arrive(w, s, z) { // they wait on the floor you are heading for
       const y = this.floors[Math.min(2, s.laps)];
       if (!y || !w.sm.climbs) return;
@@ -929,14 +937,16 @@ export const RULES = Object.freeze({
     },
     text(w, s) {
       if (s.held && near(w.player, s.flag, 260)) return 'The flag is guarded. Clear it!';
-      return w.player && w.player.y > s.flag.y + 90 ? `Flight ${s.laps + 1} of 3: up the stairs!` : `Flight ${s.laps + 1} of 3: get to the flag`;
+      const off = w.player ? w.player.y - s.flag.y : 0;
+      if (off < -90) return `Flight ${s.laps + 1} of 3: the flag is downstairs`;
+      return off > 90 ? `Flight ${s.laps + 1} of 3: up the stairs!` : `Flight ${s.laps + 1} of 3: get to the flag`;
     },
     wish(w, s) {
       const under = w.player.y > s.flag.y + 60; // first to the foot of the stairs
       const now = s.front !== null && (s.front - w.player.x) * s.dir > -260;
-      if (!under) return { x: s.flag.x, y: s.flag.y, now };
+      if (!under) return { x: s.flag.x, y: s.flag.y, now, down: w.player.y < s.flag.y - 60 };
       const side = s.laps === 1 ? 1 : -1;
-      const onStep = Math.abs(w.player.x - side * 790) < 110 && w.player.y < s.flag.y + 160;
+      const onStep = Math.abs(w.sm.playerLevel - s.flag.y - 125) < 12;
       return onStep ? { x: side * 540, y: s.flag.y, now: true, leap: 270 } : { x: side * 790, y: s.flag.y + 125, now: true };
     }
   }

@@ -100,6 +100,7 @@ export class StageRules {
 
   /** This visit is somebody else's fight (a secret boss): no rule until the stage starts again. */
   sitOut(stageManager) {
+    this.rule?.leave?.(this);
     this.reset();
     this.stage = stageManager.currentStage;
     this.clock = stageManager.stageTime || 0;
@@ -120,10 +121,14 @@ export class StageRules {
     const stage = stageManager?.currentStage || 0;
     const on = !creative && !stageManager?.isTrophyRoom && (mega?.mode === 'campaign' || mega?.mode === 'daily');
     if (!on) {
-      if (this.rule) this.reset();
+      if (this.rule) {
+        this.rule.leave?.(this); // the room as it is without it
+        this.reset();
+      }
       this.stage = 0;
       return false;
     }
+    this.sm = stageManager;
     if (stage !== this.stage || clock < this.clock - 1e-6) {
       this.begin(stage);
       this.since = clock > 2 ? clock : 0;
@@ -335,8 +340,9 @@ export class StageRules {
     this.sendHome();
     audio.sound('GoalDone');
     this.camera?.addShake?.(0.3);
-    particles.addShockwave(at.x, this.groundY - 40, 420, '#fff2a8', 14);
-    particles.addTextBanner(at.x, this.groundY - 190, word, '#ffe45c');
+    const y = at.y ?? this.groundY;
+    particles.addShockwave(at.x, y - 40, 420, '#fff2a8', 14);
+    particles.addTextBanner(at.x, y - 190, word, '#ffe45c');
     for (const z of this.live) if (!z.isDead) this.hurt(z, 9, { dir: z.x >= at.x ? 1 : -1, power: 700, kind: 'goal' });
   }
 
