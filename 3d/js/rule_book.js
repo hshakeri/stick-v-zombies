@@ -21,9 +21,9 @@
 // `turns` are the words for steps two, three and four: stretch it, turn it
 // over, show it at full size.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.7';
-import { particles } from '../../js/engine/particles.js?v=11.7';
-import { LUNGES, stopLunge } from './fight_questions.js?v=2.0';
+import { audio } from '../../js/engine/audio.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=11.8';
+import { LUNGES, stopLunge } from './fight_questions.js?v=2.1';
 
 export const flat = (a, b) => Math.hypot(a.x - b.x, Number.isFinite(a.z) && Number.isFinite(b.z) ? a.z - b.z : 0);
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -147,19 +147,28 @@ export const RULES = Object.freeze({
 
   4: {
     name: 'The alarm',
-    brief: 'The beam comes to you. Step off and let them walk in.',
-    turns: ['', 'The beam gets faster', 'Two beams: one waits ahead of you', 'Shorter breaks'],
+    brief: 'The beam comes to your floor. Change floors and let them walk in.',
+    turns: ['', 'The beam gets faster', 'Two beams: one for each floor', 'Shorter breaks'],
     death: 'The Second Coming stood still under the alarm',
-    begin(w, s) { s.beams = null; },
+    begin(w, s) { s.beams = null; s.up = -205; },
+    arrive(w, s, z) { // every other one comes in upstairs
+      s.n = (s.n || 0) + 1;
+      if (s.n % 2) return;
+      z.y = s.up;
+      z.x = clamp(z.x, -860, 860);
+      z.isGrounded = true;
+    },
     step(w, s, dt) {
       s.beams ||= (w.sm.laserHazards || []).slice(0, 2);
+      const floor = w.sm.playerLevel < -150 ? s.up : 0;
       s.beams.forEach((l, i) => {
         l.roams = true;
         if (i === 1 && w.quarter < 2) { l.timer = l.activeDuration + 0.02; return; }
         if (l.timer < l.activeDuration) l.cycleDuration = w.quarter === 3 ? 2.7 : 3.1; // never in the middle of a warning
         const left = l.cycleDuration - l.timer;
         if (l.timer < l.activeDuration || left < 1) return; // it stands still from a second before it fires
-        const want = clamp(w.player.x + (i ? (w.player.facing || 1) * 270 : 0) - l.width / 2, -900, 900 - l.width);
+        l.y = (i ? s.up - floor : floor) - 38;
+        const want = clamp(w.player.x + (i ? (w.player.facing || 1) * 160 : 0) - l.width / 2, -900, 900 - l.width);
         l.x = toward(l.x, want, dt * (w.quarter ? 760 : 520));
       });
     },
@@ -225,19 +234,26 @@ export const RULES = Object.freeze({
 
   7: {
     name: 'The lava breathes',
-    brief: 'When the floor glows, get off it. They will not.',
-    turns: ['', 'It comes from both sides in turn', 'Both sides at once: stay in the middle', 'Now the middle floods'],
-    death: 'The Second Coming stood on the glowing part',
-    begin(w, s) { s.wait = 4; s.turn = 0; },
+    brief: 'When the floor glows, get off it. The tide is next.',
+    turns: ['', 'High tide: up on a ledge!', 'It rises over the low ledges. Climb!', 'It comes back sooner'],
+    death: 'The Second Coming was still down there when the tide came in',
+    begin(w, s) { s.wait = 4; s.turn = 0; s.tide = null; },
     step(w, s, dt) {
+      if (s.tide && !w.zones.includes(s.tide)) s.tide = null;
       if ((s.wait -= dt) > 0 || w.idle) return;
-      s.wait = [6, 5, 5, 4.2][w.quarter];
-      const side = w.quarter ? (s.turn++ % 2 ? -1 : 1) : (w.player.x < 0 ? -1 : 1);
-      const flood = (x, half) => w.zone(x, half, { warn: 1.5, hold: 1.3, kind: 'lava', damage: 14, share: 0.5, power: 200 });
-      if (w.quarter === 3) flood(0, 210);
-      else for (const dir of w.quarter === 2 ? [-1, 1] : [side]) flood(dir * 360, 215);
+      if (!w.quarter) { // first only one half of the floor
+        s.wait = 6;
+        w.zone((w.player.x < 0 ? -1 : 1) * 360, 215, { warn: 1.5, hold: 1.3, kind: 'lava', damage: 14, share: 0.5, power: 200 });
+        return;
+      }
+      s.wait = [0, 11, 11.5, 9][w.quarter];
+      const high = w.quarter >= 2 && s.turn++ % 2 === 0;
+      s.tide = w.zone(0, 1010, { warn: high ? 3 : 2.4, hold: high ? 2.6 : 3, kind: 'lava', damage: 12, share: 0.45, power: 60, up: 560, level: high ? 176 : 60, every: 1.1 });
+      s.tide.tide = true;
     },
-    struck(w, s, z) { if (z._arenaHit === 'lava') w.win(z, 'TOO HOT!', '#fb923c', true); }
+    struck(w, s, z) { if (z._arenaHit === 'lava') w.win(z, 'TOO HOT!', '#fb923c', true); },
+    text: (w, s) => (s.tide ? (s.tide.level > 100 ? 'High tide! Up to the highest ledges' : 'The tide is coming in! Up on a ledge') : null),
+    wish: (w, s) => (s.tide ? { x: (w.player.x < 0 ? -1 : 1) * (s.tide.level > 100 ? 300 : 620), y: s.tide.level > 100 ? -262 : -140, now: true } : null)
   },
 
   8: {
@@ -385,7 +401,7 @@ export const RULES = Object.freeze({
       for (const c of copies) w.hurt(c, 9, { dir: c.x >= z.x ? 1 : -1, kind: 'copy' });
       s.back = s.back.filter((b) => b.pack !== z._pack);
     },
-    text: (w) => (w.live.some((z) => z._copy) ? 'Find the one with the dark shadow' : null)
+    text: (w) => (w.live.some((z) => z._copy) ? 'Find the one with the dark shadow, or knock it off the cloud' : null)
   },
 
   14: {
@@ -425,10 +441,24 @@ export const RULES = Object.freeze({
   // =========================================================================
   18: {
     name: 'Stop, thief!',
-    brief: 'One of them carries a key and runs. Catch it to stun the rest.',
-    turns: ['', 'The next one is faster', 'Now they pass the key on', 'Two thieves'],
+    brief: 'One of them carries a key and runs. Every key opens the vault further.',
+    turns: ['', 'The shelves slide back', 'Now they pass the key on', 'Two thieves'],
+    width: [430, 610, 790, 990],
     begin(w, s) { s.keys = 0; s.seen = {}; },
+    step(w, s) {
+      const { walls } = w.sm;
+      if (!walls) return;
+      const want = w.alone ? 990 : this.width[Math.min(3, Math.max(w.quarter, s.keys))];
+      if (want > walls.to) { walls.to = want; audio.sound('ZoneUp'); w.camera?.addShake?.(0.25); }
+    },
     arrive(w, s, z, pack) {
+      const { walls } = w.sm;
+      if (walls && walls.right < 940) { // they climb out of a drawer
+        z.x = Math.sign(z.x || 1) * (walls.right - 34);
+        z.vy = -240;
+        z.isGrounded = false;
+        particles.createDust(z.x, w.groundY - 40, 8);
+      }
       const n = (s.seen[pack] = (s.seen[pack] || 0) + 1);
       if (n === 1 || (w.quarter === 3 && n === 2)) z._key = 1;
     },
@@ -436,7 +466,7 @@ export const RULES = Object.freeze({
       if (!z._key || z.hurtTimer > 0 || z.stunTimer > 0 || z.freezeTimer > 0 || z.hookPullTimer > 0 || !w.player || w.player.isDead) return false;
       const gap = z.x - w.player.x;
       const dir = gap >= 0 ? 1 : -1;
-      if (Math.abs(z.x) > 880 && z.x * dir > 0) return false; // cornered: it turns and fights
+      if (Math.abs(z.x) > (w.sm.walls ? Math.min(880, w.sm.walls.right - 50) : 880) && z.x * dir > 0) return false; // cornered: it turns and fights
       if ((z._ran = (z._ran || 0) + dt) > 9) return false;       // ...and it does not run forever
       z.platforms = platforms;
       z.sketchBlocks = blocks;
@@ -468,7 +498,7 @@ export const RULES = Object.freeze({
 
   20: {
     name: 'Tailwind',
-    brief: 'Hit them while the wind blows and they fly off the island.',
+    brief: 'Knock them into the wind. Jump into a draught and ride it up.',
     turns: ['', 'Longer gusts', 'It turns halfway through', 'A storm'],
     begin(w, s) { s.dir = 1; s.state = 'calm'; s.left = 3; },
     step(w, s, dt) {
@@ -487,6 +517,13 @@ export const RULES = Object.freeze({
       z.isGrounded = false;
     },
     after(w, s, z, dt) {
+      if (z._lofted) {
+        if (z.y < -190 && !z._high) { z._high = true; w.win(z, 'UP YOU GO!', '#7ef0b8', true); }
+        if (z.isGrounded) { // it comes down like a sack
+          if (z._high) w.hurt(z, 0.4, { dir: z.facing || 1, power: 120, kind: 'fall' });
+          z._lofted = z._high = false;
+        }
+      }
       if (s.state !== 'blow') { z._fly = 0; return; }
       if (z._fly > 0) {
         z._fly -= dt;
@@ -494,7 +531,7 @@ export const RULES = Object.freeze({
         if (Math.abs(z.x) > 985 && !z._gone) { z._gone = true; w.win({ x: Math.sign(z.x) * 930, y: w.groundY }, 'GONE WITH THE WIND!', '#7ef0b8'); }
       } else if (!z.isGrounded) z.x += s.dir * 150 * dt;
     },
-    text: (w, s) => (s.state === 'calm' ? 'Wait for the wind' : s.state === 'warn' ? 'Here it comes' : `It blows ${s.dir > 0 ? 'right' : 'left'}: hit them off the island!`)
+    text: (w, s) => (s.state === 'calm' ? 'Knock them into a draught, or wait for the wind' : s.state === 'warn' ? 'Here it comes' : `It blows ${s.dir > 0 ? 'right' : 'left'}: hit them off the island!`)
   },
 
   23: {
@@ -537,18 +574,19 @@ export const RULES = Object.freeze({
   // =========================================================================
   24: {
     name: 'Under the sand',
-    brief: 'They dig. Hit the mound when it stops, not before.',
+    brief: 'They dig, but not through stone. Hold the steps and throw them down.',
     turns: ['', 'Faster diggers', 'From both sides', 'The sand is full of them'],
+    foot: 566, // where the sand begins
     begin(w, s) { s.mounds = []; s.n = 0; },
     spawn(w, s, type) {
       const side = (w.quarter === 2 ? s.n++ % 2 : w.player.x > 0) ? -1 : 1;
-      const m = w.prop('mound', clamp(w.player.x + side * (430 + 60 * (s.n % 3)), -900, 900), { w: 84, h: 46, type, run: 1.5, wait: 0.75, dir: -side, moving: true });
+      const m = w.prop('mound', this.sand(w.player.x + side * (430 + 60 * (s.n % 3)), side), { w: 84, h: 46, type, run: 1.5, wait: 0.75, dir: -side, moving: true });
       m.hit = (player) => {
         if (!m.moving) { this.up(w, s, m, true); return; }
         if (m.ducked) return;
         m.ducked = true; // too early: it slips under and comes up on the other side
         m.run = 0.7;
-        m.x = clamp(player.x - player.facing * 190, -900, 900);
+        m.x = this.sand(player.x - player.facing * 190, Math.sign(m.x) || 1);
         particles.addComicPopup(player.x, w.groundY - 96, 'TOO EARLY!', '#ffc265', '#ffffff');
       };
       s.mounds.push(m);
@@ -558,9 +596,10 @@ export const RULES = Object.freeze({
       const speed = [330, 430, 430, 500][w.quarter];
       for (const m of [...s.mounds]) {
         const gap = w.player.x - m.x;
-        if (m.run > 0 && Math.abs(gap) > 66) {
+        const edge = Math.abs(w.player.x) < this.foot && Math.abs(m.x) < this.foot + 6; // the stone stops it
+        if (m.run > 0 && Math.abs(gap) > 66 && !edge) {
           m.run -= dt;
-          m.x += Math.sign(gap) * speed * dt;
+          m.x = this.sand(m.x + Math.sign(gap) * speed * dt, Math.sign(m.x) || 1);
           m.dir = Math.sign(gap);
           m.moving = true;
           continue;
@@ -584,6 +623,17 @@ export const RULES = Object.freeze({
       w.win(z, 'DUG UP!', '#ffc265');
       w.hurt(z, 0.2, { dir: m.dir, power: 160, kind: 'sand' });
       z.applyStun?.(1.2);
+    },
+    sand(x, side) { return Math.abs(x) >= this.foot ? clamp(x, -930, 930) : side * this.foot; },
+    after(w, s, z) { // a long way down
+      if (!z.isGrounded) { z._peak = Math.min(z._peak ?? z.y, z.y); if (z.hurtTimer > 0) z._thrown = true; return; }
+      const drop = z.y - (z._peak ?? z.y);
+      if (z._thrown && drop > 100) {
+        w.hurt(z, 0.3, { dir: Math.sign(z.x) || 1, power: 90, kind: 'fall' });
+        w.win(z, 'DOWN THE STEPS!', '#ffc265', w.used % 2 === 1);
+      }
+      z._peak = z.y;
+      z._thrown = false;
     },
     waiting: (w, s) => s.mounds.length > 0,
     text: (w, s) => (s.mounds.some((m) => !m.moving) ? 'Hit the mound!' : s.mounds.length ? 'Something moves under the sand' : null),
@@ -806,24 +856,37 @@ export const RULES = Object.freeze({
 
   32: {
     name: 'Race the eraser',
-    brief: 'Reach the flag three times, ahead of the eraser.',
+    brief: 'Up three flights of stairs, ahead of the eraser.',
     goal: true,
-    turns: ['', 'Back the other way!', 'It is getting faster', 'One last flight'],
+    turns: ['', 'Up, and back the other way!', 'It is getting faster', 'One last flight'],
     death: 'The Second Coming was rubbed out from behind',
+    floors: [0, -250, -500],
+    flags: [650, -650, 650],
     begin(w, s) {
       s.laps = 0;
       s.dir = 1;
       s.wait = 3;
       s.front = null;
-      s.flag = w.prop('flag', 790, { w: 60, h: 128, up: 0 });
+      s.flag = w.prop('flag', this.flags[0], { w: 60, h: 128, up: 0 });
+    },
+    arrive(w, s, z) { // they wait on the floor you are heading for
+      const y = this.floors[Math.min(2, s.laps)];
+      if (!y || !w.sm.climbs) return;
+      z.y = y;
+      z.x = s.laps === 1 ? clamp(z.x, -940, 540) : clamp(z.x, -540, 940);
+      z.isGrounded = true;
     },
     step(w, s, dt) {
       const { flag, dir } = s;
       const { player } = w;
-      if (s.front === null) {
+      const here = (e) => e.y < flag.y + 70;
+      if (s.laps && !here(player)) { // it waits until somebody is up here
+        s.front = null;
+        s.wait = Math.max(s.wait, 1);
+      } else if (s.front === null) {
         if ((s.wait -= dt) <= 0) { s.front = -dir * 1090; audio.playWhoosh?.(); }
       } else {
-        s.front += dir * dt * [92, 108, 124][s.laps];
+        s.front += dir * dt * [92, 104, 116][s.laps];
         const behind = (s.front - player.x) * dir;
         if (behind > 0 && Math.abs(s.front) < 960) {
           s.age = (s.age || 0) + dt;
@@ -831,7 +894,7 @@ export const RULES = Object.freeze({
           player.x = clamp(s.front + dir * 34, -960, 960);
         }
         for (const z of w.live) {
-          if (z.isDead || (s.front - z.x) * dir < 6 || z._wiped > w.time) continue;
+          if (z.isDead || !here(z) || (s.front - z.x) * dir < 6 || z._wiped > w.time) continue;
           z._wiped = w.time + 1.1;
           z.x = clamp(s.front + dir * 26, -960, 960);
           w.hurt(z, 0.55, { dir, power: 380, kind: 'eraser' });
@@ -839,8 +902,8 @@ export const RULES = Object.freeze({
         }
         if (s.front * dir > 420) s.front = dir * 420; // it leaves the last few steps
       }
-      s.held = w.live.some((z) => near(z, flag, 150) && !(z.stunTimer > 0));
-      const on = near(player, flag, 74) && player.y > w.groundY - 160;
+      s.held = w.live.some((z) => near(z, flag, 150) && here(z) && !(z.stunTimer > 0));
+      const on = near(player, flag, 74) && here(player);
       flag.up = on && !s.held ? Math.min(1, flag.up + dt / 0.7) : Math.max(0, flag.up - dt);
       w.goal = (s.laps + flag.up * 0.5) / 3;
       if (flag.up < 1) return;
@@ -850,12 +913,32 @@ export const RULES = Object.freeze({
       w.win(flag, `FLIGHT ${s.laps} OF 3!`, '#ffb02e');
       s.dir = -dir;
       s.front = null;
-      s.wait = 1.6;
-      flag.x = -flag.x;
+      s.wait = 2.6;
+      const stairs = w.sm.platforms?.filter((p) => p.off)[0];
+      if (stairs) {
+        stairs.off = false;
+        stairs.age = 0;
+        particles.addShockwave(stairs.x, stairs.y - 10, 150, '#ffb02e', 8);
+      }
+      // The floor below is next: whoever stays there is rubbed out with it.
+      w.zones.length = 0;
+      w.zone(0, 1010, { warn: 5, hold: 999, kind: 'erased', damage: 8, share: 0.34, power: 90, up: 700, level: -this.floors[s.laps] - 60, every: 1.1 });
+      flag.x = this.flags[s.laps];
+      flag.y = w.groundY + this.floors[s.laps];
       flag.up = 0;
     },
-    text: (w, s) => (s.held && near(w.player, s.flag, 260) ? 'The flag is guarded. Clear it!' : `Flight ${s.laps + 1} of 3: get to the flag`),
-    wish: (w, s) => ({ x: s.flag.x, now: s.front !== null && (s.front - w.player.x) * s.dir > -260 })
+    text(w, s) {
+      if (s.held && near(w.player, s.flag, 260)) return 'The flag is guarded. Clear it!';
+      return w.player && w.player.y > s.flag.y + 90 ? `Flight ${s.laps + 1} of 3: up the stairs!` : `Flight ${s.laps + 1} of 3: get to the flag`;
+    },
+    wish(w, s) {
+      const under = w.player.y > s.flag.y + 60; // first to the foot of the stairs
+      const now = s.front !== null && (s.front - w.player.x) * s.dir > -260;
+      if (!under) return { x: s.flag.x, y: s.flag.y, now };
+      const side = s.laps === 1 ? 1 : -1;
+      const onStep = Math.abs(w.player.x - side * 790) < 110 && w.player.y < s.flag.y + 160;
+      return onStep ? { x: side * 540, y: s.flag.y, now: true, leap: 270 } : { x: side * 790, y: s.flag.y + 125, now: true };
+    }
   }
 });
 

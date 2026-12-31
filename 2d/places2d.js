@@ -3,7 +3,7 @@
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
 import { drawStar } from '../3d/js/place_tiles.js?v=1.2';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.4';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.5';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
@@ -12,7 +12,7 @@ import {
 import { haze } from '../3d/js/room_props_a.js?v=1.0';
 import { drawFace } from '../3d/js/room_props_b.js?v=1.0';
 import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.0';
-import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.0';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.1';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -471,7 +471,7 @@ const PLACES = Object.freeze({
 });
 export const isPlace = (theme) => Object.hasOwn(PLACES, theme);
 const NO_POOLS = Object.freeze([]);
-const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
+const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, gaps: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
 
 let lastPlace = null;
 /** The paper under the mission (stages.drawCampaignSignal writes on it), so it reads on any wall. */
@@ -503,6 +503,7 @@ export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   room.tier = stages.qualityTier2D || 0;
   room.calm = stages.reducedMotion2D === true;
   room.pools = stages.lavaHazards || NO_POOLS;
+  room.gaps = stages.gaps || NO_POOLS;
   if (room.x1 > room.x0) place.draw(c, room);
   c.restore();
   if (stages.campaignBeat) missionCard(c, stages, maxX, minY);

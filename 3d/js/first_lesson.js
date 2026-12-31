@@ -9,10 +9,10 @@
 // frame_pipeline.js steps it with the world. The card names what is on the device
 // in hand, and the button it means lights up. css/lesson.css has the looks.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.7';
-import { combat } from '../../js/systems/combat.js?v=11.7';
-import { waves } from '../../js/systems/waves.js?v=11.7';
-import { speech3d } from './speech3d.js?v=12.8';
+import { audio } from '../../js/engine/audio.js?v=11.8';
+import { combat } from '../../js/systems/combat.js?v=11.8';
+import { waves } from '../../js/systems/waves.js?v=11.8';
+import { speech3d } from './speech3d.js?v=12.9';
 
 export const LESSON_SETTING = 'firstLesson';
 export const STEPS = Object.freeze(['walk', 'jump', 'hit', 'roll']);

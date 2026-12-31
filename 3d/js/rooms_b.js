@@ -105,26 +105,45 @@ const cloudCache = {
     const x1 = Math.min(r.x1, ISLAND);
     cells(r.x0, r.x1, 230, (x, i) => at(c, x + 90, 208 + (i & 1) * 40, () => drawPuff(c, 260, 70, 'rgba(255, 255, 255, 0.45)', INK, 0)), 100);
     if (x1 <= x0) return;
-    c.beginPath();
-    c.moveTo(x0, 0);
-    c.lineTo(x1, 0);
-    c.lineTo(x1, 40);
-    for (let x = x1, i = 0; x > x0; x -= 98, i++) c.quadraticCurveTo(Math.max(x0, x - 49), 108 + (i % 3) * 18, Math.max(x0, x - 98), 46);
-    c.closePath();
-    c.fillStyle = '#b9c8f4';
-    c.fill();
-    c.lineWidth = 3.4;
-    c.strokeStyle = '#7f8fc9';
-    c.stroke();
-    rect(c, x0, 0, x1 - x0, 16, '#ffffff');
-    c.beginPath();
-    c.moveTo(x0, 14);
-    for (let x = x0; x < x1; x += 64) c.quadraticCurveTo(Math.min(x1, x + 32), 40, Math.min(x1, x + 64), 14);
-    c.fillStyle = '#ffffff';
-    c.fill();
-    line(c, [x0, 1, x1, 1], '#4a5594', 3.6);
+    // One cloud, or what is left between the gaps
+    let from = -ISLAND;
+    for (const gap of [...r.gaps].sort((a, b) => a.minX - b.minX)) {
+      cloudBank(c, r, from, gap.minX);
+      from = gap.maxX;
+    }
+    cloudBank(c, r, from, ISLAND);
   }
 };
+function cloudBank(c, r, a, b) {
+  if (b - a < 20 || b < r.x0 || a > r.x1) return;
+  const n = Math.max(2, Math.round((b - a) / 98));
+  const w = (b - a) / n;
+  c.beginPath();
+  c.moveTo(a + 8, 0);
+  c.lineTo(b - 8, 0);
+  c.quadraticCurveTo(b + 16, 22, b - 6, 46);
+  for (let i = 0; i < n; i++) {
+    const x = b - i * w;
+    c.quadraticCurveTo(x - w / 2, (i === 0 || i === n - 1 ? 78 : 108) + (i % 3) * 18, i === n - 1 ? a + 6 : x - w, 46);
+  }
+  c.quadraticCurveTo(a - 16, 22, a + 8, 0);
+  c.closePath();
+  c.fillStyle = '#b9c8f4';
+  c.fill();
+  c.lineWidth = 3.4;
+  c.strokeStyle = '#7f8fc9';
+  c.stroke();
+  c.beginPath();
+  c.moveTo(a + 6, 0);
+  c.lineTo(b - 6, 0);
+  c.quadraticCurveTo(b + 6, 8, b - 4, 16);
+  const m = Math.max(2, Math.round((b - a) / 64));
+  for (let i = 0; i < m; i++) c.quadraticCurveTo(b - (i + 0.5) * (b - a) / m, 40, i === m - 1 ? a + 4 : b - (i + 1) * (b - a) / m, 15);
+  c.quadraticCurveTo(a - 6, 8, a + 6, 0);
+  c.fillStyle = '#ffffff';
+  c.fill();
+  line(c, [a + 6, 1, b - 6, 1], '#4a5594', 3.6);
+}
 
 // --- 14 Root Gateway: under everything ---------------------------------------------------------------------
 const STRATA = Object.freeze([[0, 110, '#8f6a48'], [190, 80, '#6d4a36'], [400, 100, '#856044'], [580, 140, '#694733']]);

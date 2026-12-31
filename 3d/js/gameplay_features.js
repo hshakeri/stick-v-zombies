@@ -10,28 +10,28 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.7';
-import { particles } from '../../js/engine/particles.js?v=11.7';
-import { audio } from '../../js/engine/audio.js?v=11.7';
-import { combat } from '../../js/systems/combat.js?v=11.7';
-import { save } from '../../js/systems/save.js?v=11.7';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.7';
-import { speech3d } from './speech3d.js?v=12.8';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=11.8';
+import { audio } from '../../js/engine/audio.js?v=11.8';
+import { combat } from '../../js/systems/combat.js?v=11.8';
+import { save } from '../../js/systems/save.js?v=11.8';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
+import { speech3d } from './speech3d.js?v=12.9';
 import { speakerKey } from './story_cast.js?v=2.0';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=13.1';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.7';
-import { ARSENAL } from './arsenal.js?v=1.8';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=13.2';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.8';
+import { ARSENAL } from './arsenal.js?v=1.9';
 import { drawWagon } from './place_props.js?v=1.2';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.8';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.9';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=3.2';
-import { getComboCam } from './combo_cam.js?v=3.0';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.3';
+import { getComboCam } from './combo_cam.js?v=3.1';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.0';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=3.9';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.1';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.0';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.3';
+import { SquadArrivals } from './progression.js?v=2.4';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -54,7 +54,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=2.8';
+} from './stage_toy_fx.js?v=2.9';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;

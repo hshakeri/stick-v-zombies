@@ -9,14 +9,14 @@
 //
 // They stand on the core's walker and lunge like the others (fight_questions.js).
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.7';
-import { particles } from '../../js/engine/particles.js?v=11.7';
-import { combat } from '../../js/systems/combat.js?v=11.7';
-import { Zombie } from '../../js/entities/zombies.js?v=11.7';
-import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.0';
-import { kindOf } from './choices.js?v=1.8';
-import { PLAYER_MOVES } from './rule_book.js?v=1.7';
-import { pencil } from './pencil.js?v=1.9';
+import { audio } from '../../js/engine/audio.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=11.8';
+import { combat } from '../../js/systems/combat.js?v=11.8';
+import { Zombie } from '../../js/entities/zombies.js?v=11.8';
+import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.1';
+import { kindOf } from './choices.js?v=1.9';
+import { PLAYER_MOVES } from './rule_book.js?v=1.8';
+import { pencil } from './pencil.js?v=2.0';
 
 /** hp, speed, damage, radius, height, colour, stroke, scale, ink, score */
 export const NEW_FOES = Object.freeze({

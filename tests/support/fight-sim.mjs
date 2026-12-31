@@ -21,31 +21,31 @@
 //
 // The 2D and 3D editions share these boss classes, so the numbers hold for both.
 // ============================================================================
-import { save } from '../../js/systems/save.js?v=11.7';
-import { LESSON_SETTING } from '../../3d/js/first_lesson.js?v=1.1';
-import { Game } from '../../js/main.js?v=11.7';
-import { Camera } from '../../js/engine/camera.js?v=11.7';
-import { input } from '../../js/engine/input.js?v=11.7';
-import { particles } from '../../js/engine/particles.js?v=11.7';
-import { speech as speech2d } from '../../js/engine/speech.js?v=11.7';
-import { Player } from '../../js/entities/player.js?v=11.7';
-import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=2.0';
-import { resetAnswers } from '../../3d/js/fight_questions.js?v=2.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.7';
-import { allies } from '../../js/entities/allies.js?v=11.7';
-import { StageManager } from '../../js/systems/stages.js?v=11.7';
-import { waves } from '../../js/systems/waves.js?v=11.7';
-import { combat } from '../../js/systems/combat.js?v=11.7';
-import { shop } from '../../js/systems/shop.js?v=11.7';
-import { install2DExpansion } from '../../2d/expansion2d.js?v=15.2';
-import { speech3d } from '../../3d/js/speech3d.js?v=12.8';
-import { STRIKE_RADIUS, bossActs } from '../../3d/js/boss_acts.js?v=1.8';
-import { stageRules } from '../../3d/js/stage_rules.js?v=1.7';
-import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=14.4';
+import { save } from '../../js/systems/save.js?v=11.8';
+import { LESSON_SETTING } from '../../3d/js/first_lesson.js?v=1.2';
+import { Game } from '../../js/main.js?v=11.8';
+import { Camera } from '../../js/engine/camera.js?v=11.8';
+import { input } from '../../js/engine/input.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=11.8';
+import { speech as speech2d } from '../../js/engine/speech.js?v=11.8';
+import { Player } from '../../js/entities/player.js?v=11.8';
+import { arenaCounts, resetArenaCounts } from '../../3d/js/world_play.js?v=2.1';
+import { resetAnswers } from '../../3d/js/fight_questions.js?v=2.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
+import { allies } from '../../js/entities/allies.js?v=11.8';
+import { StageManager } from '../../js/systems/stages.js?v=11.8';
+import { waves } from '../../js/systems/waves.js?v=11.8';
+import { combat } from '../../js/systems/combat.js?v=11.8';
+import { shop } from '../../js/systems/shop.js?v=11.8';
+import { install2DExpansion } from '../../2d/expansion2d.js?v=15.3';
+import { speech3d } from '../../3d/js/speech3d.js?v=12.9';
+import { STRIKE_RADIUS, bossActs } from '../../3d/js/boss_acts.js?v=1.9';
+import { stageRules } from '../../3d/js/stage_rules.js?v=1.8';
+import { BOSS_RUSH_ROSTER, isAttackThreat } from '../../3d/js/gameplay_features.js?v=14.5';
 import { BOSS_ENTITY_IDS } from '../../3d/js/boss_registry.js?v=1.5';
-import { getComboCam } from '../../3d/js/combo_cam.js?v=3.0';
-import { laserWarmup } from '../../3d/js/hazard_ai.js?v=3.2';
-import { chefState } from '../../3d/js/chef_scorch.js?v=3.2';
+import { getComboCam } from '../../3d/js/combo_cam.js?v=3.1';
+import { laserWarmup } from '../../3d/js/hazard_ai.js?v=3.3';
+import { chefState } from '../../3d/js/chef_scorch.js?v=3.3';
 import { ARENA_HALF_X, isInHazardFootprint, isOpenEdgeTheme } from '../../3d/js/physics3d.js?v=11.3';
 import { CAREFUL_REACTION, choosePlan, platformsFrom, playerState, readThreats } from './careful-bot.mjs';
 import { createCanvasMock, installStubDom } from './stub-dom.mjs';
@@ -305,7 +305,7 @@ function threatContext(run, player) {
     lava: game.stageManager?.lavaHazards || [],
     drops: bossActs.strikes,
     dropRadius: STRIKE_RADIUS + 12,
-    zones: stageRules.zones,
+    zones: stageRules.zones.filter((z) => z.level < 40), // from what fills the room one climbs away (followRule)
     eraser: stageRules.stage === 32 && stageRules.s.front !== null ? { key: stageRules.s.flag, x: stageRules.s.front, dir: stageRules.s.dir } : null,
     inLava: (hazard, x, h) => isInHazardFootprint({ x, y: groundY - h, z: player.z || 0 }, hazard),
     openEdgeHalfX: isOpenEdgeTheme(theme) ? ARENA_HALF_X : null,
@@ -370,9 +370,10 @@ function makeBot(kind, run) {
     followRule(player, target) {
       const wish = stageRules.wish();
       if (!wish || (this.kind === 'brawler' && target)) return false; // a masher reads no rules while there is somebody to hit
-      const near = target ? Math.abs(target.x - player.x) : Infinity;
+      const near = target && Math.abs((target.y || 0) - player.y) < 110 ? Math.abs(target.x - player.x) : Infinity;
       if (near < (wish.now ? 150 : 420)) return false;
       const dx = wish.x - player.x;
+      if (Number.isFinite(wish.y) && wish.y < player.y - 30 && Math.abs(dx) < (wish.leap || 100)) this.climb(player);
       if (Math.abs(dx) > (wish.hit ? 70 : 24)) input.actions[dx > 0 ? 'right' : 'left'] = true;
       else if (!wish.hit) return !target || wish.now === true;
       else if (dx * player.facing < 0) input.actions[dx > 0 ? 'right' : 'left'] = true;
@@ -381,6 +382,11 @@ function makeBot(kind, run) {
         this.attackTimer = ATTACK_INTERVAL;
       }
       return true;
+    },
+    /** Up to the next floor: a jump, and another one at its peak. */
+    climb(player) {
+      if (player.isGrounded || (player.vy > -120 && player.canDoubleJump)) input.actions.jumpPressed = true;
+      input.actions.jump = true;
     },
     fight(player, target, { swing = true } = {}) {
       const dx = target.x - player.x;
@@ -396,14 +402,19 @@ function makeBot(kind, run) {
       }
       if (dist > reach || (dx > 0 ? 1 : -1) !== player.facing) {
         input.actions[dx > 0 ? 'right' : 'left'] = true;
+        // Nobody walks into a gap between two clouds with open eyes.
+        const ahead = (x) => (run.game.stageManager?.gaps || []).some((g) => x > g.minX - 6 && x < g.maxX + 6);
+        if (ahead(player.x + Math.sign(dx) * 44) || (!player.isGrounded && ahead(player.x))) this.climb(player);
       }
       const above = player.y - (target.y || 0);
-      if (above > 110 && dist < 220 && player.isGrounded) {
-        input.actions.jump = true;
-        input.actions.jumpPressed = true;
-      }
+      const floors = run.game.stageManager?.climbs === true;
+      if (above > 110 && dist < 220 && (player.isGrounded || floors)) this.climb(player);
       // Right above it on a platform: walk off the end and drop, instead of standing there.
       const onPlatform = player.isGrounded && player.y < (run.game.groundY || 0) - 20; // not on the rim of a hole it fell into
+      if (floors && above < -110 && dist < 90 && onPlatform && !player.standingPlatform?.solid) { // down + jump: through the floor
+        input.actions.down = input.actions.jump = input.actions.jumpPressed = true;
+        return;
+      }
       if (!this.stepOff && above < -110 && dist < 60 && onPlatform) this.stepOff = { y: player.y, dir: player.x > 0 ? 1 : -1 };
       if (this.stepOff) {
         if (player.y > this.stepOff.y + 20) this.stepOff = null;

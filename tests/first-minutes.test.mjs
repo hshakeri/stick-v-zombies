@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { Camera } from '../js/engine/camera.js?v=11.7';
-import { waves } from '../js/systems/waves.js?v=11.7';
-import { combat } from '../js/systems/combat.js?v=11.7';
-import { CARD_AFTER, FirstLesson, LESSON_SETTING, STEPS, firstLesson } from '../3d/js/first_lesson.js?v=1.1';
-import { lessonControls } from '../3d/js/route_ui.js?v=2.7';
-import { stageRules } from '../3d/js/stage_rules.js?v=1.7';
+import { Camera } from '../js/engine/camera.js?v=11.8';
+import { waves } from '../js/systems/waves.js?v=11.8';
+import { combat } from '../js/systems/combat.js?v=11.8';
+import { CARD_AFTER, FirstLesson, LESSON_SETTING, STEPS, firstLesson } from '../3d/js/first_lesson.js?v=1.2';
+import { lessonControls } from '../3d/js/route_ui.js?v=2.8';
+import { stageRules } from '../3d/js/stage_rules.js?v=1.8';
 import { guardPicture } from '../3d/js/lost_picture.js?v=1.0';
 
 createFightSim({ dom: true });

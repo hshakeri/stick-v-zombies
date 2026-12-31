@@ -11,7 +11,7 @@ import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.8
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.8';
+} from './arena3d_shared.js?v=2.9';
 
 export const WORLD_THEME_BUILDERS = {
   buildAvA8ShowdownLake() {

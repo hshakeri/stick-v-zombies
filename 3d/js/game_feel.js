@@ -5,24 +5,24 @@
 // which has to stay inside its 500 KB source budget. Each installer is
 // idempotent, so calling it twice (or from both editions in a test run) is safe.
 // ============================================================================
-import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=11.7';
-import { audio } from '../../js/engine/audio.js?v=11.7';
-import { installWorldPlay } from './world_play.js?v=2.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.7';
-import { Zombie } from '../../js/entities/zombies.js?v=11.7';
-import { DarkLord } from '../../js/entities/dark_lord.js?v=11.7';
-import { KingOrange } from '../../js/entities/king_orange.js?v=11.7';
-import { H4C3R } from '../../js/entities/h4c3r.js?v=11.7';
-import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=2.9';
+import { IMPACT_PROFILES, particles } from '../../js/engine/particles.js?v=11.8';
+import { audio } from '../../js/engine/audio.js?v=11.8';
+import { installWorldPlay } from './world_play.js?v=2.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
+import { Zombie } from '../../js/entities/zombies.js?v=11.8';
+import { DarkLord } from '../../js/entities/dark_lord.js?v=11.8';
+import { KingOrange } from '../../js/entities/king_orange.js?v=11.8';
+import { H4C3R } from '../../js/entities/h4c3r.js?v=11.8';
+import { installCrowdMotion, installFacingDeadzone, getStepCrowd, getUpdatingEnemy } from './crowd_motion.js?v=3.0';
 import { installHitBudget } from './hit_budget.js?v=1.0';
-import { installBossMotion } from './boss_motion.js?v=3.3';
+import { installBossMotion } from './boss_motion.js?v=3.4';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
-import { onWeaponLanded } from './arsenal.js?v=1.8';
+import { onWeaponLanded } from './arsenal.js?v=1.9';
 import { difficulty, DIFFICULTIES, MIN_TELL, tellTime } from './difficulty.js?v=1.0';
 import { isLesson } from './encounters.js?v=1.4';
 import {
   countAttackers, hasLearned, installFightQuestions, isCommitted, isHeavyHit, isHeavyMove, LESSON_HOLD, returnAcid, withStrike
-} from './fight_questions.js?v=2.0';
+} from './fight_questions.js?v=2.1';
 
 // Fairness tuning
 export const VIRABOTS_PER_BOSS = 2;           // Virabots a boss has out at once
@@ -726,7 +726,7 @@ export function installCameraFeel2D(camera) {
     const groundOffset = height <= 500
       ? Math.max(36, height * 0.1)
       : Math.max(82, Math.min(190, height * 0.24));
-    return { x: target.x + leadX, y: target.y - groundOffset + airborneLeadY };
+    return { x: target.x + leadX, y: target.y - groundOffset + airborneLeadY + (this.lookDown || 0) };
   };
   const origUpdate = camera.update.bind(camera);
   camera.update = (dt, target, zombieCount) => {

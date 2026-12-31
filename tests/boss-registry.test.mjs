@@ -33,10 +33,10 @@ import {
   BOSS_WEAPON_CATALOG,
   TROPHY_MONUMENT_BOSSES,
   installSecretBossesOnWaves
-} from '../3d/js/gameplay_features.js?v=14.4';
-import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=3.3';
-import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.8';
-import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=14.1';
+} from '../3d/js/gameplay_features.js?v=14.5';
+import { BOSS_WEIGHT_TURN_RATES } from '../3d/js/boss_motion.js?v=3.4';
+import { SPEAKER_BADGES, speech3d } from '../3d/js/speech3d.js?v=12.9';
+import { formatAttackerDeathMessage } from '../3d/js/campaign3d.js?v=14.2';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

@@ -18,17 +18,17 @@
 // frame_pipeline.js steps this with the world. stage_rules_art.js draws it, and
 // stage_rules3d.js stands the props up in the 3D arena.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.7';
-import { particles } from '../../js/engine/particles.js?v=11.7';
-import { combat } from '../../js/systems/combat.js?v=11.7';
-import { waves } from '../../js/systems/waves.js?v=11.7';
-import { allies } from '../../js/entities/allies.js?v=11.7';
-import { Zombie } from '../../js/entities/zombies.js?v=11.7';
-import { speech3d } from './speech3d.js?v=12.8';
-import { hasLearned } from './fight_questions.js?v=2.0';
-import { hurtByArena } from './world_play.js?v=2.0';
-import { kindOf } from './choices.js?v=1.8';
-import { RULES, clamp } from './rule_book.js?v=1.7';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=11.8';
+import { combat } from '../../js/systems/combat.js?v=11.8';
+import { waves } from '../../js/systems/waves.js?v=11.8';
+import { allies } from '../../js/entities/allies.js?v=11.8';
+import { Zombie } from '../../js/entities/zombies.js?v=11.8';
+import { speech3d } from './speech3d.js?v=12.9';
+import { hasLearned } from './fight_questions.js?v=2.1';
+import { hurtByArena } from './world_play.js?v=2.1';
+import { kindOf } from './choices.js?v=1.9';
+import { RULES, clamp } from './rule_book.js?v=1.8';
 
 export const ZONE_HEIGHT = 26;     // px: a player this high above the floor is out of it
 export const ZONE_DEPTH = 210;     // 3D: half depth of a zone, as for the beams
@@ -208,9 +208,13 @@ export class StageRules {
     return p;
   }
 
-  /** A stretch of floor that is marked for `warn` seconds and bites for `hold`. */
-  zone(x, half, { warn = 1.2, hold = 0.5, kind = 'floor', damage = 12, share = 0.4, power = 260, lift = 0 } = {}) {
-    const z = { x, half, warn, hold, kind, damage, share, power, lift, age: 0, full: warn, struck: new Set(), hitPlayer: false };
+  /**
+   * A stretch of floor that is marked for `warn` seconds and bites for `hold`: up to
+   * `level` px above the ground, and again every `every` seconds. `lift` throws enemies up,
+   * `up` the player: out of it.
+   */
+  zone(x, half, { warn = 1.2, hold = 0.5, kind = 'floor', damage = 12, share = 0.4, power = 260, lift = 0, up = 0, level = ZONE_HEIGHT, every = Infinity } = {}) {
+    const z = { x, half, warn, hold, kind, damage, share, power, lift, up, level, every, again: every, age: 0, full: warn, struck: new Set(), hitPlayer: false };
     this.zones.push(z);
     return z;
   }
@@ -228,12 +232,23 @@ export class StageRules {
         this.camera?.addShake?.(0.12);
       } else z.hold -= dt;
       if (z.hold <= 0) continue;
-      if (!z.hitPlayer && Math.abs(player.x - z.x) < z.half && player.y > this.groundY - ZONE_HEIGHT && Math.abs(player.z || 0) <= ZONE_DEPTH) {
+      if ((z.again -= dt) <= 0) {
+        z.again = z.every;
+        z.hitPlayer = false;
+        z.struck.clear();
+      }
+      const top = this.groundY - z.level;
+      const depth = z.level > ZONE_HEIGHT ? Infinity : ZONE_DEPTH; // what rises fills the room
+      if (!z.hitPlayer && Math.abs(player.x - z.x) < z.half && player.y > top && Math.abs(player.z || 0) <= depth) {
         z.hitPlayer = true;
-        this.hurtPlayer(z, z.damage, player.x >= z.x ? 1 : -1, z.power);
+        if (this.hurtPlayer(z, z.damage, player.x >= z.x ? 1 : -1, z.power) && z.up) {
+          player.vy = -z.up; // out of it, and one jump to spare
+          player.isGrounded = false;
+          player.canDoubleJump = true;
+        }
       }
       for (const e of this.live) {
-        if (e.isDead || z.struck.has(e) || Math.abs(e.x - z.x) > z.half + 4 || e.y < this.groundY - ZONE_HEIGHT || Math.abs(e.z || 0) > ZONE_DEPTH) continue;
+        if (e.isDead || z.struck.has(e) || Math.abs(e.x - z.x) > z.half + 4 || e.y <= top || Math.abs(e.z || 0) > depth) continue;
         z.struck.add(e);
         this.hurt(e, z.share, { dir: e.x >= z.x ? 1 : -1, power: z.power, kind: z.kind });
         if (z.lift && !e.isDead) e.vy = -z.lift;

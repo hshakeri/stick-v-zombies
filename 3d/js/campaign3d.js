@@ -1,15 +1,16 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=11.7';
-import { audio } from '../../js/engine/audio.js?v=11.7';
-import { speech3d as speech } from './speech3d.js?v=12.8';
+import { particles } from '../../js/engine/particles.js?v=11.8';
+import { audio } from '../../js/engine/audio.js?v=11.8';
+import { speech3d as speech } from './speech3d.js?v=12.9';
 import { STORY_BEATS } from './story.js?v=2.0';
 import { speakerKey } from './story_cast.js?v=2.0';
-import { combat } from '../../js/systems/combat.js?v=11.7';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.7';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.7';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.7';
+import { combat } from '../../js/systems/combat.js?v=11.8';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.8';
+import { layoutRoom } from './room_shapes.js?v=1.0';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.8';
 import { paceEncounter } from './encounters.js?v=1.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.9';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.0';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.5';
 import {
   dampVx,
@@ -23,7 +24,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=3.3';
+} from './boss_motion.js?v=3.4';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2573,12 +2574,13 @@ export const VILLAGE_BLOCKS = Object.freeze([
   Object.freeze({ x: 408, y: -68, z: 0, texKey: 'drawing_desk', armedOnHit: false })
 ]);
 
+// Beside the steps, on the sand (room_shapes.js).
 export const DESERT_PYRAMID_TRAP_BLOCKS = Object.freeze([
-  Object.freeze({ x: 272, y: 0, z: 0, texKey: 'sand_brick', armedOnHit: false }),
-  Object.freeze({ x: 272, y: -68, z: 0, texKey: 'sun_brick', armedOnHit: false }),
-  Object.freeze({ x: 340, y: 0, z: 0, texKey: 'firework_box', armedOnHit: true }),
-  Object.freeze({ x: 408, y: 0, z: 0, texKey: 'clay_tile', armedOnHit: false }),
-  Object.freeze({ x: 408, y: -68, z: 0, texKey: 'gold_bars', armedOnHit: false })
+  Object.freeze({ x: 612, y: 0, z: 0, texKey: 'sand_brick', armedOnHit: false }),
+  Object.freeze({ x: 612, y: -68, z: 0, texKey: 'sun_brick', armedOnHit: false }),
+  Object.freeze({ x: 680, y: 0, z: 0, texKey: 'firework_box', armedOnHit: true }),
+  Object.freeze({ x: 748, y: 0, z: 0, texKey: 'clay_tile', armedOnHit: false }),
+  Object.freeze({ x: 748, y: -68, z: 0, texKey: 'gold_bars', armedOnHit: false })
 ]);
 
 export const SPILLOVER_BLOCKS = Object.freeze([
@@ -3343,6 +3345,18 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     stageManager.currentStage = 34;
     stageManager.lavaHazards = [];
     stageManager.desktopIcons = makeTrophyDesktopIcons(-105);
+  };
+
+  // About one stage per chapter has a room of its own shape (room_shapes.js).
+  const loadLayout = stageManager.loadStage;
+  stageManager.loadStage = (stageNum) => {
+    loadLayout(stageNum);
+    layoutRoom(stageManager, stageManager.currentStage);
+  };
+  const enterTrophies = stageManager.enterTrophyRoom;
+  stageManager.enterTrophyRoom = () => {
+    enterTrophies();
+    layoutRoom(stageManager, 0);
   };
 
   // Extend WaveDirector for Stages 18..33

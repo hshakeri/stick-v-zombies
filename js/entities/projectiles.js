@@ -1,6 +1,6 @@
-import { particles } from '../engine/particles.js?v=11.7';
-import { audio } from '../engine/audio.js?v=11.7';
-import { combat } from '../systems/combat.js?v=11.7';
+import { particles } from '../engine/particles.js?v=11.8';
+import { audio } from '../engine/audio.js?v=11.8';
+import { combat } from '../systems/combat.js?v=11.8';
 const MAX_PROJECTILES = 64;
 const MAX_HOSTILE_PROJECTILES = 32;
 const MAX_ACID_POOLS = 12;

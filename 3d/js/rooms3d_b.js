@@ -7,7 +7,7 @@ import { comic } from './room_props_a.js?v=1.0';
 import {
   GIFTS, drawBackdrop, drawBalloon, drawBookcase, drawCloudCabinet, drawLoopBanner, drawPuppetCross, drawTabHouse
 } from './room_props_b.js?v=1.0';
-import { CABINETS, TABS } from './rooms_b.js?v=1.0';
+import { CABINETS, TABS } from './rooms_b.js?v=1.1';
 
 const NEAR = -11.7;
 const flat = (mat) => { mat.flatShading = true; return mat; };

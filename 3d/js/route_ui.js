@@ -1,9 +1,9 @@
-import { CARD_AFTER, firstLesson } from './first_lesson.js?v=1.1';
+import { CARD_AFTER, firstLesson } from './first_lesson.js?v=1.2';
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.8';
-import { bestCounter, stageLog } from './choices.js?v=1.8';
-import { StageRules } from './stage_rules.js?v=1.7';
-import { outline } from './outline.js?v=1.7';
-import { showStageCard } from './daily_ui.js?v=1.7';
+import { bestCounter, stageLog } from './choices.js?v=1.9';
+import { StageRules } from './stage_rules.js?v=1.8';
+import { outline } from './outline.js?v=1.8';
+import { showStageCard } from './daily_ui.js?v=1.8';
 import { chapterArt } from './route_art.js?v=1.0';
 import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.8';
 import { Encore, ENCORES } from './encore.js?v=1.1';

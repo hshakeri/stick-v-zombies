@@ -8,10 +8,11 @@ import {
   getHazardBurnTopY,
   isOpenEdgeTheme
 } from '../3d/js/physics3d.js?v=11.3';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.8';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.2';
-import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.3';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.9';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.3';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.4';
 import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.2';
+import { drawStoneStep } from './shapes2d.js?v=1.0';
 import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.5';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
@@ -1812,6 +1813,8 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
         ctx.closePath();
         ctx.fill();
       }
+    } else if (p.solid) {
+      drawStoneStep(ctx, p, topY);
     } else if (theme === 'desert_pyramid') {
       // Stepped sand-brick Pyramid Galleries with clay tile Trim + sun-brick Counterweight
       const isCounterweight = Boolean(p.axis);
@@ -2016,7 +2019,7 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
   ctx.save();
   for (let i = 0; i < groundHoles.length; i++) {
     const hole = groundHoles[i];
-    if (!hole) continue;
+    if (!hole || hole.gap) continue; // the room draws what never was there
     const x0 = hole.minX;
     const x1 = hole.maxX;
     const w = x1 - x0;
