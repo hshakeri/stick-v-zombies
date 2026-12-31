@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { input } from '../js/engine/input.js?v=11.6';
+import { input } from '../js/engine/input.js?v=11.7';
 import { installMenuInput, menuCommand } from '../3d/js/menu_input.js?v=1.6';
 
 const pad = (...pressed) => ({

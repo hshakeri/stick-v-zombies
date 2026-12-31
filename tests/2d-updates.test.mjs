@@ -3,25 +3,25 @@ import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
 import assert from 'node:assert/strict';
 import { createCanvasMock as blankCanvas } from './support/stub-dom.mjs';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=1.9';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.0';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.6';
-import { Camera } from '../js/engine/camera.js?v=11.6';
-import { input } from '../js/engine/input.js?v=11.6';
-import { particles } from '../js/engine/particles.js?v=11.6';
-import { audio } from '../js/engine/audio.js?v=11.6';
-import { speech as speech2d } from '../js/engine/speech.js?v=11.6';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.6';
-import { projectiles } from '../js/entities/projectiles.js?v=11.6';
-import { allies } from '../js/entities/allies.js?v=11.6';
-import { weapons } from '../js/entities/weapons.js?v=11.6';
-import { StageManager } from '../js/systems/stages.js?v=11.6';
-import { waves } from '../js/systems/waves.js?v=11.6';
-import { combat } from '../js/systems/combat.js?v=11.6';
-import { shop } from '../js/systems/shop.js?v=11.6';
-import { save } from '../js/systems/save.js?v=11.6';
+import { Game } from '../js/main.js?v=11.7';
+import { Camera } from '../js/engine/camera.js?v=11.7';
+import { input } from '../js/engine/input.js?v=11.7';
+import { particles } from '../js/engine/particles.js?v=11.7';
+import { audio } from '../js/engine/audio.js?v=11.7';
+import { speech as speech2d } from '../js/engine/speech.js?v=11.7';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.7';
+import { projectiles } from '../js/entities/projectiles.js?v=11.7';
+import { allies } from '../js/entities/allies.js?v=11.7';
+import { weapons } from '../js/entities/weapons.js?v=11.7';
+import { StageManager } from '../js/systems/stages.js?v=11.7';
+import { waves } from '../js/systems/waves.js?v=11.7';
+import { combat } from '../js/systems/combat.js?v=11.7';
+import { shop } from '../js/systems/shop.js?v=11.7';
+import { save } from '../js/systems/save.js?v=11.7';
 
 import {
   FoldwingBoss,
@@ -36,7 +36,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=14.0';
+} from '../3d/js/campaign3d.js?v=14.1';
 import {
   ChefScorchBoss,
   chefState,
@@ -44,11 +44,11 @@ import {
   resetChefWorld,
   CHEF_CURED_LINE,
   CHEF_CURED_BUBBLE
-} from '../3d/js/chef_scorch.js?v=3.1';
+} from '../3d/js/chef_scorch.js?v=3.2';
 import { clipFor } from '../3d/js/voice_fx.js?v=2.0';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=1.7';
-import { speech3d } from '../3d/js/speech3d.js?v=12.7';
+import { ACTS } from '../3d/js/boss_acts.js?v=1.8';
+import { speech3d } from '../3d/js/speech3d.js?v=12.8';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -58,27 +58,27 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintBlock2D
-} from '../2d/arenas2d.js?v=13.7';
-import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.4';
+} from '../2d/arenas2d.js?v=13.8';
+import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.5';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=12.1';
+} from '../2d/depth2d.js?v=12.2';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=15.1';
+} from '../2d/expansion2d.js?v=15.2';
 import {
   OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installOldUpdatesMenu,
   resolveLegacyUpdateUrl
-} from '../3d/js/purple_ally.js?v=13.0';
+} from '../3d/js/purple_ally.js?v=13.1';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=13.6';
+} from '../3d/js/secret_bosses.js?v=13.7';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -88,10 +88,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=14.3';
+} from '../3d/js/gameplay_features.js?v=14.4';
 
-import { Zombie } from '../js/entities/zombies.js?v=11.6';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.6';
+import { Zombie } from '../js/entities/zombies.js?v=11.7';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.7';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -105,7 +105,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=3.8';
+} from '../3d/js/game_feel.js?v=3.9';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -130,7 +130,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=2.9';
+} from '../3d/js/combo_cam.js?v=3.0';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -257,7 +257,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.4"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.1"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.2"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -938,7 +938,7 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
   resetGlobalSystems();
 });
 
-test('2D Expansion [11] Stage 10 AvA 8 Showdown Lake Arena: Outernet Lake, Waterfall Cliff, Wrecked Shack, ViraBot Bunker, Depth Motif & Taskbar Suppression', () => {
+test('2D Expansion [11] Stage 10 Showdown Lake Arena: Outernet Lake, Waterfall Cliff, Wrecked Shack, ViraBot Bunker, Depth Motif & Taskbar Suppression', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
 
@@ -975,7 +975,7 @@ test('2D Expansion [11] Stage 10 AvA 8 Showdown Lake Arena: Outernet Lake, Water
   advanceWaveSpawns(game, 2.0);
   assert.equal(game.stageManager.currentStage, 10);
   assert.equal(game.stageManager.theme, 'dark_core');
-  assert.equal(game.stageManager.stageName, 'Outernet Lake (AvA 8 Showdown)');
+  assert.equal(game.stageManager.stageName, 'Showdown Lake');
   assert.equal(game.stageManager.campaignBeat?.act, 'CHAPTER 2: UNDELETE');
   assert.equal(game.stageManager.platforms[0]?.title, 'Waterfall_Cliff_Ledge');
   assert.equal(game.stageManager.platforms[1]?.title, 'Shack_Bluff_Overlook');
@@ -987,7 +987,7 @@ test('2D Expansion [11] Stage 10 AvA 8 Showdown Lake Arena: Outernet Lake, Water
     'Stage 10 Showdown Lake must spawn The Dark Lord boss'
   );
 
-  // 4. Render Stage 10 and verify AvA 8 Lake header paints while legacy red cyber grid & Windows taskbar are suppressed
+  // 4. Render Stage 10 and verify the lake header paints while legacy red cyber grid & Windows taskbar are suppressed
   calls.save = 0;
   calls.restore = 0;
   calls.fillText.length = 0;
@@ -997,11 +997,11 @@ test('2D Expansion [11] Stage 10 AvA 8 Showdown Lake Arena: Outernet Lake, Water
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 10 Showdown Lake must render with zero 2D layer errors');
   assert.ok(
     calls.fillText.some((t) => t.includes('OUTERNET://THE_SHOWDOWN_LAKE')),
-    'Stage 10 2D arena must paint the AvA 8 Showdown Lake banner'
+    'Stage 10 2D arena must paint the Showdown Lake banner'
   );
   assert.ok(
     !calls.fillText.some((t) => t.includes('CRITICAL THREAT: THE_DARK_LORD.EXE')),
-    'Legacy cyber-grid Dark Core text must be suppressed on AvA 8 Showdown Lake'
+    'Legacy cyber-grid Dark Core text must be suppressed on Showdown Lake'
   );
   assert.ok(
     !calls.fillText.some((t) => t.includes('🪟 START') || t.includes('Stick_vs_Zombies.exe')),

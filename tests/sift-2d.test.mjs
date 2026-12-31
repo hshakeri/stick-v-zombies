@@ -9,36 +9,35 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=11.6';
-import { Camera } from '../js/engine/camera.js?v=11.6';
-import { input } from '../js/engine/input.js?v=11.6';
-import { particles } from '../js/engine/particles.js?v=11.6';
-import { Player } from '../js/entities/player.js?v=11.6';
-import { projectiles } from '../js/entities/projectiles.js?v=11.6';
-import { Zombie } from '../js/entities/zombies.js?v=11.6';
-import { StageManager } from '../js/systems/stages.js?v=11.6';
-import { waves } from '../js/systems/waves.js?v=11.6';
+import { Game } from '../js/main.js?v=11.7';
+import { Camera } from '../js/engine/camera.js?v=11.7';
+import { input } from '../js/engine/input.js?v=11.7';
+import { particles } from '../js/engine/particles.js?v=11.7';
+import { Player } from '../js/entities/player.js?v=11.7';
+import { projectiles } from '../js/entities/projectiles.js?v=11.7';
+import { Zombie } from '../js/entities/zombies.js?v=11.7';
+import { StageManager } from '../js/systems/stages.js?v=11.7';
+import { waves } from '../js/systems/waves.js?v=11.7';
 
 import {
   THE_SIFT_SANCTUM_BLOCKS,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=14.0';
+} from '../3d/js/campaign3d.js?v=14.1';
 import {
   getHazardBurnTopY,
   isInHazardFootprint
 } from '../3d/js/physics3d.js?v=11.3';
 import { clampShadowBlur } from '../3d/js/quality.js?v=1.1';
-import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.7';
+import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.8';
 import {
   SIFT_FERRY_BODY_2D,
   SIFT_FERRY_FRAME_2D,
   SIFT_LEDGE_HIGHLIGHT_2D,
   SIFT_NOTE_BLOCK_XS_2D,
   drawCustomStagePlatforms2D,
-  drawExpandedStageBackground2D,
-  drawLavaCoreFeatures2D
-} from '../2d/arenas2d.js?v=13.7';
-import { Depth2DRenderer } from '../2d/depth2d.js?v=12.1';
+  drawExpandedStageBackground2D
+} from '../2d/arenas2d.js?v=13.8';
+import { Depth2DRenderer } from '../2d/depth2d.js?v=12.2';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TURF = '#ec4899';
@@ -331,7 +330,7 @@ test('Sift 2D: the hazard proximity cue (hazard.cue) brightens the vapour column
 test('Sift 2D: each pool draws a translucent vapour column spanning exactly the burn band (the lava of Stage 7 and the wax of Stage 18 too)', () => {
   const cases = [
     { stage: 27, draw: (sm, rec) => drawSiftBackground(sm, rec), liquidOffset: -5 },
-    { stage: 7, draw: (sm, rec) => drawLavaCoreFeatures2D(sm, rec.ctx, 0), liquidOffset: -4 },
+    { stage: 7, draw: (sm, rec) => drawSiftBackground(sm, rec), liquidOffset: -8 },
     { stage: 18, draw: (sm, rec) => drawSiftBackground(sm, rec), liquidOffset: -8 }
   ];
   for (const c of cases) {
@@ -360,7 +359,7 @@ test('Sift 2D: each pool draws a translucent vapour column spanning exactly the 
 // ----------------------------------------------------------------------------
 // 3. Glow: one blurred draw per pool at tier 0, on the body only
 // ----------------------------------------------------------------------------
-test('Sift 2D: at quality tier 0 each pool blurs exactly one draw (its body), and Stage 7 lava does the same', () => {
+test('Sift 2D: at quality tier 0 each pool blurs exactly one draw (its body), and Stage 7 lava none', () => {
   const blurred = (rec) => rec.ops.filter((op) => op.shadowBlur > 0 &&
     (op.op === 'fillRect' || op.op === 'fill' || op.op === 'stroke' || op.op === 'strokeRect' || op.op === 'fillText'));
 
@@ -378,16 +377,9 @@ test('Sift 2D: at quality tier 0 each pool blurs exactly one draw (its body), an
 
   const lava7 = makeStage(7);
   const rec7 = createRecordingCtx();
-  drawLavaCoreFeatures2D(lava7, rec7.ctx, 0);
-  const lavaBlur = blurred(rec7);
-  assert.equal(lavaBlur.length, lava7.lavaHazards.length, `Stage 7: ${lavaBlur.length} blurred draws, want 1 per pool`);
-  assert.ok(lavaBlur.every((op) => op.fillStyle === '#ea580c'), 'only the magma body may glow');
-
-  // From quality tier 1 nothing blurs, even before clampShadowBlur is applied to the canvas
-  lava7.qualityTier2D = 1;
-  const rec7t1 = createRecordingCtx();
-  drawLavaCoreFeatures2D(lava7, rec7t1.ctx, 0);
-  assert.equal(blurred(rec7t1).length, 0, 'Stage 7 lava must not blur at tier 1');
+  assert.equal(drawSiftBackground(lava7, rec7), true);
+  assert.ok(rec7.ops.length > 40, 'the forge is drawn');
+  assert.equal(blurred(rec7).length, 0, 'Stage 7 lava glows without a blur');
 });
 
 // ----------------------------------------------------------------------------
@@ -695,7 +687,7 @@ test('Sift 2D: depth planes bake once per stage (no per-frame key) and rebake wh
 // 10. Full 2D frame: governor tier 1 + 8 enemies through game.render()
 // ----------------------------------------------------------------------------
 test('Sift 2D: a full 2D frame at governor tier 1 with 8 enemies keeps the Ichor cues and draws no blur', async () => {
-  const { install2DExpansion } = await import('../2d/expansion2d.js?v=15.1');
+  const { install2DExpansion } = await import('../2d/expansion2d.js?v=15.2');
   input.resetHeldInputs();
   waves.stopWave();
   waves.zombies.length = 0;

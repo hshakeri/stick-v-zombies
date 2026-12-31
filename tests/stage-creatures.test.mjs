@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WaveDirector } from '../js/systems/waves.js?v=11.6';
-import { Zombie } from '../js/entities/zombies.js?v=11.6';
-import { installSecretBossesOnWaves, MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.3';
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.0';
-import { installGameFeel } from '../3d/js/game_feel.js?v=3.8';
+import { WaveDirector } from '../js/systems/waves.js?v=11.7';
+import { Zombie } from '../js/entities/zombies.js?v=11.7';
+import { installSecretBossesOnWaves, MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.4';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.1';
+import { installGameFeel } from '../3d/js/game_feel.js?v=3.9';
 import { assignCreature, creatureFor, creaturePose, stageCreatureInfo } from '../3d/js/stage_creatures.js?v=1.1';
 import { drawCreaturePortrait, dressCreature2D } from '../2d/stage_creatures2d.js?v=1.1';
 import { createCanvasMock } from './support/stub-dom.mjs';

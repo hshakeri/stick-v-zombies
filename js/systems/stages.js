@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.6';
-import { audio } from '../engine/audio.js?v=11.6';
-import { projectiles } from '../entities/projectiles.js?v=11.6';
-import { speech } from '../engine/speech.js?v=11.6';
-import { combat } from './combat.js?v=11.6';
-import { save } from './save.js?v=11.6';
+import { particles } from '../engine/particles.js?v=11.7';
+import { audio } from '../engine/audio.js?v=11.7';
+import { projectiles } from '../entities/projectiles.js?v=11.7';
+import { speech } from '../engine/speech.js?v=11.7';
+import { combat } from './combat.js?v=11.7';
+import { save } from './save.js?v=11.7';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -18,7 +18,7 @@ desktop: '#7d8caf', animate: '#9299bd', downloads: '#62c4ff', firewall: '#ff4f64
 bsod: '#d5ecff', recycle: '#75d6da', lava_core: '#ff682c', terminal: '#45ff82',
 virabot: '#ff397b', dark_core: '#ff234d', command_realm: '#ffb340',
 browser_glitch: '#5ce1ff', cloud_cache: '#a6e3ff', root_gateway: '#42ff8a',
-film_set: '#ff9a6b', lucky_orb: '#ffd84d', zero_day: '#74edff', trophy: '#ffd54a'
+film_set: '#ff9a6b', cat_archive: '#ffa04d', lucky_orb: '#ffd84d', zero_day: '#74edff', trophy: '#ffd54a'
 });
 function createEnvironmentDecorations(stage, theme) {
 const color = ENVIRONMENT_COLORS[theme] || ENVIRONMENT_COLORS.desktop;
@@ -233,7 +233,7 @@ buildStage1Desktop() {
 	});
 }
 buildStage2Animate() {
-	this.stageName = 'Adobe Animate Timeline';
+	this.stageName = 'Animation Timeline';
 	this.theme = 'animate';
 	this.platforms = [
 		{ x: -700, y: -180, width: 200, height: 20, title: 'Toolbox - Brush & Pencil', appType: 'tools' },
@@ -554,7 +554,7 @@ buildStage14RootGateway() {
 }
 buildFilmSetReplay(cat) {
 	this.stageName = cat ? 'Cat Archive' : 'Film Set';
-	this.theme = 'film_set';
+	this.theme = cat ? 'cat_archive' : 'film_set';
 	this.platforms = cat ? [
 		{ x: -610, y: -165, width: 250, height: 24, title: 'PAW_PRINT_LEFT', appType: 'paint' },
 		{ x: 0, y: -300, width: 340, height: 26, title: 'GIANT_CAT_REPLAY.dat', appType: 'paint' },
@@ -813,192 +813,7 @@ backdropMaxX - backdropMinX,
 maxY - backdropMinY
 );
 };
-if (this.theme === 'animate') {
-paintBackdrop('#2d2f3a');
-ctx.strokeStyle = 'rgba(70, 75, 95, 0.4)';
-ctx.lineWidth = 1;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 50);
-ctx.fillStyle = '#1e2029';
-ctx.fillRect(minX, minY, maxX - minX, 24);
-ctx.fillStyle = '#888ea6';
-ctx.font = "10px monospace";
-for (let x = minX; x <= maxX; x += 100) {
-ctx.fillText(`${x}`, x + 5, minY + 16);
-}
-} else if (this.theme === 'bsod') {
-paintBackdrop('#0047b3');
-ctx.fillStyle = '#ffffff';
-ctx.font = "14px monospace";
-ctx.fillText(":( A problem has been detected and the OS has been shut down.", minX + 60, minY + 80);
-ctx.fillText("TECHNICAL INFORMATION:", minX + 60, minY + 120);
-ctx.fillText("*** STOP: 0x000000D1 (0x0000000C, 0x00000002, 0x00000000, 0xF86B5A89)", minX + 60, minY + 145);
-ctx.fillText("*** ALAN_BECKER_STICKMAN_SYS - ADDRESS F86B5A89 BASE AT F86B4000", minX + 60, minY + 170);
-ctx.fillText(">>> DEFEAT THE TITAN UNDEAD TO REBOOT SYSTEM <<<", minX + 60, minY + 210);
-} else if (this.theme === 'firewall') {
-paintBackdrop('#111827');
-ctx.strokeStyle = '#ff3344';
-ctx.lineWidth = 1;
-ctx.globalAlpha = 0.2;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 60);
-ctx.globalAlpha = 1.0;
-} else if (this.theme === 'downloads') {
-paintBackdrop('#17243a');
-for (let y = minY + 70; y < maxY - 40; y += 95) {
-ctx.fillStyle = 'rgba(72, 137, 205, 0.12)';
-ctx.fillRect(minX + 55, y, maxX - minX - 110, 28);
-ctx.fillStyle = 'rgba(46, 204, 113, 0.22)';
-const progress = 0.3 + ((y - minY) % 260) / 400;
-ctx.fillRect(minX + 62, y + 7, (maxX - minX - 124) * progress, 14);
-}
-} else if (this.theme === 'recycle') {
-paintBackdrop('#172b35');
-ctx.strokeStyle = 'rgba(117, 214, 218, 0.18)';
-ctx.lineWidth = 2;
-for (let x = minX; x <= maxX; x += 100) {
-ctx.beginPath(); ctx.moveTo(x, minY); ctx.lineTo(x + 180, maxY); ctx.stroke();
-}
-ctx.fillStyle = 'rgba(139, 233, 236, 0.22)';
-ctx.font = '18px monospace';
-for (let i = 0; i < 18; i++) {
-ctx.fillText(i % 2 ? '01' : '{}', minX + 80 + i * 118, minY + 70 + (i % 4) * 110);
-}
-} else if (this.theme === 'lava_core') {
-paintBackdrop('#29151d');
-const tile = 80;
-for (let y = minY; y < maxY; y += tile) {
-for (let x = minX; x < maxX; x += tile) {
-const alternate = ((x / tile + y / tile) & 1) === 0;
-ctx.fillStyle = alternate ? 'rgba(128, 47, 54, 0.18)' : 'rgba(49, 25, 58, 0.2)';
-ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
-}
-}
-ctx.fillStyle = 'rgba(255, 88, 20, 0.34)';
-ctx.fillRect(minX, minY + 95, maxX - minX, 12);
-} else if (this.theme === 'virabot') {
-paintBackdrop('#180a24');
-const pulse = 0.35 + Math.sin(this.stageTime * 3) * 0.08;
-ctx.strokeStyle = `rgba(255, 35, 104, ${pulse})`;
-ctx.fillStyle = 'rgba(255, 35, 104, 0.2)';
-ctx.lineWidth = 2;
-ctx.beginPath();
-for (let i = 0; i < 16; i++) {
-const x = minX + 80 + i * 135;
-const y = minY + 90 + (i % 5) * 105;
-ctx.moveTo(x, y); ctx.lineTo(x + 115, y + ((i % 3) - 1) * 80);
-ctx.moveTo(x + 6, y); ctx.arc(x, y, 7, 0, Math.PI * 2);
-}
-ctx.stroke();
-ctx.fill();
-} else if (this.theme === 'dark_core') {
-paintBackdrop('#140005');
-ctx.strokeStyle = 'rgba(255, 0, 50, 0.25)';
-ctx.lineWidth = 1;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 50);
-ctx.fillStyle = '#ff1133';
-ctx.font = "bold 14px monospace";
-ctx.shadowColor = '#ff0033';
-ctx.shadowBlur = this.crowdedRender ? 0 : 12;
-ctx.fillText(">>> CRITICAL THREAT: THE_DARK_LORD.EXE HAS CORRUPTED THE CORE <<<", minX + 60, minY + 80);
-ctx.fillText(">>> SYSTEM INTEGRITY: 0% | VIRABOT POWER LEVEL: MAXIMUM <<<", minX + 60, minY + 110);
-ctx.fillText(">>> DEFEAT THE DARK LORD TO OPEN THE OUTERNET PATH <<<", minX + 60, minY + 140);
-} else if (this.theme === 'command_realm') {
-paintBackdrop('#241306');
-ctx.strokeStyle = 'rgba(255, 157, 35, 0.26)';
-ctx.lineWidth = 2;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 80);
-ctx.fillStyle = 'rgba(255, 192, 66, 0.18)';
-for (let i = 0; i < 12; i++) {
-const x = minX + 90 + i * 180;
-const y = minY + 110 + (i % 3) * 145;
-ctx.fillRect(x, y, 38, 38);
-ctx.strokeRect(x + 7, y + 7, 24, 24);
-}
-ctx.fillStyle = '#ffb13b';
-ctx.font = 'bold 14px monospace';
-ctx.fillText('ARCHIVE://KING_ORANGE — CORRUPTED REPLAY', minX + 60, minY + 70);
-ctx.fillText('REPLAY // NOT THE REAL KING', minX + 60, minY + 100);
-} else if (this.theme === 'browser_glitch') {
-paintBackdrop('#10192d');
-ctx.fillStyle = '#202c47';
-ctx.fillRect(minX, minY + 34, maxX - minX, 58);
-for (let i = 0; i < 8; i++) {
-const x = minX + 25 + i * 280;
-ctx.fillStyle = i % 2 ? '#2d3a58' : '#334767';
-ctx.fillRect(x, minY + 48, 245, 34);
-ctx.fillStyle = i % 3 === 0 ? '#ff5f56' : '#6ee7ff';
-ctx.fillRect(x + 12, minY + 62, 8, 8);
-}
-ctx.strokeStyle = 'rgba(83, 212, 255, 0.2)';
-ctx.lineWidth = 4;
-for (let i = 0; i < 10; i++) {
-const y = minY + 130 + i * 55;
-const skew = (i % 2 ? 1 : -1) * 80;
-ctx.beginPath();
-ctx.moveTo(minX + 40, y);
-ctx.lineTo(maxX - 40, y + skew);
-ctx.stroke();
-}
-} else if (this.theme === 'cloud_cache') {
-paintBackdrop('#102942');
-ctx.fillStyle = 'rgba(150, 220, 255, 0.1)';
-ctx.strokeStyle = 'rgba(133, 216, 255, 0.22)';
-ctx.lineWidth = 2;
-for (let i = 0; i < 12; i++) {
-const x = minX + 70 + i * 190;
-const y = minY + 90 + (i % 4) * 130;
-ctx.beginPath();
-ctx.ellipse(x, y, 68, 25, 0, 0, Math.PI * 2);
-ctx.fill();
-ctx.stroke();
-}
-ctx.setLineDash([10, 14]);
-for (let y = minY + 145; y < maxY; y += 130) {
-ctx.beginPath(); ctx.moveTo(minX + 40, y); ctx.lineTo(maxX - 40, y); ctx.stroke();
-}
-ctx.setLineDash([]);
-ctx.fillStyle = '#b9e9ff';
-ctx.font = 'bold 14px monospace';
-ctx.fillText('CLOUD_SYNC: CONFLICTS DETECTED', minX + 60, minY + 55);
-} else if (this.theme === 'root_gateway') {
-paintBackdrop('#020d08');
-ctx.strokeStyle = 'rgba(55, 255, 128, 0.19)';
-ctx.lineWidth = 1;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 64);
-ctx.fillStyle = 'rgba(52, 255, 123, 0.32)';
-ctx.font = '13px monospace';
-const commands = ['sudo unlock --root', 'AUTH FAILED', 'retrying…', 'port 31337 open'];
-for (let i = 0; i < 12; i++) {
-ctx.fillText(commands[i % commands.length], minX + 55 + (i % 3) * 720, minY + 65 + Math.floor(i / 3) * 120);
-}
-} else if (this.theme === 'film_set') {
-paintBackdrop(this.currentStage === 16 ? '#25170f' : '#1c1224');
-ctx.strokeStyle = this.currentStage === 16 ? 'rgba(255,155,61,.2)' : 'rgba(255,154,107,.14)';
-ctx.lineWidth = 2;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 88);
-ctx.fillStyle = this.currentStage === 16 ? '#ffb15f' : '#ff9a6b';
-ctx.font = 'bold 14px monospace';
-ctx.fillText(this.currentStage === 16 ? 'ARCHIVE://GIANT_CAT — CORRUPTED REPLAY'
-: 'ARCHIVE://FILM_SET — CORRUPTED REPLAY', minX + 60, minY + 58);
-ctx.globalAlpha = .15;
-for (let i = 0; i < 12; i++) {
-const x = minX + 70 + i * 185, y = minY + 110 + (i % 4) * 125;
-ctx.fillRect(x, y, 44, 44);
-}
-ctx.globalAlpha = 1;
-} else if (this.theme === 'lucky_orb') {
-paintBackdrop('#21112d');
-ctx.strokeStyle = 'rgba(190, 153, 73, 0.14)';
-ctx.fillStyle = 'rgba(190, 153, 73, 0.04)';
-for (let i = 0; i < 9; i++) {
-const x = minX + 90 + (i % 5) * 470;
-const y = minY + 85 + Math.floor(i / 5) * 290;
-ctx.fillRect(x, y, 82, 82); ctx.strokeRect(x, y, 82, 82);
-ctx.font = 'bold 38px monospace'; ctx.fillStyle = 'rgba(220,190,128,0.2)'; ctx.fillText('?', x + 29, y + 55);
-ctx.fillStyle = 'rgba(190, 153, 73, 0.04)';
-}
-ctx.font = 'bold 14px monospace'; ctx.fillStyle = '#fff0a6';
-ctx.fillText('CHANCE_ENGINE: H4C3R OVERRIDE', minX + 60, minY + 58);
-} else if (this.theme === 'trophy') {
+if (this.theme === 'trophy') {
 paintBackdrop('#031a3b');
 ctx.strokeStyle = 'rgba(255,213,74,.15)'; ctx.lineWidth = 1;
 strokeGridPath(ctx, minX, maxX, minY, maxY, 72);
@@ -1011,7 +826,7 @@ ctx.beginPath(); ctx.arc(0, -380, 22, 0, Math.PI * 2); ctx.moveTo(22, -380); ctx
 ctx.lineTo(88, -362); ctx.moveTo(67, -380); ctx.lineTo(67, -365); ctx.stroke();
 ctx.fillStyle = '#fff1a8'; ctx.font = "900 13px 'Bungee',Impact,sans-serif";
 ctx.fillText('RESTORE.KEY // 3/3', 0, -335);
-} else if (this.theme === 'zero_day') {
+} else {
 paintBackdrop('#070a12');
 ctx.fillStyle = 'rgba(102, 232, 255, 0.08)';
 for (let y = minY; y < maxY; y += 34) {
@@ -1035,18 +850,6 @@ ctx.fillStyle = '#67e8f9';
 ctx.font = 'bold 14px monospace';
 ctx.fillText('ROOT ACCESS GRANTED TO: H4C3R', minX + 60, minY + 58);
 ctx.fillText('FREE_TRANSFORM.sys ACTIVE', minX + 60, minY + 84);
-} else if (this.theme === 'terminal') {
-paintBackdrop('#051108');
-ctx.strokeStyle = 'rgba(50, 255, 100, 0.2)';
-ctx.lineWidth = 1;
-strokeGridPath(ctx, minX, maxX, minY, maxY, 50);
-ctx.fillStyle = '#33ff77';
-ctx.font = "14px monospace";
-ctx.fillText("root@desktop:~$ ./firewall_purge --force", minX + 60, minY + 80);
-} else {
-paintBackdrop('#052b5f');
-ctx.fillStyle='rgba(190,235,255,.28)';
-for(let i=4;i--;)ctx.fillRect(320+(i&1)*166,-330+(i>>1)*126,148,110);
 }
 ctx.globalAlpha = 1;
 ctx.shadowBlur = 0;
@@ -1106,16 +909,16 @@ drawCampaignSignal(ctx, minX, minY) {
 	ctx.textAlign = 'right';
 	ctx.textBaseline = 'alphabetic';
 	ctx.font = 'bold 12px monospace';
-	ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+	ctx.fillStyle = this.signInk || 'rgba(255, 255, 255, 0.5)';
 	ctx.fillText(this.route?.chapterName || beat.act, x, minY + 262);
-	ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+	ctx.fillStyle = this.signInk || 'rgba(255, 255, 255, 0.78)';
 	ctx.fillText(`MISSION // ${beat.mission}`, x, minY + 283);
 	if (beat.bossLabel) {
-		ctx.fillStyle = this.theme === 'zero_day' ? '#67e8f9' : '#ffc857';
+		ctx.fillStyle = this.signInk || (this.theme === 'zero_day' ? '#67e8f9' : '#ffc857');
 		ctx.fillText(`TARGET // ${beat.bossLabel}`, x, minY + 304);
 	}
 	if (beat.clue) {
-		ctx.fillStyle = '#67e8f9';
+		ctx.fillStyle = this.signInk || '#67e8f9';
 		ctx.fillText(`TRACE // ${beat.clue}`, x, minY + 325);
 	}
 	ctx.restore();

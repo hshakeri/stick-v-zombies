@@ -1,3 +1,4 @@
+const INK = '#1a1c2e';
 export class StickFigureRenderer {
   constructor(color = '#ff7700', strokeWidth = 5, scale = 1.0, isHollowHead = false) {
 	this.color = color;
@@ -39,8 +40,6 @@ export class StickFigureRenderer {
 	  ctx.shadowColor = 'transparent';
 	  ctx.shadowBlur = 0;
 	}
-	ctx.strokeStyle = this.color;
-	ctx.lineWidth = this.strokeWidth;
 	ctx.lineCap = 'round';
 	ctx.lineJoin = 'round';
 	const bones = clip
@@ -50,24 +49,12 @@ export class StickFigureRenderer {
 	if (!clip && hasActionPhase) applyActionEnvelope(bones, easedActionPhase);
 	if (pose !== 'idle' || isHurt || !isGrounded) applyLineBoil(bones, animTimer, x);
 	this.gear?.(ctx, bones, state, false);
-	if (reveal >= 0.12) this.drawLimb(ctx, bones.hip, bones.kneeL, bones.footL);
-	if (reveal >= 0.26) this.drawLimb(ctx, bones.hip, bones.kneeR, bones.footR);
-	if (reveal >= 0.4) {
-	  ctx.beginPath();
-	  ctx.moveTo(bones.hip.x, bones.hip.y);
-	  if (this.isHunched) {
-		ctx.quadraticCurveTo(bones.hip.x + 12, (bones.hip.y + bones.neck.y) * 0.5, bones.neck.x, bones.neck.y);
-	  } else if (pose === 'run' || pose === 'jump_rise') {
-		ctx.quadraticCurveTo((bones.hip.x + bones.neck.x) * 0.5 + 4, (bones.hip.y + bones.neck.y) * 0.5, bones.neck.x, bones.neck.y);
-	  } else if (pose === 'attack_kick' || pose === 'dive_kick') {
-		ctx.quadraticCurveTo((bones.hip.x + bones.neck.x) * 0.5 - 5, (bones.hip.y + bones.neck.y) * 0.5, bones.neck.x, bones.neck.y);
-	  } else {
-		ctx.lineTo(bones.neck.x, bones.neck.y);
-	  }
-	  ctx.stroke();
+	// A line of ink around the whole figure keeps it readable on any wall; the glow is the ink's
+	if (alpha > 0.8) {
+	  this.drawBody(ctx, bones, pose, reveal, INK, this.strokeWidth + 5.5);
+	  ctx.shadowBlur = 0;
 	}
-	if (reveal >= 0.55) this.drawLimb(ctx, bones.neck, bones.elbowL, bones.handL);
-	if (reveal >= 0.68) this.drawLimb(ctx, bones.neck, bones.elbowR, bones.handR);
+	this.drawBody(ctx, bones, pose, reveal, this.color, this.strokeWidth);
 	if (this.officeTie && reveal >= 0.4) {
 	  ctx.save();
 	  ctx.translate(bones.neck.x + 2, bones.neck.y + 4);
@@ -88,17 +75,6 @@ export class StickFigureRenderer {
 	  ctx.fill();
 	  ctx.stroke();
 	  ctx.restore();
-	}
-	if (reveal >= 0.82) {
-	  ctx.beginPath();
-	  ctx.arc(bones.head.x, bones.head.y, bones.headRadius, 0, Math.PI * 2);
-	  if (this.isHollowHead) {
-		ctx.stroke();
-	  } else {
-		ctx.fillStyle = this.color;
-		ctx.fill();
-		ctx.stroke();
-	  }
 	}
 	if (reveal < 0.82) {
 	} else if (isAwakened) {
@@ -177,6 +153,39 @@ export class StickFigureRenderer {
 	}
 	this.gear?.(ctx, bones, state, true);
 	ctx.restore();
+  }
+  drawBody(ctx, bones, pose, reveal, color, width) {
+	ctx.strokeStyle = color;
+	ctx.lineWidth = width;
+	if (reveal >= 0.12) this.drawLimb(ctx, bones.hip, bones.kneeL, bones.footL);
+	if (reveal >= 0.26) this.drawLimb(ctx, bones.hip, bones.kneeR, bones.footR);
+	if (reveal >= 0.4) {
+	  ctx.beginPath();
+	  ctx.moveTo(bones.hip.x, bones.hip.y);
+	  if (this.isHunched) {
+		ctx.quadraticCurveTo(bones.hip.x + 12, (bones.hip.y + bones.neck.y) * 0.5, bones.neck.x, bones.neck.y);
+	  } else if (pose === 'run' || pose === 'jump_rise') {
+		ctx.quadraticCurveTo((bones.hip.x + bones.neck.x) * 0.5 + 4, (bones.hip.y + bones.neck.y) * 0.5, bones.neck.x, bones.neck.y);
+	  } else if (pose === 'attack_kick' || pose === 'dive_kick') {
+		ctx.quadraticCurveTo((bones.hip.x + bones.neck.x) * 0.5 - 5, (bones.hip.y + bones.neck.y) * 0.5, bones.neck.x, bones.neck.y);
+	  } else {
+		ctx.lineTo(bones.neck.x, bones.neck.y);
+	  }
+	  ctx.stroke();
+	}
+	if (reveal >= 0.55) this.drawLimb(ctx, bones.neck, bones.elbowL, bones.handL);
+	if (reveal >= 0.68) this.drawLimb(ctx, bones.neck, bones.elbowR, bones.handR);
+	if (reveal >= 0.82) {
+	  ctx.beginPath();
+	  ctx.arc(bones.head.x, bones.head.y, bones.headRadius, 0, Math.PI * 2);
+	  if (this.isHollowHead) {
+		ctx.stroke();
+	  } else {
+		ctx.fillStyle = color;
+		ctx.fill();
+		ctx.stroke();
+	  }
+	}
   }
   drawLimb(ctx, start, mid, end) {
 	ctx.beginPath();

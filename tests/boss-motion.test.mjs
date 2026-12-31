@@ -78,24 +78,24 @@ const {
   stepBossFlinch,
   stridePulse,
   triggerBossFlinch
-} = await import('../3d/js/boss_motion.js?v=3.2');
-const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=3.8');
-const { LongErrorBoss, LightSleeperBoss, OldTockBoss, FoldwingBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=14.0');
-const { NobodyBoss, VictimBoss, NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=13.6');
-const { speech3d } = await import('../3d/js/speech3d.js?v=12.7');
-const { GiantCatRig3D } = await import('../3d/js/models3d.js?v=13.1');
+} = await import('../3d/js/boss_motion.js?v=3.3');
+const { installGameFeel, BOSS_HIT_DEPTH } = await import('../3d/js/game_feel.js?v=3.9');
+const { LongErrorBoss, LightSleeperBoss, OldTockBoss, FoldwingBoss, MercenaryBoss } = await import('../3d/js/campaign3d.js?v=14.1');
+const { NobodyBoss, VictimBoss, NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } = await import('../3d/js/secret_bosses.js?v=13.7');
+const { speech3d } = await import('../3d/js/speech3d.js?v=12.8');
+const { GiantCatRig3D } = await import('../3d/js/models3d.js?v=13.2');
 const { LongErrorRig3D, LightSleeperRig3D, OldTockRig3D, FoldwingRig3D, DirectorKaboomRig3D } = await import('../3d/js/cast_rigs3d.js?v=1.0');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.1');
-const { to3DX } = await import('../3d/js/arena3d.js?v=14.1');
-const { Game3D } = await import('../3d/js/game3d.js?v=16.2');
-const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.5');
-const { Zombie } = await import('../js/entities/zombies.js?v=11.6');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.6');
-const { KingOrange } = await import('../js/entities/king_orange.js?v=11.6');
-const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.6');
-const { LuckyOrb } = await import('../js/entities/lucky_orb.js?v=11.6');
-const { projectiles } = await import('../js/entities/projectiles.js?v=11.6');
-const { waves } = await import('../js/systems/waves.js?v=11.6');
+const { to3DX } = await import('../3d/js/arena3d.js?v=14.2');
+const { Game3D } = await import('../3d/js/game3d.js?v=16.3');
+const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.6');
+const { Zombie } = await import('../js/entities/zombies.js?v=11.7');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=11.7');
+const { KingOrange } = await import('../js/entities/king_orange.js?v=11.7');
+const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.7');
+const { LuckyOrb } = await import('../js/entities/lucky_orb.js?v=11.7');
+const { projectiles } = await import('../js/entities/projectiles.js?v=11.7');
+const { waves } = await import('../js/systems/waves.js?v=11.7');
 
 function withSeededRandom(seed, fn) {
   let state = seed >>> 0;

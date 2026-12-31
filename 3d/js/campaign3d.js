@@ -1,15 +1,15 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=11.6';
-import { audio } from '../../js/engine/audio.js?v=11.6';
-import { speech3d as speech } from './speech3d.js?v=12.7';
+import { particles } from '../../js/engine/particles.js?v=11.7';
+import { audio } from '../../js/engine/audio.js?v=11.7';
+import { speech3d as speech } from './speech3d.js?v=12.8';
 import { STORY_BEATS } from './story.js?v=2.0';
 import { speakerKey } from './story_cast.js?v=2.0';
-import { combat } from '../../js/systems/combat.js?v=11.6';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.6';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.6';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.6';
+import { combat } from '../../js/systems/combat.js?v=11.7';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.7';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.7';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.7';
 import { paceEncounter } from './encounters.js?v=1.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.8';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=2.9';
 import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.5';
 import {
   dampVx,
@@ -23,7 +23,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=3.2';
+} from './boss_motion.js?v=3.3';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -2806,7 +2806,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         stageManager.lavaHazards = [];
       }
       if (stage === 10) {
-        stageManager.stageName = 'Outernet Lake (AvA 8 Showdown)';
+        stageManager.stageName = 'Showdown Lake';
         if (stageManager.platforms?.[0]) stageManager.platforms[0].title = 'Waterfall_Cliff_Ledge';
         if (stageManager.platforms?.[1]) stageManager.platforms[1].title = 'Shack_Bluff_Overlook';
         if (stageManager.platforms?.[2]) stageManager.platforms[2].title = 'Showdown_Canyon_Crag';

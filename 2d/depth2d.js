@@ -12,7 +12,7 @@
 // ============================================================================
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
-import { PLACE_DISTANCES, drawPlaceDistance } from './places2d.js?v=1.2';
+import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.3';
 import { APPS } from '../3d/js/our_apps.js?v=1.4';
 
 const AJAR_TABS = APPS[29].accents;
@@ -27,114 +27,6 @@ export const DEPTH_PARALLAX = Object.freeze({
 
 const THEME_DEPTH_PROFILES = Object.freeze({
   ...PLACE_DISTANCES,
-  desktop: {
-    farTint: '#7dd3fc',
-    midTint: '#38bdf8',
-    hazeTop: 'rgba(5, 43, 95, 0)',
-    hazeMid: 'rgba(14, 68, 138, 0.16)',
-    hazeBottom: 'rgba(8, 47, 98, 0.34)',
-    bokehTint: '#bae6fd',
-    motif: 'windows'
-  },
-  animate: {
-    farTint: '#94a3b8',
-    midTint: '#cbd5e1',
-    hazeTop: 'rgba(45, 47, 58, 0)',
-    hazeMid: 'rgba(30, 32, 42, 0.18)',
-    hazeBottom: 'rgba(20, 22, 30, 0.34)',
-    bokehTint: '#fde68a',
-    motif: 'film'
-  },
-  downloads: {
-    farTint: '#4ade80',
-    midTint: '#2dd4bf',
-    hazeTop: 'rgba(13, 26, 36, 0)',
-    hazeMid: 'rgba(20, 83, 45, 0.16)',
-    hazeBottom: 'rgba(6, 46, 40, 0.34)',
-    bokehTint: '#86efac',
-    motif: 'transfers'
-  },
-  recycle: {
-    farTint: '#cbd5d8',
-    midTint: '#8fb8bd',
-    hazeTop: 'rgba(23, 43, 53, 0)',
-    hazeMid: 'rgba(51, 82, 92, 0.18)',
-    hazeBottom: 'rgba(18, 40, 48, 0.36)',
-    bokehTint: '#d8eef0',
-    motif: 'drafts'
-  },
-  virabot: {
-    farTint: '#ff2368',
-    midTint: '#a21caf',
-    hazeTop: 'rgba(24, 10, 36, 0)',
-    hazeMid: 'rgba(112, 14, 68, 0.2)',
-    hazeBottom: 'rgba(62, 8, 52, 0.36)',
-    bokehTint: '#ff8ab5',
-    motif: 'hive'
-  },
-  command_realm: {
-    farTint: '#ffc042',
-    midTint: '#c2702a',
-    hazeTop: 'rgba(36, 19, 6, 0)',
-    hazeMid: 'rgba(146, 78, 20, 0.2)',
-    hazeBottom: 'rgba(92, 44, 8, 0.36)',
-    bokehTint: '#ffe0a3',
-    motif: 'blocks'
-  },
-  browser_glitch: {
-    farTint: '#6ee7ff',
-    midTint: '#ff3d81',
-    hazeTop: 'rgba(16, 25, 45, 0)',
-    hazeMid: 'rgba(46, 58, 110, 0.18)',
-    hazeBottom: 'rgba(24, 30, 66, 0.34)',
-    bokehTint: '#b7f3ff',
-    motif: 'torn_pages'
-  },
-  bsod: {
-    farTint: '#93c5fd',
-    midTint: '#dbeafe',
-    hazeTop: 'rgba(0, 71, 179, 0)',
-    hazeMid: 'rgba(30, 64, 175, 0.18)',
-    hazeBottom: 'rgba(10, 36, 114, 0.36)',
-    bokehTint: '#bfdbfe',
-    motif: 'monoliths'
-  },
-  firewall: {
-    farTint: '#fb7185',
-    midTint: '#f43f5e',
-    hazeTop: 'rgba(17, 24, 39, 0)',
-    hazeMid: 'rgba(127, 29, 29, 0.16)',
-    hazeBottom: 'rgba(69, 10, 10, 0.34)',
-    bokehTint: '#fda4af',
-    motif: 'towers'
-  },
-  terminal: {
-    farTint: '#4ade80',
-    midTint: '#22c55e',
-    hazeTop: 'rgba(5, 17, 8, 0)',
-    hazeMid: 'rgba(6, 78, 59, 0.16)',
-    hazeBottom: 'rgba(2, 44, 34, 0.34)',
-    bokehTint: '#86efac',
-    motif: 'towers'
-  },
-  root_gateway: {
-    farTint: '#34d399',
-    midTint: '#10b981',
-    hazeTop: 'rgba(2, 13, 8, 0)',
-    hazeMid: 'rgba(6, 95, 70, 0.16)',
-    hazeBottom: 'rgba(4, 47, 46, 0.35)',
-    bokehTint: '#6ee7b7',
-    motif: 'towers'
-  },
-  lava_core: {
-    farTint: '#f97316',
-    midTint: '#b91c1c',
-    hazeTop: 'rgba(41, 21, 29, 0)',
-    hazeMid: 'rgba(124, 45, 18, 0.22)',
-    hazeBottom: 'rgba(234, 88, 12, 0.32)',
-    bokehTint: '#fdba74',
-    motif: 'basalt'
-  },
   dark_core: {
     farTint: '#7dd3fc',
     midTint: '#38bdf8',
@@ -143,33 +35,6 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     hazeBottom: 'rgba(186, 230, 253, 0.28)',
     bokehTint: '#e0f2fe',
     motif: 'ava8_lake'
-  },
-  cloud_cache: {
-    farTint: '#e0f2fe',
-    midTint: '#7dd3fc',
-    hazeTop: 'rgba(16, 41, 66, 0)',
-    hazeMid: 'rgba(56, 189, 248, 0.16)',
-    hazeBottom: 'rgba(186, 230, 253, 0.28)',
-    bokehTint: '#e0f2fe',
-    motif: 'sky_isles'
-  },
-  film_set: {
-    farTint: '#ffb58a',
-    midTint: '#ffd23e',
-    hazeTop: 'rgba(28, 18, 36, 0)',
-    hazeMid: 'rgba(120, 50, 60, 0.16)',
-    hazeBottom: 'rgba(60, 24, 44, 0.34)',
-    bokehTint: '#ffe28c',
-    motif: 'film_lights'
-  },
-  lucky_orb: {
-    farTint: '#fde047',
-    midTint: '#c084fc',
-    hazeTop: 'rgba(33, 17, 45, 0)',
-    hazeMid: 'rgba(88, 28, 135, 0.18)',
-    hazeBottom: 'rgba(234, 179, 8, 0.22)',
-    bokehTint: '#fef08a',
-    motif: 'monoliths'
   },
   ice_caves: {
     farTint: '#7dd3fc',
@@ -290,7 +155,7 @@ const FOREGROUND_MOTES = Object.freeze(
 );
 
 export function getDepthProfile2D(theme) {
-  return THEME_DEPTH_PROFILES[theme] || THEME_DEPTH_PROFILES.desktop;
+  return THEME_DEPTH_PROFILES[theme] || THEME_DEPTH_PROFILES.zero_day;
 }
 
 function defaultBufferFactory(width, height) {
@@ -347,43 +212,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
         const spireH = 54 + (hash % 50);
         ctx.fillStyle = tint;
         ctx.fillRect(cx - 12, groundLocalY - hillH - spireH, 24, spireH);
-      }
-    } else if (motif === 'sky_isles') {
-      // Distant floating islands
-      const isleY = 170 + ((hash >> 2) % 270);
-      ctx.fillStyle = tint;
-      ctx.beginPath();
-      ctx.moveTo(cx - w * 0.55, isleY);
-      ctx.lineTo(cx + w * 0.55, isleY);
-      ctx.lineTo(cx + w * 0.22, isleY + 58 + (hash % 36));
-      ctx.lineTo(cx - w * 0.2, isleY + 48 + (hash % 28));
-      ctx.closePath();
-      ctx.fill();
-    } else if (motif === 'film_lights') {
-      // Lamps on stands, each with a cone of light across the set
-      const top = groundLocalY - h * 0.92;
-      ctx.fillStyle = isMidLayer ? '#3a2840' : '#2a1d32';
-      ctx.fillRect(cx - 4, top, 8, h * 0.92 + 20);
-      ctx.fillRect(cx - 26, top - 20, 52, 30);
-      ctx.fillStyle = tint;
-      ctx.beginPath();
-      ctx.moveTo(cx + (i % 2 ? 24 : -24), top - 16);
-      ctx.lineTo(cx + (i % 2 ? 190 : -190), groundLocalY);
-      ctx.lineTo(cx + (i % 2 ? 60 : -60), groundLocalY);
-      ctx.lineTo(cx + (i % 2 ? 24 : -24), top + 6);
-      ctx.closePath();
-      ctx.globalAlpha *= 0.3;
-      ctx.fill();
-      ctx.globalAlpha /= 0.3;
-    } else if (motif === 'basalt') {
-      // Distant basalt bridge bridge arches & basalt columns
-      ctx.fillStyle = isMidLayer ? '#450a0a' : '#7c2d12';
-      ctx.fillRect(cx - w * 0.42, groundLocalY - h * 0.85, w * 0.84, 34);
-      ctx.fillRect(cx - 24, groundLocalY - h * 0.85, 48, h + 120);
-      if (i % 3 === 1) {
-        // Distant glowing lavafall ribbon
-        ctx.fillStyle = '#fb923c';
-        ctx.fillRect(cx + w * 0.25, 40, 14, WORLD_SPAN_H - 80);
       }
     } else if (motif === 'ava8_lake') {
       // Distant blurred Outernet mountain peaks, bay bluffs & secondary misty waterfalls
@@ -508,92 +336,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
       ctx.strokeStyle = tint;
       ctx.lineWidth = 4;
       ctx.strokeRect(cx - w * 0.32, groundLocalY - h * 0.72, w * 0.64, h * 0.45);
-    } else if (motif === 'film') {
-      // Distant animation cels, each with a pose a little further along than the last
-      const celY = 130 + ((hash >> 2) % 260);
-      const celW = w * 0.86;
-      ctx.fillStyle = tint;
-      ctx.fillRect(cx - celW * 0.5, celY, celW, celW * 0.66);
-      ctx.fillStyle = '#20222c';
-      for (let k = 0; k < 6; k++) {
-        ctx.fillRect(cx - celW * 0.45 + k * celW * 0.16, celY + 5, celW * 0.07, 9);
-        ctx.fillRect(cx - celW * 0.45 + k * celW * 0.16, celY + celW * 0.66 - 14, celW * 0.07, 9);
-      }
-      ctx.strokeStyle = '#ff8a00';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.arc(cx, celY + celW * 0.24, celW * 0.07, 0, Math.PI * 2);
-      ctx.moveTo(cx, celY + celW * 0.31);
-      ctx.lineTo(cx + ((i % 3) - 1) * 14, celY + celW * 0.5);
-      ctx.stroke();
-    } else if (motif === 'transfers') {
-      // Stacks of half-finished transfers climbing out of sight
-      const bars = isMidLayer ? 5 : 7;
-      for (let k = 0; k < bars; k++) {
-        const barY = groundLocalY - 40 - k * 52 - (hash % 30);
-        const done = 0.25 + (((hash >> k) % 60) / 100);
-        ctx.fillStyle = '#123642';
-        ctx.fillRect(cx - w * 0.5, barY, w, 26);
-        ctx.fillStyle = (hash + k) % 5 === 0 ? '#fb7185' : tint;
-        ctx.fillRect(cx - w * 0.5, barY, w * done, 26);
-      }
-    } else if (motif === 'drafts') {
-      // Drifts of thrown-away pages
-      const heap = h * 0.5;
-      for (let k = 0; k < 9; k++) {
-        const px = cx + ((((hash >> 2) + k * 61) % 100) / 100 - 0.5) * w * 1.3;
-        const py = groundLocalY - ((k * 41 + hash) % Math.max(1, Math.round(heap)));
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(((hash + k * 53) % 628) / 100);
-        ctx.fillStyle = k % 3 === 0 ? '#ffffff' : tint;
-        ctx.fillRect(-24, -32, 48, 64);
-        ctx.restore();
-      }
-    } else if (motif === 'hive') {
-      // Pods strung across the nest
-      const podY = 150 + ((hash >> 2) % 300);
-      ctx.strokeStyle = tint;
-      ctx.lineWidth = isMidLayer ? 7 : 10;
-      ctx.beginPath();
-      ctx.moveTo(cx - stepX * 0.6, podY - 60 + (hash % 70));
-      ctx.quadraticCurveTo(cx, podY + 70, cx + stepX * 0.6, podY - 60 + ((hash >> 4) % 70));
-      ctx.stroke();
-      ctx.fillStyle = tint;
-      ctx.beginPath();
-      ctx.ellipse(cx, podY + 24, w * 0.24, w * 0.32, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffd0e2';
-      ctx.beginPath();
-      ctx.arc(cx, podY + 24, w * 0.08, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (motif === 'blocks') {
-      // Button boxes stacked into stairs and columns
-      const size = isMidLayer ? 54 : 70;
-      const tall = 2 + (hash % 5);
-      for (let k = 0; k < tall; k++) {
-        const by = groundLocalY - (k + 1) * size;
-        ctx.fillStyle = (i + k) % 2 ? tint : '#8c5021';
-        ctx.fillRect(cx - size, by, size * (k < tall - 2 ? 2 : 1), size - 3);
-        ctx.fillStyle = '#ffe7b8';
-        ctx.fillRect(cx - size * 0.68, by + size * 0.3, size * 0.36, size * 0.36);
-      }
-    } else if (motif === 'torn_pages') {
-      // Web pages split into slices that no longer line up
-      const pageY = 110 + ((hash >> 2) % 230);
-      for (let k = 0; k < 5; k++) {
-        const slip = ((hash >> k) % 3 - 1) * 26;
-        ctx.fillStyle = k === 0 ? '#ffffff' : ((hash + k) % 4 === 0 ? '#ff3d81' : tint);
-        ctx.fillRect(cx - w * 0.5 + slip, pageY + k * 40, w, k === 0 ? 20 : 34);
-      }
-    } else if (motif === 'windows') {
-      // Out-of-focus distant OS application windows receding into desktop depth
-      const winY = 120 + ((hash >> 2) % 310);
-      const winH = 95 + (hash % 75);
-      ctx.fillStyle = tint;
-      ctx.fillRect(cx - w * 0.48, winY, w * 0.96, winH);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(cx - w * 0.48, winY, w * 0.96, 14);
     } else {
       // Distant towers / spires / monoliths
       ctx.fillStyle = tint;
@@ -879,7 +621,8 @@ export class Depth2DRenderer {
     if ((stageManager.whiteVoidProgress || 0) > 0.55) return;
 
     const profile = getDepthProfile2D(stageManager.theme);
-    const sprite = this._getBokehSprite(profile.bokehTint);
+    const tint = placeMotes(stageManager.theme) || profile.bokehTint;
+    const sprite = this._getBokehSprite(tint);
     const camX = Number.isFinite(camera?.x) ? camera.x : 0;
     const camY = Number.isFinite(camera?.y) ? camera.y : -140;
     const t = stageManager.stageTime || 0;
@@ -899,7 +642,7 @@ export class Depth2DRenderer {
       if (sprite) {
         ctx.drawImage(sprite, wx - m.size, wy - m.size, m.size * 2, m.size * 2);
       } else {
-        ctx.fillStyle = profile.bokehTint;
+        ctx.fillStyle = tint;
         ctx.beginPath();
         ctx.arc(wx, wy, m.size * 0.45, 0, Math.PI * 2);
         ctx.fill();

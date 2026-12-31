@@ -138,7 +138,7 @@ export function drawPixelBlock(ctx, kind) {
       break;
     }
     case 'dark_core_floor': {
-      // AvA 8 Outernet Lakeshore: Wet Canyon Slate, Moss Tufts & Shallow Water Seams
+      // The lakeshore of stage 10: Wet Canyon Slate, Moss Tufts & Shallow Water Seams
       fillNoisyPixels(ctx, '#334155', 0.14, 100);
       drawBevelBorder(ctx, '#475569', '#1e293b');
       ctx.fillStyle = '#0284c7';

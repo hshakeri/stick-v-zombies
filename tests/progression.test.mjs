@@ -9,17 +9,18 @@ import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 installStubDom?.();
 
 const { ALLY_ARRIVALS, BACKUP_COPY_ID, SquadArrivals, installBackupCopy, spendBackupCopy, squadReach } =
-  await import('../3d/js/progression.js?v=2.2');
-const { CombatSystem, combat } = await import('../js/systems/combat.js?v=11.6');
-const { shop } = await import('../js/systems/shop.js?v=11.6');
-const { WaveDirector } = await import('../js/systems/waves.js?v=11.6');
-const { StageManager } = await import('../js/systems/stages.js?v=11.6');
-const { ParticleSystem } = await import('../js/engine/particles.js?v=11.6');
-const { Camera } = await import('../js/engine/camera.js?v=11.6');
-const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.6');
-const { Player } = await import('../js/entities/player.js?v=11.6');
-const { STAGE_FLOORS_2D, drawStageFloor2D, stageFloorKey2D } = await import('../2d/floors2d.js?v=1.2');
+  await import('../3d/js/progression.js?v=2.3');
+const { CombatSystem, combat } = await import('../js/systems/combat.js?v=11.7');
+const { shop } = await import('../js/systems/shop.js?v=11.7');
+const { WaveDirector } = await import('../js/systems/waves.js?v=11.7');
+const { StageManager } = await import('../js/systems/stages.js?v=11.7');
+const { ParticleSystem } = await import('../js/engine/particles.js?v=11.7');
+const { Camera } = await import('../js/engine/camera.js?v=11.7');
+const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.7');
+const { Player } = await import('../js/entities/player.js?v=11.7');
+const { drawStageFloor2D } = await import('../2d/floors2d.js?v=1.3');
 const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.4');
+const { isPlace } = await import('../2d/places2d.js?v=1.3');
 
 const STEP = 1 / 60;
 
@@ -215,19 +216,19 @@ test('Banners: text over a speaker at the arena edge is moved into the picture',
   assert.equal(drawnAt(640), 640, 'centred banners stay put');
 });
 
-test('Stage identity: neighbouring early stages never share a floor or a monitor', () => {
+test('Stage identity: neighbouring early stages never share a room or a monitor', () => {
   const manager = new StageManager();
-  const floors = [];
+  const places = [];
   const monitors = [];
   for (let stage = 1; stage <= 17; stage++) {
     manager.loadStage(stage);
-    const key = stageFloorKey2D(manager);
-    if (STAGE_FLOORS_2D[manager.theme]) floors.push([stage, STAGE_FLOORS_2D[key]]);
+    places.push([stage, manager.theme]);
+    if (stage !== 10) assert.ok(isPlace(manager.theme), `stage ${stage} has a room of its own`);
     const monitor = getStoryMonitor(manager.theme, stage);
     if (monitor) monitors.push([stage, monitor]);
     assert.doesNotThrow(() => drawStageFloor2D(manager, createCanvasMock(), 0, -640, 640), `stage ${stage}`);
   }
-  for (const [name, list] of [['floor', floors], ['monitor', monitors]]) {
+  for (const [name, list] of [['place', places], ['monitor', monitors]]) {
     assert.ok(new Set(list.map(([, look]) => look)).size >= 12, `at least twelve ${name}s in the first 17 stages`);
     for (let i = 1; i < list.length; i++) {
       assert.notEqual(list[i][1], list[i - 1][1], `stages ${list[i - 1][0]} and ${list[i][0]} share a ${name}`);

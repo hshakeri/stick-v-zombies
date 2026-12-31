@@ -1,18 +1,21 @@
-// Our own places in 2D: The Drawing Vault (18), The Back Cover (19), The Updraft (20),
+// Our own places in 2D: the rooms of stages 1 to 9 and 11 to 17 (rooms2d_a.js, rooms2d_b.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.0';
 import { drawStar } from '../3d/js/place_tiles.js?v=1.1';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.3';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.4';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
-  drawPaperRolls, drawPaperSun, drawPile, drawPlatformFace, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
+  drawPaperRolls, drawPaperSun, drawPile, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
 } from '../3d/js/place_props.js?v=1.1';
+import { haze } from '../3d/js/room_props_a.js?v=1.0';
+import { drawFace } from '../3d/js/room_props_b.js?v=1.0';
+import { ISLAND, ROOMS_A } from './rooms2d_a.js?v=1.0';
+import { ROOMS_B } from './rooms2d_b.js?v=1.0';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
-const ISLAND = 980; // half the width of the ground on 19 and 20
 
 // --- 18 -------------------------------------------------------------------------
 const DOODLES = Object.freeze(['#b5764a', '#5d86a8', '#6f9a6a']);
@@ -443,7 +446,20 @@ function spill(c, r) {
 }
 
 // --- The rooms ---------------------------------------------------------------------
+/** Stages 1 to 9 and 11 to 17: a back wall, things, a haze behind the fight, the ground. */
+const ROOMS = { ...ROOMS_A, ...ROOMS_B };
+const roomPlaces = Object.fromEntries(Object.entries(ROOMS).map(([theme, room]) => [theme, {
+  ...room,
+  solid: true,
+  draw(c, r) {
+    room.back(c, r);
+    room.things(c, r);
+    haze(c, r.x0, r.x1, ...room.haze);
+    room.ground(c, r);
+  }
+}]));
 const PLACES = Object.freeze({
+  ...roomPlaces,
   drawing_vault: { draw: vault, solid: true, sky: [0, '#111b27', 1, '#1d2d3a'], sign: 'ARCHIVE://THE_DRAWING_VAULT — NOTHING IS EVER REALLY DELETED', ink: '#8dffb5' },
   back_cover: { draw: cover, solid: true, sky: [0, '#150b24', 0.6, '#2a1540', 1, '#3a1d4c'], sign: 'BOOK://THE_BACK_COVER — THERE ARE NO MORE PAGES', ink: '#f0c65a' },
   updraft: { draw: updraft, sky: [0, '#5fb4e8', 0.55, '#a9dcf2', 1, '#fbe3c0'], sign: 'SKY://THE_UPDRAFT — PLEASE MIND THE STRINGS', ink: '#1f5a80' },
@@ -456,6 +472,17 @@ export const isPlace = (theme) => Object.hasOwn(PLACES, theme);
 const NO_POOLS = Object.freeze([]);
 const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
 
+/** The paper under the mission (stages.drawCampaignSignal writes on it), so it reads on any wall. */
+function missionCard(c, stages, maxX, minY) {
+  const { mission, bossLabel, clue } = stages.campaignBeat;
+  const long = Math.max(mission.length + 11, bossLabel ? bossLabel.length + 10 : 0, clue ? clue.length + 9 : 0) * 7.25 + 26;
+  const high = clue ? 92 : bossLabel ? 71 : 50;
+  stages.signInk = INK;
+  c.save();
+  rect(c, maxX - 34 - long + 4, minY + 247, long, high, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
+  rect(c, maxX - 34 - long, minY + 243, long, high, 'rgba(255, 250, 240, 0.88)', 2.4, INK, 7);
+  c.restore();
+}
 /** Draws the room of one of our own places. False for every other theme. */
 export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   const place = PLACES[stages.theme];
@@ -474,6 +501,7 @@ export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   room.pools = stages.lavaHazards || NO_POOLS;
   if (room.x1 > room.x0) place.draw(c, room);
   c.restore();
+  if (stages.campaignBeat) missionCard(c, stages, maxX, minY);
   c.save();
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
@@ -490,10 +518,51 @@ export function drawPlacePlatform2D(c, theme, p, topY, t = 0) {
   if (!isPlace(theme)) return false;
   c.save();
   c.lineJoin = c.lineCap = 'round';
-  drawPlatformFace(c, theme, p.x - p.width / 2, topY, p.width, p.height, p, t);
+  drawFace(c, theme, p.x - p.width / 2, topY, p.width, p.height, p, t);
   c.restore();
   return true;
 }
+
+// --- The icons ---------------------------------------------------------------------------
+/** The files that lie on the desktop, as cards that can be read on any wall. False elsewhere. */
+export function drawPlaceIcons2D(c, theme, icons) {
+  if (!isPlace(theme)) return false;
+  c.save();
+  c.lineJoin = 'round';
+  for (let i = 0; i < icons.length; i++) {
+    const icon = icons[i];
+    let below = 0;
+    for (let k = 0; k < i; k++) if (icons[k].x === icon.x) below++;
+    const w = Math.max(60, icon.label.length * 5.8 + 14);
+    const y = Math.abs(icon.x) > 760 ? -250 - below * 72 : icon.y; // clear of the doors
+    rect(c, icon.x - w / 2 + 3, y - 38, w, 70, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
+    rect(c, icon.x - w / 2, y - 42, w, 70, '#fffaf0', 2.6, INK, 8);
+    word(c, icon.icon, icon.x, y - 14, '24px sans-serif', INK);
+    word(c, icon.label, icon.x, y + 16, "bold 10px 'Trebuchet MS', sans-serif", INK);
+  }
+  c.restore();
+  return true;
+}
+
+/** The windows nobody asked for, in ink. False elsewhere. */
+export function drawPlacePopups2D(c, theme, popups) {
+  if (!isPlace(theme)) return false;
+  c.save();
+  c.lineJoin = 'round';
+  for (const { x, y, width: w, height: h, title, msg } of popups) {
+    const x0 = x - w / 2;
+    const y0 = y - h / 2;
+    rect(c, x0 + 4, y0 + 5, w, h, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
+    rect(c, x0, y0, w, h, '#fffaf0', 3, INK, 7);
+    rect(c, x0, y0, w, 19, '#ff6b6b', 3, INK, 7);
+    word(c, title, x0 + 8, y0 + 10.5, 'bold 10px sans-serif', '#ffffff', 'left');
+    word(c, msg, x, y + 9, 'bold 11px sans-serif', INK);
+  }
+  c.restore();
+  return true;
+}
+/** What floats close to the camera takes the light of the room. Undefined elsewhere. */
+export const placeMotes = (theme) => ROOMS[theme]?.haze[0];
 
 // --- The distance -------------------------------------------------------------------------
 /** One blurred shape far behind the room. `ground` is where it stands. */
@@ -547,6 +616,22 @@ export const PLACE_DISTANCES = Object.freeze({
 // --- Craters ------------------------------------------------------------------------------------
 const hole = (voidTop, voidDeep, lipCol, strataUpper, strataMid, strataDeep) => Object.freeze({ voidTop, voidDeep, lipCol, strataUpper, strataMid, strataDeep });
 export const PLACE_CRATERS = Object.freeze({
+  desktop: hole('#1b3557', '#10213a', '#ffb02e', '#3f7fb5', '#2d5580', '#24476e'),
+  animate: hole('#3a2f4a', '#231b30', '#ff9d5c', '#fff8e6', '#8fd19a', '#5a4a6e'),
+  downloads: hole('#13343c', '#0a1f25', '#f2bd3e', '#4d5a72', '#8fa0b8', '#1f4a54'),
+  firewall: hole('#33171f', '#1c0b10', '#ff9d3e', '#a9b0c0', '#6e4450', '#5a3440'),
+  bsod: hole('#0b1445', '#060a28', '#cfe2ff', '#e8f1ff', '#3f74f0', '#14309a'),
+  recycle: hole('#3f6f5d', '#2a4c40', '#ffffff', '#fbfaf4', '#cfd6e4', '#6fae95'),
+  lava_core: hole('#2a080c', '#120307', '#ff8a22', '#8f7f96', '#54202e', '#2b1220'),
+  terminal: hole('#0a231d', '#051410', '#7ef0b8', '#f7efd2', '#b8ac82', '#123b31'),
+  virabot: hole('#3d1f3d', '#241124', '#ff7ab0', '#fbe9f3', '#a86c9c', '#6a3a68'),
+  command_realm: hole('#1d1138', '#100820', '#ffc62e', '#f6e6c4', '#c9a5e0', '#2f1d56'),
+  browser_glitch: hole('#221546', '#130b2a', '#ffb0d8', '#fdfaff', '#5b44a0', '#38246b'),
+  cloud_cache: hole('#9fb4ee', '#8aa1e2', '#ffffff', '#ffffff', '#c3d0f7', '#b9c8f4'),
+  root_gateway: hole('#33211a', '#1e130f', '#7fbf57', '#7fbf57', '#7a553d', '#5c3f2f'),
+  film_set: hole('#3c2a1e', '#251911', '#ff5a5f', '#d9b07c', '#8f6644', '#6b4a34'),
+  cat_archive: hole('#4c301b', '#2e1d10', '#f2cc5c', '#3f8f8a', '#a0683c', '#8a5a34'),
+  lucky_orb: hole('#4d2560', '#331842', '#fff6dc', '#ffc62e', '#94549f', '#7a3f8c'),
   drawing_vault: hole('#0d1720', '#060c12', '#e2b24a', '#4a6678', '#2f4353', '#1b2934'),
   back_cover: hole('#1a0d2a', '#0b0514', '#f0c65a', '#a02c45', '#f1e3bd', '#b7a273'),
   updraft: hole('#6fb6dc', '#4f98c4', '#ff7a59', '#ffffff', '#cde6f4', '#a8d2ea'),

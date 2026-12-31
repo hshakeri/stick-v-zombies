@@ -1,8 +1,8 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=11.6';
+import { strikeTime } from '../../js/entities/stickman.js?v=11.7';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
 import { drawDoor } from './doorman.js?v=1.0';
-import { getVoxelTexture } from './textures3d.js?v=11.7';
+import { getVoxelTexture } from './textures3d.js?v=11.8';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
 
 export const SHOULDER_Y = 1.60;
@@ -187,7 +187,7 @@ export function buildVoxelWeaponMesh(weaponType) {
 
     group.add(hilt, blade, core);
   } else if (weaponType === 'toolbar_staff') {
-    // Agent's Adobe/Media UI Toolbar Staff (AvA Season 3)
+    // Agent's toolbar staff
     const barMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.25 });
     const glowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     const pauseMat = new THREE.MeshBasicMaterial({ color: 0xffffff });

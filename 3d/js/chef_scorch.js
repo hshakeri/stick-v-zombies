@@ -16,18 +16,18 @@
 // waves his ladle and offers everyone soup.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.6';
-import { audio } from '../../js/engine/audio.js?v=11.6';
-import { speech3d as speech } from './speech3d.js?v=12.7';
-import { combat } from '../../js/systems/combat.js?v=11.6';
-import { FACING_DEADZONE } from './crowd_motion.js?v=2.8';
+import { particles } from '../../js/engine/particles.js?v=11.7';
+import { audio } from '../../js/engine/audio.js?v=11.7';
+import { speech3d as speech } from './speech3d.js?v=12.8';
+import { combat } from '../../js/systems/combat.js?v=11.7';
+import { FACING_DEADZONE } from './crowd_motion.js?v=2.9';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=3.2';
+} from './boss_motion.js?v=3.3';
 
 const LEFT = -960;
 const RIGHT = 960;

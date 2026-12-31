@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVE_DEFINITIONS as moves, Player } from '../js/entities/player.js?v=11.6';
-import { combat } from '../js/systems/combat.js?v=11.6';
+import { MOVE_DEFINITIONS as moves, Player } from '../js/entities/player.js?v=11.7';
+import { combat } from '../js/systems/combat.js?v=11.7';
 import {
   ComboCam, COMBO_SUBJECT_TARGET, wrapComboFinisher, installComboCamHooks,
   getComboCamFrame2D, getComboCamPose3D, beginComboCamFrame2D, endComboCamFrame2D
-} from '../3d/js/combo_cam.js?v=2.9';
+} from '../3d/js/combo_cam.js?v=3.0';
 
 function setup({ boss = false, blocked = false, x = 76, reducedMotion = false } = {}) {
   combat.combo = 3;

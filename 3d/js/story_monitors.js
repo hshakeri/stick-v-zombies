@@ -461,7 +461,7 @@ export const STORY_MONITORS = Object.freeze({
   cloud_cache: { back: '#3f7cab', frame: 0xdff3ff, air: 0x2f658f, title: '#ffffff', paint: cloudCache },
   root_gateway: { back: '#05130c', frame: 0x1c3a2c, air: 0x04110b, title: '#37ff80', paint: rootGateway },
   film_set: { back: '#2a1626', frame: 0x5a2436, air: 0x1c1224, title: '#ffb58a', paint: filmSet },
-  giant_cat: { back: '#2b1710', frame: 0x6d4022, air: 0x22130b, title: '#ffcf96', paint: giantCat },
+  cat_archive: { back: '#2b1710', frame: 0x6d4022, air: 0x22130b, title: '#ffcf96', paint: giantCat },
   lucky_orb: { back: '#331a49', frame: 0xc8951a, air: 0x21112d, title: '#ffe06b', paint: luckyOrb },
   ...PLACE_WALLS,
   zero_day: { back: '#060a14', frame: 0x0b2b38, air: 0x060a14, title: '#67e8f9', paint: zeroDay },
@@ -470,7 +470,6 @@ export const STORY_MONITORS = Object.freeze({
 
 /** The story monitor for a stage, or null when the theme has a landscape of its own. */
 export function getStoryMonitor(theme, stage = 0) {
-  if (theme === 'film_set' && stage === 16) return STORY_MONITORS.giant_cat;
   return STORY_MONITORS[theme] || null;
 }
 

@@ -7,22 +7,22 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.6';
-import { installArsenal } from '../3d/js/arsenal.js?v=1.7';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.7';
+import { installArsenal } from '../3d/js/arsenal.js?v=1.8';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=14.0';
+} from '../3d/js/campaign3d.js?v=14.1';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=3.1';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.6';
-import { Zombie } from '../js/entities/zombies.js?v=11.6';
+} from '../3d/js/chef_scorch.js?v=3.2';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.7';
+import { Zombie } from '../js/entities/zombies.js?v=11.7';
 import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.1';
-import { drawChefScorch2D } from './chef2d.js?v=1.4';
+import { drawChefScorch2D } from './chef2d.js?v=1.5';
 
 let installed2DBosses = false;
 
@@ -50,7 +50,7 @@ export function install2DBossAndWeaponRenderers() {
     ctx.rotate(angle);
 
     if (weaponType === 'toolbar_staff') {
-      // Agent's Adobe UI Toolbar Staff
+      // Agent's toolbar staff
       ctx.fillStyle = '#0f172a';
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;

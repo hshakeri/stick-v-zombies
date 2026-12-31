@@ -8,9 +8,9 @@ import {
   getHazardBurnTopY,
   isOpenEdgeTheme
 } from '../3d/js/physics3d.js?v=11.3';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.7';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.1';
-import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.2';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.8';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.2';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.3';
 import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
 import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.4';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
@@ -206,55 +206,6 @@ export function drawSketchBlocksVoxel2D(ctx, sketchBlocks, stageTime = 0) {
 }
 
 // ----------------------------------------------------------------------------
-// Floating Island Underside & Cliff Helper
-// ----------------------------------------------------------------------------
-export function drawFloatingIslandBody2D(ctx, groundY, topFill, bodyFill, trimStroke, stageTime = 0) {
-  const halfX = ISLAND_FLOOR_BOUNDS.halfX; // 980
-  ctx.save();
-
-  // Tapered craggy floating island cliff mass below groundY
-  ctx.fillStyle = bodyFill;
-  ctx.beginPath();
-  ctx.moveTo(-halfX, groundY);
-  ctx.lineTo(halfX, groundY);
-  ctx.lineTo(halfX - 48, groundY + 75);
-  ctx.lineTo(halfX - 190, groundY + 150);
-  ctx.lineTo(420, groundY + 215);
-  ctx.lineTo(140, groundY + 250);
-  ctx.lineTo(0, groundY + 285);
-  ctx.lineTo(-160, groundY + 245);
-  ctx.lineTo(-450, groundY + 210);
-  ctx.lineTo(-halfX + 180, groundY + 145);
-  ctx.lineTo(-halfX + 45, groundY + 72);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = trimStroke;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Top turf / stone cap strip spanning [-980, +980]
-  ctx.fillStyle = topFill;
-  ctx.fillRect(-halfX, groundY - 4, halfX * 2, 22);
-  ctx.strokeStyle = trimStroke;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-halfX, groundY);
-  ctx.lineTo(halfX, groundY);
-  ctx.stroke();
-
-  // Subtle void-drop edge beacons at x = -980 and x = +980 (constant colour + globalAlpha,
-  // so the pulse builds no colour string per frame)
-  const pulse = 0.45 + Math.sin(stageTime * 5) * 0.25;
-  ctx.globalAlpha *= pulse;
-  ctx.fillStyle = '#fbbf24';
-  ctx.fillRect(-halfX - 4, groundY - 22, 8, 22);
-  ctx.fillRect(halfX - 4, groundY - 22, 8, 22);
-
-  ctx.restore();
-}
-
-// ----------------------------------------------------------------------------
 // Floor hazard pool cues (Stage 7 / Stage 18 lava, Stage 27 Ichor)
 // ----------------------------------------------------------------------------
 // None of these use shadowBlur, so they survive every quality tier and crowded
@@ -334,83 +285,6 @@ export function drawHazardPoolCues2D(ctx, hazard, baseY, liquidTopY, style, t = 
   ctx.fillStyle = caps[Math.round(intensity * (caps.length - 1))];
   ctx.fillRect(ix - 4, postTop, 4, 3);
   ctx.fillRect(ix + w, postTop, 4, 3);
-}
-
-// ----------------------------------------------------------------------------
-// Stage 7 (Lava Core): Lava Sea & Glowing Lava Hazard Pools
-// ----------------------------------------------------------------------------
-export function drawLavaCoreFeatures2D(stageManager, ctx, groundY) {
-  const t = stageManager.stageTime || 0;
-  const halfX = ISLAND_FLOOR_BOUNDS.halfX;
-  const seaMinX = stageManager.bounds.minX - 1600;
-  const seaMaxX = stageManager.bounds.maxX + 1600;
-
-  ctx.save();
-
-  // 1. Deep Bubbling Lava Sea below the basalt bridge Island
-  const lavaTop = groundY + 135;
-  ctx.fillStyle = '#991b1b';
-  ctx.fillRect(seaMinX, lavaTop, seaMaxX - seaMinX, 900);
-  ctx.fillStyle = '#ea580c';
-  ctx.fillRect(seaMinX, lavaTop, seaMaxX - seaMinX, 42);
-
-  ctx.fillStyle = '#facc15';
-  for (let i = -18; i <= 18; i++) {
-    const wx = i * 145 + Math.sin(t * 2.2 + i) * 24;
-    const wy = lavaTop + 6 + Math.cos(t * 3.4 + i * 1.7) * 4;
-    ctx.fillRect(wx - 42, wy, 84, 7);
-  }
-
-  // Open lava sea channels immediately outside the island cliffs (|x| > 980)
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(seaMinX, groundY + 18, (-halfX) - seaMinX, lavaTop - groundY);
-  ctx.fillRect(halfX, groundY + 18, seaMaxX - halfX, lavaTop - groundY);
-
-  // basalt bridge Bridge Island (-980..+980)
-  drawFloatingIslandBody2D(ctx, groundY, '#581c28', '#2b1019', '#fb923c', t);
-
-  // 2. Floor Lava Hazard Pools (x = -360, x = +360)
-  const hazards = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
-  // Glow follows the governor tier only (not the enemy count), so it never flickers
-  const glowOn = !((stageManager.qualityTier2D || 0) >= 1);
-  for (let i = 0; i < hazards.length; i++) {
-    const h = hazards[i];
-    if (!h) continue;
-    const width = h.width || 160;
-    const hw = width * 0.5;
-    const lx = h.x - hw;
-    const baseY = h.y || groundY;
-    const ly = baseY - 6;
-
-    // Ink-stone basin lip
-    ctx.fillStyle = '#18181b';
-    ctx.fillRect(lx - 6, ly - 2, width + 12, 22);
-
-    // Molten magma fill (the only blurred draw per pool, tier 0 only)
-    ctx.shadowColor = '#f97316';
-    ctx.shadowBlur = glowOn ? 16 : 0;
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(lx, ly + 2, width, 14);
-    ctx.shadowBlur = 0;
-
-    // Bright convection veins
-    const shift = Math.sin(t * 5 + i * 2) * 14;
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(lx + 16 + shift, ly + 4, 38, 6);
-    ctx.fillRect(lx + width - 58 - shift * 0.7, ly + 6, 34, 5);
-
-    // Burn-band column, meniscus and edge posts (blur-free, every tier)
-    drawHazardPoolCues2D(ctx, h, baseY, ly + 2, HAZARD_POOL_STYLES_2D.lava, t, 0);
-
-    // Rising magma bubble
-    const pop = (t * 2.4 + i * 0.5) % 1;
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(h.x + Math.sin(t * 3 + i) * 28, ly + 4 - pop * 18, 4 * (1 - pop * 0.5), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.restore();
 }
 
 // ----------------------------------------------------------------------------
@@ -1379,7 +1253,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
   if (theme === 'dark_core') {
     ctx.save();
 
-    // 1. AvA 8 Outernet Sky Gradient (Cerulean Daylight -> Sunlit Horizon Mist)
+    // 1. The sky over the lake (Cerulean Daylight -> Sunlit Horizon Mist)
     const skyGrad = cachedVGradient2D(ctx, VGRAD_DARK_CORE_SKY, backdropMinY, groundY - 105);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(backdropMinX, backdropMinY, backdropMaxX - backdropMinX, (groundY - 100) - backdropMinY);
@@ -1478,7 +1352,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     ctx.fillStyle = '#22c55e';
     ctx.fillRect(245, rightCliffTop, 775, 10);
 
-    // The Dark Lord's Wrecked Wooden Cliffside Shack (from AvA 8 Opening Clash!)
+    // The Dark Lord's Wrecked Wooden Cliffside Shack
     const shackX = 450;
     const shackBaseY = rightCliffTop + 2;
     ctx.fillStyle = '#78350f';
@@ -1622,7 +1496,7 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     return true;
   }
 
-  // Stages 18 to 22, 25 and 26: the places
+  // Stages 1 to 9, 11 to 22, 25 and 26: our own places
   if (drawPlaceRoom2D(ctx, stageManager, groundY, (sky) => paintFullVoid(cachedVGradient2D(ctx, sky, minY, groundY)), onSkyPainted)) {
     const pools = stageManager.lavaHazards || EMPTY_HAZARDS_2D;
     for (let i = 0; i < pools.length; i++) drawHazardPoolCues2D(ctx, pools[i], groundY, groundY - 8, HAZARD_POOL_STYLES_2D.lava, t, 0);
@@ -2019,7 +1893,7 @@ export function drawCustomStagePlatforms2D(stageManager, ctx, platforms) {
         ctx.fillRect(cx, topY + 3, 12, 4);
       }
     } else if (theme === 'dark_core') {
-      // AvA 8 Showdown Lake: Craggy Outernet Canyon Ledges & Vira-Ruptured Floating Boulders
+      // Showdown Lake: craggy canyon Ledges & Vira-Ruptured Floating Boulders
       const isRupturedSlab = Boolean(p.axis);
       ctx.fillStyle = isRupturedSlab ? '#1e293b' : '#334155';
       ctx.strokeStyle = isRupturedSlab ? '#ff1744' : '#0f172a';
@@ -2127,27 +2001,6 @@ export function drawGroundCraters2D(ctx, groundHoles, groundY = 0, theme = 'desk
     strataUpper = '#2e2438';
     strataMid = '#134e4a';
     strataDeep = '#130e1c';
-  } else if (theme === 'lava_core') {
-    voidTop = '#2a080c';
-    voidDeep = '#120307';
-    lipCol = '#f97316';
-    strataUpper = '#991b1b';
-    strataMid = '#7f1d1d';
-    strataDeep = '#31102f';
-  } else if (theme === 'cloud_cache') {
-    voidTop = '#0f2942';
-    voidDeep = '#081a2c';
-    lipCol = '#facc15';
-    strataUpper = '#e2e8f0';
-    strataMid = '#94a3b8';
-    strataDeep = '#475569';
-  } else if (theme === 'lucky_orb') {
-    voidTop = '#1f1605';
-    voidDeep = '#0c0802';
-    lipCol = '#facc15';
-    strataUpper = '#eab308';
-    strataMid = '#a16207';
-    strataDeep = '#422006';
   } else if (theme === 'video_studio') {
     lipCol = '#b9a5ff';
   } else if (theme === 'music_player') {

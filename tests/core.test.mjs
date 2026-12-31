@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=11.6';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.6';
+import { Camera } from '../js/engine/camera.js?v=11.7';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.7';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=11.6';
-import { AllyManager, allies } from '../js/entities/allies.js?v=11.6';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.6';
-import { H4C3R } from '../js/entities/h4c3r.js?v=11.6';
-import { KingOrange } from '../js/entities/king_orange.js?v=11.6';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.6';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.6';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.6';
-import { Zombie } from '../js/entities/zombies.js?v=11.6';
-import { weapons } from '../js/entities/weapons.js?v=11.6';
-import { combat } from '../js/systems/combat.js?v=11.6';
-import { SaveSystem, save } from '../js/systems/save.js?v=11.6';
-import { shop } from '../js/systems/shop.js?v=11.6';
-import { Game } from '../js/main.js?v=11.6';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.6';
+} from '../js/engine/speech.js?v=11.7';
+import { AllyManager, allies } from '../js/entities/allies.js?v=11.7';
+import { DarkLord } from '../js/entities/dark_lord.js?v=11.7';
+import { H4C3R } from '../js/entities/h4c3r.js?v=11.7';
+import { KingOrange } from '../js/entities/king_orange.js?v=11.7';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.7';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.7';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.7';
+import { Zombie } from '../js/entities/zombies.js?v=11.7';
+import { weapons } from '../js/entities/weapons.js?v=11.7';
+import { combat } from '../js/systems/combat.js?v=11.7';
+import { SaveSystem, save } from '../js/systems/save.js?v=11.7';
+import { shop } from '../js/systems/shop.js?v=11.7';
+import { Game } from '../js/main.js?v=11.7';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.7';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=11.6';
+} from '../js/systems/waves.js?v=11.7';
 
-const RELEASE_MODULE_VERSION = '11.6';
+const RELEASE_MODULE_VERSION = '11.7';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -2458,19 +2458,20 @@ test('stage environments are deterministic, two-layered, and capped at 24 motifs
   assert.equal(first.stageTime, 0);
 });
 
-test('the main PC uses Alan-era blue desktop cues', () => {
+test('the stages without a room of their own still paint themselves and leave the canvas as it was', () => {
   const manager = new StageManager();
-  manager.loadStage(1);
-  const fills = [];
-  const { context, calls } = createCanvasContextMock();
-  context.fillRect = (...args) => fills.push({ color: context.fillStyle, args });
-
-  manager.drawDesktopBackground(context, 0);
-
-  assert.ok(fills.some((entry) => entry.color === '#052b5f'), 'desktop needs the dark-navy wallpaper');
-  assert.equal(fills.filter((entry) => entry.color === 'rgba(190,235,255,.28)').length, 4,
-    'wallpaper needs four translucent Windows-style panes');
-  assert.equal(calls.save, calls.restore, 'desktop paint must not leak canvas state');
+  const looks = new Set();
+  for (const enter of [() => manager.loadStage(18), () => manager.enterTrophyRoom()]) {
+    enter();
+    const fills = [];
+    const { context, calls } = createCanvasContextMock();
+    context.fillRect = (...args) => fills.push({ color: context.fillStyle, args });
+    manager.drawDesktopBackground(context, 0);
+    assert.ok(fills[0].args[2] > manager.bounds.maxX - manager.bounds.minX, 'the backdrop reaches past both walls');
+    assert.equal(calls.save, calls.restore, 'the backdrop must not leak canvas state');
+    looks.add(fills[0].color);
+  }
+  assert.equal(looks.size, 2);
 });
 
 test('retry preserves progression and upgrades while clearing transient combat state', () => {
