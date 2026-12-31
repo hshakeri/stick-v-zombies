@@ -1,4 +1,14 @@
-const INK = '#1a1c2e';
+const edges = new Map();
+/** The line around a figure: ink, or a pale one around somebody who is nearly black. */
+function edgeOf(color) {
+  let edge = edges.get(color);
+  if (!edge) {
+	const n = parseInt(color.slice(1, 7), 16);
+	edge = (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 < 42 ? '#c9d3e6' : '#1a1c2e';
+	edges.set(color, edge);
+  }
+  return edge;
+}
 export class StickFigureRenderer {
   constructor(color = '#ff7700', strokeWidth = 5, scale = 1.0, isHollowHead = false) {
 	this.color = color;
@@ -51,7 +61,7 @@ export class StickFigureRenderer {
 	this.gear?.(ctx, bones, state, false);
 	// A line of ink around the whole figure keeps it readable on any wall; the glow is the ink's
 	if (alpha > 0.8) {
-	  this.drawBody(ctx, bones, pose, reveal, INK, this.strokeWidth + 5.5);
+	  this.drawBody(ctx, bones, pose, reveal, edgeOf(this.color), this.strokeWidth + 5.5);
 	  ctx.shadowBlur = 0;
 	}
 	this.drawBody(ctx, bones, pose, reveal, this.color, this.strokeWidth);
