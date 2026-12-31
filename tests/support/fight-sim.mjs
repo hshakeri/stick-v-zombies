@@ -396,7 +396,8 @@ function makeBot(kind, run) {
       const dx = target.x - player.x;
       const dist = Math.abs(dx);
       const reach = ENGAGE_GAP + (target.width || 60) * 0.35;
-      if (player.isAwakened && swing && dist > 40 && dist < 700) { // the beam reaches: stand and tap it
+      const level = !run.game.stageManager?.climbs || Math.abs((target.y || 0) - player.y) < 80; // on the same floor
+      if (player.isAwakened && swing && level && dist > 40 && dist < 700) { // the beam reaches: stand and tap it
         if ((dx > 0 ? 1 : -1) !== player.facing) input.actions[dx > 0 ? 'right' : 'left'] = true;
         if (this.attackTimer <= 0) {
           input.actions.attack = input.actions.attackPressed = true;

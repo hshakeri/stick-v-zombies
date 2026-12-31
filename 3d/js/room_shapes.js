@@ -301,6 +301,14 @@ function ride(e, d, dt, isPlayer) {
   if (Math.abs(e.x - d.x) > d.half || e.isGrounded || (isPlayer && e.diveKick) || (Number.isFinite(e.z) && Math.abs(e.z) > 170)) return false;
   const room = e.y - d.top;
   if (room < -30) return false;
+  if (!isPlayer) {
+    if ((e._dropped = (e._dropped || 0) - dt) > 0) return false;
+    if (room < 60) { // once up there it falls all the way
+      e._dropped = 1.8;
+      e.vx = Math.sign(e.x - d.x || 1) * 90;
+      return false;
+    }
+  }
   const want = room < 60 ? -40 : -DRAUGHT_SPEED * (isPlayer ? 1 : 0.86) - (isPlayer ? PLAYER_G : ENEMY_G) / 9; // against gravity
   e.vy += (want - e.vy) * Math.min(1, 9 * dt);
   if (isPlayer) {

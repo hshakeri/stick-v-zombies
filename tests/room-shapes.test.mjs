@@ -165,11 +165,15 @@ test('Draughts: they carry the player up again and again, and enemies only once 
   Object.assign(game.player, { x: d.x, y: -90, vy: -100, isGrounded: false });
   let top = 0;
   let high = 0;
-  seconds(1.2, () => { game.player.x = d.x; game.player.vx = 0; flies.x = walks.x = d.x; top = Math.min(top, game.player.y); high = Math.min(high, flies.y); });
+  let helpless = 0;
+  seconds(1.2, () => { if (flies._lofted && flies.stunTimer > 0) helpless++; game.player.x = d.x; game.player.vx = 0; flies.x = walks.x = d.x; top = Math.min(top, game.player.y); high = Math.min(high, flies.y); });
   assert.ok(top < -400, `the player rides up (${top.toFixed(0)})`);
   assert.ok(game.player.canDoubleJump);
-  assert.ok(high < -300 && flies.stunTimer > 0);
-  assert.equal(walks.y, 0);
+  assert.ok(high < -300 && helpless > 20, `${high.toFixed(0)}, ${helpless} frames`);
+  assert.equal(walks.y, 0, 'who has both feet on the ground stays there');
+  let low = -999;
+  seconds(2.2, () => { flies.x = d.x; low = Math.max(low, flies.y); });
+  assert.ok(low > -5, 'and then it falls all the way');
   assert.ok(DRAUGHT_SPEED < 580, 'slower than a jump');
 }));
 
