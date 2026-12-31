@@ -25,7 +25,7 @@ const toy = label => ({ type: 'toy', target: 1, label });
 // The first star is always a clear. Each star can be earned on a different run.
 const scenes = [
   ['Main Desktop', 'Someone stole the last frame. Now the dead keep getting up.', 'Move in close. Punch, kick, swing: use everything, then roll clear.', mix(3), guard(0)],
-  ['Animate Timeline', 'One bad frame runs backwards. Follow it to the download folder.', 'Let the runners come to you. Roll through a crawler’s dash.', answer(1), guard(15)],
+  ['Animation Timeline', 'One bad frame runs backwards. Follow it to the download folder.', 'Let the runners come to you. Roll through a crawler’s dash.', answer(1), guard(15)],
   ['Downloads', 'The file is called RESTORE.KEY. Someone cut it into three pieces.', 'Close in on spitters first. Step off the acid before it burns.', answer(2), guard(15)],
   ['Firewall', 'The first piece is behind the grid. The alarm already knows your name.', 'Wait for a laser to fade. Roll past the shields.', dodge(1), arena(2)],
   ['Blue Screen', 'A giant hand grips the first piece. Open it.', 'Roll as the fist lands. Strike when it lifts.', ending(), guard(25)],

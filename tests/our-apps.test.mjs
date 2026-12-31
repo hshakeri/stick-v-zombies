@@ -7,10 +7,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.4';
+import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.5';
 import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=2.9';
-import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.4';
-import { ROUTE } from '../3d/js/route.js?v=1.7';
+import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.5';
+import { ROUTE } from '../3d/js/route.js?v=1.8';
 import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.2';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));

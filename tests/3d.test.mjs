@@ -11,8 +11,8 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.1';
-import { paintPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
+import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.2';
+import { paintPlaceTile } from '../3d/js/place_tiles.js?v=1.2';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { placeLife } from '../3d/js/place_life.js?v=1.4';
 import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.0';
@@ -1054,11 +1054,12 @@ test('Tier 2 [F4.4] Extreme Altitude and Depth: converts high/low coordinates li
 });
 
 test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps valid and fallback themes', () => {
-  assert.equal(getThemeFloorTextureKey('desktop'), 'desktop_floor');
-  assert.equal(getThemeFloorTextureKey('lava_core'), 'ember_rock');
+  assert.equal(getThemeFloorTextureKey('desktop'), 'taskbar_floor');
+  assert.equal(getThemeFloorTextureKey('lava_core'), 'slag_floor');
   assert.equal(getThemeFloorTextureKey('back_cover'), 'cover_cloth');
-  assert.equal(getThemeFloorTextureKey('film_set'), 'stage_boards');
-  assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'desktop_floor', 'fallback must be desktop_floor');
+  assert.equal(getThemeFloorTextureKey('film_set'), 'studio_floor');
+  assert.equal(getThemeFloorTextureKey('cat_archive'), 'carpet_floor');
+  assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'zero_day_floor', 'the floor of the only stage without a landscape');
   assert.equal(getThemeFloorTextureKey('desktop', true), 'white_void_floor', 'white void override');
 });
 

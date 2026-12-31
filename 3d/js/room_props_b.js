@@ -1,7 +1,7 @@
 // The things that stand in the rooms of stages 11 to 17, and the fronts of their platforms.
 // See room_props_a.js, which has the first nine and the helpers.
-import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.0';
-import { drawPaperCloud, drawPlatformFace } from './place_props.js?v=1.1';
+import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
+import { drawPaperCloud, drawPlatformFace } from './place_props.js?v=1.2';
 import { FACES_A, TAU, TOP, comic, plain, plank, ropes } from './room_props_a.js?v=1.0';
 
 // --- 11 Command Realm -------------------------------------------------------------------------

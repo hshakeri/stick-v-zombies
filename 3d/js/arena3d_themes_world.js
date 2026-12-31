@@ -781,10 +781,7 @@ export const WORLD_THEME_BUILDERS = {
       return;
     }
 
-    const texKey = theme === 'lava_core' ? 'ink_stone'
-      : (theme === 'command_realm' || theme === 'trophy' ? 'gold_bars'
-      : (theme === 'lucky_orb' ? 'gift_wrap'
-      : (theme === 'film_set' ? this.currentFloorKey : getThemeFloorTextureKey(theme))));
+    const texKey = theme === 'trophy' ? 'gold_bars' : getThemeFloorTextureKey(theme);
     const blockMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, 1, 4),
       roughness: 0.55

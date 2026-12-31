@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { DOOR_LIES, dropDoor } from '../3d/js/doorman.js?v=1.0';
+import { DOOR_LIES, dropDoor } from '../3d/js/doorman.js?v=1.1';
 import { Zombie } from '../js/entities/zombies.js?v=11.7';
 import { projectiles } from '../js/entities/projectiles.js?v=11.7';
 import { enforceWindupCap, isWindingUp } from '../3d/js/game_feel.js?v=3.9';

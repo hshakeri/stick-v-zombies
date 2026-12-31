@@ -15,7 +15,7 @@
 // Like the rest of the feel layer this wraps the core instead of editing it,
 // and it allocates nothing per frame: an enemy's state is scalars on the enemy.
 // ============================================================================
-import { drawDoorman, dropDoor } from './doorman.js?v=1.0';
+import { drawDoorman, dropDoor } from './doorman.js?v=1.1';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
 import { audio } from '../../js/engine/audio.js?v=11.7';
 import { particles } from '../../js/engine/particles.js?v=11.7';

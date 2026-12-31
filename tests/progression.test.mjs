@@ -19,7 +19,7 @@ const { Camera } = await import('../js/engine/camera.js?v=11.7');
 const { H4C3R } = await import('../js/entities/h4c3r.js?v=11.7');
 const { Player } = await import('../js/entities/player.js?v=11.7');
 const { drawStageFloor2D } = await import('../2d/floors2d.js?v=1.3');
-const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.4');
+const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.5');
 const { isPlace } = await import('../2d/places2d.js?v=1.3');
 
 const STEP = 1 / 60;

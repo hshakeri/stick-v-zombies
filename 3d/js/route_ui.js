@@ -1,11 +1,11 @@
 import { CARD_AFTER, firstLesson } from './first_lesson.js?v=1.1';
-import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.7';
+import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.8';
 import { bestCounter, stageLog } from './choices.js?v=1.8';
 import { StageRules } from './stage_rules.js?v=1.7';
 import { outline } from './outline.js?v=1.7';
 import { showStageCard } from './daily_ui.js?v=1.7';
 import { chapterArt } from './route_art.js?v=1.0';
-import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.7';
+import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.8';
 import { Encore, ENCORES } from './encore.js?v=1.1';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.1';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.1';

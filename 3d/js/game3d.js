@@ -22,7 +22,8 @@ import {
   to3DY,
   to3DZ
 } from './arena3d.js?v=14.2';
-import { getStoryMonitor } from './story_monitors.js?v=1.4';
+import { getStoryMonitor } from './story_monitors.js?v=1.5';
+import { PLACE_LOOKS } from './place_looks.js?v=1.2';
 import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=2.3';
 import {
   filterPlatformsForEntity,
@@ -164,10 +165,10 @@ import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
 import { lastPage } from './last_page.js?v=1.0';
-import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.1';
-import { DOOR_LIES } from './doorman.js?v=1.0';
+import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.2';
+import { DOOR_LIES } from './doorman.js?v=1.1';
 import { guardPicture } from './lost_picture.js?v=1.0';
-import { DoorSign } from './stage_logos.js?v=1.7';
+import { DoorSign } from './stage_logos.js?v=1.8';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.1';
 import { OcclusionFader } from './occlusion_fade.js?v=1.2';
@@ -246,10 +247,7 @@ const _waveLaneProbe = { z: 0 };
 const _waveLanePlatforms = [];
 // Per-theme sky/fog colour and fog density (denser fog in caves gives the arena depth).
 const THEME_BG_HEX = {
-  bsod: 0x002b7a,
-  lava_core: 0x220c12,
   dark_core: 0x0c4a6e,
-  command_realm: 0x1f1105,
   ice_caves: 0x082038,
   desert_pyramid: 0x241608,
   the_sift: 0x0a2e38,
@@ -4600,10 +4598,10 @@ export class Game3D {
       if (theme === 'the_sift') {
         this.applySiftTideAtmosphere3D();
       } else {
-        const bgHex = THEME_BG_HEX[theme] || getStoryMonitor(theme, this.stageManager.currentStage)?.air || 0x0b1528;
+        const bgHex = THEME_BG_HEX[theme] || getStoryMonitor(theme)?.air || 0x0b1528;
         this.scene.background.setHex(bgHex);
         this.scene.fog.color.setHex(bgHex);
-        this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? DEFAULT_FOG_DENSITY;
+        this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? PLACE_LOOKS[theme]?.fog ?? DEFAULT_FOG_DENSITY;
       }
     }
     if (this._tideLit && (this.stageManager.theme !== 'the_sift' || voidBlend > 0.2)) this.resetTideLighting3D();

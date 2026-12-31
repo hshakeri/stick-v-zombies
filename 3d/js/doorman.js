@@ -1,7 +1,7 @@
 // The Doorman: a heavy who took the door along that he never let anybody through. In 2D he
 // is drawn here; models3d.js builds him from the same drawing. How he fights, and that a
 // weapon takes the door off him, is in fight_questions.js.
-import { INK, at, disc, rect, word } from './pen.js?v=1.0';
+import { INK, at, disc, rect, word } from './pen.js?v=1.1';
 
 export const DOOR_LIES = 2.6; // s a broken door stays on the floor
 const FADE = 0.5;

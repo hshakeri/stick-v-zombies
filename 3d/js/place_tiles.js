@@ -1,8 +1,9 @@
 // The blocks and floors: smooth drawings on a 64 x 64 field, shared by the 2D sprites and
-// the 3D textures. The general ones are in block_tiles.js; here are those of the six
-// places, and the loose things of The Spillover.
-import { BLOCK_PALETTES, BLOCK_TILES } from './block_tiles.js?v=1.0';
-import { INK, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.0';
+// the 3D textures. The general ones are in block_tiles.js, the ground of stages 1 to 17 in
+// room_tiles.js; here are those of the six places, and the loose things of The Spillover.
+import { BLOCK_PALETTES, BLOCK_TILES } from './block_tiles.js?v=1.1';
+import { ROOM_TILES } from './room_tiles.js?v=1.0';
+import { INK, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 
 const FILES = Object.freeze({
   folder(c) {
@@ -62,6 +63,7 @@ function grain(c, base, dark, light) {
 
 const TILES = Object.freeze({
   ...BLOCK_TILES,
+  ...ROOM_TILES,
   vault_drawers(c) {
     rect(c, 0, 0, 64, 64, '#22333f');
     for (const y of [2, 34]) {

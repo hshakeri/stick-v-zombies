@@ -7,7 +7,7 @@ import { SaveSystem } from '../js/systems/save.js?v=11.7';
 import { Player } from '../js/entities/player.js?v=11.7';
 import { CampaignRoute } from '../3d/js/route_ui.js?v=2.7';
 import { ENCORES } from '../3d/js/encore.js?v=1.1';
-import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.7';
+import { ROUTE, entry, totalStars } from '../3d/js/route.js?v=1.8';
 
 test('a close-up releases near a hot pool or live laser without changing combat time', () => {
   function shot(stage, x = 0) {

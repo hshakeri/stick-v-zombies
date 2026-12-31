@@ -6,7 +6,7 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import { SIFT_TIDES } from './stage_toy_fx.js?v=2.8';
-import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.4';
+import { APPS, APP_INK as INK, APP_PAPER as PAPER, drawEye, drawHourglass, drawPlug, drawTowerChart, drawWordmark } from './our_apps.js?v=1.5';
 
 const SCREEN_CHART = Object.freeze([88, 128, 104, 150]);
 function fill(ctx, x, y, w, h, color) {

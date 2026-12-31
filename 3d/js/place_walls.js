@@ -1,9 +1,11 @@
 // The far wall of each of our own places on the big 3D screen (story_monitors.js adds the
 // heading). The camera mostly sees the lower half, so that is where things stand.
-import { INK, at, cells, chance, disc, glow, line, rect, word } from './pen.js?v=1.0';
+import { INK, at, cells, chance, disc, forgetSheets, glow, line, rect, word } from './pen.js?v=1.1';
+import { ROOMS_A } from './rooms_a.js?v=1.0';
+import { ROOMS_B } from './rooms_b.js?v=1.0';
 import {
   drawCrayonSun, drawCrayonTree, drawClockTree, drawCounter, drawDandelionHead, drawGlassHedge, drawHouse, drawLamp, drawMarble, drawMoon, drawPaperCloud, drawPaperPlane, drawPile, drawSpool, village
-} from './place_props.js?v=1.1';
+} from './place_props.js?v=1.2';
 
 function sky(c, w, h, ...stops) {
   const g = c.createLinearGradient?.(0, 0, 0, h);
@@ -102,11 +104,25 @@ const WALLS = Object.freeze({
     word(c, 'My pict', 266, 330, 'bold 14px sans-serif', '#d8ccf4');
   }
 });
+const ROOMS = { ...ROOMS_A, ...ROOMS_B };
+// The screen is 63.6 by 21.4 units with the floor half a unit up; 34 units of a drawing make one.
+const WIDE = 63.6 * 34;
+const HIGH = 21.4 * 34;
+const deepRoom = Object.freeze({ t: 2, x0: -WIDE / 2, x1: WIDE / 2, tier: 0, calm: true, deep: true, pools: Object.freeze([]), sees: () => true });
+/** The back wall of a room of stages 1 to 17, without what stands in front of it. */
+function roomWall(c, w, h, room) {
+  sky(c, w, h, ...room.sky.filter((v) => typeof v === 'string'));
+  c.translate(w / 2, h - h / 21.4 / 2);
+  c.scale(w / WIDE, h / HIGH);
+  room.back(c, deepRoom);
+}
 export function paintPlaceWall(theme) {
   return (c, w, h) => {
     c.save();
     c.lineJoin = c.lineCap = 'round';
-    WALLS[theme](c, w, h);
+    if (ROOMS[theme]) roomWall(c, w, h, ROOMS[theme]);
+    else WALLS[theme](c, w, h);
     c.restore();
+    forgetSheets(); // painted once, on a screen that keeps it
   };
 }

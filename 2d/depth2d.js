@@ -13,7 +13,7 @@
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
 import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.3';
-import { APPS } from '../3d/js/our_apps.js?v=1.4';
+import { APPS } from '../3d/js/our_apps.js?v=1.5';
 
 const AJAR_TABS = APPS[29].accents;
 

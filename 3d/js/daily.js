@@ -11,7 +11,7 @@ import { combat } from '../../js/systems/combat.js?v=11.7';
 import { shop } from '../../js/systems/shop.js?v=11.7';
 import { PERK_PAIRS, bestCounter, stageLog } from './choices.js?v=1.8';
 import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=14.4';
-import { ROUTE } from './route.js?v=1.7';
+import { ROUTE } from './route.js?v=1.8';
 import { RULES } from './rule_book.js?v=1.7';
 
 /** One stage of each group, in this order. The last is a boss. */

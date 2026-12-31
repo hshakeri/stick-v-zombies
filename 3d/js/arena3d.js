@@ -41,13 +41,13 @@ import {
 } from './arena3d_shared.js?v=2.8';
 import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.8';
 import { PLACE_BUILDERS } from './places3d.js?v=1.3';
-import { PLACE_LOOKS } from './place_looks.js?v=1.1';
+import { PLACE_LOOKS } from './place_looks.js?v=1.2';
 import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=2.9';
 import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=2.9';
 import { placeLife } from './place_life.js?v=1.4';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.4';
-import { drawWallBand } from './stage_logos.js?v=1.7';
-import { lidAt } from './our_apps.js?v=1.4';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.5';
+import { drawWallBand } from './stage_logos.js?v=1.8';
+import { lidAt } from './our_apps.js?v=1.5';
 
 export {
   WORLD_TO_3D,
@@ -392,13 +392,13 @@ export class Arena3DBuilder {
     const sm = stageManager || this.stageManager;
     const theme = themeOverride || sm?.theme || 'desktop';
     // Stage 16 shares the Film Set theme but plays out on the cat's wooden desk.
-    const floorKey = theme === 'film_set' && sm?.currentStage === 16 ? 'desk_boards' : getThemeFloorTextureKey(theme, false);
+    const floorKey = getThemeFloorTextureKey(theme, false);
     const look = PLACE_LOOKS[theme];
     const floorW = 62;
     const floorD = 26;
 
     // The wall frame belongs to the stage's own world.
-    this.monitorFrame?.material?.color?.setHex(getStoryMonitor(theme, sm?.currentStage)?.frame ?? 0x0f172a);
+    this.monitorFrame?.material?.color?.setHex(getStoryMonitor(theme)?.frame ?? 0x0f172a);
 
     // Hide PC monitor stand neck when inside non-desktop biomes & Rocket Corp exteriors/facilities
     if (this.standNeck) {
@@ -412,12 +412,11 @@ export class Arena3DBuilder {
 
     // 1. Voxel Arena Floor + Sub-floor Strata (dynamically sliceable for craters)
     const subTexKey = look ? look.sub
-      : (theme === 'lava_core' ? 'ink_stone'
       : (theme === 'ice_caves' ? 'singing_ice'
       : (theme === 'desert_pyramid' ? 'sun_brick'
       : (theme === 'the_sift' ? 'siftite_ore'
       : (theme === 'dark_core' ? 'slate_tiles'
-      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron'))))));
+      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron')))));
     this.currentTheme = theme;
     this.currentFloorKey = floorKey;
     this.currentSubTexKey = subTexKey;
@@ -605,24 +604,8 @@ export class Arena3DBuilder {
   }
 
   getThemeAccentColor(theme) {
-    if (theme === 'film_set' && this.stageManager?.currentStage === 16) return 0xffa04d;
     return {
-      desktop: 0x38bdf8,
-      animate: 0xff7700,
-      downloads: 0x2ecc71,
-      firewall: 0xff3344,
-      bsod: 0x60a5fa,
-      recycle: 0x4db6ac,
-      lava_core: 0xff682c,
-      terminal: 0x4ade80,
-      virabot: 0xf43f5e,
       dark_core: 0x38bdf8,
-      command_realm: 0xffb340,
-      browser_glitch: 0x38bdf8,
-      cloud_cache: 0x7dd3fc,
-      root_gateway: 0x22c55e,
-      film_set: 0xff9a6b,
-      lucky_orb: 0xfacc15,
       ice_caves: 0x38bdf8,
       desert_pyramid: 0xf59e0b,
       the_sift: 0x2dd4bf,
@@ -838,8 +821,6 @@ export class Arena3DBuilder {
     const group = new THREE.Group();
     const look = PLACE_LOOKS[theme];
     const texKey = look ? (isMoving ? look.moving : look.platform)
-      : theme === 'command_realm' ? 'gold_bars'
-      : (theme === 'lava_core' ? 'ink_stone'
       : (theme === 'ice_caves' ? (isMoving ? 'singing_ice' : 'ice_cube')
       : (theme === 'desert_pyramid' ? (isMoving ? 'sun_brick' : 'sand_brick')
       : (theme === 'the_sift' ? (isMoving ? 'sift_wood' : 'siftite_ore')
@@ -848,8 +829,7 @@ export class Arena3DBuilder {
       : (theme === 'music_player' ? 'music_player_floor'
       : (theme === 'slides' ? 'slides_floor'
       : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
-      : (theme === 'lucky_orb' ? 'gift_wrap'
-      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron')))))))))));
+      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron')))))))));
 
     const bodyMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, Math.max(2, Math.round(w / 2)), 2),
@@ -953,7 +933,9 @@ export class Arena3DBuilder {
   createErrorPopupMesh(pop) {
     const w = pop.width * WORLD_TO_3D;
     const h = pop.height * WORLD_TO_3D;
-    const tex = makeTextSignTexture(pop.title, pop.msg, '#ece9d8', '#0055ea', '#111827');
+    const tex = PLACE_LOOKS[this.currentTheme]
+      ? makeTextSignTexture(pop.title, pop.msg, '#fffaf0', '#e2574c', '#1a1c2e')
+      : makeTextSignTexture(pop.title, pop.msg, '#ece9d8', '#0055ea', '#111827');
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 });
     const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.45), mat);
     box.castShadow = true;
@@ -962,6 +944,7 @@ export class Arena3DBuilder {
 
   createDesktopIconTotem(icon, accentHex) {
     const group = new THREE.Group();
+    if (this.buildPlaceCard(group, icon)) return group;
     const tex = makeTextSignTexture(icon.icon || '▣', icon.label, '#0f172a', '#38bdf8', icon.color || '#ffffff');
     const cube = new THREE.Mesh(
       new THREE.BoxGeometry(2.1, 1.8, 0.5),
@@ -1171,7 +1154,7 @@ export class Arena3DBuilder {
       drawStoryMonitor(ctx, w, h, sm, keyPieces);
     }
     // The app stages keep their own footers: they are part of the joke.
-    if (!whiteVoid && !sm.isTrophyRoom && (sm.currentStage < 28 || sm.currentStage > 30)) drawWallBand(ctx, w, h, sm.currentStage);
+    if (!whiteVoid && !sm.isTrophyRoom && (sm.currentStage < 28 || sm.currentStage > 30)) drawWallBand(ctx, w, h, sm.currentStage, PLACE_LOOKS[sm.theme]?.skirt);
 
     ctx.restore();
     this.monitorTexture.needsUpdate = true;

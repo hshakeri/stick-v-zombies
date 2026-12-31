@@ -8,7 +8,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture } from './textures3d.js?v=11.8';
 import { StickRig3D } from './models3d.js?v=13.2';
-import { APPS, APP_INK, APP_PAPER } from './our_apps.js?v=1.4';
+import { APPS, APP_INK, APP_PAPER } from './our_apps.js?v=1.5';
 import {
   makeTextSignTexture
 } from './arena3d_shared.js?v=2.8';

@@ -1,7 +1,7 @@
 // The things that stand in our own places, drawn once for everybody: the 2D rooms
 // (2d/places2d.js), the 3D wall screens and the painted parts of the 3D scenery
 // (places3d.js). Unless it says otherwise, a thing stands with its foot at (0, 0).
-import { INK, PAPER, at, chance, disc, glow, line, poly, rect, shape, stamp, word } from './pen.js?v=1.0';
+import { INK, PAPER, at, chance, disc, glow, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
 
 const TAU = Math.PI * 2;
 

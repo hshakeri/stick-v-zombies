@@ -1,15 +1,16 @@
 // The rooms of stages 1 to 9. Each has a back wall, the things in front of it, a haze that
-// keeps the fight easy to see, and its ground; places2d.js puts them together. The back
-// walls are painted once more on the big screen of the 3D arena (place_walls.js).
+// keeps the fight easy to see, and its ground; 2d/places2d.js puts them together. The 3D
+// arena paints the back walls on its big screen (place_walls.js, r.deep) and builds the
+// things as models (rooms3d_a.js).
 // Coordinates are those of the stage: the ground is at 0, up is negative.
-import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.0';
-import { drawPaperCloud } from '../3d/js/place_props.js?v=1.1';
+import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
+import { drawPaperCloud } from './place_props.js?v=1.2';
 import {
   CARGO, OOPS_HEAPS, TOP, drawAnvil, drawAppleCore, drawBigScreen, drawBreak, drawBricks, drawCabinetLamps, drawCabinetPanel, drawCargoShip, drawChip, drawCrane, drawCrumple, drawDeskLamp,
   drawEasel, drawFilmFrame, drawFireBell, drawFireHose, drawFlasks, drawFloppy, drawFurnace, drawGauges, drawJar, drawLavaFall, drawLightTable, drawMicroscope, drawMother, drawNote, drawOldDisc,
   drawOops, drawPaintShelf, drawParachute, drawParcel, drawPencilMug, drawPencilStub, drawPinnedSheet, drawPlug, drawPottedPlant, drawReel, drawShard, drawSunClock, drawTornSheet, drawWarning,
   drawWindowHouse, plain, shine
-} from '../3d/js/room_props_a.js?v=1.0';
+} from './room_props_a.js?v=1.0';
 
 export const ISLAND = 980; // half the width of the ground on 7, 13, 17, 19 and 20
 const wide = (r) => r.x1 - r.x0;
@@ -24,7 +25,7 @@ export function stand(c, r, x, half, draw, y = 0, scale = 1, turn = 0) {
 export const below = (c, r, name, y, paint) => cells(r.x0, r.x1, 480, (x) => stamp(c, `below ${name}`, x, y, 481, 260, 0.6, paint));
 
 // --- 1 Main Desktop: a town of windows, in the morning --------------------------------------------
-const TOWN = Object.freeze([
+export const TOWN = Object.freeze([
   [-1130, 210, 330, '#9ccbe8', '#f4a261'], [-880, 170, 250, '#b7dcf0', '#7fb8e0'], [-690, 230, 410, '#8fc1e2', '#f2cc5c'], [-430, 180, 290, '#aed6ee', '#ef8a80'],
   [-215, 150, 210, '#bfe0f2', '#8ecf9a'], [240, 170, 270, '#aed6ee', '#f2cc5c'], [430, 230, 390, '#93c5e4', '#ef8a80'], [690, 180, 300, '#b7dcf0', '#8ecf9a'],
   [890, 230, 430, '#93c5e4', '#7fb8e0'], [1130, 180, 280, '#aed6ee', '#f4a261']
@@ -33,6 +34,7 @@ const TASKS = Object.freeze(['✏ DRAW', 'Notes', 'My pictures', 'Zombies (6)'])
 const desktop = {
   back(c, r) {
     if (r.sees(-330, 90)) at(c, -330, -470, () => drawSunClock(c, r.calm ? 0 : r.t));
+    if (r.deep) return;
     [[-820, -520, 0.7], [-60, -540, 0.6], [330, -470, 0.75], [760, -540, 0.65]].forEach(([x, y, s], i) => stand(c, r, x, 120, () => drawPaperCloud(c, '#cbe6f6'), y, s));
     for (const [x, w, h, wall, bar] of TOWN) {
       if (r.sees(x, w)) stamp(c, `town ${x}`, x - w / 2 - 4, -h - 4, w + 8, h + 26, 1.4, (s) => at(s, w / 2 + 4, h + 4, () => drawWindowHouse(s, w, h, wall, bar)));
@@ -73,8 +75,9 @@ const animate = {
     cells(r.x0, r.x1, 64, (x) => line(c, [x, TOP, x, -126], 'rgba(190, 150, 90, 0.16)', 2));
     rect(c, r.x0, -120, wide(r), 120, '#e2c99a');
     rect(c, r.x0, -126, wide(r), 8, '#b98a52');
-    cells(r.x0, r.x1, 156, (x, i) => stamp(c, `film ${i === 2 ? 'gone' : ((i % 8) + 8) % 8}`, x, -540, 157, 150, 1.4, (s) => drawFilmFrame(s, ((i % 8) + 8) % 8, i === 2)));
-    for (const y of [-540, -390]) line(c, [r.x0, y, r.x1, y], INK, 3);
+    const top = r.deep ? -500 : -540;
+    cells(r.x0, r.x1, 156, (x, i) => stamp(c, `film ${i === 2 ? 'gone' : ((i % 8) + 8) % 8}`, x, top, 157, 150, 1.4, (s) => drawFilmFrame(s, ((i % 8) + 8) % 8, i === 2)));
+    for (const y of [top, top + 150]) line(c, [r.x0, y, r.x1, y], INK, 3);
     for (const [x, y, turn, k] of [[-480, -304, -0.07, 1], [470, -316, 0.06, 5], [1010, -304, -0.05, 3], [-1040, -316, 0.05, 6]]) stand(c, r, x, 70, () => drawPinnedSheet(c, k), y, 1, turn);
   },
   things(c, r) {
@@ -177,7 +180,7 @@ const firewall = {
   back(c, r) {
     cells(r.x0, r.x1, 576, (x) => stamp(c, 'fire bricks', x, TOP, 576, 720, 1, (s) => drawBricks(s, 576, 720, '#d99a74', '#b9775a', '#e6b08a')));
     rect(c, r.x0, TOP, wide(r), 330, 'rgba(110, 40, 48, 0.4)');
-    [-675, -225, 225, 675].forEach((x, i) => stand(c, r, x, 60, () => {
+    if (!r.deep) [-675, -225, 225, 675].forEach((x, i) => stand(c, r, x, 60, () => {
       rect(c, -44, -400, 88, 400, '#c98866', 3.5);
       rect(c, -54, -416, 108, 20, '#8a94a8', 3.5);
       rect(c, -54, -18, 108, 18, '#8a94a8', 3.5);
@@ -362,7 +365,7 @@ const TAPE = 'M-1160 -596 Q-900 -520 -640 -598 T-120 -600 T400 -596 T920 -600 T1
 const terminal = {
   back(c, r) {
     rect(c, r.x0, TOP, wide(r), -TOP, '#2f7a66');
-    cells(r.x0, r.x1, 330, (x, i) => {
+    if (!r.deep) cells(r.x0, r.x1, 330, (x, i) => {
       const kind = ((i % 3) + 3) % 3;
       stamp(c, `panel ${kind}`, x + 6, -564, 318, 566, 1, (s) => at(s, 159, 564, () => drawCabinetPanel(s, kind)));
       at(c, x + 165, 0, () => drawCabinetLamps(c, i, r.calm ? 0 : r.t));
@@ -401,7 +404,7 @@ const virabot = {
     }));
     rect(c, r.x0, TOP, wide(r), 220, 'rgba(110, 50, 120, 0.35)');
     rect(c, r.x0, -482, wide(r), 9, '#fdf0f8', 2.6, '#8a4a86');
-    for (const [path, x] of CABLES) {
+    if (!r.deep) for (const [path, x] of CABLES) {
       shape(c, path, null, 11, INK);
       shape(c, path, null, 6, x < 0 ? '#ff7ab0' : '#7a5fd6');
     }

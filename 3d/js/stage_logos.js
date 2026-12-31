@@ -8,7 +8,7 @@
 //   - one idea from the stage's story per mark, and no two share a silhouette;
 //   - the frame wears its chapter's colour, and a boss stage's frame has horns.
 // ============================================================================
-import { CHAPTERS, ROUTE } from './route.js?v=1.7';
+import { CHAPTERS, ROUTE } from './route.js?v=1.8';
 
 const INK = '#10132a';
 const PAPER = '#fff8e2';
@@ -326,11 +326,11 @@ export function drawMural(ctx, stages, camera, groundY) {
 }
 
 /** The band along the foot of a 3D wall. The name repeats, so pillars never hide it. */
-export function drawWallBand(ctx, w, h, stage) {
+export function drawWallBand(ctx, w, h, stage, skirt = INK) {
   if (!isMark(stage) || stage > ROUTE.length) return false;
   const top = h - 68;
   const name = ROUTE[stage - 1].name.toUpperCase();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = skirt;
   ctx.fillRect(0, top, w, 68);
   ctx.fillStyle = CHAPTERS[chapterOf(stage) - 1].color;
   ctx.fillRect(0, top, w, 5);

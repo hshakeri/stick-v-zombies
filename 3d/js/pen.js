@@ -1,4 +1,4 @@
-// The pen the six places of chapters 4 to 6 are drawn with (place_props.js, place_tiles.js,
+// The pen our own places are drawn with (place_props.js, room_props_a.js, place_tiles.js,
 // 2d/places2d.js, and the painted parts of places3d.js). Canvas in, shapes out.
 export const INK = '#1a1c2e';
 export const PAPER = '#fff6dc';
@@ -107,6 +107,8 @@ export function sheet(key, w, h, scale, paint) {
   sheets.set(key, canvas);
   return canvas;
 }
+/** Lets go of the pictures of the last place; what is still needed is painted again. */
+export const forgetSheets = () => sheets.clear();
 /** Stamps a sheet, or paints it on the spot where there is none. */
 export function stamp(c, key, x, y, w, h, scale, paint) {
   const s = sheet(key, w, h, scale, paint);

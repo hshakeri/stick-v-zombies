@@ -1,103 +1,28 @@
-// The 3D scenery of our own places: The Drawing Vault (18), The Back Cover (19), The Updraft
+// The 3D scenery of our own places: stages 1 to 9 and 11 to 17 (rooms3d_a.js, rooms3d_b.js), The Drawing Vault (18), The Back Cover (19), The Updraft
 // (20), Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25), The Spillover (26). Arena3DBuilder
 // methods, mixed onto its prototype by arena3d.js. What is flat or has a face is painted
 // with the 2D drawings (place_props.js), so both editions show the same things.
 //
 // Fighters reach z = -10.6: everything below head height stands behind -10.84.
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.8';
 import { ball, box, group, lit, matte, painted, put, rod, tube } from './rig_kit3d.js?v=1.0';
-import { at, chance, rect, word } from './pen.js?v=1.0';
-import { isPlace3D } from './place_looks.js?v=1.1';
+import { INK, at, chance, rect, word } from './pen.js?v=1.1';
+import { BACK, PX, TAU, cutout, fuse, halo, plate, tiled, triangles } from './place_kit3d.js?v=1.0';
+import { isPlace3D } from './place_looks.js?v=1.2';
+import { drawFace } from './room_props_b.js?v=1.0';
+import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.0';
+import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.0';
 import { STAR_GAP, placeLife } from './place_life.js?v=1.4';
-import { drawStar } from './place_tiles.js?v=1.1';
+import { drawStar } from './place_tiles.js?v=1.2';
 import {
   drawCounter, drawCrayonSun, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,
-  drawPaperCloud, drawPaperSun, drawPlatformFace, drawSeed, village
-} from './place_props.js?v=1.1';
-
-const PX = 1 / 34; // one unit of a drawing
-const TAU = Math.PI * 2;
-const BACK = -11.6;
-
-/** A flat thing cut out of card. The drawing gets `scale` pixels for each of its units. */
-function cutout(parent, w, h, draw, x, y, z, scale = 2, glows = false) {
-  const map = painted(Math.ceil(w * scale), Math.ceil(h * scale), (c) => {
-    c.scale(scale, scale);
-    c.lineJoin = c.lineCap = 'round';
-    draw(c);
-  });
-  const look = { map, alphaTest: 0.45, side: THREE.DoubleSide };
-  const mat = glows ? new THREE.MeshBasicMaterial(look) : new THREE.MeshStandardMaterial({ ...look, roughness: 0.85 });
-  return put(parent, new THREE.PlaneGeometry(w * PX, h * PX), mat, x, y, z);
-}
-/** A soft light behind something. */
-function halo(parent, color, size, x, y, z, opacity) {
-  const map = painted(64, 64, (c) => {
-    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 64, 64);
-  });
-  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
-  return put(parent, new THREE.PlaneGeometry(size, size), mat, x, y, z, false);
-}
-const tiled = (kind, u, v, roughness = 0.7) => new THREE.MeshStandardMaterial({ map: getVoxelTexture(kind, u, v), roughness });
-/** Triangles from corner lists, flat shaded. */
-function triangles(points) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  g.computeVertexNormals();
-  return g;
-}
-/** A round plate that faces the player. */
-function plate(parent, mat, r, depth, z) {
-  const m = put(parent, new THREE.CylinderGeometry(r, r, depth, 40), mat, 0, 0, z);
-  m.rotation.x = Math.PI / 2;
-  return m;
-}
-
-/** Makes one mesh of all the parts of a group that share a material: fewer draw calls. */
-function fuse(g) {
-  const byMaterial = new Map();
-  g.traverse((m) => {
-    if (!m.isMesh) return;
-    m.updateMatrix();
-    if (!byMaterial.has(m.material)) byMaterial.set(m.material, []);
-    byMaterial.get(m.material).push(m);
-  });
-  const out = [];
-  for (const [material, meshes] of byMaterial) {
-    if (meshes.length === 1) {
-      out.push(meshes[0]);
-      continue;
-    }
-    const flat = meshes.map((m) => {
-      const geometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      m.geometry.dispose();
-      g.remove(m);
-      return geometry.applyMatrix4(m.matrix);
-    });
-    const all = new THREE.BufferGeometry();
-    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
-      const data = new Float32Array(flat.reduce((n, f) => n + f.attributes.position.count * size, 0));
-      let from = 0;
-      for (const f of flat) {
-        data.set(f.attributes[name].array, from);
-        from += f.attributes[name].array.length;
-      }
-      all.setAttribute(name, new THREE.BufferAttribute(data, size));
-    }
-    for (const f of flat) f.dispose();
-    const mesh = new THREE.Mesh(all, material);
-    g.add(mesh);
-    out.push(mesh);
-  }
-  return out;
-}
+  drawPaperCloud, drawPaperSun, drawSeed, village
+} from './place_props.js?v=1.2';
 
 const BUILD = {
+  ...BUILD_A,
+  ...BUILD_B,
+
   drawing_vault(root) {
     const steel = matte(0x7a93a5, 0.5, 0.1);
     const dark = matte(0x4a5f6e, 0.55, 0.1);
@@ -588,6 +513,8 @@ const BUILD = {
 
 // One step per place. They run every frame: indexed loops and plain numbers only.
 const STEP = {
+  ...STEP_A,
+  ...STEP_B,
   drawing_vault(p, dt, t) {
     p.bolts.rotation.z = -placeLife.turn;
     for (let i = 0; i < 12; i++) p.locks[i].material = i < placeLife.locks ? p.open : p.shut;
@@ -704,9 +631,20 @@ export const PLACE_BUILDERS = {
   stepPlace(dt, t) {
     if (this.place) this.place.step(this.place, dt, t, this);
   },
+  /** A file on the desktop: a paper card, as in 2D. False outside our own places. */
+  buildPlaceCard(root, icon) {
+    if (!isPlace3D(this.currentTheme)) return false;
+    box(root, matte(0xe6dcc4, 0.9), 2.24, 1.86, 0.3, 0, 0, 0);
+    cutout(root, 80, 67, (c) => {
+      rect(c, 1.5, 1.5, 77, 64, '#fffaf0', 3, INK, 6);
+      word(c, icon.icon || '▣', 40, 27, '26px sans-serif', INK);
+      word(c, icon.label, 40, 53, `bold ${Math.min(11, 118 / icon.label.length)}px 'Trebuchet MS', sans-serif`, INK);
+    }, 0, 0, 0.17, 3);
+    return true;
+  },
   /** The front of a platform, drawn as it is in 2D. */
   dressPlatform(mesh, p, theme, d) {
     const w = p.width + 16;
-    cutout(mesh, w, p.height + 76, (c) => drawPlatformFace(c, theme, 8, 4, p.width, p.height, p, 1), 0, -(p.height + 76) * PX / 2 + (p.height / 2 + 4) * PX, d / 2 + 0.04, 2);
+    cutout(mesh, w, p.height + 76, (c) => drawFace(c, theme, 8, 4, p.width, p.height, p, 1), 0, -(p.height + 76) * PX / 2 + (p.height / 2 + 4) * PX, d / 2 + 0.04, 2);
   }
 };

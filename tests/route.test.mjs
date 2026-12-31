@@ -4,7 +4,7 @@ import test from 'node:test';
 import { SaveSystem } from '../js/systems/save.js?v=11.7';
 import { CAMPAIGN_BEATS_3D } from '../3d/js/campaign3d.js?v=14.1';
 import { MegaFeaturesController } from '../3d/js/gameplay_features.js?v=14.4';
-import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.7';
+import { CHAPTERS, ROUTE, chapterCleared, earnedMask, entry, recordClear, totalStars } from '../3d/js/route.js?v=1.8';
 import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=2.7';
 import { PlayerSettings } from '../3d/js/player_settings.js?v=1.6';
 import { chapterArt } from '../3d/js/route_art.js?v=1.0';

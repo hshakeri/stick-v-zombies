@@ -4,8 +4,8 @@
 // sends it.
 // ============================================================================
 import { INK, PAPER, path } from './door_motif.js?v=1.1';
-import { drawLogo } from './stage_logos.js?v=1.7';
-import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.7';
+import { drawLogo } from './stage_logos.js?v=1.8';
+import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.8';
 import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.7';
 import { perkOf } from './daily.js?v=1.7';
 

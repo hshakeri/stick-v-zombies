@@ -1,6 +1,6 @@
 import * as THREE from '../lib/three.module.min.js';
-import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.1';
-import { PLACE_LOOKS } from './place_looks.js?v=1.1';
+import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.2';
+import { PLACE_LOOKS } from './place_looks.js?v=1.2';
 
 const TEXTURE_CACHE = new Map();
 
@@ -79,64 +79,6 @@ function paintPixelMap(ctx, rows, palette) {
 
 export function drawPixelBlock(ctx, kind) {
   switch (kind) {
-    case 'desktop_floor': {
-      fillNoisyPixels(ctx, '#1e3a5f', 0.12, 10);
-      drawBevelBorder(ctx, '#2b548a', '#10223b');
-      ctx.fillStyle = 'rgba(103, 232, 249, 0.18)';
-      ctx.fillRect(2, 2, 12, 1);
-      break;
-    }
-    case 'animate_floor': {
-      fillNoisyPixels(ctx, '#2d3142', 0.1, 20);
-      drawBevelBorder(ctx, '#434963', '#1b1e29');
-      ctx.fillStyle = '#ff7700';
-      ctx.fillRect(7, 0, 2, 3);
-      ctx.fillRect(7, 13, 2, 3);
-      break;
-    }
-    case 'downloads_floor': {
-      fillNoisyPixels(ctx, '#1b354f', 0.14, 30);
-      drawBevelBorder(ctx, '#2b5780', '#0e1d2b');
-      ctx.fillStyle = '#2ecc71';
-      ctx.fillRect(3, 7, 10, 2);
-      break;
-    }
-    case 'firewall_floor': {
-      fillNoisyPixels(ctx, '#1f1924', 0.14, 40);
-      drawBevelBorder(ctx, '#ff3344', '#0f0b12');
-      ctx.fillStyle = '#ff3344';
-      ctx.fillRect(7, 7, 2, 2);
-      break;
-    }
-    case 'bsod_floor': {
-      fillNoisyPixels(ctx, '#0047b3', 0.09, 50);
-      drawBevelBorder(ctx, '#38bdf8', '#002666');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(4, 4, 2, 2);
-      ctx.fillRect(4, 9, 2, 2);
-      ctx.fillRect(9, 4, 2, 7);
-      break;
-    }
-    case 'recycle_floor': {
-      fillNoisyPixels(ctx, '#1d3640', 0.15, 60);
-      drawBevelBorder(ctx, '#4db6ac', '#0d1b21');
-      break;
-    }
-    case 'terminal_floor': {
-      fillNoisyPixels(ctx, '#081c10', 0.12, 80);
-      drawBevelBorder(ctx, '#22c55e', '#030d07');
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(3, 3, 2, 5);
-      ctx.fillRect(8, 8, 4, 2);
-      break;
-    }
-    case 'virabot_floor': {
-      fillNoisyPixels(ctx, '#210d2b', 0.18, 90);
-      drawBevelBorder(ctx, '#f43f5e', '#110517');
-      ctx.fillStyle = '#ff1744';
-      ctx.fillRect(6, 6, 4, 4);
-      break;
-    }
     case 'dark_core_floor': {
       // The lakeshore of stage 10: Wet Canyon Slate, Moss Tufts & Shallow Water Seams
       fillNoisyPixels(ctx, '#334155', 0.14, 100);
@@ -150,31 +92,6 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillStyle = '#16a34a';
       ctx.fillRect(2, 2, 2, 2);
       ctx.fillRect(11, 12, 3, 2);
-      break;
-    }
-    case 'browser_floor': {
-      fillNoisyPixels(ctx, '#172542', 0.14, 120);
-      drawBevelBorder(ctx, '#38bdf8', '#0d1526');
-      ctx.fillStyle = '#f43f5e';
-      ctx.fillRect(2, 2, 2, 2);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(5, 2, 2, 2);
-      ctx.fillStyle = '#34d399';
-      ctx.fillRect(8, 2, 2, 2);
-      break;
-    }
-    case 'cloud_floor': {
-      fillNoisyPixels(ctx, '#d8f3ff', 0.08, 130);
-      drawBevelBorder(ctx, '#ffffff', '#7dd3fc');
-      break;
-    }
-    case 'stage_boards': { // the film set: dark boards
-      fillNoisyPixels(ctx, '#4a3040', 0.1, 150);
-      ctx.fillStyle = '#2b1c2e';
-      ctx.fillRect(0, 7, 16, 1);
-      ctx.fillRect(0, 15, 16, 1);
-      ctx.fillRect(5, 0, 1, 7);
-      ctx.fillRect(12, 8, 1, 7);
       break;
     }
     case 'cat_wool': {
@@ -316,22 +233,7 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
   if (isWhiteVoid) return 'white_void_floor';
   if (PLACE_LOOKS[theme]) return PLACE_LOOKS[theme].floor;
   switch (theme) {
-    case 'desktop': return 'desktop_floor';
-    case 'animate': return 'animate_floor';
-    case 'downloads': return 'downloads_floor';
-    case 'firewall': return 'firewall_floor';
-    case 'bsod': return 'bsod_floor';
-    case 'recycle': return 'recycle_floor';
-    case 'lava_core': return 'ember_rock';
-    case 'terminal':
-    case 'root_gateway': return 'terminal_floor';
-    case 'virabot': return 'virabot_floor';
     case 'dark_core': return 'dark_core_floor';
-    case 'command_realm': return 'switch_floor';
-    case 'browser_glitch': return 'browser_floor';
-    case 'cloud_cache': return 'cloud_floor';
-    case 'film_set': return 'stage_boards';
-    case 'lucky_orb': return 'gift_wrap';
     case 'ice_caves': return 'ice_cube';
     case 'desert_pyramid': return 'sand_brick';
     case 'the_sift': return 'sift_floor';
@@ -343,6 +245,6 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'rocket_corp': return 'rocket_corp_floor';
     case 'zero_day': return 'zero_day_floor';
     case 'trophy': return 'trophy_floor';
-    default: return 'desktop_floor';
+    default: return 'zero_day_floor';
   }
 }

@@ -11,8 +11,8 @@ import {
 import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.8';
 import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.2';
 import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.3';
-import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
-import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.4';
+import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.2';
+import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.5';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([

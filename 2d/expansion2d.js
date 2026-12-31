@@ -128,7 +128,7 @@ import {
   mountComboCamToggle
 } from '../3d/js/combo_cam.js?v=3.0';
 import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=12.2';
-import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.1';
+import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.2';
 import { drawPlaceIcons2D, drawPlacePopups2D, isPlace } from './places2d.js?v=1.3';
 import { drawStageFloor2D } from './floors2d.js?v=1.3';
 import {
@@ -171,7 +171,7 @@ import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footw
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
 import { lastPage } from '../3d/js/last_page.js?v=1.0';
-import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.7';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.8';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.6';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';

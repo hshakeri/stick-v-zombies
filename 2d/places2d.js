@@ -1,18 +1,18 @@
-// Our own places in 2D: the rooms of stages 1 to 9 and 11 to 17 (rooms2d_a.js, rooms2d_b.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
+// Our own places in 2D: the rooms of stages 1 to 9 and 11 to 17 (3d/js/rooms_a.js, rooms_b.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
-import { INK, at, cells, chance, disc, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.0';
-import { drawStar } from '../3d/js/place_tiles.js?v=1.1';
+import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
+import { drawStar } from '../3d/js/place_tiles.js?v=1.2';
 import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.4';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
   drawPaperRolls, drawPaperSun, drawPile, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
-} from '../3d/js/place_props.js?v=1.1';
+} from '../3d/js/place_props.js?v=1.2';
 import { haze } from '../3d/js/room_props_a.js?v=1.0';
 import { drawFace } from '../3d/js/room_props_b.js?v=1.0';
-import { ISLAND, ROOMS_A } from './rooms2d_a.js?v=1.0';
-import { ROOMS_B } from './rooms2d_b.js?v=1.0';
+import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.0';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.0';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -472,6 +472,7 @@ export const isPlace = (theme) => Object.hasOwn(PLACES, theme);
 const NO_POOLS = Object.freeze([]);
 const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
 
+let lastPlace = null;
 /** The paper under the mission (stages.drawCampaignSignal writes on it), so it reads on any wall. */
 function missionCard(c, stages, maxX, minY) {
   const { mission, bossLabel, clue } = stages.campaignBeat;
@@ -488,6 +489,8 @@ export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   const place = PLACES[stages.theme];
   if (!place) return false;
   const { minX, maxX, minY } = stages.bounds;
+  if (place !== lastPlace) forgetSheets();
+  lastPlace = place;
   c.save();
   fillSky(place.sky);
   if (!place.solid) skyPainted?.(); // there is no distance behind a wall

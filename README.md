@@ -161,7 +161,7 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 | Stage | Name | Its rule | In one line |
 | --- | --- | --- | --- |
 | 1 | Main Desktop | The cursor | It points at one of them. That one takes double damage. |
-| 2 | Animate Timeline | The playhead | Whoever the playhead passes stands still. Hit them then. |
+| 2 | Animation Timeline | The playhead | Whoever the playhead passes stands still. Hit them then. |
 | 3 | Downloads | **Guard the download** | Keep them off the file until it is complete. |
 | 4 | Firewall | The alarm | The beam comes to you. Step off and let them walk in. |
 | 6 | Recycle Bin | **Out of the trash** | Walk the sketch to the door. Knock paper balls into the bin. |
@@ -262,7 +262,7 @@ Look for a portrait on the campaign map. These creatures take existing enemy slo
 
 | Stage | Creature | What to watch for |
 | --- | --- | --- |
-| 2 · Animate Timeline | Flipbook | Its pages fold together just before it dashes. |
+| 2 · Animation Timeline | Flipbook | Its pages fold together just before it dashes. |
 | 6 · Recycle Bin | Tin Tick | The lid rattles before it bursts. Back away. |
 | 7 · Lava Core | Cinder Newt | Jump over its low leap. |
 | 12 · Glitch Browser | Tab Moth | Roll under the glide and turn for a counter. |

@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.1';
+import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.2';
 import assert from 'node:assert/strict';
 import { createCanvasMock as blankCanvas } from './support/stub-dom.mjs';
 import { existsSync, readFileSync } from 'node:fs';

@@ -1,12 +1,12 @@
-// The rooms of stages 11 to 17. See rooms2d_a.js.
-import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.0';
-import { TAU, TOP, plain, shine } from '../3d/js/room_props_a.js?v=1.0';
+// The rooms of stages 11 to 17. See rooms_a.js.
+import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
+import { TAU, TOP, plain, shine } from './room_props_a.js?v=1.0';
 import {
   GATE_ROOTS, GIFTS, drawBackdrop, drawBackupLadder, drawBalloon, drawBookcase, drawCamera, drawCatWindow, drawClapper, drawCloudCabinet, drawCurtain, drawDirectorsChair, drawFishbowl, drawFossil,
   drawGift, drawGlobeLamp, drawGumballs, drawHallWindow, drawLantern, drawLoopBanner, drawMushroom, drawPillar, drawPuff, drawPuppetCross, drawRoot, drawRootGate, drawScratchPost, drawSpotlight,
   drawStall, drawTabHouse, drawThrone, drawWheelHub, drawWheelRim, drawYarn
-} from '../3d/js/room_props_b.js?v=1.0';
-import { ISLAND, below, floorLine, stand } from './rooms2d_a.js?v=1.0';
+} from './room_props_b.js?v=1.0';
+import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.0';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);
@@ -21,7 +21,7 @@ const commandRealm = {
     rect(c, r.x0, -118, wide(r), 118, '#432c78');
     rect(c, r.x0, -126, wide(r), 11, '#e0a52e', 3);
     for (const x of [-820, -420, 420, 820]) stand(c, r, x, 120, () => drawHallWindow(c, Math.abs(x) > 600 ? '#ffcf87' : '#ff9d8a'));
-    for (const x of [-1080, -620, 620, 1080]) stand(c, r, x, 60, () => drawPillar(c));
+    if (!r.deep) for (const x of [-1080, -620, 620, 1080]) stand(c, r, x, 60, () => drawPillar(c));
   },
   things(c, r) {
     for (const d of [-1, 1]) {
@@ -47,11 +47,10 @@ const commandRealm = {
 };
 
 // --- 12 Glitch Browser: a street of tabs, one of them real --------------------------------------------
-const TABS = Object.freeze([
+export const TABS = Object.freeze([
   [-900, 236, 330, '#ff9dc0', '#b04f86', 'NOT FOUND', false], [-600, 206, 280, '#8fd3ff', '#3f7fc0', 'THIS WAY', true], [-150, 214, 310, '#c9a8ff', '#6f4fc0', '404', false],
   [160, 200, 262, '#ffd08a', '#c07a2e', 'REAL TAB?', true], [600, 226, 330, '#8fe0c0', '#2f8f78', 'NOT ME', false], [900, 230, 286, '#ff9dc0', '#b04f86', 'TRY ME', true]
 ]);
-export { TABS };
 const browserGlitch = {
   back(c, r) {
     disc(c, -240, -330, 96, '#ffe3a0');
@@ -152,7 +151,7 @@ const rootGateway = {
     stamp(c, 'deep earth', -1600, TOP, 3200, 720, 0.5, earth);
     shape(c, GRASS, '#7fbf57', 4);
     for (const [x, y, kind] of [[-760, -420, 0], [330, -470, 1], [760, -400, 2], [-330, -500, 1]]) stand(c, r, x, 50, () => drawFossil(c, kind), y, 1, kind * 0.7 - 0.5);
-    for (const [path, w] of LONG_ROOTS) drawRoot(c, path, w);
+    if (!r.deep) for (const [path, w] of LONG_ROOTS) drawRoot(c, path, w);
   },
   things(c, r) {
     if (r.sees(0, 340)) {

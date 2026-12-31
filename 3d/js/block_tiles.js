@@ -2,7 +2,7 @@
 // what stands around in the stages, and the floors that go with them. place_tiles.js adds
 // them to its own, and both editions paint from there. Floors are seen from above, under
 // red warning rings, so they stay quiet.
-import { INK, PAPER, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.0';
+import { INK, PAPER, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 
 /** A fringe of grass over the top edge. */
 function fringe(c, blade, light) {
