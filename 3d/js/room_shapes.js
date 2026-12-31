@@ -109,7 +109,9 @@ export function layoutRoom(sm, stage) {
   sm.skyY = null;
   if (sm.exitDoor) sm.exitDoor.y = 0;
   sm.playerLevel = 0;
-  if (Object.hasOwn(LAYOUTS, stage)) LAYOUTS[stage](sm);
+  const plain = sm.bossVisit; // a boss that borrows the stage finds it as its fight was made
+  sm.bossVisit = false;
+  if (!plain && Object.hasOwn(LAYOUTS, stage)) LAYOUTS[stage](sm);
 }
 
 /** Not stone, nor a whole floor. */

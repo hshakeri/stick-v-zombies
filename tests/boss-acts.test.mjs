@@ -7,8 +7,8 @@ import { createFightSim, median, resetGlobalSystems, runStageToClear, unreadable
 import { combat } from '../js/systems/combat.js?v=11.8';
 import { waves } from '../js/systems/waves.js?v=11.8';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.5';
-import { SCENES } from '../3d/js/story.js?v=2.0';
-import { speakerKey } from '../3d/js/story_cast.js?v=2.0';
+import { SCENES } from '../3d/js/story.js?v=2.1';
+import { speakerKey } from '../3d/js/story_cast.js?v=2.1';
 import { withStrike } from '../3d/js/fight_questions.js?v=2.1';
 import { arenaCounts } from '../3d/js/world_play.js?v=2.1';
 import { ACTS, BREAK_TIME, HEAT, LAST_BREATH, OPEN_BONUS, STRIKE_DAMAGE, STRIKE_RADIUS, STRIKE_WARNING, bossActs } from '../3d/js/boss_acts.js?v=1.9';

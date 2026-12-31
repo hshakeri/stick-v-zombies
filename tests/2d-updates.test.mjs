@@ -45,7 +45,7 @@ import {
   CHEF_CURED_LINE,
   CHEF_CURED_BUBBLE
 } from '../3d/js/chef_scorch.js?v=3.3';
-import { clipFor } from '../3d/js/voice_fx.js?v=2.0';
+import { clipFor } from '../3d/js/voice_fx.js?v=2.1';
 import { CAST } from '../scripts/voice-lines.mjs';
 import { ACTS } from '../3d/js/boss_acts.js?v=1.9';
 import { speech3d } from '../3d/js/speech3d.js?v=12.9';
@@ -1711,10 +1711,6 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   game.player.y = 0;
   game.player.hp = 15;
   game.player.iFrames = 0;
-  game.update(1 / 60);
-  assert.ok(game.player.x <= 430 && !game.player.isDead, 'the shelves keep everybody out');
-  Object.assign(game.stageManager.walls, { left: -990, right: 990, to: 990 });
-  game.player.x = 560;
   game.update(1 / 60);
   assert.equal(game.player.isDead, true);
   assert.equal(controller.getLastDeathReason(), 'The Second Coming was sealed in hot wax');

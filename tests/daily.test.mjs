@@ -12,7 +12,7 @@ import { DailyPage, KIT, PAGE_STAGES, dayKey, pageFor, perkOf, seeded } from '..
 import { LONGEST, Outline, STEP, pack, unpack } from '../3d/js/outline.js?v=1.8';
 import { ROUTE, entry, recordClear } from '../3d/js/route.js?v=1.8';
 import { RULES } from '../3d/js/rule_book.js?v=1.8';
-import { STORY_BEATS } from '../3d/js/story.js?v=2.0';
+import { STORY_BEATS } from '../3d/js/story.js?v=2.1';
 import { CARD_H, CARD_W, clockText, dateText, drawDailyCard, drawStageCard, stageCardData } from '../3d/js/results_card.js?v=1.8';
 
 const sim = createFightSim({ dom: true });

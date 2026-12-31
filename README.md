@@ -163,27 +163,45 @@ Every stage without a boss has a rule taken from its mark. It stands in one line
 | 1 | Main Desktop | The cursor | It points at one of them. That one takes double damage. |
 | 2 | Animation Timeline | The playhead | Whoever the playhead passes stands still. Hit them then. |
 | 3 | Downloads | **Guard the download** | Keep them off the file until it is complete. |
-| 4 | Firewall | The alarm | The beam comes to you. Step off and let them walk in. |
+| 4 | Firewall | The alarm | The beam comes to your floor. Change floors, let them walk in. |
 | 6 | Recycle Bin | **Out of the trash** | Walk the sketch to the door. Knock paper balls into the bin. |
-| 7 | Lava Core | The lava breathes | When the floor glows, get off it. They will not. |
+| 7 | Lava Core | The lava breathes | When the floor glows, get off it. The tide is next. |
 | 8 | Terminal | The prompt | Do what the prompt says and the command hits everyone near. |
 | 9 | ViraBot Nexus | One wire | They are wired together. Hit one and its neighbour feels it. |
 | 12 | Glitch Browser | Close the tabs | They climb out of open tabs. Hit the tab until it shuts. |
 | 13 | Cloud Cache | The one with a shadow | Only one is real. Knock it out and its copies go too. |
 | 14 | Root Gateway | Root access | Whoever stands on the # hits twice as hard. They do too. |
-| 18 | The Drawing Vault | Stop, thief! | One of them carries a key and runs. Catch it to stun the rest. |
-| 20 | The Updraft | Tailwind | Hit them while the wind blows and they fly off the island. |
+| 18 | The Drawing Vault | Stop, thief! | One of them carries a key and runs. Each key opens the vault. |
+| 20 | The Updraft | Tailwind | Knock them into the wind. Jump into a draught and ride it up. |
 | 23 | Ice Caves | Thin ice | Whoever you knock back slides into the others. |
-| 24 | Desert Pyramid | Under the sand | They dig. Hit the mound when it stops, not before. |
+| 24 | Desert Pyramid | Under the sand | They dig, but not in stone. Hold the steps, throw them down. |
 | 25 | Half-Drawn Village | **Shelter the village** | They pull the houses apart. Each knock-out draws a piece back. |
 | 27 | The Sift | Someone plays it back | Every blow is played back a moment later, in the same place. |
 | 28 | Video Studio | **Ride the scrubber** | Stay with the red dot. New moves bring viewers, and speed. |
 | 29 | Browser Cache | Two tabs | Only the tab in front moves. Hit the switch to swap them. |
 | 30 | Music Player | **On the beat** | They strike on the beat. Keep the record spinning. |
 | 31 | Slide Deck | Next slide, please | Every slide changes the room. Read its title first. |
-| 32 | Rocket Corp Gates | **Race the eraser** | Reach the flag three times, ahead of the eraser. |
+| 32 | Rocket Corp Gates | **Race the eraser** | Up three flights of stairs, ahead of the eraser. |
 
 The rules are in [rule_book.js](3d/js/rule_book.js), one entry each, on top of [stage_rules.js](3d/js/stage_rules.js). [stage_rules_art.js](3d/js/stage_rules_art.js) draws them for both editions. The Smudge and the Copycat are in [new_foes.js](3d/js/new_foes.js).
+
+### Rooms with a shape
+
+One room or two in each chapter are built for their rule:
+
+| Stage | Shape | What it does |
+| --- | --- | --- |
+| 4 | Two floors | A gantry over the furnaces. The beam comes to the floor you are on, so change floors and let the crowd have it. |
+| 7 | A tide | Ledges in two rows. The lava rises to a line you can see beforehand, later up to the second row. |
+| 13 | Three clouds | Two gaps to hop over, and to knock somebody into. |
+| 18 | A vault that opens | Shelves close the room in. Every key slides them back, with baths of hot wax behind them. |
+| 20 | Draughts | Two columns of rising air. They lift you, and whoever you knock into them. |
+| 24 | A pyramid | Three steps of stone. Diggers stay in the sand, and a charge stops at the step. |
+| 32 | Three flights of stairs | Each flag draws the next flight and the eraser takes the floor you leave. The exit is at the top. |
+
+Enemies follow you: they crouch, jump to the next floor and drop down beside you. A hit in mid-jump sends them back down, and the heavy ones jump no higher than a step. The layouts and what holds everybody in them are in [room_shapes.js](3d/js/room_shapes.js), the pictures in [shapes2d.js](2d/shapes2d.js) and [room_shapes3d.js](3d/js/room_shapes3d.js). Creative mode opens every door and draws every stair. A boss that borrows a stage finds it as its fight was made.
+
+The crowds from stage 12 on are four or five kinds that belong together: kites on The Updraft, pins and pups in the Ice Caves, diggers in the pyramid, a siege at the village, guards at the gates. They are in [campaign3d.js](3d/js/campaign3d.js) and [waves.js](js/systems/waves.js).
 
 Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share.
 

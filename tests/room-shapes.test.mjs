@@ -10,7 +10,7 @@ import { LATE_RECIPES } from '../3d/js/campaign3d.js?v=14.2';
 import { DRAUGHT_SPEED, GAP_FALL, HEAVY, SHAPED_STAGES, STEP_UP, besideGap, canRubOut, stoneUnder, topOf } from '../3d/js/room_shapes.js?v=1.0';
 import { TIDE_LEVEL, inTide, tideHeight } from '../3d/js/shape_art.js?v=1.0';
 import { stageRules as R } from '../3d/js/stage_rules.js?v=1.8';
-import { STORY_BEATS } from '../3d/js/story.js?v=2.0';
+import { STORY_BEATS } from '../3d/js/story.js?v=2.1';
 import { ROUTE } from '../3d/js/route.js?v=1.8';
 import { drawStoneStep, drawShapeBack, drawShapeWalls, drawTide } from '../2d/shapes2d.js?v=1.0';
 import { createCanvasMock } from './support/stub-dom.mjs';
@@ -221,6 +221,13 @@ test('Without their rule the rooms are open: creative, and the stage a boss borr
     seconds(1, stand(800));
     assert.equal(Math.round(game.player.x), 800);
   }, { creative: true });
+});
+
+test('A boss that borrows a stage finds it as its fight was made, and the next visit has the shape again', () => {
+  controller.jumpToStage(18, { freshStart: true, creative: false, secretBoss: true });
+  assert.deepEqual([sm.walls, sm.lavaHazards.map((h) => h.x)], [null, [0]]);
+  controller.jumpToStage(18, { freshStart: true, creative: false });
+  assert.deepEqual([sm.walls?.right, sm.lavaHazards.map((h) => h.x)], [990, [-560, 560]]);
 });
 
 test('Late crowds: four or five kinds each, no two stages with the same ones', () => {

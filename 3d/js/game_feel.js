@@ -726,7 +726,7 @@ export function installCameraFeel2D(camera) {
     const groundOffset = height <= 500
       ? Math.max(36, height * 0.1)
       : Math.max(82, Math.min(190, height * 0.24));
-    return { x: target.x + leadX, y: target.y - groundOffset + airborneLeadY + (this.lookDown || 0) };
+    return { x: target.x + leadX, y: target.y - groundOffset + airborneLeadY + (this.lookDown || 0) * (height <= 500 ? 0.4 : 1) };
   };
   const origUpdate = camera.update.bind(camera);
   camera.update = (dt, target, zombieCount) => {

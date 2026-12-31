@@ -155,9 +155,9 @@ import { installMenuInput } from '../3d/js/menu_input.js?v=1.6';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.5';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.6';
-import { installVoices } from '../3d/js/voice_fx.js?v=2.0';
+import { installVoices } from '../3d/js/voice_fx.js?v=2.1';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
-import { createCast } from '../3d/js/story_cast.js?v=2.0';
+import { createCast } from '../3d/js/story_cast.js?v=2.1';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.1';
 import { dressCast2D, dressSquad2D } from './characters2d.js?v=2.2';
 import { FightTalk } from '../3d/js/fight_talk.js?v=2.4';
@@ -1498,6 +1498,7 @@ export function install2DExpansion(game) {
     const requested = Number(stageValue);
     if (!Number.isFinite(requested)) return;
     if (options.secretBoss || options.suppressModeReset) game.route?.enterSideMode();
+    stageManager.bossVisit = Boolean(options.secretBoss || options.bossVisit);
     if (typeof window !== 'undefined') audio.init?.();
 
     if (options.creative !== undefined) {

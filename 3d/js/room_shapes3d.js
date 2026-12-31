@@ -60,7 +60,7 @@ export class RoomShapes3D {
     for (const [x, dir] of [[g.minX, -1], [g.maxX, 1]]) {
       const line = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, DEPTH - 0.6), this.lip.blue);
       line.position.set(to3DX(x) + dir * 0.08, 0.05, 0);
-      const puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.85, 12, 9), this.lip.white, 20);
+      const puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.85, 9, 6), this.lip.white, 20);
       const m = new THREE.Matrix4();
       for (let i = 0; i < 20; i++) puffs.setMatrixAt(i, m.makeTranslation(to3DX(x) + dir * 0.2, -0.95 - (i % 3) * 0.2, -DEPTH / 2 + 0.9 + i * 1.27));
       this.group.add(line, puffs);

@@ -148,9 +148,9 @@ import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=3.4';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=1.5';
 import { installMusicDirector } from './music_director.js?v=1.6';
-import { installVoices } from './voice_fx.js?v=2.0';
+import { installVoices } from './voice_fx.js?v=2.1';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
-import { createCast } from './story_cast.js?v=2.0';
+import { createCast } from './story_cast.js?v=2.1';
 import { createHudSpace } from './hud_space.js?v=1.1';
 import { dressRig } from './characters3d.js?v=2.2';
 import { FightTalk, nextLine } from './fight_talk.js?v=2.4';
@@ -1716,6 +1716,7 @@ export class Game3D {
   }
 
   jumpToStage(stageNum, options = {}) {
+    this.stageManager.bossVisit = Boolean(options.secretBoss || options.bossVisit);
     if (options.secretBoss || options.suppressModeReset || this.creativeMode) this.route?.enterSideMode();
     else if (this.state === 'TITLE') return this.startGame({ stage: stageNum });
     this.hideAllModals();

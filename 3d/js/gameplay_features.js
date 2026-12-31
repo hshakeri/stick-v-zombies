@@ -17,7 +17,7 @@ import { combat } from '../../js/systems/combat.js?v=11.8';
 import { save } from '../../js/systems/save.js?v=11.8';
 import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
 import { speech3d } from './speech3d.js?v=12.9';
-import { speakerKey } from './story_cast.js?v=2.0';
+import { speakerKey } from './story_cast.js?v=2.1';
 import { drawPurplePaperWings2D } from './purple_ally.js?v=13.2';
 import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.8';
 import { ARSENAL } from './arsenal.js?v=1.9';
@@ -2108,7 +2108,7 @@ export class MegaFeaturesController {
     const entry = BOSS_RUSH_ROSTER[index];
     if (!entry) return false;
     this.bossRushIndex = index;
-    jumpToStageFn(entry.stage, { freshStart: index === 0, creative: false, suppressModeReset: true });
+    jumpToStageFn(entry.stage, { freshStart: index === 0, creative: false, suppressModeReset: true, bossVisit: true });
     const player = typeof playerOrGetter === 'function' ? playerOrGetter() : playerOrGetter;
     waves.spawnQueue.length = 0;
     waves.zombies.length = 0;
