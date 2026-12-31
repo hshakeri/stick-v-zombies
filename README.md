@@ -222,6 +222,29 @@ Six of them are characters of our own who took over older fights:
 
 [cast2d.js](2d/cast2d.js) draws them in 2D, [cast_rigs3d.js](3d/js/cast_rigs3d.js) builds them in 3D.
 
+### A room for every early stage
+
+| Stage | Room | What it is |
+| --- | --- | --- |
+| 1 | Main Desktop | A town of windows in the morning, and an easel with the last frame missing |
+| 2 | Animation Timeline | The drawing room: a strip of film with a gap, and a light table that keeps running |
+| 3 | Downloads | The harbour where parcels land, by crane and by parachute |
+| 4 | Firewall | A wall of furnaces behind bars |
+| 5 | Blue Screen | The hole the Titan came through |
+| 6 | Recycle Bin | Inside, looking up: crumpled sheets, a floppy, an apple core |
+| 7 | Lava Core | The forge inside the chip. It hangs on two chains and breathes |
+| 8 | Terminal | The room behind the prompt, with a floor of keys |
+| 9 | ViraBot Nexus | The laboratory, the jars, and their mother |
+| 11 | Command Realm | The hall of a king on strings, stuck on repeat |
+| 12 | Glitch Browser | A street of tabs. The lit doors want you to come in |
+| 13 | Cloud Cache | A filing cabinet in the sky, saved four times. One of them has a shadow |
+| 14 | Root Gateway | Under everything: the gate the roots grew around |
+| 15 | Film Set | A paper world on a wooden stand |
+| 16 | Cat Archive | Somebody very large lives here, and watches from the window |
+| 17 | Lucky Dimension | The fair that gives everything away, on top of one big present |
+
+[rooms_a.js](3d/js/rooms_a.js) and [rooms_b.js](3d/js/rooms_b.js) hold the rooms: a back wall, the things in front of it, a haze that keeps the fight easy to see, and the ground. The things are in [room_props_a.js](3d/js/room_props_a.js) and [room_props_b.js](3d/js/room_props_b.js), with the fronts of the platforms. In 3D the back wall is painted on the big screen, [rooms3d_a.js](3d/js/rooms3d_a.js) and [rooms3d_b.js](3d/js/rooms3d_b.js) build the things as models, and [room_tiles.js](3d/js/room_tiles.js) has the floors.
+
 ### Seven places of our own
 
 | Stage | Place | What it is |
@@ -312,6 +335,7 @@ Defeated zombies drop **Ink** (✒️) which can be spent between waves in the U
 
 ## 🎨 Visual & Audio Features
 - **Hand-Drawn Line Boil**: Every stick figure's line work shimmers on a slow deterministic clock, like ink re-drawn frame to frame; sketch blocks draw themselves into existence and Orange is re-inked limb by limb at every stage door.
+- **Ink Around Every Fighter**: In 2D each stick figure wears a line of ink, so friend and foe stand out on a bright wall as well as in a dark cave.
 - **Comic-Book Speech Bubbles**: Each bubble carries its speaker's portrait, name tag and lettering. Friends talk in pale round bubbles, villains in dark jagged ones, H4C3R in a terminal. Someone off screen calls in from the edge. Bubbles settle beside the HUD and the touch controls, and the letters appear in time with the voice.
 - **A Voice for Everyone**: All 555 lines are spoken in plain words, each character in a voice of their own. One person talks at a time, the music and the fight step back while they do, and text and mouths follow the recording. Creature noises are still synthesized: the Light Sleeper really sniffs. Voices have their own volume slider.
 - **A Dressed Cast**: Red's headband, Blue's hat and flask, Yellow's goggles, Green's headphones, Purple's scarf, the Chosen One's embers and the king's crown and cape look the same in 2D, in 3D and on the portraits. Mouths move with the words, and everyone has a habit when they stand idle.

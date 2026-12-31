@@ -456,6 +456,7 @@ const roomPlaces = Object.fromEntries(Object.entries(ROOMS).map(([theme, room]) 
     room.things(c, r);
     haze(c, r.x0, r.x1, ...room.haze);
     room.ground(c, r);
+    if (room.roof) line(c, [r.x0, TOP, r.x1, TOP], INK, 5); // seen on tall screens
   }
 }]));
 const PLACES = Object.freeze({
@@ -477,11 +478,11 @@ let lastPlace = null;
 function missionCard(c, stages, maxX, minY) {
   const { mission, bossLabel, clue } = stages.campaignBeat;
   const long = Math.max(mission.length + 11, bossLabel ? bossLabel.length + 10 : 0, clue ? clue.length + 9 : 0) * 7.25 + 26;
-  const high = clue ? 92 : bossLabel ? 71 : 50;
+  const high = 50 + (bossLabel ? 21 : 0) + (clue ? 21 : 0);
   stages.signInk = INK;
   c.save();
-  rect(c, maxX - 34 - long + 4, minY + 247, long, high, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
-  rect(c, maxX - 34 - long, minY + 243, long, high, 'rgba(255, 250, 240, 0.88)', 2.4, INK, 7);
+  rect(c, maxX - 34 - long + 4, minY + 269, long, high, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
+  rect(c, maxX - 34 - long, minY + 265, long, high, 'rgba(255, 250, 240, 0.88)', 2.4, INK, 7);
   c.restore();
 }
 /** Draws the room of one of our own places. False for every other theme. */
@@ -534,14 +535,15 @@ export function drawPlaceIcons2D(c, theme, icons) {
   c.lineJoin = 'round';
   for (let i = 0; i < icons.length; i++) {
     const icon = icons[i];
-    let below = 0;
-    for (let k = 0; k < i; k++) if (icons[k].x === icon.x) below++;
+    const outside = Math.abs(icon.x) > 760; // these would hang in the doors
+    let x = icon.x;
+    if (outside) for (let k = 0; k < i; k++) if (icons[k].x === icon.x) x -= Math.sign(x) * 92;
     const w = Math.max(60, icon.label.length * 5.8 + 14);
-    const y = Math.abs(icon.x) > 760 ? -250 - below * 72 : icon.y; // clear of the doors
-    rect(c, icon.x - w / 2 + 3, y - 38, w, 70, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
-    rect(c, icon.x - w / 2, y - 42, w, 70, '#fffaf0', 2.6, INK, 8);
-    word(c, icon.icon, icon.x, y - 14, '24px sans-serif', INK);
-    word(c, icon.label, icon.x, y + 16, "bold 10px 'Trebuchet MS', sans-serif", INK);
+    const y = outside ? -250 : icon.y;
+    rect(c, x - w / 2 + 3, y - 38, w, 70, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
+    rect(c, x - w / 2, y - 42, w, 70, '#fffaf0', 2.6, INK, 8);
+    word(c, icon.icon, x, y - 14, '24px sans-serif', INK);
+    word(c, icon.label, x, y + 16, "bold 10px 'Trebuchet MS', sans-serif", INK);
   }
   c.restore();
   return true;

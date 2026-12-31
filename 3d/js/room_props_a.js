@@ -18,7 +18,7 @@ export function plank(c, x, y, w, h, fill, top, round = 5) {
   if (top) rect(c, x + 3, y + 2, w - 6, 5, top, 0, INK, 2);
 }
 export function ropes(c, x, y, w, color = ROPE) {
-  for (const k of [0.1, 0.9]) line(c, [x + w * k, y, x + w * k, TOP - 40], color, 2.4);
+  for (const k of [0.1, 0.9]) line(c, [x + w * k, y, x + w * k, TOP - 500], color, 2.4);
 }
 const rgb = (hex) => {
   const n = parseInt(hex.slice(1), 16);

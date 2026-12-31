@@ -411,7 +411,7 @@ export const FACES_B = Object.freeze({
     }
   },
   cat_archive(c, x, y, w, h) {
-    for (const k of [0.1, 0.9]) line(c, [x + w * k, y, x + w * k, TOP - 40], '#8a5a34', 5);
+    for (const k of [0.1, 0.9]) line(c, [x + w * k, y, x + w * k, TOP - 500], '#8a5a34', 5);
     for (let q = x + 9; q < x + w - 4; q += 11) line(c, [q, y + h + 2, q, y + h + 10], '#8fe0d4', 4);
     plank(c, x, y, w, h + 2, '#2f7f7a', '#8fe0d4', 8);
     for (let q = x + 20; q < x + w - 10; q += 30) disc(c, q, y + 15, 3.4, '#8fe0d4');

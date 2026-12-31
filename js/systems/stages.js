@@ -910,16 +910,16 @@ drawCampaignSignal(ctx, minX, minY) {
 	ctx.textBaseline = 'alphabetic';
 	ctx.font = 'bold 12px monospace';
 	ctx.fillStyle = this.signInk || 'rgba(255, 255, 255, 0.5)';
-	ctx.fillText(this.route?.chapterName || beat.act, x, minY + 262);
+	ctx.fillText(this.route?.chapterName || beat.act, x, minY + 284);
 	ctx.fillStyle = this.signInk || 'rgba(255, 255, 255, 0.78)';
-	ctx.fillText(`MISSION // ${beat.mission}`, x, minY + 283);
+	ctx.fillText(`MISSION // ${beat.mission}`, x, minY + 305);
 	if (beat.bossLabel) {
 		ctx.fillStyle = this.signInk || (this.theme === 'zero_day' ? '#67e8f9' : '#ffc857');
-		ctx.fillText(`TARGET // ${beat.bossLabel}`, x, minY + 304);
+		ctx.fillText(`TARGET // ${beat.bossLabel}`, x, minY + 326);
 	}
 	if (beat.clue) {
 		ctx.fillStyle = this.signInk || '#67e8f9';
-		ctx.fillText(`TRACE // ${beat.clue}`, x, minY + 325);
+		ctx.fillText(`TRACE // ${beat.clue}`, x, minY + (beat.bossLabel ? 347 : 326));
 	}
 	ctx.restore();
 }
