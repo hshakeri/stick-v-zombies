@@ -9,17 +9,17 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=12.0';
-import { Camera } from '../js/engine/camera.js?v=12.0';
-import { input } from '../js/engine/input.js?v=12.0';
-import { particles } from '../js/engine/particles.js?v=12.0';
-import { Player } from '../js/entities/player.js?v=12.0';
-import { projectiles } from '../js/entities/projectiles.js?v=12.0';
-import { Zombie } from '../js/entities/zombies.js?v=12.0';
-import { StageManager } from '../js/systems/stages.js?v=12.0';
-import { waves } from '../js/systems/waves.js?v=12.0';
+import { Game } from '../js/main.js?v=12.1';
+import { Camera } from '../js/engine/camera.js?v=12.1';
+import { input } from '../js/engine/input.js?v=12.1';
+import { particles } from '../js/engine/particles.js?v=12.1';
+import { Player } from '../js/entities/player.js?v=12.1';
+import { projectiles } from '../js/entities/projectiles.js?v=12.1';
+import { Zombie } from '../js/entities/zombies.js?v=12.1';
+import { StageManager } from '../js/systems/stages.js?v=12.1';
+import { waves } from '../js/systems/waves.js?v=12.1';
 
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.4';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.5';
 import {
   getHazardBurnTopY,
   isInHazardFootprint

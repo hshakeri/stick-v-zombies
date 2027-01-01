@@ -10,29 +10,29 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.0';
-import { particles } from '../../js/engine/particles.js?v=12.0';
-import { audio } from '../../js/engine/audio.js?v=12.0';
-import { combat } from '../../js/systems/combat.js?v=12.0';
-import { save } from '../../js/systems/save.js?v=12.0';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.0';
-import { speech3d } from './speech3d.js?v=13.1';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.1';
+import { particles } from '../../js/engine/particles.js?v=12.1';
+import { audio } from '../../js/engine/audio.js?v=12.1';
+import { combat } from '../../js/systems/combat.js?v=12.1';
+import { save } from '../../js/systems/save.js?v=12.1';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.1';
+import { speech3d } from './speech3d.js?v=13.2';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=13.4';
-import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.1';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.0';
-import { ARSENAL } from './arsenal.js?v=2.1';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=13.5';
+import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.2';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.1';
+import { ARSENAL } from './arsenal.js?v=2.2';
 import { drawConsole, drawJelly, drawWagon } from './place_props.js?v=1.3';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.1';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.2';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=3.5';
-import { getComboCam } from './combo_cam.js?v=3.3';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.6';
+import { getComboCam } from './combo_cam.js?v=3.4';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.3';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.2';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.4';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.3';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.6';
+import { SquadArrivals } from './progression.js?v=2.7';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -40,7 +40,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=1.6';
+} from './boss_registry.js?v=2.4';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -537,7 +537,10 @@ export class MegaFeaturesController {
       pitchAngle: 0,
       radius: 20,
       height: 64,
-      weaponType: ch.starterWeapon || 'pencil'
+      weaponType: ch.starterWeapon || 'pencil',
+      isTargetable: true,
+      // Zombies hit player 2 as hard as player 1; the difficulty counts for both.
+      takeDamage: (amount, dir, power) => this.damageP2(amount * difficulty().damage, dir, power)
     };
   }
 
@@ -1507,7 +1510,7 @@ export class MegaFeaturesController {
       label: ready ? toy.label : getCooldownLabel(toy.cooldown),
       up: ready ? 1 : 1 - getToyCooldownFraction(toy),
       ready: ready || blinkOn,
-      flash: toy.flashTimer || 0,
+      flash: blinkOn ? 0 : toy.flashTimer || 0,
       glow: ready && !lowFx ? 0.5 + 0.5 * Math.sin(stageTime * 6) : 0
     });
   }
@@ -1754,6 +1757,7 @@ export class MegaFeaturesController {
     this.p2Renderer = new StickFigureRenderer(ch.color, 5.4, 1.0, ch.isHollowHead);
     if (mode === 'versus') {
       this.mode = 'versus';
+      this.ends?.begin();
       this.versusP1Wins = 0;
       this.versusP2Wins = 0;
       this.versusRound = 1;
@@ -1826,6 +1830,8 @@ export class MegaFeaturesController {
     if (!p2.active) return;
 
     p2.animTimer += dt;
+    p2.z += ((player1?.z || 0) - p2.z) * Math.min(1, dt * 9); // the same lane as player 1
+    if (p2.isDead && p2.mode === 'coop') p2.x += ((player1?.x || 0) - p2.x) * Math.min(1, dt * 3); // and comes back beside them
     if (p2.iFrames > 0) p2.iFrames = Math.max(0, p2.iFrames - dt);
     if (p2.hurtTimer > 0) {
       p2.hurtTimer = Math.max(0, p2.hurtTimer - dt);
@@ -2037,6 +2043,7 @@ export class MegaFeaturesController {
     if (p2.hp <= 0) {
       p2.isDead = true;
       p2.respawnTimer = 5.0;
+      if (p2.mode === 'coop') particles.addComicPopup(p2.x, p2.y - 60, 'P2 IS DOWN!', '#c084fc', '#0f172a');
     }
     return true;
   }
@@ -2080,6 +2087,7 @@ export class MegaFeaturesController {
   // --------------------------------------------------------------------------
   beginBossRush(jumpToStageFn, waves, player, groundY, camera) {
     this.mode = 'boss_rush';
+    this.ends?.begin();
     this.bossRushIndex = 0;
     this.bossRushTimer = 0;
     this.bossRushActive = true;
@@ -2118,6 +2126,7 @@ export class MegaFeaturesController {
 
   beginEndlessHorde(jumpToStageFn, waves, playerOrGetter, groundY, camera) {
     this.mode = 'endless';
+    this.ends?.begin();
     this.endlessWave = 1;
     this.endlessMutator = ENDLESS_MUTATORS[0];
     this.endlessBoxTimer = 4.0;
@@ -2346,7 +2355,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
   if (titleActions && !document.getElementById('btn-boss-rush')) {
     titleActions.insertAdjacentHTML?.('beforeend', titleArt);
     const modeButtons = [
-      { id: 'btn-boss-rush', label: '🔥 BOSS RUSH (13 BOSSES)', cls: 'secondary-btn mega-mode-btn boss-rush-btn' },
+      { id: 'btn-boss-rush', label: `🔥 BOSS RUSH (${BOSS_RUSH_ROSTER.length} BOSSES)`, cls: 'secondary-btn mega-mode-btn boss-rush-btn' },
       { id: 'btn-endless-mode', label: '♾️ ENDLESS HORDE', cls: 'secondary-btn mega-mode-btn endless-btn' },
       { id: 'btn-coop-2p', label: '👥 2P CO-OP', cls: 'secondary-btn mega-mode-btn coop-btn' },
       { id: 'btn-versus-1v1', label: '⚔️ 1V1 VERSUS', cls: 'secondary-btn mega-mode-btn versus-btn' }
@@ -2518,6 +2527,8 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       if (wChip) wChip.title = `Weapon: ${meta.name}. ${ARSENAL[meta.id]?.note || ''} (${unlockedCount}/8 Unlocked — Press T to Swap)`;
     }
 
+    const root = document.documentElement;
+    if (root?.dataset && root.dataset.mode !== controller.mode) root.dataset.mode = controller.mode; // style3d.css
     const modeBadge = document.getElementById('hud-mode-badge');
     if (modeBadge) {
       let text = '';
@@ -2530,7 +2541,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       } else if (controller.mode === 'versus') {
         text = `⚔️ 1V1 VERSUS • P1 ${controller.versusP1Wins} - ${controller.versusP2Wins} P2 (ROUND ${controller.versusRound})`;
       } else if (controller.p2.active) {
-        text = `👥 2P CO-OP • P2 HP: ${Math.ceil(controller.p2.hp)}/${controller.p2.maxHp}`;
+        text = controller.p2.isDead ? `👥 2P CO-OP • P2 BACK IN ${Math.ceil(controller.p2.respawnTimer)}` : `👥 2P CO-OP • P2 HP: ${Math.ceil(controller.p2.hp)}/${controller.p2.maxHp}`;
       }
       if (text) {
         modeBadge.style.display = '';

@@ -43,7 +43,7 @@ export class Camera {
   getMinimumZoom() {
 	const { width } = this.getViewportSize();
 	const arenaWidth = Math.max(1, this.maxX - this.minX);
-	return Math.max(0.78 * this.getFit(), width / Math.max(1, arenaWidth - 64));
+	return Math.max(this.partner ? 0 : 0.78 * this.getFit(), width / Math.max(1, arenaWidth - 64));
   }
   getEffectiveZoom() {
 	return Math.max(this.getMinimumZoom(), this.zoom + this.zoomPunch);
@@ -133,6 +133,13 @@ export class Camera {
 	  const crowdPressure = clamp01((zombieCount - 6) / 6);
 	  desiredZoom *= 1 - crowdPressure * 0.08;
 	  if (target.isAwakened) desiredZoom = 0.95;
+	  const mate = this.partner;
+	  if (mate) {
+		this.targetX = (target.x + mate.x) * 0.5;
+		this.targetY += (mate.y - target.y) * 0.5;
+		const room = Math.abs(target.x - mate.x) + 420;
+		desiredZoom = Math.min(desiredZoom, this.getViewportSize().width / room / this.getFit());
+	  }
 	}
 	if (this.focusCue) {
 	  this.focusCue.remaining -= dt;

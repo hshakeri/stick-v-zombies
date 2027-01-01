@@ -7,23 +7,23 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.0';
-import { installArsenal } from '../3d/js/arsenal.js?v=2.1';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.1';
+import { installArsenal } from '../3d/js/arsenal.js?v=2.2';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=14.4';
+} from '../3d/js/campaign3d.js?v=14.5';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=3.5';
-import { catPose } from '../3d/js/cat_pose.js?v=1.0';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.0';
-import { Zombie } from '../js/entities/zombies.js?v=12.0';
+} from '../3d/js/chef_scorch.js?v=3.6';
+import { catPose } from '../3d/js/cat_pose.js?v=1.1';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.1';
+import { Zombie } from '../js/entities/zombies.js?v=12.1';
 import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.2';
-import { drawChefScorch2D } from './chef2d.js?v=1.8';
+import { drawChefScorch2D } from './chef2d.js?v=1.9';
 
 function drawCatInWorld(z, ctx) {
   ctx.save();

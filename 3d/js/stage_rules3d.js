@@ -5,7 +5,7 @@
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=3.2';
-import { stageRules } from './stage_rules.js?v=2.0';
+import { stageRules } from './stage_rules.js?v=2.1';
 import { PROP_CARD, drawProp } from './stage_rules_art.js?v=2.1';
 
 const DETAIL = 2;           // canvas px per arena px

@@ -27,7 +27,7 @@ import {
   telegraphPalette
 } from '../3d/js/telegraph_palette.js?v=1.1';
 import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=14.2';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=4.2';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=4.3';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {

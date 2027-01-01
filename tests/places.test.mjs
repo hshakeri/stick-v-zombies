@@ -16,12 +16,12 @@ const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=1.8');
 const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.4');
 const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.6');
 const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.9');
-const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.4');
+const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.5');
 const { village } = await import('../3d/js/place_props.js?v=1.3');
-const { stageRules } = await import('../3d/js/stage_rules.js?v=2.0');
+const { stageRules } = await import('../3d/js/stage_rules.js?v=2.1');
 const { ROUTE } = await import('../3d/js/route.js?v=1.8');
-const { waves } = await import('../js/systems/waves.js?v=12.0');
-const { StageManager } = await import('../js/systems/stages.js?v=12.0');
+const { waves } = await import('../js/systems/waves.js?v=12.1');
+const { StageManager } = await import('../js/systems/stages.js?v=12.1');
 
 const ROOMS = [[1, 'desktop'], [2, 'animate'], [3, 'downloads'], [4, 'firewall'], [5, 'bsod'], [6, 'recycle'], [7, 'lava_core'], [8, 'terminal'], [9, 'virabot'],
   [11, 'command_realm'], [12, 'browser_glitch'], [13, 'cloud_cache'], [14, 'root_gateway'], [15, 'film_set'], [16, 'cat_archive'], [17, 'lucky_orb']];

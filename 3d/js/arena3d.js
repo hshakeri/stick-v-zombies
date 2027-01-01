@@ -15,7 +15,7 @@ import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
 import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.2';
-import { laserWarmup } from './hazard_ai.js?v=3.5';
+import { laserWarmup } from './hazard_ai.js?v=3.6';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,

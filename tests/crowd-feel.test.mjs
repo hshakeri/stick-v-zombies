@@ -10,13 +10,13 @@ Math.random = () => {
   return seed / 4294967296;
 };
 
-const { Zombie } = await import('../js/entities/zombies.js?v=12.0');
-const { DarkLord } = await import('../js/entities/dark_lord.js?v=12.0');
-const { Camera } = await import('../js/engine/camera.js?v=12.0');
-const { audio } = await import('../js/engine/audio.js?v=12.0');
-const crowd = await import('../3d/js/crowd_motion.js?v=3.2');
+const { Zombie } = await import('../js/entities/zombies.js?v=12.1');
+const { DarkLord } = await import('../js/entities/dark_lord.js?v=12.1');
+const { Camera } = await import('../js/engine/camera.js?v=12.1');
+const { audio } = await import('../js/engine/audio.js?v=12.1');
+const crowd = await import('../3d/js/crowd_motion.js?v=3.3');
 const budget = await import('../3d/js/hit_budget.js?v=1.0');
-const feel = await import('../3d/js/game_feel.js?v=4.2');
+const feel = await import('../3d/js/game_feel.js?v=4.3');
 const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
 
 const {
@@ -512,7 +512,7 @@ test('3D never builds the 2D-only particles it cannot show', () => {
 });
 
 test('2D stick figures no longer re-roll their line boil every frame they move', async () => {
-  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=12.0');
+  const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=12.1');
   const recordPath = (x) => {
     const calls = [];
     const ctx = new Proxy({}, {

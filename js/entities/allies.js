@@ -1,8 +1,8 @@
-import { StickFigureRenderer } from './stickman.js?v=12.0';
-import { particles } from '../engine/particles.js?v=12.0';
-import { audio } from '../engine/audio.js?v=12.0';
-import { projectiles } from './projectiles.js?v=12.0';
-import { speech } from '../engine/speech.js?v=12.0';
+import { StickFigureRenderer } from './stickman.js?v=12.1';
+import { particles } from '../engine/particles.js?v=12.1';
+import { audio } from '../engine/audio.js?v=12.1';
+import { projectiles } from './projectiles.js?v=12.1';
+import { speech } from '../engine/speech.js?v=12.1';
 const ALLY_ARENA_BOUND = 1030;
 const ALLY_READY_TIME = 0.55;
 const clampAllyX=x=>Math.max(-ALLY_ARENA_BOUND,Math.min(ALLY_ARENA_BOUND,x));
@@ -390,6 +390,7 @@ export class AllyManager {
 		this.combatTargets.push(ally);
 	  }
 	}
+	if (this.guest && !this.guest.isDead) this.combatTargets.push(this.guest); // player 2
 	for (const turret of this.turrets) {
 	  if (!turret.isDead && turret.isTargetable === true && turret.duration > 0) {
 		this.combatTargets.push(turret);

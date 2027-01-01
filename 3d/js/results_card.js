@@ -6,15 +6,15 @@
 import { INK, PAPER, path } from './door_motif.js?v=1.1';
 import { drawLogo } from './stage_logos.js?v=1.8';
 import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.8';
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.0';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.1';
 import { drawFramed } from './last_frame.js?v=1.2';
 import { perkOf } from './daily.js?v=2.1';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
 const TITLE = "'Bungee', Impact, 'Trebuchet MS', sans-serif";
-const TEXT = "Inter, 'Segoe UI', 'Trebuchet MS', sans-serif";
-const RANKS = { S: '#ffd23e', A: '#58d9ff', B: '#53efa6', C: '#c3c8e0' };
+export const TEXT = "Inter, 'Segoe UI', 'Trebuchet MS', sans-serif";
+export const RANKS = { S: '#ffd23e', A: '#58d9ff', B: '#53efa6', C: '#c3c8e0' };
 
 export const clockText = (ms) => {
   const s = ms / 1000;
@@ -22,7 +22,7 @@ export const clockText = (ms) => {
 };
 export const dateText = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
-function write(c, text, x, y, size, color, { font = TITLE, align = 'left', max = 9999, weight = '400' } = {}) {
+export function write(c, text, x, y, size, color, { font = TITLE, align = 'left', max = 9999, weight = '400' } = {}) {
   c.textAlign = align;
   c.textBaseline = 'alphabetic';
   c.font = `${weight} ${size}px ${font}`;
@@ -32,7 +32,7 @@ function write(c, text, x, y, size, color, { font = TITLE, align = 'left', max =
   c.fillText(text, x, y);
 }
 
-function sheet(c, color) {
+export function sheet(c, color) {
   c.fillStyle = '#14172a';
   c.fillRect(0, 0, CARD_W, CARD_H);
   c.fillStyle = color;
@@ -53,7 +53,7 @@ function sheet(c, color) {
   c.restore();
 }
 
-function rankMark(c, rank, x, y, size) {
+export function rankMark(c, rank, x, y, size) {
   c.save();
   c.translate(x, y);
   c.rotate(-0.12);
@@ -157,8 +157,11 @@ export function stageCardData(data, stage) {
 
 const blobOf = (canvas) => new Promise((done) => canvas.toBlob(done, 'image/png'));
 
-/** Shows a card with its buttons. `actions`: [[label, fn]] after Share and Save. */
-export function showCard(draw, data, { name = 'stick-vs-zombies', text = '', actions = [], onClose = null, doc = globalThis.document } = {}) {
+/**
+ * Shows a card with its buttons. `actions`: [[label, fn]] after Share and Save; with `main`
+ * they stand in front, the first of them in colour. onClose hears whether one was chosen.
+ */
+export function showCard(draw, data, { name = 'stick-vs-zombies', text = '', actions = [], main = false, closeLabel = 'Close', onClose = null, doc = globalThis.document } = {}) {
   let dialog = doc.getElementById('results-card');
   dialog?.remove();
   doc.body.insertAdjacentHTML('beforeend', `
@@ -182,10 +185,12 @@ export function showCard(draw, data, { name = 'stick-vs-zombies', text = '', act
     row.appendChild(b);
     return b;
   };
-  const close = () => { dialog.close(); dialog.remove(); onClose?.(); };
+  const close = (then) => { dialog.close(); dialog.remove(); onClose?.(typeof then === 'function' ? then : null); then?.call?.(null); };
+  const choices = () => actions.forEach(([label, fn], i) => button(label, () => close(fn), main && i === 0));
+  if (main) choices();
   const file = async () => new File([await blobOf(canvas)], `${name}.png`, { type: 'image/png' });
   const canShare = (() => { try { return navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }) === true; } catch { return false; } })();
-  if (canShare) button('Share', async () => { try { await navigator.share({ files: [await file()], text }); } catch { /* the player changed their mind */ } }, true);
+  if (canShare) button('Share', async () => { try { await navigator.share({ files: [await file()], text }); } catch { /* the player changed their mind */ } }, !main);
   button('Save picture', async (b) => {
     const link = doc.createElement('a');
     link.href = URL.createObjectURL(await blobOf(canvas));
@@ -193,9 +198,9 @@ export function showCard(draw, data, { name = 'stick-vs-zombies', text = '', act
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 4000);
     b.textContent = 'Saved';
-  }, !canShare);
-  for (const [label, fn] of actions) button(label, () => { close(); fn(); });
-  button('Close', close);
+  }, !canShare && !main);
+  if (!main) choices();
+  button(closeLabel, () => close());
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dialog.showModal();
   return dialog;

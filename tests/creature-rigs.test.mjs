@@ -7,7 +7,7 @@ import { assignCreature, stageCreatureInfo } from '../3d/js/stage_creatures.js?v
 import { hitFlashColor, setRigFlash, setRigShadows } from '../3d/js/rig_feel3d.js?v=1.1';
 import { disposeHierarchy } from '../3d/js/models3d.js?v=13.6';
 import { WORLD_TO_3D } from '../3d/js/physics3d.js?v=11.3';
-import { Zombie } from '../js/entities/zombies.js?v=12.0';
+import { Zombie } from '../js/entities/zombies.js?v=12.1';
 
 const stages = [2, 6, 7, 12, 23, 30];
 const model = z => Game3D.prototype.createEnemyRig3D(z);

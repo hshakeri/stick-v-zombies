@@ -75,7 +75,7 @@ if (typeof globalThis.window === 'undefined') {
 
 const THREE = await import('../3d/lib/three.module.min.js');
 const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=14.6');
-const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.4');
+const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.5');
 const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.3');
 const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=3.2');
 

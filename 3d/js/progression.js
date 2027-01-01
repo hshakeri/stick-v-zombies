@@ -5,9 +5,9 @@
 //      upgrades are bought: it gets you back on your feet once.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.0';
-import { audio } from '../../js/engine/audio.js?v=12.0';
-import { speech3d } from './speech3d.js?v=13.1';
+import { particles } from '../../js/engine/particles.js?v=12.1';
+import { audio } from '../../js/engine/audio.js?v=12.1';
+import { speech3d } from './speech3d.js?v=13.2';
 import { FRIEND_JOINS } from './story.js?v=2.2';
 
 /** The first stage each friend can be called on. King Orange joins through his own fight. */

@@ -1,6 +1,6 @@
 // Chef Scorch in 2D: the burning cook, what he throws, and the cook he turns back into.
 // The fight itself is in 3d/js/chef_scorch.js, the 3D model in 3d/js/chef_rig3d.js.
-import { chefState } from '../3d/js/chef_scorch.js?v=3.5';
+import { chefState } from '../3d/js/chef_scorch.js?v=3.6';
 
 const INK = '#1a1c2e';
 const CLOTH = '#f4efe2';

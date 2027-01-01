@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { input } from '../js/engine/input.js?v=12.0';
-import { installMenuInput, menuCommand } from '../3d/js/menu_input.js?v=1.8';
+import { input } from '../js/engine/input.js?v=12.1';
+import { installMenuInput, menuCommand } from '../3d/js/menu_input.js?v=1.9';
 
 const pad = (...pressed) => ({
   axes: [0, 0],

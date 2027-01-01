@@ -19,9 +19,9 @@
 // The rules of these stages (rule_book.js) move the parts. This file makes them hold:
 // for the player, for enemies, and for what lies about.
 // ============================================================================
-import { Zombie } from '../../js/entities/zombies.js?v=12.0';
-import { allies } from '../../js/entities/allies.js?v=12.0';
-import { particles } from '../../js/engine/particles.js?v=12.0';
+import { Zombie } from '../../js/entities/zombies.js?v=12.1';
+import { allies } from '../../js/entities/allies.js?v=12.1';
+import { particles } from '../../js/engine/particles.js?v=12.1';
 
 export const STEP_UP = 72;          // px: a step this high is taken in stride
 export const LEVEL = 44;            // px: more than this apart is another floor

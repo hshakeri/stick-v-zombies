@@ -1,12 +1,12 @@
 // The results after the last stage: the finished picture, the numbers of the run, what is
 // still out there, and a card with all of it to keep or to share.
-import { save } from '../../js/systems/save.js?v=12.0';
-import { combat } from '../../js/systems/combat.js?v=12.0';
+import { save } from '../../js/systems/save.js?v=12.1';
+import { combat } from '../../js/systems/combat.js?v=12.1';
 import { showCard, drawFinaleCard } from './results_card.js?v=2.1';
 import { FRAME_H, FRAME_W, drawLastFrame } from './last_frame.js?v=1.2';
 import { totalStars } from './route.js?v=1.8';
 import { difficulty } from './difficulty.js?v=1.0';
-import { foundCount, nextClue, trophyRecord } from './trophies.js?v=1.1';
+import { foundCount, nextClue, trophyRecord } from './trophies.js?v=1.2';
 
 export const ALL_STARS = 102;
 const WIDE = 2; // canvas pixels for each of the picture's units
