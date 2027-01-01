@@ -154,7 +154,8 @@ export function organizeMenus(doc) {
     btn.textContent = name;
     archive.append(btn);
   }
-  alt.append(choices, bosses, archive);
+  alt.append(choices, bosses);
+  if (archive.children.length) alt.append(archive); // the 3D page has no link to the source
   syncSecretMenus(doc);
 
   const guide = page('controls-page', 'Controls', help);
