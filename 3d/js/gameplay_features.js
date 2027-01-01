@@ -303,6 +303,9 @@ export const TROPHY_REMATCH_PROMPTS = Object.freeze(
 );
 /** For somebody who has not been met yet, and for what is under a sheet. */
 const TROPHY_LATER_PROMPTS = TROPHY_MONUMENT_BOSSES.map((m) => (m.secret ? '[E] FIGHT: ' + m.label.toUpperCase() : '[E] GO TO STAGE ' + m.stage));
+/** The same for a thumb: the button is called Block there. */
+const forThumbs = (list) => list.map((text) => text.replace('[E] ', 'BLOCK: '));
+const TROPHY_TOUCH = [forThumbs(TROPHY_REMATCH_PROMPTS), forThumbs(TROPHY_LATER_PROMPTS)];
 const TROPHY_RIDDLES = TROPHY_MONUMENT_BOSSES.map((m) => (SECRETS[m.bossType] ? `STAGE ${m.stage}: ${SECRETS[m.bossType].riddle.join(' ')}` : ''));
 
 /** The precomputed rematch prompt for a monument (no allocation). */
@@ -1359,7 +1362,9 @@ export class MegaFeaturesController {
       const nearest = nearestIndex >= 0 ? TROPHY_MONUMENT_BOSSES[nearestIndex] : null;
       this.nearbyTrophyBoss = nearest;
       const look = nearest ? standing(nearest.bossType) : '';
-      this.nearbyTrophyPrompt = nearest ? (look === 'won' ? TROPHY_REMATCH_PROMPTS : look === 'veiled' ? TROPHY_RIDDLES : TROPHY_LATER_PROMPTS)[nearestIndex] : null;
+      const touch = globalThis.document?.documentElement?.dataset?.inputDevice === 'touch';
+      const list = look === 'veiled' ? TROPHY_RIDDLES : look === 'won' ? (touch ? TROPHY_TOUCH[0] : TROPHY_REMATCH_PROMPTS) : (touch ? TROPHY_TOUCH[1] : TROPHY_LATER_PROMPTS);
+      this.nearbyTrophyPrompt = nearest ? list[nearestIndex] : null;
       if (player._trophyRematchTriggered) {
         player._trophyRematchTriggered = false;
         if (nearest && look !== 'veiled' && typeof onTrophyRematch === 'function') onTrophyRematch(nearest);

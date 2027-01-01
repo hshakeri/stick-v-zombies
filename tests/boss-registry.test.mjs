@@ -23,7 +23,6 @@ import {
   bossSpeechPriority,
   bossVoice,
   getBossRow,
-  makeTrophyDesktopIcons,
   resolveBossType,
   secretBossPillLabel,
   secretBossStage
@@ -80,13 +79,11 @@ test('Registry: Boss Rush, trophies and turn rates keep their old shapes and val
   assert.ok(BOSS_RUSH_ROSTER.every((r) => !getBossRow(r.bossType).group), 'squad members have no round of their own');
 
   assert.equal(TROPHY_MONUMENT_BOSSES, TROPHY_MONUMENT_ROWS);
-  assert.equal(TROPHY_MONUMENT_BOSSES.length, 12);
-  assert.deepEqual(TROPHY_MONUMENT_BOSSES.map((m) => m.x), [-924, -756, -588, -420, -252, -84, 84, 252, 420, 588, 756, 924]);
-  assert.deepEqual(TROPHY_MONUMENT_BOSSES[9], { x: 588, stage: 26, bossType: 'long_error', label: 'The Long Error' });
-  const icons = makeTrophyDesktopIcons(-105);
-  assert.deepEqual(icons.map((ic) => ic.x), TROPHY_MONUMENT_BOSSES.map((m) => m.x), 'pedestals line up with their monuments');
-  assert.deepEqual(icons[2], { x: -588, y: -105, label: 'KING FREED', icon: 'KO', color: '#ff8a22' });
-  assert.notEqual(makeTrophyDesktopIcons(), makeTrophyDesktopIcons(), 'each Trophy Room gets fresh icons');
+  assert.equal(TROPHY_MONUMENT_BOSSES.length, 15, 'twelve of the campaign and three secret ones');
+  assert.deepEqual(TROPHY_MONUMENT_BOSSES.slice(-3).map((m) => m.secret), [true, true, true]);
+  assert.deepEqual(TROPHY_MONUMENT_BOSSES[9], { x: 830, y: 0, stage: 26, bossType: 'long_error', label: 'The Long Error', secret: false });
+  for (const a of TROPHY_MONUMENT_BOSSES) for (const b of TROPHY_MONUMENT_BOSSES) if (a !== b && a.y === b.y) assert.ok(Math.abs(a.x - b.x) >= 120, 'room for everybody');
+  assert.ok(TROPHY_MONUMENT_BOSSES.every((m) => Math.abs(m.x) < 880), 'and none in the doors');
 
   for (const [type, rate] of Object.entries(BOSS_TURN_RATES)) assert.equal(BOSS_WEIGHT_TURN_RATES[type], rate);
   assert.equal(BOSS_WEIGHT_TURN_RATES.default, 12);

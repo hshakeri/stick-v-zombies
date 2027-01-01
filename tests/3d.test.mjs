@@ -1449,10 +1449,7 @@ test('Tier 4 [Scenario 6] Full 33-Stage Campaign Routing & 11-Trophy Victory Roo
 
   // 12-Trophy victory room roster
   stageManager.enterTrophyRoom();
-  assert.equal(stageManager.desktopIcons.length, 12, 'must define all 12 campaign trophy pedestals');
-  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'LIGHT SLEEPER'), 'Trophy Room must include THE LIGHT SLEEPER monument');
-  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'OLD TOCK'), 'Trophy Room must include OLD TOCK monument');
-  assert.ok(stageManager.desktopIcons.some((ic) => ic.label === 'LONG ERROR'), 'Trophy Room must include THE LONG ERROR monument');
+  assert.deepEqual(stageManager.desktopIcons, [], 'statues stand there, no cards (trophies.test.mjs)');
 });
 
 
@@ -7388,7 +7385,7 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
 
     // HTML option, CSS classes & BOSS_WEIGHT_TURN_RATES entry
     const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
-    assert.ok(html3d.includes('value="chef_scorch"'), '3d/index.html must include chef_scorch in Creative spawn select');
+    assert.ok(!html3d.includes('value="chef_scorch"'), 'a secret boss is in no list until it is found (trophies.js)');
     const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.chef-scorch-boss') && css3d.includes('.chef-boss-pill'));

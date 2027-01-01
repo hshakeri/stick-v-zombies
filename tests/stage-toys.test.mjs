@@ -6,6 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { save } from '../js/systems/save.js?v=11.9';
 import { readFileSync } from 'node:fs';
 
 import { audio } from '../js/engine/audio.js?v=11.9';
@@ -676,6 +677,7 @@ test('Stage toys [T9]: trophy rematch prompts and cooldown labels are prebuilt s
   const mega = new MegaFeaturesController({ is3D: false });
   const sm = { theme: 'trophy', isTrophyRoom: true, stageTime: 0 };
   mega.spawnStageToys(sm, 0);
+  save.data.highestStageCleared = 10;
   mega.updateStageToys(DT, idlePlayer(-685), [], makeCamera(), sm, 0);
   assert.equal(mega.nearbyTrophyBoss, TROPHY_MONUMENT_BOSSES[1]);
   assert.equal(mega.nearbyTrophyPrompt, TROPHY_REMATCH_PROMPTS[1], 'the prompt is the shared string, not a new one');

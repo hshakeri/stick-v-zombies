@@ -6,7 +6,7 @@ Play the same campaign in 2D or 3D. Chain combos, sketch platforms and call in t
 
 Someone stole the last frame of a drawing. Now the dead keep getting up. Recover the pieces of `RESTORE.KEY`, follow a five-note tune through the worlds behind the screen, and get your pencil back from H4C3R.
 
-Defeat H4C3R to unlock a playable Trophy Room epilogue, reunite with King Orange, inspect every boss plaque, and enter the Results door when you are ready to finish the run.
+Defeat H4C3R and everybody meets in the hall at the end, for the photo that has been missing since stage 1. Every boss you have beaten stands there as a statue. Enter the Results door when you are ready to finish the run.
 
 > **Unofficial fan project:** This game is a non-commercial tribute made for fun and learning. It is not affiliated with or endorsed by Alan Becker, Mojang, or Microsoft. All referenced characters and properties belong to their respective owners.
 
@@ -27,7 +27,7 @@ python3 -m http.server 8088
 
 ## ⌨️ Keyboard, touch and controller
 
-Choose **Play campaign** or **Continue** on the title screen. Select the fighter’s name to change characters. **More modes** holds the stage picker, Creative, Boss Rush, Endless, local multiplayer and secret fights. Switch between the 2D and 3D editions at the bottom.
+Choose **Play campaign** or **Continue** on the title screen. Select the fighter’s name to change characters. **More modes** holds the stage picker, Creative, Boss Rush, Endless, local multiplayer and the secret bosses you have found. Switch between the 2D and 3D editions at the bottom.
 
 During a fight, pause and open **Stage options** to jump to another stage, toggle Creative or restart the campaign. **Settings** is available from the title and pause menus. Choose Sound for the music, effects and voice levels, Display for the camera and effects, Controls to remap keys, or Device for vibration and diagnostics.
 
@@ -205,7 +205,15 @@ The crowds from stage 12 on are four or five kinds that belong together: kites o
 
 Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share.
 
-The Drawing Vault hides a secret boss of our own: Chef Scorch, the vault's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft's creatures and places, and Mario, out of the game.
+### The hall at the end
+
+Behind the last door there is a gallery on two levels (or pick stage 35 to visit early). Whoever you have beaten stands there in colour, whoever is still to come as an outline. Walk up to a statue to fight that boss again. Above them hang the marks of all 34 stages, and in the middle the last frame: everybody who has joined you, and one empty spot. After H4C3R the squad waits in front of it, and a photo fills the spot. The results show the finished picture, what is still left to do, and a card to save or share.
+
+Three statues stand under a dust sheet. Those bosses are secret: no menu names them until you find them. Each hides something in its own stage, and the plate in the hall has a riddle about it. Look around once a stage is empty, in the direction away from the exit. Reaching them in Boss Rush counts too.
+
+The room is in [room_gallery.js](3d/js/room_gallery.js), the statues are in [statues2d.js](2d/statues2d.js) and [gallery3d.js](3d/js/gallery3d.js), the picture in [last_frame.js](3d/js/last_frame.js), the photo in [finale.js](3d/js/finale.js), the results in [ending.js](3d/js/ending.js), and what was beaten and found in [trophies.js](3d/js/trophies.js).
+
+(Spoiler.) The Drawing Vault hides a secret boss of our own: Chef Scorch, the vault's cook, who caught fire one service and never noticed. He lands flat, throws cleavers and bounces flaming meatballs. Put him out and he goes back to offering soup. The fight is in [chef_scorch.js](3d/js/chef_scorch.js). A test keeps the names of real apps, Minecraft's creatures and places, and Mario, out of the game.
 
 ### Today's page
 

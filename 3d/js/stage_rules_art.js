@@ -224,7 +224,7 @@ const PROPS = {
     box(c, -26, -7, 52, 9, 3, '#8d93a6');
   }
 };
-export const PROP_KINDS = Object.freeze(Object.keys(PROPS));
+export const PROP_KINDS = Object.freeze([...Object.keys(PROPS), ...Object.keys(FINDS)]);
 /** The card a prop fits on, in px: [half width, height above the foot, room below it]. */
 export const PROP_CARD = Object.freeze({
   download: [58, 128, 10], bin: [62, 122, 10], sketch: [34, 90, 10], paper: [28, 44, 10], prompt: [132, 82, 8], tab: [70, 116, 10], mound: [84, 70, 10],

@@ -11,7 +11,7 @@ import { ChefScorchBoss } from '../3d/js/chef_scorch.js?v=3.4';
 import { TROPHY_MONUMENT_ROWS, getBossRow } from '../3d/js/boss_registry.js?v=1.6';
 import { standing } from '../3d/js/trophies.js?v=1.0';
 import { PLINTH_H, drawPlate, drawPlinth, drawSheet, plateLines } from '../3d/js/room_gallery.js?v=1.0';
-import { at } from '../3d/js/pen.js?v=1.1';
+import { at, stamp } from '../3d/js/pen.js?v=1.1';
 import { dressCast2D } from './characters2d.js?v=2.3';
 
 const MAKE = {
@@ -111,8 +111,10 @@ export function drawStatues(c, t, groundY, { x0 = -Infinity, x1 = Infinity, near
     if (m.x + 90 < x0 || m.x - 90 > x1) continue;
     const look = standing(m.bossType);
     at(c, m.x, groundY + m.y, () => {
-      drawPlinth(c, look === 'won' ? m.color : '#cfc3a8');
-      drawPlate(c, look === 'won' ? m.name : m.stageLine);
+      stamp(c, `plinth ${m.bossType} ${look}`, -56, -PLINTH_H - 5, 112, PLINTH_H + 9, 1.8, (s) => at(s, 56, PLINTH_H + 5, () => {
+        drawPlinth(s, look === 'won' ? m.color : '#cfc3a8');
+        drawPlate(s, look === 'won' ? m.name : m.stageLine);
+      }));
       if (look === 'veiled') {
         c.translate(0, -PLINTH_H);
         drawSheet(c, t, i);

@@ -361,8 +361,8 @@ test('2D Expansion [3] 34-Stage Campaign + 11-Boss Trophy Room: Drawing Vault (1
   // Verify Stage 35: Trophy Room Epilogue with all 12 Boss Monuments
   controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
-  assert.equal(game.stageManager.desktopIcons.length, 12, 'Trophy Room must honor all 12 campaign bosses');
-  assert.ok(game.stageManager.desktopIcons.some((ic) => ic.label === 'LONG ERROR'), 'Trophy Room must include THE LONG ERROR');
+  assert.deepEqual(game.stageManager.platforms.map((p) => p.title), ['Gallery_West', 'Gallery_East'], 'a hall on two levels');
+  assert.deepEqual(game.stageManager.desktopIcons, [], 'statues stand there, no cards');
 
   resetGlobalSystems();
 });
@@ -2251,10 +2251,11 @@ test('2D Expansion [23] Tag-Team Ally Combo Synergies & Interactive Stage Toys +
   assert.equal(calls.save, calls.restore, 'drawStageToys2D must balance ctx.save/ctx.restore');
 
   // 4. Interactive Trophy Room Boss Rematch (Stage 35 -> Stage 10 Dark Lord via KeyE)
-  assert.equal(TROPHY_MONUMENT_BOSSES.length, 12);
+  assert.equal(TROPHY_MONUMENT_BOSSES.length, 15);
   controller.jumpToStage(35);
   assert.equal(game.stageManager.isTrophyRoom, true);
-  game.player.x = -756; // Dark Lord monument
+  game.player.x = -705; // the Dark Lord
+  game.player.y = 0;
   mega.updateStageToys(1 / 60, game.player, [], game.camera, game.stageManager, 0);
   assert.equal(mega.nearbyTrophyBoss?.stage, 10, 'Standing near Dark Lord monument must prompt Stage 10 rematch');
   controller.handleCreativeKeyDown({ code: 'KeyE', repeat: false, target: { tagName: 'BODY' }, preventDefault() {} });

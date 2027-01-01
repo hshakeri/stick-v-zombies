@@ -56,7 +56,7 @@ export const ROOM_GALLERY = Object.freeze({
       const x = -880 + (i % 17) * 110;
       const y = i < 17 ? -556 : -476;
       if (Math.abs(x) > 940 || !r.sees(x, 40)) continue;
-      at(c, x, y, () => small(c, i + 1));
+      stamp(c, `frame ${i < cleared() ? 'of' : 'for'} ${i + 1}`, x - 38, y - 38, 76, 76, 1.5, (s) => at(s, 38, 38, () => small(s, i + 1)));
     }
   },
   things(c, r) {
@@ -67,7 +67,8 @@ export const ROOM_GALLERY = Object.freeze({
     }
     if (r.sees(0, 230)) {
       shine(c, 0, -262, 250, '#fff2c4', 0.75);
-      drawFramed(c, x, y, w, pictureState());
+      const now = pictureState(); // painted once, and again when somebody new is in it
+      stamp(c, `picture ${now.cleared} ${now.done}`, x - 40, y - 40, w + 80, 300, 1.6, (s) => { s.lineJoin = s.lineCap = 'round'; drawFramed(s, 40, 40, w, now); });
     }
     for (const d of [-1, 1]) stand(c, r, d * 232, 50, () => drawPottedPlant(c));
     for (const d of [-1, 1]) { // a rope keeps the picture safe
