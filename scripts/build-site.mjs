@@ -7,8 +7,8 @@
 // keep their exact specifiers, ?v= strings included. So the module graph, the
 // cache busting (scripts/bump-version.mjs) and the modulepreload lists
 // (scripts/sync-preloads.mjs) work on the deployed files exactly as they do
-// on the sources. Already-minified files (*.min.js) and the legacy/ archive
-// are copied as they are; tests, scripts and tooling are left out.
+// on the sources. Already-minified files (*.min.js) are copied as they are;
+// tests, scripts and tooling are left out.
 //
 //   node scripts/build-site.mjs [--out _site] [--no-minify] [--quiet]
 //
@@ -25,8 +25,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Tracked paths that are not part of the site. */
 const LEAVE_OUT = [/^tests\//, /^scripts\//, /^\.github\//, /^\.claude\//, /^package(-lock)?\.json$/, /^\.gitignore$/, /^README\.md$/];
-/** Files copied byte for byte: already minified, or archived old builds. */
-const COPY_AS_IS = [/\.min\.js$/, /^legacy\//];
+/** Files copied byte for byte: already minified. */
+const COPY_AS_IS = [/\.min\.js$/];
 
 /** Tracked files plus new ones git does not ignore (so a build before committing is complete). */
 export function siteFiles(root = ROOT) {

@@ -170,7 +170,6 @@ import { projectiles } from '../js/entities/projectiles.js?v=11.9';
 import { waves } from '../js/systems/waves.js?v=11.9';
 import { save } from '../js/systems/save.js?v=11.9';
 import {
-  OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem
 } from '../3d/js/purple_ally.js?v=13.3';
 import {
@@ -6375,11 +6374,9 @@ test('Purple Paper Wings Ally 3D [1]: StickRig3D hasPaperWings Wings, paper_glid
   verifyDisposeHierarchy(rig.root, true);
 });
 
-test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange Hi Greeting & Old Updates Main Menu Button', async () => {
+test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King Orange Hi Greeting', async () => {
   const html3d = readFileSync(fileURLToPath(new URL('../3d/index.html', import.meta.url)), 'utf8');
   assert.ok(html3d.includes('id="ally-purple-slot"'), '3d/index.html must expose Purple ally slot');
-  assert.ok(html3d.includes('id="btn-old-updates"'), '3d/index.html must expose Old Updates button on Main Menu');
-  assert.ok(html3d.includes('OLD UPDATES'), '3d/index.html Old Updates button must have clear label');
 
   const speech3dMod = await import('../3d/js/speech3d.js?v=13.0');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
@@ -6433,7 +6430,6 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
   assert.ok(sawPurpleHi, 'Purple must say HI, KING! in 3D when King Orange is with you');
   assert.ok(sawKingReply, 'King Orange must reply HI, PURPLE! in 3D');
   assert.equal(fakeGame3D.allyRigs.has(purple), false, 'Purple 3D rig must be cleanly removed & disposed after takeoff');
-  assert.ok(OLD_UPDATES_ARCHIVE.length >= 4, 'Old Updates Archive must contain at least 4 historical builds');
 
   allies.reset(true, false, false);
   speech3dMod.speech3d.reset();

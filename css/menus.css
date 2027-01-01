@@ -94,7 +94,6 @@
 
 /* Secondary choices use one regular panel, one route back. */
 .menu-page.modal-overlay { z-index: 185; background: #050a17db; }
-#old-updates-modal { z-index: 215; }
 .menu-paper, #pause-modal.menu-ready .modal-box {
   background: var(--paper); border: 1px solid #435675; color: var(--label);
   width: min(490px,100%); max-height: 100%; box-shadow: 0 20px 60px #0008;

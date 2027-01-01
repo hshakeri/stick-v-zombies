@@ -147,7 +147,7 @@ export function organizeMenus(doc) {
   // The selector already contains every regular shortcut, including the epilogue.
   title.querySelector('.level-selector-banner').remove();
   const archive = make('menu-tools');
-  for (const [id, name] of [['btn-old-updates', 'Previous versions'], ['btn-view-code', 'Source code']]) {
+  for (const [id, name] of [['btn-view-code', 'Source code']]) {
     const btn = by(id);
     if (!btn) continue;
     btn.className = 'menu-link';

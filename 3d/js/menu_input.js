@@ -8,13 +8,11 @@ const ENTRY = {
   'gameover-modal': 'btn-try-again',
   'victory-modal': 'btn-victory-replay',
   'settings-modal': 'settings-music',
-  'old-updates-modal': 'btn-close-old-updates',
   'shop-modal': 'btn-close-shop',
   'route-map': 'map-play'
 };
 const RETURN = {
   'settings-modal': 'btn-settings',
-  'old-updates-modal': 'btn-old-updates',
   'route-map': 'route-button',
   'shop-modal': 'btn-pause-shop'
 };
@@ -79,7 +77,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
   }, true);
 
   function sync() {
-    const next = doc.querySelector('dialog[open]') || doc.querySelector('#settings-modal.active, #old-updates-modal.active')
+    const next = doc.querySelector('dialog[open]') || doc.querySelector('#settings-modal.active')
       || doc.querySelector('.menu-page.active')
       || doc.querySelector('.modal-overlay.active');
     if (active === next) return;
@@ -130,7 +128,6 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     }
     switch (active?.id) {
       case 'route-map': active.close(); break;
-      case 'old-updates-modal': by('btn-close-old-updates').click(); break;
       case 'settings-modal': by('settings-done').click(); break;
       case 'shop-modal': game.closeShop(); break;
       case 'pause-modal': game.resumeGame(); break;

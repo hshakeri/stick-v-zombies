@@ -63,10 +63,8 @@ import {
 } from '../3d/js/physics3d.js?v=11.3';
 import { speech3d } from '../3d/js/speech3d.js?v=13.0';
 import {
-  OLD_UPDATES_ARCHIVE,
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
-  installOldUpdatesMenu,
   isKingOrangeWithPlayer
 } from '../3d/js/purple_ally.js?v=13.3';
 import {
@@ -560,7 +558,6 @@ export function install2DExpansion(game) {
   installPurpleAllySystem(allies, input, speech2d, speech3d, shop);
   dressSquad2D(allies);
   ensure2DExpansionDOM();
-  const oldUpdatesMenu = installOldUpdatesMenu({ isSubdir: false, from: '2d' });
   const mega = new MegaFeaturesController({ is3D: false });
   mega.installKillHook(() => game.groundY);
   let megaUI = null;
@@ -2877,8 +2874,6 @@ export function install2DExpansion(game) {
     getLastDeathReason: () => sandbox.lastDeathReason || game.player?.lastDeathReason || '',
     handleCreativeKeyDown,
     handleCreativeKeyUp,
-    oldUpdatesMenu,
-    OLD_UPDATES_ARCHIVE,
     PURPLE_ALLY_CONFIG,
     BOSS_WEAPON_CATALOG,
     PLAYABLE_CHARACTERS,

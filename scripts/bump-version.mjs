@@ -31,7 +31,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SKIP_DIRS = new Set(['node_modules', '.git', '.claude', '.github', 'legacy', 'lib', '_site', '_site_test']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '.claude', '.github', 'lib', '_site', '_site_test']);
 const SCANNED = /\.(?:m?js|html|css)$/;
 const CORE_PREFIX = `js${sep}`;
 const TESTS_PREFIX = `tests${sep}`;

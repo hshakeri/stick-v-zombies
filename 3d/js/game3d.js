@@ -106,9 +106,7 @@ import {
 } from './chef_scorch.js?v=3.4';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.1';
 import {
-  OLD_UPDATES_ARCHIVE,
   installPurpleAllySystem,
-  installOldUpdatesMenu,
   isKingOrangeWithPlayer
 } from './purple_ally.js?v=13.3';
 import {
@@ -2103,7 +2101,6 @@ export class Game3D {
     bindAllyClick('ally-chosen-slot', 'chosen');
     bindAllyClick('ally-purple-slot', 'purple');
 
-    this.oldUpdatesMenu = installOldUpdatesMenu({ isSubdir: true, from: '3d' });
     this.megaUI = mountMegaFeaturesUI(this.mega, {
       getPlayer: () => this.player,
       onCharacterChanged: () => {

@@ -46,7 +46,6 @@
   margin-bottom: 24px;
 }
 .title-actions :is(#btn-start-game, #btn-continue-game),
-.title-actions:has(#btn-view-code) #btn-old-updates { grid-column: 1 / -1; }
 .title-actions > .secondary-btn, .title-actions > .primary-btn:not(#btn-start-game) {
   font-size: 13px;
   line-height: 1.35;

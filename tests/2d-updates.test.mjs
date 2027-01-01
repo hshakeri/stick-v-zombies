@@ -70,10 +70,7 @@ import {
   install2DExpansion
 } from '../2d/expansion2d.js?v=15.4';
 import {
-  OLD_UPDATES_ARCHIVE,
-  PURPLE_ALLY_CONFIG,
-  installOldUpdatesMenu,
-  resolveLegacyUpdateUrl
+  PURPLE_ALLY_CONFIG
 } from '../3d/js/purple_ally.js?v=13.3';
 import {
   NobodyBoss,
@@ -256,7 +253,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  assert.match(html, /href="2d\/style2d\.css\?v=11\.4"/);
+  assert.match(html, /href="2d\/style2d\.css\?v=11\.5"/);
   assert.match(html, /src="2d\/expansion2d\.js\?v=15\.4"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
@@ -1898,97 +1895,10 @@ test('2D Expansion [19] Purple Ally: Smooth Paper Wings Swoop, AoE Wind Strike, 
   resetGlobalSystems();
 });
 
-test('2D Expansion [20] Old Updates Main Menu Button & Playable Legacy Archive (v1.0, v2.0, v3.0, v4.0 3D)', () => {
-  assert.ok(OLD_UPDATES_ARCHIVE.length >= 4, 'Archive must include v1.0, v2.0, v3.0, and v4.0 3D');
-
-  // Verify every archived update build exists on disk, has return_banner.js, and zero external asset URLs
-  const badUrl = /(?:src|href)=["']https?:\/\/|url\(\s*["']?https?:\/\//i;
-  for (const entry of OLD_UPDATES_ARCHIVE) {
-    const fullPath = join(ROOT, entry.path);
-    assert.ok(existsSync(fullPath), `Legacy build file must exist: ${entry.path}`);
-    const html = readFileSync(fullPath, 'utf8');
-    assert.ok(html.includes('return_banner.js'), `${entry.path} must include return_banner.js to go back to Latest Update`);
-    assert.doesNotMatch(html, badUrl, `${entry.path} must stay asset-free`);
-    assert.equal(
-      resolveLegacyUpdateUrl(entry.path, { isSubdir: false, from: '2d' }),
-      `${entry.path}?from=2d`
-    );
-    assert.equal(
-      resolveLegacyUpdateUrl(entry.path, { isSubdir: true, from: '3d' }),
-      `../${entry.path}?from=3d`
-    );
-  }
-  assert.ok(existsSync(join(ROOT, 'legacy/return_banner.js')), 'Shared return_banner.js must exist');
-
-  // Verify Main Menu button & modal DOM open/close behavior in mock DOM
-  const elements = new Map();
-  const makeEl = (tag, id = '') => {
-    const classes = new Set();
-    const listeners = new Map();
-    const el = {
-      tagName: tag.toUpperCase(),
-      id,
-      className: '',
-      textContent: '',
-      innerHTML: '',
-      children: [],
-      attributes: {},
-      classList: {
-        add(c) { classes.add(c); },
-        remove(c) { classes.delete(c); },
-        contains(c) { return classes.has(c); }
-      },
-      setAttribute(k, v) { this.attributes[k] = v; },
-      appendChild(child) {
-        this.children.push(child);
-        if (child.id) elements.set(child.id, child);
-        return child;
-      },
-      addEventListener(ev, fn) {
-        if (!listeners.has(ev)) listeners.set(ev, []);
-        listeners.get(ev).push(fn);
-      },
-      click() {
-        for (const fn of listeners.get('click') || []) fn({ target: el });
-      }
-    };
-    if (id) elements.set(id, el);
-    return el;
-  };
-
-  const titleActions = makeEl('div');
-  const gameContainer = makeEl('div', 'game-container');
-  const closeBtn = makeEl('button', 'btn-close-old-updates');
-  const stayBtn = makeEl('button', 'btn-stay-latest');
-
-  const prevDoc = globalThis.document;
-  globalThis.document = {
-    body: gameContainer,
-    getElementById: (id) => elements.get(id) || null,
-    querySelector: (sel) => (sel === '#title-screen .title-actions' ? titleActions : null),
-    createElement: (tag) => makeEl(tag)
-  };
-  try {
-    const menu = installOldUpdatesMenu({ isSubdir: false, from: '2d' });
-    assert.ok(menu.btn, 'installOldUpdatesMenu must create #btn-old-updates button on Main Menu');
-    assert.equal(menu.btn.id, 'btn-old-updates');
-    assert.ok(menu.btn.textContent.includes('OLD UPDATES'));
-    assert.ok(menu.modal, 'installOldUpdatesMenu must create #old-updates-modal');
-    assert.ok(menu.modal.innerHTML.includes('legacy/v1/index.html?from=2d'));
-    assert.ok(menu.modal.innerHTML.includes('legacy/v2/index.html?from=2d'));
-    assert.ok(menu.modal.innerHTML.includes('legacy/v3/index.html?from=2d'));
-    assert.ok(menu.modal.innerHTML.includes('legacy/v4-3d/index.html?from=2d'));
-
-    assert.equal(menu.modal.classList.contains('active'), false);
-    menu.btn.click();
-    assert.equal(menu.modal.classList.contains('active'), true, 'Clicking OLD UPDATES button must open archive modal');
-    closeBtn.click();
-    assert.equal(menu.modal.classList.contains('active'), false, 'Clicking Close must close archive modal');
-    menu.btn.click();
-    stayBtn.click();
-    assert.equal(menu.modal.classList.contains('active'), false, 'Clicking Stay on Latest must close archive modal');
-  } finally {
-    globalThis.document = prevDoc;
+test('2D Expansion [20] The old versions are off the site: no pages, no menu entry, no borrowed names', () => {
+  assert.equal(existsSync(join(ROOT, 'legacy')), false);
+  for (const file of ['index.html', '3d/index.html', 'js/main.js', '2d/expansion2d.js', '3d/js/game3d.js', '3d/js/menu_layout.js', '3d/js/menu_input.js', '3d/js/purple_ally.js', 'css/menus.css', '2d/style2d.css', '3d/css/style3d.css']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, file), 'utf8'), /old.?updates|legacy\/v\d|Previous versions/i, file);
   }
 });
 
