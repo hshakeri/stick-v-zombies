@@ -21,9 +21,9 @@
 // `turns` are the words for steps two, three and four: stretch it, turn it
 // over, show it at full size.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=11.8';
-import { particles } from '../../js/engine/particles.js?v=11.8';
-import { LUNGES, stopLunge } from './fight_questions.js?v=2.1';
+import { audio } from '../../js/engine/audio.js?v=11.9';
+import { particles } from '../../js/engine/particles.js?v=11.9';
+import { LUNGES, stopLunge } from './fight_questions.js?v=2.2';
 
 export const flat = (a, b) => Math.hypot(a.x - b.x, Number.isFinite(a.z) && Number.isFinite(b.z) ? a.z - b.z : 0);
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

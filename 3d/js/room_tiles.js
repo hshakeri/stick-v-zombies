@@ -119,6 +119,14 @@ const FLOORS = Object.freeze({
   }
 });
 
+/** The hall at the end: a red carpet with lozenges. */
+function gallery_floor(c) {
+  rect(c, 0, 0, 64, 64, '#b4575a');
+  poly(c, [32, 6, 58, 32, 32, 58, 6, 32], '#bf6668', 1.8, '#a04a4e');
+  poly(c, [32, 24, 40, 32, 32, 40, 24, 32], '#dcb76a');
+  for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) disc(c, x, y, 5, '#dcb76a');
+}
+
 /** Earth, brick, wood ...: what is under each room, in two tones. */
 const under = (joint, one, two, shapeOf) => (c) => {
   rect(c, 0, 0, 64, 64, joint);
@@ -182,4 +190,4 @@ const PANELS = Object.freeze({
   cat_archive_panel: panel('#2a6f6b', '#35837e', '#6fbdb3'),
   lucky_orb_panel: panel('#c9567a', '#e0688d', '#ffabc2')
 });
-export const ROOM_TILES = Object.freeze({ ...FLOORS, ...UNDER, ...PANELS });
+export const ROOM_TILES = Object.freeze({ ...FLOORS, ...UNDER, ...PANELS, gallery_floor, trophy_under: under('#5c3924', '#75492f', '#7d5136', 'plank'), trophy_panel: panel('#8f5f3f', '#c08a58', '#f0c68f') });

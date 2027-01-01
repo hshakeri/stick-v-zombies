@@ -7,19 +7,21 @@
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, painted, put, rod, tube } from './rig_kit3d.js?v=1.0';
 import { INK, at, chance, rect, word } from './pen.js?v=1.1';
-import { BACK, PX, TAU, cutout, fuse, halo, plate, tiled, triangles } from './place_kit3d.js?v=1.0';
-import { isPlace3D } from './place_looks.js?v=1.2';
-import { drawFace } from './room_props_b.js?v=1.0';
-import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.0';
-import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.1';
-import { STAR_GAP, placeLife } from './place_life.js?v=1.5';
-import { drawStar } from './place_tiles.js?v=1.2';
+import { BACK, PX, TAU, cutout, fuse, halo, plate, tiled, triangles } from './place_kit3d.js?v=1.1';
+import { isPlace3D } from './place_looks.js?v=1.3';
+import { drawFace } from './room_props_b.js?v=1.1';
+import { buildGallery } from './gallery3d.js?v=1.0';
+import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.1';
+import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.2';
+import { STAR_GAP, placeLife } from './place_life.js?v=1.6';
+import { drawStar } from './place_tiles.js?v=1.3';
 import {
   drawCounter, drawCrayonSun, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,
   drawPaperCloud, drawPaperSun, drawSeed, village
 } from './place_props.js?v=1.2';
 
 const BUILD = {
+  trophy: buildGallery,
   ...BUILD_A,
   ...BUILD_B,
 
@@ -624,7 +626,7 @@ export const PLACE_BUILDERS = {
     this.place = BUILD[theme](scenery);
     // All of it stands at the back wall, where its shadows would fall behind it.
     scenery.traverse((m) => { m.castShadow = false; });
-    this.place.step = STEP[theme];
+    this.place.step ||= STEP[theme];
     this.place.step(this.place, 0, 0, this); // everything starts where it belongs
     return true;
   },

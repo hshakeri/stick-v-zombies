@@ -2,17 +2,18 @@
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
-import { drawStar } from '../3d/js/place_tiles.js?v=1.2';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.5';
+import { drawStar } from '../3d/js/place_tiles.js?v=1.3';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.6';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
   drawPaperRolls, drawPaperSun, drawPile, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
 } from '../3d/js/place_props.js?v=1.2';
 import { haze } from '../3d/js/room_props_a.js?v=1.0';
-import { drawFace } from '../3d/js/room_props_b.js?v=1.0';
+import { drawFace } from '../3d/js/room_props_b.js?v=1.1';
 import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.0';
-import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.1';
+import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.0';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.2';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -447,7 +448,7 @@ function spill(c, r) {
 
 // --- The rooms ---------------------------------------------------------------------
 /** Stages 1 to 9 and 11 to 17: a back wall, things, a haze behind the fight, the ground. */
-const ROOMS = { ...ROOMS_A, ...ROOMS_B };
+const ROOMS = { ...ROOMS_A, ...ROOMS_B, trophy: ROOM_GALLERY };
 const roomPlaces = Object.fromEntries(Object.entries(ROOMS).map(([theme, room]) => [theme, {
   ...room,
   solid: true,
@@ -638,6 +639,7 @@ export const PLACE_CRATERS = Object.freeze({
   film_set: hole('#3c2a1e', '#251911', '#ff5a5f', '#d9b07c', '#8f6644', '#6b4a34'),
   cat_archive: hole('#4c301b', '#2e1d10', '#f2cc5c', '#3f8f8a', '#a0683c', '#8a5a34'),
   lucky_orb: hole('#4d2560', '#331842', '#fff6dc', '#ffc62e', '#94549f', '#7a3f8c'),
+  trophy: hole('#3a2418', '#24150d', '#f3cf73', '#b4474f', '#8a5a3a', '#6b4530'),
   drawing_vault: hole('#0d1720', '#060c12', '#e2b24a', '#4a6678', '#2f4353', '#1b2934'),
   back_cover: hole('#1a0d2a', '#0b0514', '#f0c65a', '#a02c45', '#f1e3bd', '#b7a273'),
   updraft: hole('#6fb6dc', '#4f98c4', '#ff7a59', '#ffffff', '#cde6f4', '#a8d2ea'),

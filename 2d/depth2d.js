@@ -12,7 +12,7 @@
 // ============================================================================
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
-import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.4';
+import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.5';
 import { APPS } from '../3d/js/our_apps.js?v=1.5';
 
 const AJAR_TABS = APPS[29].accents;
@@ -125,15 +125,6 @@ const THEME_DEPTH_PROFILES = Object.freeze({
     hazeBottom: 'rgba(6, 78, 99, 0.28)',
     bokehTint: '#a5f3fc',
     motif: 'towers'
-  },
-  trophy: {
-    farTint: '#fde047',
-    midTint: '#60a5fa',
-    hazeTop: 'rgba(3, 26, 59, 0)',
-    hazeMid: 'rgba(30, 58, 138, 0.16)',
-    hazeBottom: 'rgba(250, 204, 21, 0.16)',
-    bokehTint: '#fef08a',
-    motif: 'monoliths'
   }
 });
 

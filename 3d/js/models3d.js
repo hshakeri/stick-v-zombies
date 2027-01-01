@@ -1,8 +1,8 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=11.8';
+import { strikeTime } from '../../js/entities/stickman.js?v=11.9';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
 import { drawDoor } from './doorman.js?v=1.1';
-import { getVoxelTexture } from './textures3d.js?v=11.8';
+import { getVoxelTexture } from './textures3d.js?v=11.9';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
 
 export const SHOULDER_Y = 1.60;

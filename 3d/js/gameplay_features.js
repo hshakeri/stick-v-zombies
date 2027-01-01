@@ -10,28 +10,29 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.8';
-import { particles } from '../../js/engine/particles.js?v=11.8';
-import { audio } from '../../js/engine/audio.js?v=11.8';
-import { combat } from '../../js/systems/combat.js?v=11.8';
-import { save } from '../../js/systems/save.js?v=11.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
-import { speech3d } from './speech3d.js?v=12.9';
-import { speakerKey } from './story_cast.js?v=2.1';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=13.2';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.8';
-import { ARSENAL } from './arsenal.js?v=1.9';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.9';
+import { particles } from '../../js/engine/particles.js?v=11.9';
+import { audio } from '../../js/engine/audio.js?v=11.9';
+import { combat } from '../../js/systems/combat.js?v=11.9';
+import { save } from '../../js/systems/save.js?v=11.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.9';
+import { speech3d } from './speech3d.js?v=13.0';
+import { speakerKey } from './story_cast.js?v=2.2';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=13.3';
+import { SECRETS, markFound, markWon, standing } from './trophies.js?v=1.0';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.9';
+import { ARSENAL } from './arsenal.js?v=2.0';
 import { drawWagon } from './place_props.js?v=1.2';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=1.9';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.0';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=3.3';
-import { getComboCam } from './combo_cam.js?v=3.1';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.4';
+import { getComboCam } from './combo_cam.js?v=3.2';
 import { assignCreature } from './stage_creatures.js?v=1.1';
 import { difficulty } from './difficulty.js?v=1.0';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.1';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.0';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.2';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.1';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.4';
+import { SquadArrivals } from './progression.js?v=2.5';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -39,7 +40,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=1.5';
+} from './boss_registry.js?v=1.6';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -54,7 +55,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=2.9';
+} from './stage_toy_fx.js?v=3.0';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -300,6 +301,9 @@ export const TROPHY_MONUMENT_BOSSES = TROPHY_MONUMENT_ROWS;
 export const TROPHY_REMATCH_PROMPTS = Object.freeze(
   TROPHY_MONUMENT_BOSSES.map((m) => '[E] REMATCH: ' + m.label.toUpperCase())
 );
+/** For somebody who has not been met yet, and for what is under a sheet. */
+const TROPHY_LATER_PROMPTS = TROPHY_MONUMENT_BOSSES.map((m) => (m.secret ? '[E] FIGHT: ' + m.label.toUpperCase() : '[E] GO TO STAGE ' + m.stage));
+const TROPHY_RIDDLES = TROPHY_MONUMENT_BOSSES.map((m) => (SECRETS[m.bossType] ? `STAGE ${m.stage}: ${SECRETS[m.bossType].riddle.join(' ')}` : ''));
 
 /** The precomputed rematch prompt for a monument (no allocation). */
 export function getTrophyRematchPrompt(monument) {
@@ -867,6 +871,7 @@ export class MegaFeaturesController {
   // 4. TAG-TEAM ALLY COMBO SYNERGIES
   // --------------------------------------------------------------------------
   updateAllySynergies(dt, allies, player, zombies, camera, groundY) {
+    if (this.squad?.guests.some((g) => g.partying)) return; // they came for the picture
     const cds = this.synergyCooldowns;
     if (cds.purple_king > 0) cds.purple_king = Math.max(0, cds.purple_king - dt);
     if (cds.blue_yellow > 0) cds.blue_yellow = Math.max(0, cds.blue_yellow - dt);
@@ -1343,20 +1348,21 @@ export class MegaFeaturesController {
     // Interactive Trophy Room Boss Rematch Detection
     if (stageManager?.isTrophyRoom && player) {
       let nearestIndex = -1;
-      let bestDist = 85;
+      let bestDist = 62;
       for (let i = 0; i < TROPHY_MONUMENT_BOSSES.length; i++) {
         const d = Math.abs(player.x - TROPHY_MONUMENT_BOSSES[i].x);
-        if (d < bestDist) {
+        if (d < bestDist && Math.abs(player.y - groundY - TROPHY_MONUMENT_BOSSES[i].y) < 110) {
           bestDist = d;
           nearestIndex = i;
         }
       }
       const nearest = nearestIndex >= 0 ? TROPHY_MONUMENT_BOSSES[nearestIndex] : null;
       this.nearbyTrophyBoss = nearest;
-      this.nearbyTrophyPrompt = nearest ? TROPHY_REMATCH_PROMPTS[nearestIndex] : null;
-      if (nearest && player._trophyRematchTriggered && typeof onTrophyRematch === 'function') {
+      const look = nearest ? standing(nearest.bossType) : '';
+      this.nearbyTrophyPrompt = nearest ? (look === 'won' ? TROPHY_REMATCH_PROMPTS : look === 'veiled' ? TROPHY_RIDDLES : TROPHY_LATER_PROMPTS)[nearestIndex] : null;
+      if (player._trophyRematchTriggered) {
         player._trophyRematchTriggered = false;
-        onTrophyRematch(nearest);
+        if (nearest && look !== 'veiled' && typeof onTrophyRematch === 'function') onTrophyRematch(nearest);
       }
     } else {
       this.nearbyTrophyBoss = null;
@@ -1426,12 +1432,14 @@ export class MegaFeaturesController {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 2;
-      ctx.fillRect(m.x - 108, groundY - 178, 216, 30);
-      ctx.strokeRect(m.x - 108, groundY - 178, 216, 30);
+      const wide = (this.nearbyTrophyPrompt || '').length * 7.3 + 26;
+      const y = groundY + m.y - 212;
+      ctx.fillRect(m.x - wide / 2, y, wide, 30);
+      ctx.strokeRect(m.x - wide / 2, y, wide, 30);
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(this.nearbyTrophyPrompt || getTrophyRematchPrompt(m), m.x, groundY - 159);
+      ctx.fillText(this.nearbyTrophyPrompt || getTrophyRematchPrompt(m), m.x, y + 19);
       ctx.restore();
     }
 
@@ -1606,6 +1614,7 @@ export class MegaFeaturesController {
     }
     if (z.isBoss) {
       this.unlockWeaponsForBoss(z.type, z);
+      markWon(z.type);
       this.spawnLootDrop(z.x - 36, groundY, 'golden_pear');
       this.spawnLootDrop(z.x + 36, groundY, 'lucky_dice');
     } else {
@@ -2108,6 +2117,7 @@ export class MegaFeaturesController {
     const entry = BOSS_RUSH_ROSTER[index];
     if (!entry) return false;
     this.bossRushIndex = index;
+    markFound(entry.bossType); // whoever gets this far has found them
     jumpToStageFn(entry.stage, { freshStart: index === 0, creative: false, suppressModeReset: true, bossVisit: true });
     const player = typeof playerOrGetter === 'function' ? playerOrGetter() : playerOrGetter;
     waves.spawnQueue.length = 0;

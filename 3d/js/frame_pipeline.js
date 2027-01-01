@@ -18,28 +18,31 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { firstLesson } from './first_lesson.js?v=1.2';
-import { audio } from '../../js/engine/audio.js?v=11.8';
-import { particles } from '../../js/engine/particles.js?v=11.8';
-import { combat } from '../../js/systems/combat.js?v=11.8';
-import { allies } from '../../js/entities/allies.js?v=11.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
-import { waves } from '../../js/systems/waves.js?v=11.8';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=4.0';
-import { placeLife } from './place_life.js?v=1.5';
-import { stepWorldPlay } from './world_play.js?v=2.1';
+import { firstLesson } from './first_lesson.js?v=1.3';
+import { audio } from '../../js/engine/audio.js?v=11.9';
+import { particles } from '../../js/engine/particles.js?v=11.9';
+import { combat } from '../../js/systems/combat.js?v=11.9';
+import { allies } from '../../js/entities/allies.js?v=11.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.9';
+import { waves } from '../../js/systems/waves.js?v=11.9';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=4.1';
+import { placeLife } from './place_life.js?v=1.6';
+import { stepWorldPlay } from './world_play.js?v=2.2';
 import { senseCombatMusic } from './music_director.js?v=1.6';
-import { stepArsenal } from './arsenal.js?v=1.9';
-import { stageLog } from './choices.js?v=1.9';
-import { bossActs } from './boss_acts.js?v=1.9';
-import { stepRoom } from './room_shapes.js?v=1.0';
-import { stageRules } from './stage_rules.js?v=1.8';
-import { outline } from './outline.js?v=1.8';
-import { stepFoes } from './new_foes.js?v=1.8';
-import { syncRuleChip } from './stage_rules_art.js?v=1.8';
-import { syncBossBar } from './boss_acts_art.js?v=1.9';
-import { pencil, syncPencilHud } from './pencil.js?v=2.0';
-import { senseCombatJuice } from './combat_juice.js?v=3.0';
+import { stepArsenal } from './arsenal.js?v=2.0';
+import { stageLog } from './choices.js?v=2.0';
+import { bossActs } from './boss_acts.js?v=2.0';
+import { stepRoom } from './room_shapes.js?v=1.1';
+import { stageRules } from './stage_rules.js?v=1.9';
+import { secretHunt } from './trophies.js?v=1.0';
+import { finale } from './finale.js?v=1.0';
+import { input } from '../../js/engine/input.js?v=11.9';
+import { outline } from './outline.js?v=1.9';
+import { stepFoes } from './new_foes.js?v=1.9';
+import { syncRuleChip } from './stage_rules_art.js?v=1.9';
+import { syncBossBar } from './boss_acts_art.js?v=2.0';
+import { pencil, syncPencilHud } from './pencil.js?v=2.1';
+import { senseCombatJuice } from './combat_juice.js?v=3.1';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per
@@ -117,6 +120,8 @@ export function updateWorld(frame, simDt, opts) {
   if (firstLesson.busy) {
     if (stageRules.rule) stageRules.reset(); // it has not begun yet
   } else guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
+  guardStep('Something to find', () => secretHunt.step(simDt, { player, zombies: waves.zombies, stageManager, groundY, mega, creative: opts.creative === true, queue: waves.spawnQueue.length }), seen);
+  guardStep('Finale', () => finale.step(simDt, { player, stageManager, camera, groundY }), seen);
   guardStep('New foes', () => stepFoes(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Daily page', () => mega?.daily?.step(simDt, { player, stageManager }), seen);
   guardStep('Outline', () => outline.step(simDt, player), seen);
@@ -140,6 +145,7 @@ export function updateWorld(frame, simDt, opts) {
   if (mega) {
     guardStep('Mega features update', () => {
       mega.updateAllySynergies(simDt, allies, player, hostileTargets, camera, groundY);
+      if (stageManager?.isTrophyRoom && mega.nearbyTrophyBoss && input.actions.blockPressed) player._trophyRematchTriggered = true; // whatever the button is called on this device
       mega.updateStageToys(simDt, player, hostileTargets, camera, stageManager, groundY, opts.onMonument);
       mega.updateLootDrops(simDt, player, waves.zombies, allies, groundY, camera);
       mega.updateP2(simDt, player, hostileTargets, groundY, platforms, camera);

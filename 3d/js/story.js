@@ -209,7 +209,11 @@ export const SCENES = {
     ['h4c3r', '★', "I HAVE A LAST FRAME NOW. YOU'RE ALL IN IT."], ['orange', '★', 'WELCOME HOME.'],
     ['red', '!', 'SAME TIME TOMORROW?']
   ],
+  hall_again: [['h4c3r', '★', 'YOU CAME BACK! LOOK, THAT IS ME.']],
   trophy_visit: [['orange', '?', 'ROOM FOR EVERYONE. ONCE WE FINISH.']],
+  secret_chef: [['chef_scorch', '!', 'WHO RANG? THE KITCHEN IS CLOSED!']],
+  secret_nobody: [['nobody', '💀', 'NOBODY IS HOME. COME ON IN.']],
+  secret_victim: [['victim', '!', 'THAT IS MY BOX. MAKE AN APPOINTMENT.']],
 
   boss_chef_scorch_intro: [['chef_scorch', '💀', 'ORDER UP! TONIGHT WE SERVE ORANGE, WELL DONE!'], ['orange', '!', "CHEF?! HOLD STILL, YOU'RE ON FIRE!"]],
   boss_chef_scorch_phase: [['chef_scorch', '⚡', 'TOO MANY COOKS! FEEL THE HEAT!'], ['blue', '⚡', 'WATCH THE BOUNCING MEATBALLS!']],

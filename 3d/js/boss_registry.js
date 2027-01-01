@@ -224,18 +224,17 @@ export const BOSS_RUSH_ROWS = Object.freeze(RUSH_ROWS.map((row, i) => Object.fre
   round: i + 1, stage: row.stage, bossType: row.type, label: rushLabel(row)
 })));
 
-const TROPHY_ROWS = BOSS_REGISTRY.filter((row) => row.trophy && !row.secret && !row.group);
-export const TROPHY_SPACING = 168;
-const trophyX = (i) => (i - (TROPHY_ROWS.length - 1) / 2) * TROPHY_SPACING;
+/**
+ * The hall at the end: ten of them on the floor, in the order they were met, five on the
+ * gallery. The secret ones stand there too, under a sheet until somebody finds them.
+ */
+const TROPHY_ROWS = [...BOSS_REGISTRY.filter((row) => row.trophy && !row.secret && !row.group), ...SECRET_BOSSES];
+export const GALLERY_Y = -205;
+const TROPHY_SPOTS = [...[-830, -705, -580, -455, -330, 330, 455, 580, 705, 830].map((x) => [x, 0]), ...[-690, -490, 470, 610, 750].map((x) => [x, GALLERY_Y])];
 
 export const TROPHY_MONUMENT_ROWS = Object.freeze(TROPHY_ROWS.map((row, i) => Object.freeze({
-  x: trophyX(i), stage: row.stage, bossType: row.type, label: row.title
+  x: TROPHY_SPOTS[i][0], y: TROPHY_SPOTS[i][1], stage: row.stage, bossType: row.type, label: row.title, secret: row.secret === true
 })));
-
-/** Fresh Trophy Room desktop icons (callers may mutate them). */
-export function makeTrophyDesktopIcons(y = -105) {
-  return TROPHY_ROWS.map((row, i) => ({ x: trophyX(i), y, label: row.trophy.label, icon: row.trophy.icon, color: row.trophy.color }));
-}
 
 export const BOSS_TURN_RATES = Object.freeze(Object.fromEntries(
   BOSS_REGISTRY.filter((row) => row.turnRate).map((row) => [row.type, row.turnRate])

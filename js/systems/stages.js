@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=11.8';
-import { audio } from '../engine/audio.js?v=11.8';
-import { projectiles } from '../entities/projectiles.js?v=11.8';
-import { speech } from '../engine/speech.js?v=11.8';
-import { combat } from './combat.js?v=11.8';
-import { save } from './save.js?v=11.8';
+import { particles } from '../engine/particles.js?v=11.9';
+import { audio } from '../engine/audio.js?v=11.9';
+import { projectiles } from '../entities/projectiles.js?v=11.9';
+import { speech } from '../engine/speech.js?v=11.9';
+import { combat } from './combat.js?v=11.9';
+import { save } from './save.js?v=11.9';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -45,6 +45,14 @@ for (let y = minY; y <= maxY; y += stepY) {
 	ctx.lineTo(maxX, y);
 }
 ctx.stroke();
+}
+/** Letters with an edge, so they read on any wall. */
+function edged(ctx, text, x, y) {
+	ctx.strokeStyle = '#0f172a';
+	ctx.lineWidth = 4;
+	ctx.lineJoin = 'round';
+	ctx.strokeText?.(text, x, y);
+	ctx.fillText(text, x, y);
 }
 export class StageManager {
 constructor() {
@@ -982,7 +990,7 @@ drawDoors(ctx, groundY) {
 	ctx.fillStyle = '#38bdf8';
 	ctx.font = "900 11px 'Bungee',Impact,sans-serif";
 	ctx.textAlign = 'center';
-	ctx.fillText(this.isTrophyRoom ? 'ENTRY' : 'START', this.entranceDoor.x, groundY - this.entranceDoor.height - 8);
+	edged(ctx, this.isTrophyRoom ? 'ENTRY' : 'START', this.entranceDoor.x, groundY - this.entranceDoor.height - 8);
 	ctx.restore();
 	ctx.save();
 	const isOpen = this.exitDoor.isOpen;
@@ -1010,12 +1018,13 @@ drawDoors(ctx, groundY) {
 		ctx.font = "900 13px 'Bungee',Impact,sans-serif";
 		ctx.textAlign = 'center';
 		const label = this.isTrophyRoom ? '⬇ RESULTS ⬇' : (this.currentStage === this.maxStage ? '⬇ TROPHY ROOM ⬇' : '⬇ ENTER EXIT ⬇');
-		ctx.fillText(label, this.exitDoor.x, foot - this.exitDoor.height - 16 + bounce);
+		ctx.shadowBlur = 0;
+		edged(ctx, label, this.exitDoor.x, foot - this.exitDoor.height - 16 + bounce);
 	} else {
 		ctx.fillStyle = '#ef4444';
 		ctx.font = "900 11px 'Bungee',Impact,sans-serif";
 		ctx.textAlign = 'center';
-		ctx.fillText("🔒 LOCKED", this.exitDoor.x, foot - this.exitDoor.height - 8);
+		edged(ctx, '🔒 LOCKED', this.exitDoor.x, foot - this.exitDoor.height - 8);
 	}
 	ctx.restore();
 }

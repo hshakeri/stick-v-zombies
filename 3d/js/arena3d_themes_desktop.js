@@ -6,12 +6,12 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.8';
-import { StickRig3D } from './models3d.js?v=13.3';
+import { getVoxelTexture } from './textures3d.js?v=11.9';
+import { StickRig3D } from './models3d.js?v=13.4';
 import { APPS, APP_INK, APP_PAPER } from './our_apps.js?v=1.5';
 import {
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.9';
+} from './arena3d_shared.js?v=3.0';
 
 /** A material that glows a little in its own colour. */
 function glow(color, strength) {

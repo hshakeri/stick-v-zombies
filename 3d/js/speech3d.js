@@ -17,12 +17,12 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=11.8';
-import { audio } from '../../js/engine/audio.js?v=11.8';
-import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.5';
-import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=2.1';
-import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=2.1';
-import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=2.1';
+} from '../../js/engine/speech.js?v=11.9';
+import { audio } from '../../js/engine/audio.js?v=11.9';
+import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=1.6';
+import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=2.2';
+import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=2.2';
+import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voice_fx.js?v=2.2';
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
@@ -357,7 +357,7 @@ function styleOf(speaker, mood) {
 
 // [scenes, priority of the lead's lines, priority of the answers]
 const SCENE_PRIORITIES = [
-  [/^boss_/, 5, 4], [/^(join_|epilogue|trophy_|merc_squad_defeat|lesson_|rule_|foe_)/, 4, 4], [/^merc_/, 3, 3],
+  [/^boss_/, 5, 4], [/^(join_|epilogue|hall_|secret_|trophy_|merc_squad_defeat|lesson_|rule_|foe_)/, 4, 4], [/^merc_/, 3, 3],
   [/^team_allies/, 3, 3], [/^team_/, 2, 2], [/^zombie_/, 1, 2]
 ];
 

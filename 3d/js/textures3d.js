@@ -1,6 +1,6 @@
 import * as THREE from '../lib/three.module.min.js';
-import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.2';
-import { PLACE_LOOKS } from './place_looks.js?v=1.2';
+import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.3';
+import { PLACE_LOOKS } from './place_looks.js?v=1.3';
 
 const TEXTURE_CACHE = new Map();
 
@@ -115,13 +115,6 @@ export function drawPixelBlock(ctx, kind) {
     case 'white_void_floor': {
       fillNoisyPixels(ctx, '#f2efe8', 0.03, 185);
       drawBevelBorder(ctx, '#ffffff', '#cbd5e1');
-      break;
-    }
-    case 'trophy_floor': {
-      fillNoisyPixels(ctx, '#122b54', 0.1, 190);
-      drawBevelBorder(ctx, '#ffd54a', '#09162e');
-      ctx.fillStyle = 'rgba(255, 213, 74, 0.35)';
-      ctx.fillRect(6, 6, 4, 4);
       break;
     }
     case 'anvil_iron': {
@@ -244,7 +237,6 @@ export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
     case 'rocket_corp_exterior': return 'rocket_plaza_asphalt';
     case 'rocket_corp': return 'rocket_corp_floor';
     case 'zero_day': return 'zero_day_floor';
-    case 'trophy': return 'trophy_floor';
     default: return 'zero_day_floor';
   }
 }

@@ -5,10 +5,10 @@
 //      upgrades are bought: it gets you back on your feet once.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=11.8';
-import { audio } from '../../js/engine/audio.js?v=11.8';
-import { speech3d } from './speech3d.js?v=12.9';
-import { FRIEND_JOINS } from './story.js?v=2.1';
+import { particles } from '../../js/engine/particles.js?v=11.9';
+import { audio } from '../../js/engine/audio.js?v=11.9';
+import { speech3d } from './speech3d.js?v=13.0';
+import { FRIEND_JOINS } from './story.js?v=2.2';
 
 /** The first stage each friend can be called on. King Orange joins through his own fight. */
 export const ALLY_ARRIVALS = Object.freeze(Object.fromEntries(Object.entries(FRIEND_JOINS).filter(([key]) => key !== 'king')));
@@ -23,8 +23,8 @@ const LOCKED_HINT_GAP = 1.2;
 const WALK_ON_HEIGHT = 420;
 const LANDING_SPEED = 1100;
 const LEAVE_TIME = 0.8;
-const PARTY = ['h4c3r', 'red', 'blue', 'yellow', 'green', 'chosen', 'purple']; // the newest friend stands next to Orange
-const PARTY_SPACING = 74;
+/** Where everybody waits in the hall, in front of the picture. Orange goes in the middle, next to H4C3R. */
+const PARTY = [['h4c3r', 66], ['blue', -62], ['red', -128], ['purple', 132], ['yellow', -194], ['chosen', 198], ['green', -260]];
 
 /**
  * How far the squad has come: the furthest stage ever reached, so replaying an
@@ -66,7 +66,7 @@ export class SquadArrivals {
         if ((state.cleared | 0) >= LAST_STAGE) this.gather(allies, player, state.groundY ?? player.y);
       } else if (this.partyTimer > 0 && (this.partyTimer -= dt) <= 0) {
         this.partyTimer = -1;
-        speech3d.triggerNamedBanter((state.cleared | 0) >= LAST_STAGE ? 'epilogue' : 'trophy_visit');
+        if ((state.cleared | 0) < LAST_STAGE) speech3d.triggerNamedBanter('trophy_visit'); // else: finale.js
       }
       return;
     }
@@ -152,8 +152,7 @@ export class SquadArrivals {
 
   /** The epilogue: everyone made it home, and so did the sketch nobody had finished. */
   gather(allies, player, groundY) {
-    PARTY.forEach((type, i) => {
-      const x = player.x + 110 + i * PARTY_SPACING;
+    PARTY.forEach(([type, x], i) => {
       const guest = type === 'h4c3r' ? { type, facing: -1, isAlly: true, isDead: false, retreating: false, isHurt: false, hurtTimer: 0, readyTimer: 0, radius: 18, height: 62 }
         : this.bring(allies, type, x, groundY, -1);
       if (!guest) return;

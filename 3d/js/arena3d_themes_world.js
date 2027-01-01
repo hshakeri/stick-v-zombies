@@ -7,11 +7,11 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.8';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.9';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.9';
+} from './arena3d_shared.js?v=3.0';
 
 export const WORLD_THEME_BUILDERS = {
   buildAvA8ShowdownLake() {
@@ -781,7 +781,7 @@ export const WORLD_THEME_BUILDERS = {
       return;
     }
 
-    const texKey = theme === 'trophy' ? 'gold_bars' : getThemeFloorTextureKey(theme);
+    const texKey = getThemeFloorTextureKey(theme);
     const blockMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, 1, 4),
       roughness: 0.55

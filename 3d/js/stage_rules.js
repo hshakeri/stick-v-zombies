@@ -18,17 +18,17 @@
 // frame_pipeline.js steps this with the world. stage_rules_art.js draws it, and
 // stage_rules3d.js stands the props up in the 3D arena.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.8';
-import { particles } from '../../js/engine/particles.js?v=11.8';
-import { combat } from '../../js/systems/combat.js?v=11.8';
-import { waves } from '../../js/systems/waves.js?v=11.8';
-import { allies } from '../../js/entities/allies.js?v=11.8';
-import { Zombie } from '../../js/entities/zombies.js?v=11.8';
-import { speech3d } from './speech3d.js?v=12.9';
-import { hasLearned } from './fight_questions.js?v=2.1';
-import { hurtByArena } from './world_play.js?v=2.1';
-import { kindOf } from './choices.js?v=1.9';
-import { RULES, clamp } from './rule_book.js?v=1.8';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=11.9';
+import { particles } from '../../js/engine/particles.js?v=11.9';
+import { combat } from '../../js/systems/combat.js?v=11.9';
+import { waves } from '../../js/systems/waves.js?v=11.9';
+import { allies } from '../../js/entities/allies.js?v=11.9';
+import { Zombie } from '../../js/entities/zombies.js?v=11.9';
+import { speech3d } from './speech3d.js?v=13.0';
+import { hasLearned } from './fight_questions.js?v=2.2';
+import { hurtByArena } from './world_play.js?v=2.2';
+import { kindOf } from './choices.js?v=2.0';
+import { RULES, clamp } from './rule_book.js?v=1.9';
 
 export const ZONE_HEIGHT = 26;     // px: a player this high above the floor is out of it
 export const ZONE_DEPTH = 210;     // 3D: half depth of a zone, as for the beams
@@ -58,6 +58,7 @@ export class StageRules {
     this.clock = 0;
     this.s = {};          // whatever the rule on show keeps
     this.props = [];      // { kind, x, y, z, w, h, hit?, ... }
+    this.extras ||= [];   // the same, but not part of the rule: what can be found here (trophies.js)
     this.zones = [];      // { x, half, warn, hold, age, kind, ... }
     this.targets = [];    // the props enemies go for
     this.links = [];      // [a, b]: enemies on one wire
@@ -371,10 +372,11 @@ export class StageRules {
 
   /** The player swings: props in reach are hit, once per blow. */
   blow(player, move, range, damage) {
-    if (!this.rule || this.sm?.isObjectiveComplete) return false;
+    const over = !this.rule || this.sm?.isObjectiveComplete;
+    if (over && !this.extras.length) return false;
     this.player = player;
     let any = false;
-    for (const p of [...this.props]) {
+    for (const p of over ? [...this.extras] : [...this.props, ...this.extras]) {
       if (!p.hit || p.lastBlow === player.activeMove && player.activeMove) continue;
       const dx = (p.x - player.x) * player.facing;
       if (dx < -p.w / 2 - 12 || dx > range + PROP_REACH || Math.abs((p.y || 0) - player.y) > p.h + 60 || Math.abs((player.z || 0) - (p.z || 0)) > 150) continue;
@@ -385,7 +387,7 @@ export class StageRules {
       p.hit(player, move);
       any = true;
     }
-    this.rule.blow?.(this, this.s, { player, move, range, damage });
+    if (!over) this.rule.blow?.(this, this.s, { player, move, range, damage });
     return any;
   }
 

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-const { audio } = await import('../js/engine/audio.js?v=11.8');
-const { speech: speech2d } = await import('../js/engine/speech.js?v=11.8');
-const speechMod = await import('../3d/js/speech3d.js?v=12.9');
-const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.5');
+const { audio } = await import('../js/engine/audio.js?v=11.9');
+const { speech: speech2d } = await import('../js/engine/speech.js?v=11.9');
+const speechMod = await import('../3d/js/speech3d.js?v=13.0');
+const { BOSS_REGISTRY } = await import('../3d/js/boss_registry.js?v=1.6');
 
 const {
   speech3d,

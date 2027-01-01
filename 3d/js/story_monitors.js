@@ -7,8 +7,8 @@
 // arena3d.js repaints this only when the stage or the mission changes.
 // ============================================================================
 
-import { paintPlaceWall } from './place_walls.js?v=1.3';
-import { PLACE_LOOKS } from './place_looks.js?v=1.2';
+import { paintPlaceWall } from './place_walls.js?v=1.4';
+import { PLACE_LOOKS } from './place_looks.js?v=1.3';
 
 const HEADER_H = 128;
 
@@ -57,28 +57,12 @@ function zeroDay(ctx, w, h) {
 }
 
 // The gallery wall.
-function trophy(ctx, w, h) {
-  for (let i = 0; i < 6; i++) {
-    const x = 36 + i * 166;
-    ctx.fillStyle = '#d6a92c';
-    ctx.fillRect(x, 158, 128, 158);
-    ctx.fillStyle = '#0c2750';
-    ctx.fillRect(x + 10, 168, 108, 138);
-    stickman(ctx, x + 64, 296, 104, i * 0.9, ['#ff8a22', '#ff3344', '#2299ff', '#ffcc00', '#33dd66', '#a855f7'][i]);
-  }
-  ctx.fillStyle = '#8c6a16';
-  ctx.fillRect(0, h - 84, w, 10);
-  ctx.fillStyle = '#e8edf7';
-  ctx.fillRect(0, h - 74, w, 74);
-}
-
 const PLACE_WALLS = Object.fromEntries(Object.entries(PLACE_LOOKS).map(([theme, { back, frame, air, title }]) => [theme, { back, frame, air, title, paint: paintPlaceWall(theme) }]));
 
 /** theme -> { back: screen colour, frame: bezel hex, air: sky and fog hex, title: heading colour, paint }. */
 export const STORY_MONITORS = Object.freeze({
   ...PLACE_WALLS,
-  zero_day: { back: '#060a14', frame: 0x0b2b38, air: 0x060a14, title: '#67e8f9', paint: zeroDay },
-  trophy: { back: '#071c3c', frame: 0xd6a92c, air: 0x041838, title: '#ffd54a', paint: trophy }
+  zero_day: { back: '#060a14', frame: 0x0b2b38, air: 0x060a14, title: '#67e8f9', paint: zeroDay }
 });
 
 /** The story monitor for a stage, or null when the theme has a landscape of its own. */

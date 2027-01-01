@@ -1,17 +1,17 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=11.8';
-import { audio } from '../../js/engine/audio.js?v=11.8';
-import { speech3d as speech } from './speech3d.js?v=12.9';
-import { STORY_BEATS } from './story.js?v=2.1';
-import { speakerKey } from './story_cast.js?v=2.1';
-import { combat } from '../../js/systems/combat.js?v=11.8';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.8';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.8';
-import { layoutRoom } from './room_shapes.js?v=1.0';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.8';
+import { particles } from '../../js/engine/particles.js?v=11.9';
+import { audio } from '../../js/engine/audio.js?v=11.9';
+import { speech3d as speech } from './speech3d.js?v=13.0';
+import { STORY_BEATS } from './story.js?v=2.2';
+import { speakerKey } from './story_cast.js?v=2.2';
+import { combat } from '../../js/systems/combat.js?v=11.9';
+import { projectiles } from '../../js/entities/projectiles.js?v=11.9';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=11.9';
+import { layoutRoom } from './room_shapes.js?v=1.1';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=11.9';
 import { paceEncounter } from './encounters.js?v=1.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.0';
-import { bossDeathMessage, makeTrophyDesktopIcons } from './boss_registry.js?v=1.5';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.1';
+import { bossDeathMessage } from './boss_registry.js?v=1.6';
 import {
   dampVx,
   stridePulse,
@@ -24,7 +24,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=3.4';
+} from './boss_motion.js?v=3.5';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -3358,7 +3358,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
     stageManager.maxStage = 34;
     stageManager.currentStage = 34;
     stageManager.lavaHazards = [];
-    stageManager.desktopIcons = makeTrophyDesktopIcons(-105);
+    stageManager.desktopIcons = []; // the statues stand in the room (room_gallery.js)
   };
 
   // About one stage per chapter has a room of its own shape (room_shapes.js).

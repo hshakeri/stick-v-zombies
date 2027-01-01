@@ -2,7 +2,8 @@
 // heading). The camera mostly sees the lower half, so that is where things stand.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, rect, word } from './pen.js?v=1.1';
 import { ROOMS_A } from './rooms_a.js?v=1.0';
-import { ROOMS_B } from './rooms_b.js?v=1.1';
+import { ROOM_GALLERY } from './room_gallery.js?v=1.0';
+import { ROOMS_B } from './rooms_b.js?v=1.2';
 import {
   drawCrayonSun, drawCrayonTree, drawClockTree, drawCounter, drawDandelionHead, drawGlassHedge, drawHouse, drawLamp, drawMarble, drawMoon, drawPaperCloud, drawPaperPlane, drawPile, drawSpool, village
 } from './place_props.js?v=1.2';
@@ -104,7 +105,7 @@ const WALLS = Object.freeze({
     word(c, 'My pict', 266, 330, 'bold 14px sans-serif', '#d8ccf4');
   }
 });
-const ROOMS = { ...ROOMS_A, ...ROOMS_B };
+const ROOMS = { ...ROOMS_A, ...ROOMS_B, trophy: ROOM_GALLERY };
 // The screen is 63.6 by 21.4 units with the floor half a unit up; 34 units of a drawing make one.
 const WIDE = 63.6 * 34;
 const HIGH = 21.4 * 34;

@@ -1,16 +1,16 @@
-import { audio } from './engine/audio.js?v=11.8';
-import { input } from './engine/input.js?v=11.8';
-import { Camera } from './engine/camera.js?v=11.8';
-import { particles } from './engine/particles.js?v=11.8';
-import { Player } from './entities/player.js?v=11.8';
-import { waves } from './systems/waves.js?v=11.8';
-import { combat } from './systems/combat.js?v=11.8';
-import { shop } from './systems/shop.js?v=11.8';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=11.8';
-import { projectiles } from './entities/projectiles.js?v=11.8';
-import { allies } from './entities/allies.js?v=11.8';
-import { speech } from './engine/speech.js?v=11.8';
-import { save } from './systems/save.js?v=11.8';
+import { audio } from './engine/audio.js?v=11.9';
+import { input } from './engine/input.js?v=11.9';
+import { Camera } from './engine/camera.js?v=11.9';
+import { particles } from './engine/particles.js?v=11.9';
+import { Player } from './entities/player.js?v=11.9';
+import { waves } from './systems/waves.js?v=11.9';
+import { combat } from './systems/combat.js?v=11.9';
+import { shop } from './systems/shop.js?v=11.9';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=11.9';
+import { projectiles } from './entities/projectiles.js?v=11.9';
+import { allies } from './entities/allies.js?v=11.9';
+import { speech } from './engine/speech.js?v=11.9';
+import { save } from './systems/save.js?v=11.9';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');

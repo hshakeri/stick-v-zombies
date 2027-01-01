@@ -425,9 +425,17 @@ export const FACES_B = Object.freeze({
   }
 });
 
+/** The balcony of the hall at the end (room_gallery.js). */
+function balcony(c, x, y, w, h) {
+  rect(c, x, y, w, h + 6, '#c08a58', 3.6, INK, 4);
+  rect(c, x + 3, y + 2, w - 6, 5, '#f0c68f');
+  rect(c, x - 5, y + h + 2, w + 10, 9, '#d9a43a', 3, INK, 3);
+  for (let q = x + 22; q < x + w - 12; q += 44) disc(c, q, y + h * 0.62, 4.4, '#f3cf73', 2);
+}
+
 /** The front of a platform of any place of ours, its top left corner at (x, y). */
 export function drawFace(c, theme, x, y, w, h, p, t = 0) {
-  const own = FACES_A[theme] || FACES_B[theme];
+  const own = theme === 'trophy' ? balcony : FACES_A[theme] || FACES_B[theme];
   if (own) own(c, x, y, w, h, p);
   else drawPlatformFace(c, theme, x, y, w, h, p, t);
 }

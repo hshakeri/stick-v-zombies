@@ -8,11 +8,11 @@ import {
   getHazardBurnTopY,
   isOpenEdgeTheme
 } from '../3d/js/physics3d.js?v=11.3';
-import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=2.9';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.3';
-import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.4';
-import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.2';
-import { drawStoneStep } from './shapes2d.js?v=1.0';
+import { getSiftTide, mixTideValue, SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=3.0';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.4';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.5';
+import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.3';
+import { drawStoneStep } from './shapes2d.js?v=1.1';
 import { HUM_BACKDROP, drawAppPlatform2D, drawAppStage2D } from './apps2d.js?v=1.5';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
@@ -1508,62 +1508,6 @@ export function drawExpandedStageBackground2D(stageManager, ctx, groundY, onSkyP
     (color) => paintFullVoid(theme === 'music_player' ? cachedVGradient2D(ctx, HUM_BACKDROP, minY, groundY) : color), onSkyPainted)) return true;
 
   return false;
-}
-
-// ----------------------------------------------------------------------------
-// 11-Boss Trophy Room Pedestal Renderer (Clean Spacing Across -900..+900)
-// ----------------------------------------------------------------------------
-export function drawExpandedTrophyIcons2D(stageManager, ctx, groundY) {
-  const icons = stageManager.desktopIcons || [];
-  if (!stageManager.isTrophyRoom || icons.length === 0) return false;
-  const t = stageManager.stageTime || 0;
-
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  for (let i = 0; i < icons.length; i++) {
-    const icon = icons[i];
-    const w = 132;
-    const h = 68;
-    const top = icon.y - 54;
-    const color = icon.color || '#ffd54a';
-
-    // Golden spotlight cone
-    ctx.fillStyle = 'rgba(255, 213, 74, 0.06)';
-    ctx.beginPath();
-    ctx.moveTo(icon.x - 24, top - 90);
-    ctx.lineTo(icon.x + 24, top - 90);
-    ctx.lineTo(icon.x + w * 0.55, groundY);
-    ctx.lineTo(icon.x - w * 0.55, groundY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Marble/Gold Pedestal Base reaching groundY
-    ctx.fillStyle = '#071c3d';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.fillRect(icon.x - 36, top + h, 72, Math.max(8, groundY - (top + h)));
-    ctx.strokeRect(icon.x - 36, top + h, 72, Math.max(8, groundY - (top + h)));
-
-    // Plaque Frame
-    ctx.fillStyle = 'rgba(3, 15, 38, 0.94)';
-    ctx.fillRect(icon.x - w * 0.5, top, w, h);
-    ctx.strokeRect(icon.x - w * 0.5, top, w, h);
-
-    // Floating Boss Crest
-    const bob = Math.sin(t * 3 + i * 0.7) * 2.5;
-    ctx.fillStyle = color;
-    ctx.font = "900 18px 'Bungee', Impact, sans-serif";
-    ctx.fillText(icon.icon, icon.x, icon.y - 25 + bob);
-
-    ctx.fillStyle = '#fff1a8';
-    ctx.font = "bold 9.5px 'Trebuchet MS', sans-serif";
-    ctx.fillText(icon.label, icon.x, icon.y + 4);
-  }
-
-  ctx.restore();
-  return true;
 }
 
 // ----------------------------------------------------------------------------

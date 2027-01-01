@@ -1,6 +1,6 @@
 // ============================================================================
 // STICKMAN VS ZOMBIES — 2D stage floors
-// The ground of the Zero-Day Mainframe (34) and of the trophy room, and the readout in
+// The ground of the Zero-Day Mainframe (34), and the readout in
 // the floor of the indoor stages: pieces of the key, and the time of the run. Every
 // other stage paints its ground with its room (places2d.js, arenas2d.js).
 //
@@ -53,23 +53,8 @@ function transformFloor(ctx, groundY, x0, x1, manager, t) {
   }
 }
 
-// Epilogue: marble and gold for the gallery.
-function galleryFloor(ctx, groundY, x0, x1) {
-  base(ctx, x0, x1, groundY, '#0c1c36', '#d9dfeb', '#ffd54a');
-  for (let row = 0; row < 3; row++) {
-    const y = groundY + STRIP_H + row * 58;
-    eachCell(x0, x1, 116, (row % 2) * 58, (x, i) => {
-      ctx.fillStyle = (i + row) % 2 ? '#1d3156' : '#16284a';
-      ctx.fillRect(x, y, 114, 56);
-    });
-  }
-  ctx.fillStyle = '#b9c3d6';
-  eachCell(x0, x1, 116, 0, (x) => ctx.fillRect(x, groundY + 4, 2, 32));
-}
-
 export const STAGE_FLOORS_2D = Object.freeze({
-  zero_day: transformFloor,
-  trophy: galleryFloor
+  zero_day: transformFloor
 });
 
 /**

@@ -5,19 +5,19 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.8';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.9';
 import {
   StickRig3D,
   GiantCatRig3D,
   LuckyOrbRig3D
-} from './models3d.js?v=13.3';
-import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
+} from './models3d.js?v=13.4';
+import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=2.9';
-import { laserWarmup } from './hazard_ai.js?v=3.3';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.0';
+import { laserWarmup } from './hazard_ai.js?v=3.4';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -38,15 +38,16 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=2.9';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=2.9';
-import { PLACE_BUILDERS } from './places3d.js?v=1.4';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.0';
-import { PLACE_LOOKS } from './place_looks.js?v=1.2';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=3.0';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=3.0';
-import { placeLife } from './place_life.js?v=1.5';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.6';
+} from './arena3d_shared.js?v=3.0';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=3.0';
+import { PLACE_BUILDERS } from './places3d.js?v=1.5';
+import { buildStatues } from './gallery3d.js?v=1.0';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.1';
+import { PLACE_LOOKS } from './place_looks.js?v=1.3';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=3.1';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=3.1';
+import { placeLife } from './place_life.js?v=1.6';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.7';
 import { drawWallBand } from './stage_logos.js?v=1.8';
 import { lidAt } from './our_apps.js?v=1.5';
 
@@ -62,7 +63,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=2.9';
+} from './arena3d_shared.js?v=3.0';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -82,7 +83,6 @@ export class Arena3DBuilder {
     this.exitPortalCore = null;
     this.exitPortalMat = null;
     this.exitSignMesh = null;
-    this.trophyKeyGroup = null;
     this.floorGroup = null;
     this.groundHoles = [];
     this.currentTheme = 'desktop';
@@ -367,7 +367,6 @@ export class Arena3DBuilder {
     this.lavaSeaMesh = null;
     this.lavaSeaMat = null;
     this.floatingProps.length = 0;
-    this.trophyKeyGroup = null;
     this.place = null;
     this.rocketExteriorSearchlights = [];
     this.iceCavesCrystalShrine = null;
@@ -550,7 +549,7 @@ export class Arena3DBuilder {
 
     // 8. Desktop Icons or Trophy Room Statues
     if (sm.isTrophyRoom) {
-      this.buildTrophyRoomMonuments(sm.desktopIcons);
+      buildStatues(this.group, (label) => this.createBossMiniature(label));
     } else {
       sm.desktopIcons.forEach((icon, idx) => {
         const totem = this.createDesktopIconTotem(icon, accentHex);
@@ -619,8 +618,7 @@ export class Arena3DBuilder {
       slides: 0xffc24a,
       rocket_corp_exterior: 0xff6b00,
       rocket_corp: 0xff6b00,
-      zero_day: 0x00f5ff,
-      trophy: 0xffd54a
+      zero_day: 0x00f5ff
     }[theme] || PLACE_LOOKS[theme]?.accent || 0x38bdf8;
   }
 
@@ -833,7 +831,7 @@ export class Arena3DBuilder {
       : (theme === 'music_player' ? 'music_player_floor'
       : (theme === 'slides' ? 'slides_floor'
       : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
-      : (theme === 'trophy' ? 'trophy_floor' : 'anvil_iron')))))))));
+      : 'anvil_iron'))))))));
 
     const bodyMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, Math.max(2, Math.round(w / 2)), 2),
@@ -963,122 +961,36 @@ export class Arena3DBuilder {
     return group;
   }
 
-  buildTrophyRoomMonuments(icons) {
-    const pedestalMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('gold_bars', 1, 2),
-      metalness: 0.5,
-      roughness: 0.3
-    });
-
-    icons.forEach((item, idx) => {
-      const pedGroup = new THREE.Group();
-      const x3d = to3DX(item.x);
-      const z3d = idx % 2 === 0 ? -5.8 : -3.8;
-      pedGroup.position.set(x3d, 0, z3d);
-
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 2.4), pedestalMat);
-      base.position.y = 0.7;
-      base.castShadow = true;
-      base.receiveShadow = true;
-      pedGroup.add(base);
-
-      const signTex = makeTextSignTexture(item.label, 'DEFEATED // ARCHIVED', '#071936', '#ffd54a', item.color || '#ffd54a');
-      const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.2, 0.85),
-        new THREE.MeshBasicMaterial({ map: signTex })
-      );
-      plaque.position.set(0, 0.72, 1.22);
-      pedGroup.add(plaque);
-
-      // Miniature 3D Statue on top of each pedestal!
-      const statue = this.createBossMiniature(item.label);
-      statue.position.y = 1.42;
-      pedGroup.add(statue);
-
-      this.group.add(pedGroup);
-    });
-
-    // Center Spinning 3D Golden Restore Key Monument
-    this.trophyKeyGroup = new THREE.Group();
-    this.trophyKeyGroup.position.set(0, 11.2, -3.0);
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xffd54a,
-      emissive: 0xb45309,
-      metalness: 0.8,
-      roughness: 0.2
-    });
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.24, 12, 24), goldMat);
-    bow.position.x = -1.2;
-    const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 0.32), goldMat);
-    shaft.position.x = 0.7;
-    const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.65, 0.32), goldMat);
-    tooth1.position.set(1.2, -0.4, 0);
-    const tooth2 = tooth1.clone();
-    tooth2.position.set(1.8, -0.4, 0);
-    this.trophyKeyGroup.add(bow, shaft, tooth1, tooth2);
-    this.group.add(this.trophyKeyGroup);
-  }
-
+  /** The small model of a boss for the hall at the end, in a pose. */
   createBossMiniature(label) {
-    if (label.includes('KABOOM')) {
-      const rig = new DirectorKaboomRig3D();
-      rig.root.scale.setScalar(0.5);
-      return rig.root;
-    }
-    if (label.includes('CAT')) {
-      const rig = new GiantCatRig3D();
-      rig.root.scale.setScalar(0.5);
-      return rig.root;
-    }
-    if (label.includes('ORB')) {
-      const rig = new LuckyOrbRig3D();
-      rig.root.scale.setScalar(0.55);
-      return rig.root;
-    }
-    if (label.includes('TITAN')) {
-      const rig = new StickRig3D({ color: '#1b5e20', scale: 0.72, isZombie: true, zombieType: 'titan_boss' });
-      return rig.root;
-    }
-    if (label.includes('DARK')) {
-      const rig = new StickRig3D({ color: '#ff1744', scale: 0.68, isHollowHead: true, weaponType: 'vira_blades' });
-      return rig.root;
-    }
-    if (label.includes('FOLDWING')) {
-      const rig = new FoldwingRig3D();
-      rig.root.scale.setScalar(0.32);
-      rig.flightGroup.position.y = 1.65;
-      return rig.root;
-    }
-    if (label.includes('SLEEPER')) {
-      const rig = new LightSleeperRig3D();
-      rig.root.scale.setScalar(0.38);
-      return rig.root;
-    }
-    if (label.includes('TOCK')) {
-      const rig = new OldTockRig3D();
-      rig.root.scale.setScalar(0.42);
-      return rig.root;
-    }
-    if (label.includes('LONG ERROR')) {
-      const rig = new LongErrorRig3D();
-      rig.root.scale.setScalar(0.34);
-      return rig.root;
-    }
-    if (label.includes('CHEF')) {
-      const rig = new ChefScorchRig3D();
-      rig.root.scale.setScalar(0.45);
-      return rig.root;
-    }
-    if (label.includes('MERCENAR') || label.includes('ROCKET')) {
-      const rig = new StickRig3D({ color: '#1e293b', scale: 0.68, zombieType: 'mercenary_agent', weaponType: 'toolbar_staff' });
-      return rig.root;
-    }
-    if (label.includes('KING')) {
-      const rig = new StickRig3D({ color: '#ff8a00', scale: 0.68, hasCrown: true, weaponType: 'staff' });
-      return rig.root;
-    }
-    const rig = new StickRig3D({ color: '#67e8f9', scale: 0.68, isHollowHead: true, zombieType: 'h4c3r' });
-    return rig.root;
+    const has = (word) => label.includes(word);
+    const stand = (rig, scale, state = {}, turn = 0) => {
+      const holder = new THREE.Group(); // a rig may set its own scale and turn
+      holder.add(rig.root);
+      holder.scale.setScalar(scale);
+      rig.update?.({ pose: 'idle', timer: 0.4, animTimer: 0.4, dt: 0.016, facing: 1, isGrounded: true, ...state });
+      rig.root.rotation.y += turn;
+      return holder;
+    };
+    const stick = (scale, look) => {
+      const { scale: own = 1, ...rest } = look;
+      return stand(new StickRig3D({ ...rest, scale: own }), scale, { weaponType: look.weaponType }, Math.PI / 2);
+    };
+    if (has('KABOOM')) return stand(new DirectorKaboomRig3D(), 0.5);
+    if (has('CAT')) return stand(new GiantCatRig3D(), 0.5);
+    if (has('ORB')) return stand(new LuckyOrbRig3D(), 0.55);
+    if (has('FOLDWING')) return stand(new FoldwingRig3D(), 0.34);
+    if (has('SLEEPER')) return stand(new LightSleeperRig3D(), 0.38);
+    if (has('TOCK')) return stand(new OldTockRig3D(), 0.42);
+    if (has('LONG ERROR')) return stand(new LongErrorRig3D(), 0.34);
+    if (has('CHEF')) return stand(new ChefScorchRig3D(), 0.45);
+    if (has('NOBODY')) return stand(new NobodyRig3D(), 0.62);
+    if (has('VICTIM')) return stick(0.72, { color: '#94a3b8', isHollowHead: true, zombieType: 'victim_boss' });
+    if (has('TITAN')) return stick(0.66, { color: '#1b5e20', scale: 1, isZombie: true, zombieType: 'titan_boss' });
+    if (has('DARK')) return stick(0.68, { color: '#ff1744', isHollowHead: true, weaponType: 'vira_blades' });
+    if (has('MERCENAR')) return stick(0.68, { color: '#1e293b', zombieType: 'mercenary_agent', weaponType: 'toolbar_staff' });
+    if (has('KING')) return stick(0.68, { color: '#ff8a00', hasCrown: true, weaponType: 'staff' });
+    return stick(0.68, { color: '#67e8f9', isHollowHead: true, zombieType: 'h4c3r' });
   }
 
   redrawMonitorScreen(force = false) {
@@ -1502,9 +1414,6 @@ export class Arena3DBuilder {
     }
 
     // Spin Trophy Key if in Trophy Room
-    if (this.trophyKeyGroup) {
-      this.trophyKeyGroup.rotation.y += dt * 1.8;
-    }
 
     // Floating desktop icons gentle bob
     const props = this.floatingProps;

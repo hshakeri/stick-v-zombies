@@ -9,10 +9,11 @@
 // `at(x, y, z)` turns a place in the arena into a point to draw at; the 2D arena
 // is already in place, so it needs none.
 // ============================================================================
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.8';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.9';
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
+import { FINDS } from './room_gallery.js?v=1.0';
 import { TIDE_LEVEL } from './shape_art.js?v=1.0';
-import { stageRules, ZONE_DEPTH } from './stage_rules.js?v=1.8';
+import { stageRules, ZONE_DEPTH } from './stage_rules.js?v=1.9';
 
 const stay = (x, y) => ({ x, y, scale: 1 });
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -227,7 +228,8 @@ export const PROP_KINDS = Object.freeze(Object.keys(PROPS));
 /** The card a prop fits on, in px: [half width, height above the foot, room below it]. */
 export const PROP_CARD = Object.freeze({
   download: [58, 128, 10], bin: [62, 122, 10], sketch: [34, 90, 10], paper: [28, 44, 10], prompt: [132, 82, 8], tab: [70, 116, 10], mound: [84, 70, 10],
-  house: [78, 132, 10], dot: [54, 66, 10], switch: [66, 104, 10], record: [70, 126, 10], slide: [158, 104, 46], flag: [60, 140, 10]
+  house: [78, 132, 10], dot: [54, 66, 10], switch: [66, 104, 10], record: [70, 126, 10], slide: [158, 104, 46], flag: [60, 140, 10],
+  bell: [42, 98, 10], nodoor: [70, 136, 14], lockbox: [58, 94, 10]
 });
 
 /** Draws a prop around the origin of `c`. */
@@ -237,13 +239,13 @@ export function drawProp(c, p, t, { reduced = false } = {}) {
   if (p.shake > 0 && !reduced) c.translate(Math.sin(t * 90) * 5 * clamp(p.shake / 0.3), 0);
   const born = p.kind === 'house' ? 1 : clamp((p.age || 1) / 0.18);
   if (born < 1) c.scale(born, born);
-  PROPS[p.kind]?.(c, p, reduced ? 0 : t);
+  (PROPS[p.kind] || FINDS[p.kind])?.(c, p, reduced ? 0 : t);
   c.restore();
 }
 
 /** All props in place, for the 2D arena. */
 export function drawProps(ctx, t, opts) {
-  for (const p of stageRules.props) {
+  for (const p of stageRules.extras.length ? [...stageRules.extras, ...stageRules.props] : stageRules.props) {
     ctx.save();
     ctx.translate(p.x, p.y);
     if (!p.still) {

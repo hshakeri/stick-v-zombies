@@ -12,12 +12,12 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 
-import { waves } from '../../js/systems/waves.js?v=11.8';
-import { combat } from '../../js/systems/combat.js?v=11.8';
-import { shop } from '../../js/systems/shop.js?v=11.8';
+import { waves } from '../../js/systems/waves.js?v=11.9';
+import { combat } from '../../js/systems/combat.js?v=11.9';
+import { shop } from '../../js/systems/shop.js?v=11.9';
 import { CHAPTERS, ROUTE, earnedMask } from '../../3d/js/route.js?v=1.8';
-import { ARSENAL } from '../../3d/js/arsenal.js?v=1.9';
-import { stageLog } from '../../3d/js/choices.js?v=1.9';
+import { ARSENAL } from '../../3d/js/arsenal.js?v=2.0';
+import { stageLog } from '../../3d/js/choices.js?v=2.0';
 import { DIFFICULTIES, setDifficulty } from '../../3d/js/difficulty.js?v=1.0';
 import { attackStage, createFightSim, median, runStageToClear, unreadableHits } from './fight-sim.mjs';
 

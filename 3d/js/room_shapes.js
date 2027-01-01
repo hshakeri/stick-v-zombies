@@ -19,9 +19,9 @@
 // The rules of these stages (rule_book.js) move the parts. This file makes them hold:
 // for the player, for enemies, and for what lies about.
 // ============================================================================
-import { Zombie } from '../../js/entities/zombies.js?v=11.8';
-import { allies } from '../../js/entities/allies.js?v=11.8';
-import { particles } from '../../js/engine/particles.js?v=11.8';
+import { Zombie } from '../../js/entities/zombies.js?v=11.9';
+import { allies } from '../../js/entities/allies.js?v=11.9';
+import { particles } from '../../js/engine/particles.js?v=11.9';
 
 export const STEP_UP = 72;          // px: a step this high is taken in stride
 export const LEVEL = 44;            // px: more than this apart is another floor
@@ -96,9 +96,13 @@ const LAYOUTS = {
     sm.exitDoor.y = -500;
     sm.climbs = true;
     sm.skyY = -860;
+  },
+  // The hall at the end: a gallery left and right of the picture.
+  hall(sm) {
+    sm.platforms = [deck(-590, -205, 500, 430, 'Gallery_West', 'trophy'), deck(610, -205, 500, 430, 'Gallery_East', 'trophy')];
   }
 };
-export const SHAPED_STAGES = Object.freeze(Object.keys(LAYOUTS).map(Number));
+export const SHAPED_STAGES = Object.freeze(Object.keys(LAYOUTS).map(Number).filter(Boolean));
 
 /** The stage loader calls this when a stage's own layout stands. */
 export function layoutRoom(sm, stage) {
@@ -111,6 +115,8 @@ export function layoutRoom(sm, stage) {
   sm.playerLevel = 0;
   const plain = sm.bossVisit; // a boss that borrows the stage finds it as its fight was made
   sm.bossVisit = false;
+  sm.visitor = plain === true;
+  if (sm.isTrophyRoom) LAYOUTS.hall(sm);
   if (!plain && Object.hasOwn(LAYOUTS, stage)) LAYOUTS[stage](sm);
 }
 

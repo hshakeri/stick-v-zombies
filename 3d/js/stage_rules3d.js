@@ -4,9 +4,9 @@
 // that somebody drew. stage_rules_art.js paints them.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=2.9';
-import { stageRules } from './stage_rules.js?v=1.8';
-import { PROP_CARD, drawProp } from './stage_rules_art.js?v=1.8';
+import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=3.0';
+import { stageRules } from './stage_rules.js?v=1.9';
+import { PROP_CARD, drawProp } from './stage_rules_art.js?v=1.9';
 
 const DETAIL = 2;           // canvas px per arena px
 const REDRAW = 1 / 14;      // s between two drawings of one prop
@@ -37,14 +37,14 @@ export class StageRules3D {
 
   sync(time, reduced = false) {
     for (const [p, it] of this.cards) {
-      if (stageRules.props.includes(p)) continue;
+      if (stageRules.props.includes(p) || stageRules.extras.includes(p)) continue;
       this.group.remove(it.mesh);
       it.texture.dispose();
       it.mesh.geometry.dispose();
       it.mesh.material.dispose();
       this.cards.delete(p);
     }
-    for (const p of stageRules.props) {
+    for (const p of stageRules.extras.length ? [...stageRules.extras, ...stageRules.props] : stageRules.props) {
       let it = this.cards.get(p);
       if (!it) this.cards.set(p, (it = this.card(p)));
       const lane = p.kind === 'paper' || p.kind === 'mound' ? 0 : BEHIND;
