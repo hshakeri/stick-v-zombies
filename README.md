@@ -203,7 +203,7 @@ Enemies follow you: they crouch, jump to the next floor and drop down beside you
 
 The crowds from stage 12 on are four or five kinds that belong together: kites on The Updraft, pins and pups in the Ice Caves, diggers in the pyramid, a siege at the village, guards at the gates. They are in [campaign3d.js](3d/js/campaign3d.js) and [waves.js](js/systems/waves.js).
 
-Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours, marks and jokes are in [our_apps.js](3d/js/our_apps.js), which both editions share.
+Stages 28 to 31 play inside four apps made up for this game: Lonelyvision (a video site with one viewer, who watches you back), Ajar (a browser that never quite closes a tab), Humdinger (a music player that hums along) and Wobbly Easel (slides with one short leg). Their names, colours and marks are in [our_apps.js](3d/js/our_apps.js), which both editions share, and each signs its own room.
 
 ### The hall at the end
 
@@ -222,6 +222,15 @@ The title screen has a page for every date: five stages ending on a boss and thr
 On a stage you have cleared, your fastest run goes along as a white outline (switch it off on the campaign map). A run recorded in one edition can be raced in the other. The map also makes a results card of a cleared stage, and today's page ends with one: a picture you can share or save. It is drawn on your device.
 
 This is in [daily.js](3d/js/daily.js), [outline.js](3d/js/outline.js) and [results_card.js](3d/js/results_card.js).
+
+### Boss Rush, Endless and two players
+
+- **Boss Rush** is all 15 bosses in a row against the clock. If one of them gets you, try the same boss again with the clock still running, or start from the front.
+- **Endless** never stops. Every three waves you choose a perk and the room changes. The page at the end has a stroke for every wave you reached.
+- **Co-op** is two players on one keyboard. Player 1 has WASD and the letter keys, player 2 the arrow keys with the number pad or `,` `.` `/`. The zombies go for both of you. Player 2 is back five seconds after a fall.
+- **Versus** is a duel, best of three, in the stage you pick.
+
+With two players the camera steps back until both are in the picture. Each mode ends on a page you can save ([mode_ends.js](3d/js/mode_ends.js)).
 
 ### Bosses in three acts
 
@@ -248,7 +257,7 @@ Six of them are characters of our own who took over older fights:
 
 [cast2d.js](2d/cast2d.js) draws them in 2D, [cast_rigs3d.js](3d/js/cast_rigs3d.js) builds them in 3D.
 
-### A room for every early stage
+### A room for every stage
 
 | Stage | Room | What it is |
 | --- | --- | --- |
@@ -261,6 +270,7 @@ Six of them are characters of our own who took over older fights:
 | 7 | Lava Core | The forge inside the chip. It hangs on two chains and breathes |
 | 8 | Terminal | The room behind the prompt, with a floor of keys |
 | 9 | ViraBot Nexus | The laboratory, the jars, and their mother |
+| 10 | Showdown Lake | A lake of ink, and a pier made of everything you ever drew with |
 | 11 | Command Realm | The hall of a king on strings, stuck on repeat |
 | 12 | Glitch Browser | A street of tabs. The lit doors want you to come in |
 | 13 | Cloud Cache | A filing cabinet in the sky, saved four times. One of them has a shadow |
@@ -268,8 +278,18 @@ Six of them are characters of our own who took over older fights:
 | 15 | Film Set | A paper world on a wooden stand |
 | 16 | Cat Archive | Somebody very large lives here, and watches from the window |
 | 17 | Lucky Dimension | The fair that gives everything away, on top of one big present |
+| 23 | Ice Caves | A cave that sings. The icicles are an organ |
+| 24 | Desert Pyramid | The tomb of the oldest animation: a flip book in stone, with a cat on guard |
+| 27 | The Sift | The beach where lost sounds wash up. The big bell rings the tide |
+| 28 | Video Studio | A cinema with one viewer. One seat is taken, by an eye |
+| 29 | Browser Cache | A hotel where every door stands ajar |
+| 30 | Music Player | Inside the jukebox: a record the size of a house, and a floor of piano keys |
+| 31 | Slide Deck | The longest meeting there ever was |
+| 32 | Rocket Corp Gates | A launch tower that keeps everything and never launches |
+| 33 | Rocket Corp HQ | The laboratory built around one cardboard box |
+| 34 | Zero-Day Mainframe | The thief’s desk: a cutting mat, a stolen pencil and 34 wrong copies of you |
 
-[rooms_a.js](3d/js/rooms_a.js) and [rooms_b.js](3d/js/rooms_b.js) hold the rooms: a back wall, the things in front of it, a haze that keeps the fight easy to see, and the ground. The things are in [room_props_a.js](3d/js/room_props_a.js) and [room_props_b.js](3d/js/room_props_b.js), with the fronts of the platforms. In 3D the back wall is painted on the big screen, [rooms3d_a.js](3d/js/rooms3d_a.js) and [rooms3d_b.js](3d/js/rooms3d_b.js) build the things as models, and [room_tiles.js](3d/js/room_tiles.js) has the floors.
+[rooms_a.js](3d/js/rooms_a.js), [rooms_b.js](3d/js/rooms_b.js) and [rooms_c.js](3d/js/rooms_c.js) hold the rooms: a back wall, the things in front of it, a haze that keeps the fight easy to see, and the ground. The things are in `room_props_a.js` to [room_props_d.js](3d/js/room_props_d.js), with the fronts of the platforms. In 3D the back wall is painted on the big screen, `rooms3d_a.js` to [rooms3d_c.js](3d/js/rooms3d_c.js) build the things as models, and [room_tiles.js](3d/js/room_tiles.js) has the floors.
 
 ### Seven places of our own
 

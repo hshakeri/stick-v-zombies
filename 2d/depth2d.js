@@ -164,8 +164,20 @@ export class Depth2DRenderer {
     bctx.scale(scale, scale);
 
     if ('filter' in bctx) {
-      bctx.filter = `blur(${blurPx}px)`;
-      paintDepthMotifSilhouettes(bctx, profile.motif, profile, seed, isMidLayer);
+      // Sharp first, then one blur over the whole plane: a blur for every shape took over a
+      // second on a stage with hundreds of them.
+      const sharp = this.createCanvas(canvas.width, canvas.height);
+      const sctx = sharp?.getContext?.('2d');
+      if (sctx) {
+        sctx.scale(scale, scale);
+        paintDepthMotifSilhouettes(sctx, profile.motif, profile, seed, isMidLayer);
+        bctx.setTransform?.(1, 0, 0, 1, 0, 0);
+        bctx.filter = `blur(${blurPx}px)`;
+        bctx.drawImage(sharp, 0, 0);
+      } else {
+        bctx.filter = `blur(${blurPx}px)`;
+        paintDepthMotifSilhouettes(bctx, profile.motif, profile, seed, isMidLayer);
+      }
       bctx.filter = 'none';
     } else {
       // Multi-tap soft kernel fallback for environments without Canvas2D filter
