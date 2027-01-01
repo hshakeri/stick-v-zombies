@@ -4,6 +4,7 @@ import { INK, at, cells, chance, disc, forgetSheets, glow, line, rect, word } fr
 import { ROOMS_A } from './rooms_a.js?v=1.0';
 import { ROOM_GALLERY } from './room_gallery.js?v=1.1';
 import { ROOMS_B } from './rooms_b.js?v=1.2';
+import { ROOMS_C } from './rooms_c.js?v=1.0';
 import {
   drawCrayonSun, drawCrayonTree, drawClockTree, drawCounter, drawDandelionHead, drawGlassHedge, drawHouse, drawLamp, drawMarble, drawMoon, drawPaperCloud, drawPaperPlane, drawPile, drawSpool, village
 } from './place_props.js?v=1.2';
@@ -105,12 +106,12 @@ const WALLS = Object.freeze({
     word(c, 'My pict', 266, 330, 'bold 14px sans-serif', '#d8ccf4');
   }
 });
-const ROOMS = { ...ROOMS_A, ...ROOMS_B, trophy: ROOM_GALLERY };
+const ROOMS = { ...ROOMS_A, ...ROOMS_B, ...ROOMS_C, trophy: ROOM_GALLERY };
 // The screen is 63.6 by 21.4 units with the floor half a unit up; 34 units of a drawing make one.
 const WIDE = 63.6 * 34;
 const HIGH = 21.4 * 34;
 const deepRoom = Object.freeze({ t: 2, x0: -WIDE / 2, x1: WIDE / 2, tier: 0, calm: true, deep: true, pools: Object.freeze([]), gaps: Object.freeze([]), sees: () => true });
-/** The back wall of a room of stages 1 to 17, without what stands in front of it. */
+/** The back wall of a room, without what stands in front of it. */
 function roomWall(c, w, h, room) {
   sky(c, w, h, ...room.sky.filter((v) => typeof v === 'string'));
   c.translate(w / 2, h - h / 21.4 / 2);

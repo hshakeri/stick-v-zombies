@@ -1,4 +1,4 @@
-// Our own places in 2D: the rooms of stages 1 to 9 and 11 to 17 (3d/js/rooms_a.js, rooms_b.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
+// Every stage in 2D: the rooms (3d/js/rooms_a.js, rooms_b.js, rooms_c.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
@@ -14,6 +14,7 @@ import { drawFace } from '../3d/js/room_props_b.js?v=1.1';
 import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.0';
 import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.1';
 import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.2';
+import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.0';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -447,8 +448,8 @@ function spill(c, r) {
 }
 
 // --- The rooms ---------------------------------------------------------------------
-/** Stages 1 to 9 and 11 to 17: a back wall, things, a haze behind the fight, the ground. */
-const ROOMS = { ...ROOMS_A, ...ROOMS_B, trophy: ROOM_GALLERY };
+/** A back wall, things, a haze behind the fight, the ground. */
+const ROOMS = { ...ROOMS_A, ...ROOMS_B, ...ROOMS_C, trophy: ROOM_GALLERY };
 const roomPlaces = Object.fromEntries(Object.entries(ROOMS).map(([theme, room]) => [theme, {
   ...room,
   solid: true,
@@ -639,6 +640,17 @@ export const PLACE_CRATERS = Object.freeze({
   film_set: hole('#3c2a1e', '#251911', '#ff5a5f', '#d9b07c', '#8f6644', '#6b4a34'),
   cat_archive: hole('#4c301b', '#2e1d10', '#f2cc5c', '#3f8f8a', '#a0683c', '#8a5a34'),
   lucky_orb: hole('#4d2560', '#331842', '#fff6dc', '#ffc62e', '#94549f', '#7a3f8c'),
+  dark_core: hole('#1f3f8f', '#142a66', '#ffffff', '#e3b07a', '#3f6fd0', '#2f5fc4'),
+  ice_caves: hole('#3f86b8', '#24608f', '#ffffff', '#aee0f7', '#7fc0e6', '#5fa9d6'),
+  desert_pyramid: hole('#6b4520', '#452b12', '#fff0c8', '#f2d08e', '#d9a862', '#b98548'),
+  the_sift: hole('#6f4a3c', '#4a2f28', '#ffe3bd', '#f2c79c', '#e0ac80', '#cc9468'),
+  video_studio: hole('#35213f', '#21142a', '#ffc766', '#b04a68', '#6a4a80', '#5a3a6c'),
+  browser_cache: hole('#22305a', '#151f3e', '#ffd76a', '#c8526a', '#5670ac', '#3f5488'),
+  music_player: hole('#351f5c', '#21123c', '#ffd166', '#fffdf6', '#7450ac', '#5a3a8c'),
+  slides: hole('#5f4d6c', '#413349', '#ffffff', '#c9b8d2', '#a997b6', '#9a86a8'),
+  rocket_corp_exterior: hole('#3f2f54', '#2a1e3a', '#ffc62e', '#a890b4', '#806a9a', '#6a5484'),
+  rocket_corp: hole('#55657e', '#3a475c', '#ff8a4a', '#f6f9fd', '#a9b8ce', '#8fa0b8'),
+  zero_day: hole('#123a36', '#0a2422', '#ffe2a0', '#2f8577', '#2a776a', '#226a5e'),
   trophy: hole('#3a2418', '#24150d', '#f3cf73', '#b4474f', '#8a5a3a', '#6b4530'),
   drawing_vault: hole('#0d1720', '#060c12', '#e2b24a', '#4a6678', '#2f4353', '#1b2934'),
   back_cover: hole('#1a0d2a', '#0b0514', '#f0c65a', '#a02c45', '#f1e3bd', '#b7a273'),

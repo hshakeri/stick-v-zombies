@@ -3,6 +3,8 @@
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 import { drawPaperCloud, drawPlatformFace } from './place_props.js?v=1.2';
 import { FACES_A, TAU, TOP, comic, plain, plank, ropes } from './room_props_a.js?v=1.0';
+import { FACES_C } from './room_props_c.js?v=1.0';
+import { FACES_D } from './room_props_d.js?v=1.0';
 
 // --- 11 Command Realm -------------------------------------------------------------------------
 /** A window of the hall, 184 wide; its sill is at -124. */
@@ -435,7 +437,7 @@ function balcony(c, x, y, w, h) {
 
 /** The front of a platform of any place of ours, its top left corner at (x, y). */
 export function drawFace(c, theme, x, y, w, h, p, t = 0) {
-  const own = theme === 'trophy' ? balcony : FACES_A[theme] || FACES_B[theme];
+  const own = theme === 'trophy' ? balcony : FACES_A[theme] || FACES_B[theme] || FACES_C[theme] || FACES_D[theme];
   if (own) own(c, x, y, w, h, p);
   else drawPlatformFace(c, theme, x, y, w, h, p, t);
 }
