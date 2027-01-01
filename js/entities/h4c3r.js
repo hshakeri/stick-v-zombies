@@ -1,10 +1,10 @@
-import { StickFigureRenderer } from './stickman.js?v=11.9';
-import { particles } from '../engine/particles.js?v=11.9';
-import { audio } from '../engine/audio.js?v=11.9';
-import { projectiles } from './projectiles.js?v=11.9';
-import { combat } from '../systems/combat.js?v=11.9';
-import { speech } from '../engine/speech.js?v=11.9';
-import { stages } from '../systems/stages.js?v=11.9';
+import { StickFigureRenderer } from './stickman.js?v=12.0';
+import { particles } from '../engine/particles.js?v=12.0';
+import { audio } from '../engine/audio.js?v=12.0';
+import { projectiles } from './projectiles.js?v=12.0';
+import { combat } from '../systems/combat.js?v=12.0';
+import { speech } from '../engine/speech.js?v=12.0';
+import { stages } from '../systems/stages.js?v=12.0';
 const ARENA_MIN_X = -980;
 const ARENA_MAX_X = 980;
 const CYAN = '#00f5ff';

@@ -1,28 +1,42 @@
 // ============================================================================
 // Stick vs Zombies — Pure 2D Canvas Boss & Weapon Renderers
-//   - Foldwing, The Light Sleeper, Old Tock, The Long Error, Nobody and Director
-//     Kaboom: what they do to the world is here, their figures are in cast2d.js
+//   - Foldwing, The Light Sleeper, Old Tock, The Long Error, Nobody, Director Kaboom
+//     and the Giant Cat: what they do to the world is here, their figures are in cast2d.js
 //   - ChefScorchBoss      (secret boss, drawn in chef2d.js)
 //   - MercenaryBoss       (Stage 33: Rocket Corp — Agent, Ballista, Primal, Hazard)
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=11.9';
-import { installArsenal } from '../3d/js/arsenal.js?v=2.0';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.0';
+import { installArsenal } from '../3d/js/arsenal.js?v=2.1';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=14.3';
+} from '../3d/js/campaign3d.js?v=14.4';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=3.4';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=13.9';
-import { Zombie } from '../js/entities/zombies.js?v=11.9';
-import { drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.1';
-import { drawChefScorch2D } from './chef2d.js?v=1.7';
+} from '../3d/js/chef_scorch.js?v=3.5';
+import { catPose } from '../3d/js/cat_pose.js?v=1.0';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.0';
+import { Zombie } from '../js/entities/zombies.js?v=12.0';
+import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.2';
+import { drawChefScorch2D } from './chef2d.js?v=1.8';
+
+function drawCatInWorld(z, ctx) {
+  ctx.save();
+  ctx.translate(z.x, z.y);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, z.actionPhase === 'dash' ? 104 : 80, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(0, z.isGrounded ? 0 : -5);
+  ctx.scale(z.facing * z.squashX, z.squashY);
+  drawCat(ctx, catPose(z));
+  ctx.restore();
+}
 
 let installed2DBosses = false;
 
@@ -736,9 +750,11 @@ export function install2DBossAndWeaponRenderers() {
       hurt: this.isHurt
     });
   };
-  const drawReplayBoss = Zombie.prototype.drawReplayBoss;
-  Zombie.prototype.drawReplayBoss = function drawDirector(ctx, isFrozen = false) {
-    if (this.type !== 'director_kaboom') return drawReplayBoss.call(this, ctx, isFrozen);
+  Zombie.prototype.drawReplayBoss = function drawDirectorOrCat(ctx, isFrozen = false) {
+    if (this.type === 'giant_cat') {
+      drawCatInWorld(this, ctx);
+      return;
+    }
     const act = this.actionPhase ? this.getActionRenderPhase() || 0 : 0;
     const blast = this.actionKind === 'kaboom_blast' && this.actionPhase !== 'recovery';
     ctx.save();
@@ -763,7 +779,6 @@ export function install2DBossAndWeaponRenderers() {
       cold: isFrozen
     });
     ctx.restore();
-    return undefined;
   };
 
   // 8. Chef Scorch, drawn in chef2d.js

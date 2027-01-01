@@ -4,9 +4,9 @@
 // it. The door and the scraps are pictures painted by pencil_art.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=3.0';
-import { LINE, lineAlpha, paintDoor, paintScrap } from './pencil_art.js?v=2.1';
-import { DOOR, REACH_Z, pencil } from './pencil.js?v=2.1';
+import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=3.1';
+import { LINE, lineAlpha, paintDoor, paintScrap } from './pencil_art.js?v=2.2';
+import { DOOR, REACH_Z, pencil } from './pencil.js?v=2.2';
 
 const THICK = 9;
 const TOP = new THREE.Color('#ffb04a');

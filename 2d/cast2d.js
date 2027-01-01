@@ -1,5 +1,5 @@
-// Six bosses of our own, in 2D: Director Kaboom (15), Foldwing (19), The Light Sleeper
-// (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). Each function draws
+// Seven bosses of our own, in 2D: Director Kaboom (15), the Giant Cat (16), Foldwing (19),
+// The Light Sleeper (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). Each function draws
 // one figure facing right, feet at (0, 0), from a small pose. What a boss does in the
 // world around it (rings, beams, roots, afterimages) stays with its fight.
 const INK = '#1a1c2e';
@@ -222,6 +222,201 @@ export function drawKaboom(c, { t = 0, walk = 0, fuse = 0, shout = 0, swell = 0,
   if (shout > 0.3) for (let i = 1; i < 4; i++) line(c, 'rgba(255, 226, 140, 0.8)', 3, 40 + i * 9, -8 - i * 4, 43 + i * 9, 0, 40 + i * 9, 8 + i * 4);
   c.restore();
   disc(c, 66 - shout * 5, -70 - shout * 8, 7, '#ffffff', 2.5);
+  end(c);
+}
+
+// --- 16. The Giant Cat ------------------------------------------------------------
+const FUR = '#ef8a3a';
+const FUR_FAR = '#cf6f2a';
+const TABBY = '#c2602a';
+const CREAM = '#fff0d7';
+const BARREL = 'M-76 -42Q-88 -102 -28 -108Q34 -114 62 -84Q80 -58 66 -26Q40 -8 -18 -8Q-66 -8 -76 -42Z';
+const SKULL = 'M-44 2Q-50 -34 -34 -46L-36 -74Q-34 -80 -28 -76L-10 -58Q6 -62 22 -58L40 -77Q46 -81 48 -74L48 -46Q60 -28 52 4Q46 32 6 34Q-36 32 -44 2Z';
+/** A leg from its hip or shoulder to the paw. */
+function catLeg(c, hx, hy, x, y, far, fur, sole) {
+  limb(c, [hx, hy, (hx + x) / 2 + 2, Math.min((hy + y) / 2, y - 14), x, y - 14], far ? 17 : 20, fur);
+  c.save();
+  c.translate(x, y);
+  draw(c, 'M-16 0Q-18 -17 2 -17Q21 -16 21 0Z', sole);
+  if (!far) for (const q of [5, 12]) line(c, INK, 2, q, -8, q, -1);
+  c.restore();
+}
+/**
+ * awake 0 to 1: how far the lids are up; cross: the brows; coil: it crouches and wiggles;
+ * raise and strike: the near paw; stretch: it flies at somebody; yell: the mouth; chonk: how far its fur stands up; dizzy: knocked silly;
+ * mask: how far the sleep mask has come down.
+ */
+export function drawCat(c, { t = 0, walk = 0, awake = 0.35, cross = 0, coil = 0, raise = 0, strike = 0, stretch = 0, yell = 0, chonk = 0, mask = 0, dizzy = false, hurt = false, cold = false } = {}) {
+  if (!begin(c, hurt)) return;
+  const fur = cold ? '#a8dff5' : FUR;
+  const stripe = cold ? '#6fb6d8' : TABBY;
+  const wiggle = Math.sin(t * 24) * 3.4 * coil;
+  const step = Math.sin(walk) * 13;
+  const lift = (k) => -Math.max(0, Math.cos(walk + k)) * (walk ? 7 : 0);
+  const sole = cold ? '#e2f6ff' : CREAM;
+  const far = cold ? '#86c8e4' : FUR_FAR;
+  const farSole = cold ? '#c3e6f4' : '#e6d2b2';
+  const low = coil * 13;
+  const long = stretch * 26;
+  const air = stretch * -15; // it leaves the floor
+
+  // The tail says what it thinks
+  const swing = Math.sin(t * (2.2 + coil * 7 + cross * 2)) * (9 + coil * 7);
+  const tip = [-98 - long - stretch * 34 + swing, -150 + stretch * 78 - coil * 8];
+  c.save();
+  for (let pass = 0; pass < 2; pass++) {
+    c.lineWidth = pass ? 17 : 23;
+    c.strokeStyle = pass ? K(fur) : INK;
+    c.beginPath();
+    c.moveTo(-58, -52 + low);
+    c.bezierCurveTo(-112 - long, -48 + low, -122 - long + swing * 0.4, -104 + stretch * 40, tip[0], tip[1]);
+    c.stroke();
+  }
+  c.lineWidth = 17;
+  c.strokeStyle = K(stripe);
+  c.beginPath();
+  c.moveTo(tip[0] - 5, tip[1] + 12);
+  c.lineTo(tip[0], tip[1]);
+  c.stroke();
+  c.restore();
+
+  // The legs on the far side
+  catLeg(c, -40 + wiggle, -40 + low + air, -30 - step - long * 2.4, lift(0) + air * 0.6, true, far, farSole);
+  catLeg(c, 40, -46 + low + air, 52 + step + long * 2.3, lift(Math.PI) + air * 2, true, far, farSole);
+
+  // The body: round, soft, striped
+  c.save();
+  c.translate(wiggle * 0.6, low * 0.45 + air - Math.abs(Math.sin(walk)) * 3 + Math.sin(t * 2.1) * 1.4);
+  c.translate(0, -8);
+  c.scale(1 + stretch * 0.16 + coil * 0.05 + chonk * 0.07, 1 - stretch * 0.12 - coil * 0.14 + chonk * 0.09 + Math.sin(t * 2.1) * 0.012);
+  c.translate(0, 8);
+  draw(c, BARREL, fur, 3.5);
+  c.save();
+  c.clip(path(BARREL));
+  disc(c, 20, -4, 58, sole, 0, 24);
+  for (const [x, w, h] of [[-62, 13, 62], [-36, 14, 54], [-9, 13, 44]]) {
+    c.fillStyle = K(stripe);
+    c.beginPath();
+    c.moveTo(x, -124);
+    c.quadraticCurveTo(x + w * 1.9, -92, x + w * 0.3, -116 + h);
+    c.quadraticCurveTo(x - w * 0.5, -96, x - w, -124);
+    c.fill();
+  }
+  disc(c, -34, -92, 30, 'rgba(255, 255, 255, 0.16)', 0, 9, -0.16);
+  c.restore();
+  draw(c, BARREL, null, 3.5);
+  c.restore();
+  // The near hind leg, and the haunch over it
+  catLeg(c, -46 + wiggle - long * 0.6, -30 + low + air, -46 + step - long * 2.3, lift(Math.PI) + air * 0.6, false, fur, sole);
+  c.save();
+  c.translate(wiggle * 0.6 - chonk * 4, low * 0.45 + air);
+  draw(c, 'M-70 -22Q-78 -66 -42 -68Q-8 -64 -14 -24Q-26 -12 -42 -13Q-62 -12 -70 -22Z', fur, 0);
+  draw(c, 'M-72 -30Q-74 -66 -42 -68Q-8 -64 -14 -24', null, 3);
+  draw(c, 'M-38 -58Q-32 -50 -34 -40M-54 -54Q-50 -46 -52 -37', null, 5, K(stripe));
+  c.restore();
+
+  // The head
+  c.save();
+  const nod = Math.sin(t * 2.1) * 0.02 + (awake < 0.5 && !coil && !raise ? Math.sin(t * 0.9) * 0.05 : 0);
+  c.translate(50 + long * 0.8 - coil * 7 + chonk * 2, -98 + low * 1.15 + stretch * 4 - chonk * 4);
+  c.rotate(nod - raise * 0.1 + strike * 0.12 - yell * 0.05);
+  // Collar and bell, under the chin
+  c.save();
+  c.rotate(-nod);
+  draw(c, 'M-36 22Q-4 50 38 24L36 36Q-4 62 -38 34Z', '#d93a4a');
+  disc(c, 6, 50 + Math.sin(t * 7) * (walk ? 1.6 : 0.4), 8.5, '#ffd23e', 2.5);
+  line(c, INK, 2, 6, 51, 6, 57);
+  c.restore();
+  draw(c, SKULL, fur, 3.5);
+  draw(c, 'M-30 -52L-31 -67L-18 -56ZM30 -57L42 -68L42 -50Z', '#ffb3c0', 0);
+  c.save();
+  c.clip(path(SKULL));
+  for (const x of [-46, 58]) for (const y of [-8, 6]) poly(c, [x, y - 4, x + (x < 0 ? 17 : -13), y, x, y + 4], stripe, 0);
+  disc(c, 16, 24, 31, sole, 0, 19);
+  c.restore();
+  draw(c, SKULL, null, 3.5);
+
+  // Eyes: the lids tell how much of the nap is left
+  const open = dizzy ? 0.6 : Math.min(Math.max(0.12, awake), 1 - cross * 0.34);
+  for (const [x, r] of [[-9, 13], [35, 12]]) {
+    c.save();
+    c.beginPath();
+    c.ellipse(x, -13, r, 13, 0, 0, TAU);
+    c.fillStyle = K(cross > 0.5 ? '#ffe35c' : '#fff3a8');
+    c.fill();
+    c.clip();
+    if (dizzy) {
+      c.strokeStyle = INK;
+      c.lineWidth = 3;
+      c.beginPath();
+      for (let a = 0; a < 11; a += 0.5) c[a ? 'lineTo' : 'moveTo'](x + Math.cos(a + t * 5) * a * 0.85, -13 + Math.sin(a + t * 5) * a * 0.85);
+      c.stroke();
+    } else disc(c, x + 3, -12, cross > 0.5 ? 2.8 : 4.6, INK, 0, 10.5);
+    disc(c, x + 5, -18, 2.4, '#ffffff');
+    // The lid comes down from above, slanted when it is cross
+    c.fillStyle = K(cold ? '#8fcbe8' : FUR_FAR);
+    c.beginPath();
+    const edge = -27 + (1 - open) * 25;
+    const slant = cross * 9 * (x < 10 ? 1 : -1);
+    c.moveTo(x - 20, -40);
+    c.lineTo(x + 20, -40);
+    c.lineTo(x + 20, edge + slant);
+    c.lineTo(x - 20, edge - slant);
+    c.fill();
+    c.restore();
+    c.beginPath();
+    c.ellipse(x, -13, r, 13, 0, 0, TAU);
+    c.lineWidth = 3;
+    c.strokeStyle = INK;
+    c.stroke();
+    if (open < 0.95) line(c, INK, 3, x - r + 1, edge - slant * 0.7, x + r - 1, edge + slant * 0.7);
+  }
+
+  // Nose, mouth, whiskers
+  draw(c, 'M8 6H24Q24 13 16 15Q8 13 8 6Z', '#ff8fa8', 2.5);
+  if (yell > 0.05) {
+    c.save();
+    c.translate(16, 17);
+    c.scale(1, 0.25 + yell * 0.75);
+    draw(c, 'M-15 0Q0 5 15 0Q15 22 0 23Q-15 22 -15 0Z', '#7a1f36', 2.5);
+    poly(c, [-11, 2, -5, 3, -8, 12], '#ffffff', 1.4);
+    poly(c, [11, 2, 5, 3, 8, 12], '#ffffff', 1.4);
+    disc(c, 0, 19, 6, '#ff8fa8', 0, 4);
+    c.restore();
+  } else draw(c, 'M16 15V19M16 19Q9 27 3 21M16 19Q23 27 29 21', null, 2.8);
+  const twitch = Math.sin(t * 3.1) * 1.6;
+  for (const k of [-1, 0, 1]) {
+    line(c, INK, 1.8, 36, 12 + k * 4, 70, 9 + k * 10 + twitch);
+    line(c, INK, 1.8, -5, 13 + k * 4, -36, 12 + k * 9 - twitch);
+  }
+
+  // Three stripes, and the sleep mask it has pushed up
+  for (const x of [1, 12, 23]) line(c, K(stripe), 6, x, -36, x + 0.6, -27);
+  c.save();
+  c.translate(8 + mask * 5, -50 - cross * 3 + mask * 38);
+  c.rotate(-0.12 + mask * 0.12);
+  c.scale(1 + mask * 0.34, 1 + mask * 0.3);
+  line(c, INK, 7, -43, 7, -24, 0);
+  line(c, INK, 7, 27, 0, 42, 5);
+  draw(c, 'M-30 -7Q-32 -15 -18 -16Q0 -18 18 -16Q32 -15 31 -5Q30 10 15 10Q5 10 1 3Q-3 10 -14 10Q-28 9 -30 -7Z', '#5f6fd6');
+  draw(c, 'M-22 -3Q-14 5 -6 -3M8 -3Q16 5 24 -3', null, 2.6, '#dfe4ff');
+  c.restore();
+  c.restore();
+
+  // The near paw: on the floor, raised, or already across
+  const claws = Math.max(raise, strike);
+  const x = 44 - step * (1 - raise) + long * 2.7 + raise * 54 + strike * 48;
+  const y = lift(0) - raise * 92 + strike * 30 + air * 1.6;
+  const hx = 38 + long * 0.7;
+  const hy = -50 + low + air;
+  limb(c, [hx, hy, (hx + x) / 2 + raise * 12, (hy + y) / 2 + raise * 12, x, y - (claws > 0.1 ? 8 : 14)], 21, fur);
+  c.save();
+  c.translate(x, y - 8);
+  c.rotate(raise * -0.9 + strike * 1.1);
+  if (claws > 0.1) for (const q of [-8, 1, 10]) poly(c, [q + 4, -5, q + 13 + claws * 7, -3 + q * 0.25, q + 4, 2], '#ffffff', 2);
+  draw(c, 'M-18 8Q-20 -12 2 -12Q22 -11 22 8Z', sole);
+  for (const q of [5, 13]) line(c, INK, 2, q, -1, q, 7);
+  c.restore();
   end(c);
 }
 

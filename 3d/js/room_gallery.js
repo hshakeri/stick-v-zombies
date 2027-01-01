@@ -5,9 +5,9 @@ import { INK, at, cells, disc, line, poly, rect, shape, stamp, word } from './pe
 import { TOP, comic, drawPottedPlant, plain, shine } from './room_props_a.js?v=1.0';
 import { below, floorLine, stand } from './rooms_a.js?v=1.0';
 import { drawLogo } from './stage_logos.js?v=1.8';
-import { drawFramed } from './last_frame.js?v=1.0';
-import { trophyRecord } from './trophies.js?v=1.0';
-import { save } from '../../js/systems/save.js?v=11.9';
+import { drawFramed } from './last_frame.js?v=1.1';
+import { trophyRecord } from './trophies.js?v=1.1';
+import { save } from '../../js/systems/save.js?v=12.0';
 
 const wide = (r) => r.x1 - r.x0;
 const cleared = () => save.data?.highestStageCleared || 0;

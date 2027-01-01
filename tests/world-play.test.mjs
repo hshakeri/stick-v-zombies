@@ -3,11 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { Zombie } from '../js/entities/zombies.js?v=11.9';
-import { projectiles } from '../js/entities/projectiles.js?v=11.9';
-import { applyHazardAvoidance } from '../3d/js/hazard_ai.js?v=3.4';
-import { answerCounts, isStriking } from '../3d/js/fight_questions.js?v=2.2';
-import { ARENA_SHARE, BONK_STUN, CHAIN_DELAY, arenaCounts, isExposed, noteBurn, stepWorldPlay, withArena } from '../3d/js/world_play.js?v=2.2';
+import { Zombie } from '../js/entities/zombies.js?v=12.0';
+import { projectiles } from '../js/entities/projectiles.js?v=12.0';
+import { applyHazardAvoidance } from '../3d/js/hazard_ai.js?v=3.5';
+import { answerCounts, isStriking } from '../3d/js/fight_questions.js?v=2.3';
+import { ARENA_SHARE, BONK_STUN, CHAIN_DELAY, arenaCounts, isExposed, noteBurn, stepWorldPlay, withArena } from '../3d/js/world_play.js?v=2.3';
 
 createFightSim({ dom: true }); // installs the whole feel layer once
 const CAM = { addShake() {}, addHitstop() {} };

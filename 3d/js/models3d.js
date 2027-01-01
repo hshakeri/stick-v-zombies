@@ -1,8 +1,8 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=11.9';
+import { strikeTime } from '../../js/entities/stickman.js?v=12.0';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
 import { drawDoor } from './doorman.js?v=1.1';
-import { getVoxelTexture } from './textures3d.js?v=11.9';
+import { getVoxelTexture } from './textures3d.js?v=12.0';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from './rig_feel3d.js?v=1.1';
 
 export const SHOULDER_Y = 1.60;
@@ -1597,83 +1597,6 @@ export class StickRig3D {
         break;
     }
     return out;
-  }
-}
-
-export class GiantCatRig3D {
-  constructor() {
-    this.root = new THREE.Group();
-    const furMat = new THREE.MeshStandardMaterial({ map: getVoxelTexture('cat_wool'), roughness: 0.65 });
-    const faceMat = new THREE.MeshStandardMaterial({ color: 0xe88932, roughness: 0.55 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfff4df, roughness: 0.5 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x4fba42 });
-    const noseMat = new THREE.MeshBasicMaterial({ color: 0xef8fa5 });
-    const collarMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
-
-    this.body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 3.6), furMat);
-    this.body.position.set(0, 1.55, -0.2);
-    this.body.castShadow = true;
-    this.root.add(this.body);
-
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.35, 0.5), collarMat);
-    collar.position.set(0, 1.8, 1.55);
-    this.root.add(collar);
-
-    this.head = new THREE.Group();
-    this.head.position.set(0, 2.75, 1.75);
-    const skull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.85, 1.9), faceMat);
-    skull.castShadow = true;
-    const muzzle = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.75, 0.55), whiteMat);
-    muzzle.position.set(0, -0.32, 1.02);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.15), noseMat);
-    nose.position.set(0, -0.12, 1.32);
-
-    const earL = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 4), furMat);
-    earL.position.set(-0.68, 1.2, 0.1);
-    const earR = earL.clone();
-    earR.position.x = 0.68;
-
-    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.1), eyeMat);
-    eyeL.position.set(-0.52, 0.25, 0.96);
-    const eyeR = eyeL.clone();
-    eyeR.position.x = 0.52;
-
-    this.head.add(skull, muzzle, nose, earL, earR, eyeL, eyeR);
-    this.root.add(this.head);
-
-    this.pawFL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 1.15), whiteMat);
-    this.pawFL.position.set(-0.85, 0.45, 1.35);
-    this.pawFR = this.pawFL.clone();
-    this.pawFR.position.set(0.85, 0.45, 1.35);
-    this.pawBL = this.pawFL.clone();
-    this.pawBL.position.set(-0.85, 0.45, -1.35);
-    this.pawBR = this.pawFL.clone();
-    this.pawBR.position.set(0.85, 0.45, -1.35);
-    this.root.add(this.pawFL, this.pawFR, this.pawBL, this.pawBR);
-
-    this.tail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 2.2), furMat);
-    this.tail.position.set(0, 2.35, -2.5);
-    this.tail.rotation.x = 0.55;
-    this.root.add(this.tail);
-  }
-
-  update(state = {}) {
-    const t = state.animTimer || 0;
-    const coil = Number.isFinite(state.coilCharge) ? Math.max(0, Math.min(1, state.coilCharge)) : 0;
-    const flinch = state.flinchTimer > 0 ? Math.max(0, Math.min(1, state.flinchTimer / 0.18)) : 0;
-    const coilWiggle = coil > 0 ? Math.sin(t * 24) * 0.12 * coil : 0;
-    this.body.position.y = 1.55 - coil * 0.34;
-    this.body.position.z = -0.2 - coil * 0.35;
-    this.body.scale.set(1 + coil * 0.12, 1 - coil * 0.18, 1 - coil * 0.1);
-    this.body.rotation.x = coil * 0.14 - flinch * 0.28;
-    this.head.position.y = 2.75 - coil * 0.36;
-    this.head.position.z = 1.75 - coil * 0.25;
-    this.head.rotation.x = -flinch * 0.3;
-    this.tail.rotation.y = Math.sin(t * (5 + coil * 10)) * 0.45 + coilWiggle;
-    this.head.rotation.z = Math.sin(t * 2.5) * 0.08 + coilWiggle * 0.8;
-    const swipe = state.actionKind === 'cat_swipe' ? (state.actionPhase || 0) : 0;
-    this.pawFR.position.z = 1.35 + swipe * 1.6;
-    this.pawFR.position.y = 0.45 + Math.sin(swipe * Math.PI) * 0.75;
   }
 }
 

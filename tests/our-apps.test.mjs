@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.5';
-import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=3.1';
+import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=3.2';
 import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.5';
 import { ROUTE } from '../3d/js/route.js?v=1.8';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.4';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.5';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOMS = [[28, 'video_studio', 'drawVideoStudioBackdrop'], [29, 'browser_cache', 'drawBrowserCacheBackdrop'], [30, 'music_player', 'drawMusicPlayerBackdrop'], [31, 'slides', 'drawSlideDeckBackdrop']];

@@ -94,14 +94,6 @@ export function drawPixelBlock(ctx, kind) {
       ctx.fillRect(11, 12, 3, 2);
       break;
     }
-    case 'cat_wool': {
-      fillNoisyPixels(ctx, '#d97724', 0.16, 160);
-      ctx.fillStyle = '#9c4a13';
-      ctx.fillRect(0, 3, 16, 2);
-      ctx.fillRect(0, 10, 16, 2);
-      drawBevelBorder(ctx, '#f59e0b', '#7c370b');
-      break;
-    }
     case 'zero_day_floor': {
       fillNoisyPixels(ctx, '#0b1324', 0.12, 180);
       drawBevelBorder(ctx, '#00f5ff', '#04070e');

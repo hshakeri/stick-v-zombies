@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, put, rod, tube } from './rig_kit3d.js?v=1.0';
 import { INK, at, chance, disc, line, rect, word } from './pen.js?v=1.1';
-import { PX, TAU, arch, archway, carve, cord, cutout, fuse, halo, plate, rounded, upright } from './place_kit3d.js?v=1.1';
+import { PX, TAU, arch, archway, carve, cord, cutout, fuse, halo, plate, rounded, upright } from './place_kit3d.js?v=1.2';
 import { comic } from './room_props_a.js?v=1.0';
 import {
   GIFTS, drawBackdrop, drawBalloon, drawBookcase, drawCloudCabinet, drawLoopBanner, drawPuppetCross, drawTabHouse

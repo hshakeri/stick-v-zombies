@@ -3,7 +3,7 @@
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
 import { drawStar } from '../3d/js/place_tiles.js?v=1.3';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.6';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.7';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
@@ -12,7 +12,7 @@ import {
 import { haze } from '../3d/js/room_props_a.js?v=1.0';
 import { drawFace } from '../3d/js/room_props_b.js?v=1.1';
 import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.0';
-import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.0';
+import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.1';
 import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.2';
 
 const TAU = Math.PI * 2;

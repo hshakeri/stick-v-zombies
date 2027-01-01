@@ -7,11 +7,11 @@
 // written as an object that arena3d.js mixes onto the class prototype.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.9';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.0';
 import {
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=3.0';
+} from './arena3d_shared.js?v=3.1';
 
 export const WORLD_THEME_BUILDERS = {
   buildAvA8ShowdownLake() {

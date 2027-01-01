@@ -5,19 +5,18 @@
 // shared constants and helpers into arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=11.9';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.0';
 import {
   StickRig3D,
-  GiantCatRig3D,
   LuckyOrbRig3D
-} from './models3d.js?v=13.4';
-import { DirectorKaboomRig3D, FoldwingRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.0';
+} from './models3d.js?v=13.5';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.1';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.0';
-import { laserWarmup } from './hazard_ai.js?v=3.4';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.1';
+import { laserWarmup } from './hazard_ai.js?v=3.5';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -38,16 +37,16 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=3.0';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=3.0';
-import { PLACE_BUILDERS } from './places3d.js?v=1.5';
-import { buildStatues } from './gallery3d.js?v=1.0';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.1';
+} from './arena3d_shared.js?v=3.1';
+import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=3.1';
+import { PLACE_BUILDERS } from './places3d.js?v=1.6';
+import { buildStatues } from './gallery3d.js?v=1.1';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.2';
 import { PLACE_LOOKS } from './place_looks.js?v=1.3';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=3.1';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=3.1';
-import { placeLife } from './place_life.js?v=1.6';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.7';
+import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=3.2';
+import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=3.2';
+import { placeLife } from './place_life.js?v=1.7';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.8';
 import { drawWallBand } from './stage_logos.js?v=1.8';
 import { lidAt } from './our_apps.js?v=1.5';
 
@@ -63,7 +62,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=3.0';
+} from './arena3d_shared.js?v=3.1';
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {

@@ -18,31 +18,31 @@
 // that frame. Each subsystem now runs on its own guard in both editions: an
 // error is logged once per message and the rest of the frame still runs.
 // ============================================================================
-import { firstLesson } from './first_lesson.js?v=1.3';
-import { audio } from '../../js/engine/audio.js?v=11.9';
-import { particles } from '../../js/engine/particles.js?v=11.9';
-import { combat } from '../../js/systems/combat.js?v=11.9';
-import { allies } from '../../js/entities/allies.js?v=11.9';
-import { projectiles } from '../../js/entities/projectiles.js?v=11.9';
-import { waves } from '../../js/systems/waves.js?v=11.9';
-import { HITSTOP_TIME_SCALE } from './game_feel.js?v=4.1';
-import { placeLife } from './place_life.js?v=1.6';
-import { stepWorldPlay } from './world_play.js?v=2.2';
+import { firstLesson } from './first_lesson.js?v=1.4';
+import { audio } from '../../js/engine/audio.js?v=12.0';
+import { particles } from '../../js/engine/particles.js?v=12.0';
+import { combat } from '../../js/systems/combat.js?v=12.0';
+import { allies } from '../../js/entities/allies.js?v=12.0';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.0';
+import { waves } from '../../js/systems/waves.js?v=12.0';
+import { HITSTOP_TIME_SCALE } from './game_feel.js?v=4.2';
+import { placeLife } from './place_life.js?v=1.7';
+import { stepWorldPlay } from './world_play.js?v=2.3';
 import { senseCombatMusic } from './music_director.js?v=1.6';
-import { stepArsenal } from './arsenal.js?v=2.0';
-import { stageLog } from './choices.js?v=2.0';
-import { bossActs } from './boss_acts.js?v=2.0';
-import { stepRoom } from './room_shapes.js?v=1.1';
-import { stageRules } from './stage_rules.js?v=1.9';
-import { secretHunt } from './trophies.js?v=1.0';
-import { finale } from './finale.js?v=1.0';
-import { input } from '../../js/engine/input.js?v=11.9';
-import { outline } from './outline.js?v=1.9';
-import { stepFoes } from './new_foes.js?v=1.9';
-import { syncRuleChip } from './stage_rules_art.js?v=1.9';
-import { syncBossBar } from './boss_acts_art.js?v=2.0';
-import { pencil, syncPencilHud } from './pencil.js?v=2.1';
-import { senseCombatJuice } from './combat_juice.js?v=3.1';
+import { stepArsenal } from './arsenal.js?v=2.1';
+import { stageLog } from './choices.js?v=2.1';
+import { bossActs } from './boss_acts.js?v=2.1';
+import { stepRoom } from './room_shapes.js?v=1.2';
+import { stageRules } from './stage_rules.js?v=2.0';
+import { secretHunt } from './trophies.js?v=1.1';
+import { finale } from './finale.js?v=1.1';
+import { input } from '../../js/engine/input.js?v=12.0';
+import { outline } from './outline.js?v=2.0';
+import { stepFoes } from './new_foes.js?v=2.0';
+import { syncRuleChip } from './stage_rules_art.js?v=2.0';
+import { syncBossBar } from './boss_acts_art.js?v=2.1';
+import { pencil, syncPencilHud } from './pencil.js?v=2.2';
+import { senseCombatJuice } from './combat_juice.js?v=3.2';
 
 /**
  * Runs fn; logs a throw as "<label> error:" (once per distinct message per

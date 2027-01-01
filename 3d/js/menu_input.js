@@ -1,6 +1,6 @@
 // Menu navigation shared by both editions. The game still owns the actions:
 // a controller activates the same buttons (and the same save rules) as a click.
-import { organizeMenus } from './menu_layout.js?v=1.6';
+import { organizeMenus } from './menu_layout.js?v=1.7';
 
 const ENTRY = {
   'title-screen': 'btn-start-game',

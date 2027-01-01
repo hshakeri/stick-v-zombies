@@ -2,7 +2,7 @@
 // rooms3d_b.js): flat things cut out of card, soft light, extruded outlines, cords, and
 // fuse(), which makes one mesh of everything that shares a material.
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture } from './textures3d.js?v=11.9';
+import { getVoxelTexture } from './textures3d.js?v=12.0';
 import { painted, put } from './rig_kit3d.js?v=1.0';
 import { at } from './pen.js?v=1.1';
 

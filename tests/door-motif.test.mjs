@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
-import { ComboCam, installComboCamHooks, wrapComboFinisher } from '../3d/js/combo_cam.js?v=3.2';
+import { ComboCam, installComboCamHooks, wrapComboFinisher } from '../3d/js/combo_cam.js?v=3.3';
 
 function fixture(stage) {
   const player = {

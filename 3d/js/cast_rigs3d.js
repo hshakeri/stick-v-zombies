@@ -1,5 +1,5 @@
-// Six bosses of our own, in 3D: Director Kaboom (15), Foldwing (19), The Light Sleeper
-// (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). The 2D drawings are
+// Seven bosses of our own, in 3D: Director Kaboom (15), the Giant Cat (16), Foldwing (19),
+// The Light Sleeper (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). The 2D drawings are
 // in 2d/cast2d.js. A rig faces +Z, stands on y = 0 and is moved by update(state) alone.
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, paintedMat, put, rod, tube } from './rig_kit3d.js?v=1.0';
@@ -144,6 +144,247 @@ export class DirectorKaboomRig3D {
     this.spark.scale.setScalar(s);
     this.spark.rotation.set(t * 5, t * 7, 0);
     mood(this, this.shellMat, state, 0xb93a1c);
+  }
+}
+
+// --- 16. The Giant Cat ------------------------------------------------------------------
+const Y_UP = new THREE.Vector3(0, 1, 0);
+const reachTo = new THREE.Vector3();
+/** Lays a one-unit tube from a to b. */
+function reach(mesh, ax, ay, az, b) {
+  reachTo.set(b.x - ax, b.y - ay, b.z - az);
+  const len = Math.max(0.01, reachTo.length());
+  mesh.position.set(ax, ay, az).addScaledVector(reachTo, 0.5);
+  mesh.scale.set(1, len, 1);
+  mesh.quaternion.setFromUnitVectors(Y_UP, reachTo.divideScalar(len));
+}
+/** What the pose looks like when only the action is known (previews and tests). */
+function catStance(state) {
+  const k = unit(state.actionPhase);
+  const swipe = state.actionKind === 'cat_swipe';
+  return {
+    t: state.animTimer || 0, walk: walks(state) ? (state.animTimer || 0) * 9 : 0, awake: 0.8, cross: 0.3, chonk: 0,
+    coil: unit(state.coilCharge), raise: swipe ? Math.sin(k * Math.PI) : 0, strike: swipe ? k : 0, stretch: 0, yell: swipe ? k : 0, mask: 0, facing: 0, dizzy: false
+  };
+}
+export class GiantCatRig3D {
+  constructor() {
+    this.root = new THREE.Group();
+    this.furMat = matte(0xef8a3a, 0.85);
+    const dark = matte(0xc2602a, 0.85);
+    const cream = matte(0xfff0d7, 0.85);
+    const ink = matte(INK, 0.5);
+    const pink = matte(0xff8fa8, 0.5);
+    const red = matte(0xd93a4a, 0.55);
+    const gold = matte(0xffd23e, 0.3, 0.4);
+    const blue = matte(0x5f6fd6, 0.6);
+    // The coat: u runs around the cat (the back is at three quarters), v from tail to chest
+    this.coatMat = paintedMat(256, 128, (c, w, h) => {
+      c.fillStyle = '#ef8a3a';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#c2602a';
+      for (const y of [34, 54, 74, 93]) {
+        c.beginPath();
+        c.moveTo(w * 0.53, y + 3);
+        c.quadraticCurveTo(w * 0.75, y - 13, w * 0.97, y + 3);
+        c.quadraticCurveTo(w * 0.75, y + 9, w * 0.53, y + 3);
+        c.fill();
+      }
+      c.fillStyle = '#fff0d7';
+      c.beginPath();
+      c.ellipse(w * 0.25, h * 0.34, w * 0.13, h * 0.5, 0, 0, Math.PI * 2);
+      c.fill();
+    }, 0.85);
+
+    this.body = group(this.root, 0, 1.95, -0.1);
+    this.barrel = put(this.body, new THREE.SphereGeometry(1, 26, 18), this.coatMat);
+    this.barrel.rotation.x = Math.PI / 2;
+    this.haunches = [-1, 1].map((side) => {
+      const h = ball(this.body, this.furMat, 0.95, side * 0.72, -0.42, -1.05);
+      h.scale.set(0.62, 0.94, 1);
+      for (const q of [-0.3, 0.16]) {
+        const s = box(h, dark, 0.16, 0.5, 0.15, side * 0.86, 0.26, q);
+        s.rotation.z = side * 0.3;
+      }
+      return h;
+    });
+
+    // The head
+    this.look = 0;
+    this.head = group(this.root, 0, 3.15, 1.75);
+    const skull = ball(this.head, this.furMat, 1.16);
+    skull.scale.set(1.1, 0.94, 0.94);
+    const jaw = ball(this.head, cream, 0.62, 0, -0.5, 0.62);
+    jaw.scale.set(1.1, 0.6, 0.84);
+    for (const side of [-1, 1]) {
+      ball(this.head, cream, 0.36, side * 0.25, -0.34, 0.98).scale.set(1, 0.8, 0.8);
+      const ear = group(this.head, side * 0.78, 0.86, 0.02);
+      ear.rotation.z = side * -0.34;
+      put(ear, new THREE.ConeGeometry(0.46, 1, 14), this.furMat, 0, 0.2, 0).scale.z = 0.5;
+      put(ear, new THREE.ConeGeometry(0.28, 0.68, 12), pink, 0, 0.13, 0.15).scale.z = 0.4;
+      for (const q of [-1, 0, 1]) rod(this.head, ink, 0.022, side * 0.5, -0.32 - q * 0.08, 1.14, side * 1.56, -0.28 - q * 0.26, 1.2, 0.008);
+      for (const y of [0.06, -0.24]) {
+        const s = box(this.head, dark, 0.14, 0.13, 0.5, side * 1.2, y, 0.16);
+        s.rotation.x = 0.2;
+      }
+    }
+    for (const x of [-0.28, 0, 0.28]) {
+      const s = box(this.head, dark, 0.13, 0.36, 0.1, x, 0.62, 0.86 - Math.abs(x) * 0.12);
+      s.rotation.x = -0.56;
+    }
+    ball(this.head, pink, 0.17, 0, -0.16, 1.28).scale.set(1.15, 0.74, 0.7);
+    this.eyeMat = lit(0xfff3a8);
+    const lidMat = matte(0xcf6f2a, 0.85);
+    this.eyes = [-1, 1].map((side) => {
+      const g = group(this.head, side * 0.5, 0.16, 0.96);
+      g.rotation.y = side * 0.36;
+      const white = ball(g, this.eyeMat, 0.34);
+      white.scale.z = 0.62;
+      const rim = put(g, new THREE.TorusGeometry(0.335, 0.05, 8, 22), ink, 0, 0, 0.05);
+      const pupil = ball(g, ink, 0.2, 0, 0, 0.17);
+      pupil.scale.set(0.44, 1.12, 0.36);
+      ball(g, lit(0xffffff), 0.055, 0.08, 0.13, 0.25).castShadow = false;
+      const lid = group(g);
+      const shell = put(lid, new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), lidMat);
+      shell.scale.z = 0.76;
+      rim.castShadow = false;
+      return { pupil, lid };
+    });
+    this.smile = group(this.head, 0, -0.42, 1.24);
+    for (const side of [-1, 1]) {
+      const m = put(this.smile, new THREE.TorusGeometry(0.15, 0.03, 6, 10, Math.PI), ink, side * 0.15, 0, 0, false);
+      m.rotation.z = Math.PI;
+    }
+    this.mouth = group(this.head, 0, -0.46, 1.02);
+    ball(this.mouth, matte(0x7a1f36, 0.7), 0.36).scale.set(1, 1, 0.62);
+    ball(this.mouth, pink, 0.2, 0, -0.16, 0.12).scale.set(1, 0.6, 0.6);
+    for (const side of [-1, 1]) put(this.mouth, new THREE.ConeGeometry(0.07, 0.24, 8), matte(0xffffff, 0.3), side * 0.2, 0.16, 0.2).rotation.x = Math.PI;
+
+    // The sleep mask, pushed up for now
+    this.mask = group(this.head, 0, 0.92, 0.56);
+    this.mask.rotation.set(-0.8, 0, 0.08);
+    for (const side of [-1, 1]) {
+      const pad = ball(this.mask, blue, 0.44, side * 0.36, 0, 0);
+      pad.scale.set(1, 0.68, 0.3);
+      const lash = put(this.mask, new THREE.TorusGeometry(0.18, 0.028, 6, 12, Math.PI), matte(0xdfe4ff, 0.6), side * 0.36, 0.02, 0.13, false);
+      lash.rotation.z = Math.PI;
+    }
+    box(this.mask, blue, 0.3, 0.3, 0.18, 0, 0.04, 0);
+    this.strap = put(this.head, new THREE.TorusGeometry(0.98, 0.06, 6, 30), ink, 0, 0.6, 0.02, false);
+
+    // Collar and bell
+    this.collar = group(this.root, 0, 2.4, 1.36);
+    const band = put(this.collar, new THREE.TorusGeometry(0.94, 0.16, 10, 26), red);
+    band.rotation.x = Math.PI / 2 + 0.52;
+    this.bell = group(this.collar, 0, -0.7, 0.9);
+    ball(this.bell, gold, 0.25);
+    box(this.bell, ink, 0.05, 0.22, 0.06, 0, -0.1, 0.22);
+
+    // Four legs: each tube is laid from the shoulder to the paw in every frame
+    const limb = (x, z) => {
+      const paw = group(this.root, x, 0.34, z);
+      const pad = ball(paw, cream, 0.5, 0, -0.02, 0.1);
+      pad.scale.set(0.92, 0.66, 1.2);
+      if (z > 0) for (const q of [-0.14, 0.14]) box(paw, ink, 0.035, 0.2, 0.05, q, 0.02, 0.68);
+      return paw;
+    };
+    this.pawFL = limb(-0.72, 1.45);
+    this.pawFR = limb(0.72, 1.45);
+    this.pawBL = limb(-0.8, -1.35);
+    this.pawBR = limb(0.8, -1.35);
+    this.legs = [this.pawFL, this.pawFR, this.pawBL, this.pawBR].map((paw, i) => ({
+      paw, x: paw.position.x, z: paw.position.z, mesh: put(this.root, new THREE.CylinderGeometry(i < 2 ? 0.4 : 0.44, 0.33, 1, 14), this.furMat)
+    }));
+    this.claws = group(this.pawFR, 0, 0.02, 0.6);
+    for (const q of [-0.26, 0, 0.26]) put(this.claws, new THREE.ConeGeometry(0.08, 0.5, 8), matte(0xffffff, 0.3), q, 0, 0.2).rotation.x = Math.PI / 2;
+
+    // The tail: nine joints, each hanging on the last
+    this.tail = group(this.root, 0, 2.1, -1.85);
+    this.tail.rotation.x = -1.2;
+    this.joints = [];
+    for (let i = 0, on = this.tail; i < 9; i++) {
+      const g = group(on, 0, i ? 0.4 : 0, 0);
+      put(g, new THREE.CapsuleGeometry(0.27, 0.42, 3, 12), i > 6 ? dark : this.furMat, 0, 0.2, 0);
+      this.joints.push(g);
+      on = g;
+    }
+  }
+
+  update(state = {}) {
+    const p = state.cat || catStance(state);
+    const t = p.t;
+    const flinch = flinchOf(state);
+    const wiggle = Math.sin(t * 24) * 0.1 * p.coil;
+    const breath = Math.sin(t * 2.1);
+    const step = Math.sin(p.walk);
+    const air = p.stretch * 0.5;
+    const puff = p.chonk * 0.08;
+
+    this.body.position.set(wiggle, 1.95 - p.coil * 0.4 + air + Math.abs(step) * 0.08 + puff, -0.1 - p.coil * 0.2);
+    this.body.rotation.x = p.coil * 0.16 - flinch * 0.28;
+    this.barrel.scale.set(1.28 + puff + p.coil * 0.08, 1.98 + p.stretch * 0.42 - p.coil * 0.12, 1.18 + puff + breath * 0.015 - p.stretch * 0.14 - p.coil * 0.1);
+    for (const h of this.haunches) h.position.z = -1.05 - p.stretch * 0.4;
+
+    // It looks a little towards us, so its face can be read from the side
+    const look = (p.facing || 0) * (p.raise || p.strike || p.stretch ? -0.34 : -0.62);
+    this.look += (look - this.look) * 0.14;
+    // Half asleep, it nods off between two steps
+    const nod = p.awake < 0.5 && !p.coil ? Math.sin(t * 0.9) * 0.07 : 0;
+    this.head.position.set(wiggle * 0.4, 3.15 - p.coil * 0.52 + air * 0.7 + breath * 0.03 + puff, 1.75 + p.stretch * 0.5 - p.coil * 0.2);
+    this.head.rotation.set(nod - flinch * 0.3 - p.raise * 0.12 - p.yell * 0.08 + p.strike * 0.16, this.look + p.strike * -0.2, p.dizzy ? Math.sin(t * 4) * 0.16 : Math.sin(t * 2.5) * 0.04);
+    this.collar.position.set(wiggle * 0.5, this.head.position.y - 0.76, this.head.position.z - 0.38);
+    this.bell.rotation.z = Math.sin(t * 8) * (p.walk ? 0.3 : 0.06);
+
+    const open = p.dizzy ? 0.55 : Math.min(Math.max(0.1, p.awake), 1 - p.cross * 0.2);
+    this.eyeMat.color.setHex(p.cross > 0.5 ? 0xffe35c : 0xfff3a8);
+    this.eyes.forEach(({ pupil, lid }, i) => {
+      const side = i ? 1 : -1;
+      lid.rotation.set(0.5 - open * 1.35, 0, side * p.cross * 0.42);
+      const spin = p.dizzy ? t * 9 * side : 0;
+      pupil.position.set(p.dizzy ? Math.cos(spin) * 0.12 : 0, p.dizzy ? Math.sin(spin) * 0.12 : -0.02, 0.17);
+      pupil.scale.x = p.dizzy ? 0.6 : p.cross > 0.5 ? 0.28 : 0.46;
+      pupil.scale.y = p.dizzy ? 0.6 : 1.12;
+    });
+    this.mask.position.set(0, 0.92 - p.mask * 0.74, 0.56 + p.mask * 0.78);
+    this.mask.rotation.x = -0.8 * (1 - p.mask);
+    this.mask.scale.setScalar(1 + p.mask * 0.28);
+    this.strap.position.y = 0.6 - p.mask * 0.44;
+    this.strap.rotation.x = Math.PI / 2 - 0.34 * (1 - p.mask);
+    this.strap.scale.set(1.02 + p.mask * 0.28, 0.94 + p.mask * 0.16, 1);
+    const yell = p.yell > 0.05;
+    this.smile.visible = !yell;
+    this.mouth.visible = yell;
+    if (yell) this.mouth.scale.set(1, 0.35 + p.yell * 0.7, 1);
+
+    // The legs walk in pairs; the pounce throws them out fore and aft
+    for (let i = 0; i < 4; i++) {
+      const { paw, x, z, mesh } = this.legs[i];
+      const front = i < 2;
+      const beat = p.walk + (i === 0 || i === 3 ? 0 : Math.PI);
+      const lift = p.walk ? Math.max(0, Math.cos(beat)) * 0.24 : 0;
+      paw.position.set(x, 0.34 + lift + p.stretch * (front ? 0.85 : 0.5), z + (p.walk ? Math.sin(beat) * 0.42 : 0) + p.stretch * (front ? 1.5 : -1.15));
+      if (i === 1) {
+        paw.position.x = x - p.raise * 0.3 - p.strike * 0.5;
+        paw.position.y += p.raise * 2.5 + p.strike * 0.5;
+        paw.position.z += p.raise * 1.3 + p.strike * 1.5;
+        paw.rotation.x = p.raise * -0.9 + p.strike * 0.9;
+        const out = Math.max(p.raise, p.strike);
+        this.claws.visible = out > 0.1;
+        this.claws.scale.z = 0.4 + out * 0.8;
+      } else paw.rotation.x = p.stretch * (front ? -0.3 : 0.7);
+      reach(mesh, x * 0.84 + this.body.position.x, this.body.position.y - (front ? 0.3 : 0.55), (front ? z - 0.35 : z + 0.05) + p.stretch * (front ? 0.3 : -0.3), paw.position);
+    }
+
+    this.tail.position.set(wiggle, this.body.position.y + 0.12, -1.85 - p.stretch * 0.4 - p.coil * 0.1);
+    this.tail.rotation.x = -1.25 - p.stretch * 0.35;
+    const sway = 0.07 + p.coil * 0.1 + p.cross * 0.04;
+    for (let i = 0; i < this.joints.length; i++) {
+      const j = this.joints[i].rotation;
+      j.x = (i < 6 ? 0.2 : -0.14) * (1 - p.stretch * 0.9);
+      j.z = Math.sin(t * (2.2 + p.coil * 7 + p.cross * 2) - i * 0.5) * sway;
+    }
+    mood(this, this.furMat, state, 0xff6a1f);
+    mood(this, this.coatMat, state, 0xff6a1f);
   }
 }
 

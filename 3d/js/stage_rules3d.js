@@ -4,9 +4,9 @@
 // that somebody drew. stage_rules_art.js paints them.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=3.0';
-import { stageRules } from './stage_rules.js?v=1.9';
-import { PROP_CARD, drawProp } from './stage_rules_art.js?v=1.9';
+import { to3DX, to3DY, to3DZ, WORLD_TO_3D } from './arena3d_shared.js?v=3.1';
+import { stageRules } from './stage_rules.js?v=2.0';
+import { PROP_CARD, drawProp } from './stage_rules_art.js?v=2.0';
 
 const DETAIL = 2;           // canvas px per arena px
 const REDRAW = 1 / 14;      // s between two drawings of one prop

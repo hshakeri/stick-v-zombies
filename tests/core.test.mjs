@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=11.9';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=11.9';
+import { Camera } from '../js/engine/camera.js?v=12.0';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=12.0';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=11.9';
-import { AllyManager, allies } from '../js/entities/allies.js?v=11.9';
-import { DarkLord } from '../js/entities/dark_lord.js?v=11.9';
-import { H4C3R } from '../js/entities/h4c3r.js?v=11.9';
-import { KingOrange } from '../js/entities/king_orange.js?v=11.9';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=11.9';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=11.9';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=11.9';
-import { Zombie } from '../js/entities/zombies.js?v=11.9';
-import { weapons } from '../js/entities/weapons.js?v=11.9';
-import { combat } from '../js/systems/combat.js?v=11.9';
-import { SaveSystem, save } from '../js/systems/save.js?v=11.9';
-import { shop } from '../js/systems/shop.js?v=11.9';
-import { Game } from '../js/main.js?v=11.9';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=11.9';
+} from '../js/engine/speech.js?v=12.0';
+import { AllyManager, allies } from '../js/entities/allies.js?v=12.0';
+import { DarkLord } from '../js/entities/dark_lord.js?v=12.0';
+import { H4C3R } from '../js/entities/h4c3r.js?v=12.0';
+import { KingOrange } from '../js/entities/king_orange.js?v=12.0';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.0';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.0';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=12.0';
+import { Zombie } from '../js/entities/zombies.js?v=12.0';
+import { weapons } from '../js/entities/weapons.js?v=12.0';
+import { combat } from '../js/systems/combat.js?v=12.0';
+import { SaveSystem, save } from '../js/systems/save.js?v=12.0';
+import { shop } from '../js/systems/shop.js?v=12.0';
+import { Game } from '../js/main.js?v=12.0';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=12.0';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=11.9';
+} from '../js/systems/waves.js?v=12.0';
 
-const RELEASE_MODULE_VERSION = '11.9';
+const RELEASE_MODULE_VERSION = '12.0';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -1147,24 +1147,14 @@ test('new boss renderers are pure and expose the wave-director contract', () => 
 	assert.equal(particles.particles.length, 0);
 });
 
-test('The film set\'s bosses keep their room to speak, and the cat its block-built shape', () => {
+test('The film set\'s bosses keep their room to speak', () => {
   for (const type of ['director_kaboom', 'giant_cat']) {
     const { calls, context } = createCanvasContextMock();
-    const rects = [];
-    context.fillRect = (x, y, width, height) => rects.push({ x, y, width, height, color: context.fillStyle });
-
     const boss = new Zombie(0, 0, type, type === 'director_kaboom' ? 15 : 16);
-    boss.draw(context);
+    boss.draw(context); // their figures come from 2d/bosses2d.js: see tests/cast.test.mjs
     assert.equal(calls.save, calls.restore, `${type} must balance canvas state`);
     assert.ok(boss.speechOffsetY <= -205, `${type} speech must clear its silhouette`);
     assert.ok(boss.bannerOffsetY <= (type === 'director_kaboom' ? -260 : -225), `${type} reveal must clear its silhouette`);
-
-    if (type === 'giant_cat') {
-      assert.ok(rects.some(({ width, height }) => width >= 130 && height >= 60), 'cat keeps its long cuboid body');
-      assert.ok(rects.some(({ width, height }) => width >= 95 && height >= 80), 'cat keeps its oversized cuboid head');
-      assert.ok(rects.filter(({ color }) => color === '#fff4df').length >= 2, 'cat keeps white block feet');
-      assert.ok(rects.some(({ color }) => color === '#4fba42'), 'cat keeps its visible green eye');
-    }
   }
 });
 

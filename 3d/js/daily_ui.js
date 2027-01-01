@@ -2,11 +2,11 @@
 // The daily page on the title screen, the card at its end, and the card of a
 // cleared stage on the campaign map.
 // ============================================================================
-import { DailyPage, dayKey } from './daily.js?v=1.9';
-import { showStrip } from './route_ui.js?v=2.9';
+import { DailyPage, dayKey } from './daily.js?v=2.0';
+import { showStrip } from './route_ui.js?v=3.0';
 import { ROUTE } from './route.js?v=1.8';
 import { logoSVG } from './stage_logos.js?v=1.8';
-import { clockText, dateText, drawDailyCard, drawStageCard, showCard, stageCardData } from './results_card.js?v=1.9';
+import { clockText, dateText, drawDailyCard, drawStageCard, showCard, stageCardData } from './results_card.js?v=2.0';
 
 /** `start(stage)` begins a fresh run there and `go(stage)` moves on, each in its edition's own way. */
 export function installDaily({ game, mega, save, allies, start, go, doc = globalThis.document }) {

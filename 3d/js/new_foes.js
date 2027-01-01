@@ -9,15 +9,15 @@
 //
 // They stand on the core's walker and lunge like the others (fight_questions.js).
 // ============================================================================
-import { canRubOut } from './room_shapes.js?v=1.1';
-import { audio } from '../../js/engine/audio.js?v=11.9';
-import { particles } from '../../js/engine/particles.js?v=11.9';
-import { combat } from '../../js/systems/combat.js?v=11.9';
-import { Zombie } from '../../js/entities/zombies.js?v=11.9';
-import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.2';
-import { kindOf } from './choices.js?v=2.0';
-import { PLAYER_MOVES } from './rule_book.js?v=1.9';
-import { pencil } from './pencil.js?v=2.1';
+import { canRubOut } from './room_shapes.js?v=1.2';
+import { audio } from '../../js/engine/audio.js?v=12.0';
+import { particles } from '../../js/engine/particles.js?v=12.0';
+import { combat } from '../../js/systems/combat.js?v=12.0';
+import { Zombie } from '../../js/entities/zombies.js?v=12.0';
+import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.3';
+import { kindOf } from './choices.js?v=2.1';
+import { PLAYER_MOVES } from './rule_book.js?v=2.0';
+import { pencil } from './pencil.js?v=2.2';
 
 /** hp, speed, damage, radius, height, colour, stroke, scale, ink, score */
 export const NEW_FOES = Object.freeze({
