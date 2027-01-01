@@ -15,7 +15,7 @@
 // ============================================================================
 import { speakerKey } from './story_cast.js?v=2.2';
 import { chapterOf } from './story.js?v=2.2';
-import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.7';
+import { CLIPS, ENV_HZ, PACKS } from './voice_lines.js?v=1.8';
 
 /** Characters typed per second in a line without a recording. */
 export const DEFAULT_CPS = 35;

@@ -7,6 +7,7 @@ import { INK, PAPER, path } from './door_motif.js?v=1.1';
 import { drawLogo } from './stage_logos.js?v=1.8';
 import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.8';
 import { StickFigureRenderer } from '../../js/entities/stickman.js?v=11.9';
+import { drawFramed } from './last_frame.js?v=1.0';
 import { perkOf } from './daily.js?v=1.9';
 
 export const CARD_W = 1200;
@@ -125,6 +126,22 @@ export function drawDailyCard(c, d) {
   write(c, d.counter ? `Best counter: ${d.counter.word} ×${d.counter.n}` : 'No counters today', 118, 530, 22, '#c4590c', { font: TEXT, weight: '800', max: 640 });
   write(c, 'STICK VS ZOMBIES', 1086, 512, 26, INK, { align: 'right' });
   write(c, 'Same page for everybody, all day', 1086, 540, 18, '#5b6178', { align: 'right', font: TEXT, weight: '700' });
+}
+
+/** After the last stage: the finished picture, and the numbers of the run (ending.js). */
+export function drawFinaleCard(c, d) {
+  sheet(c, '#ffb02e');
+  write(c, 'EVERYONE MADE IT HOME', CARD_W / 2, 122, 50, INK, { align: 'center', max: 980 });
+  c.save();
+  c.lineJoin = 'round';
+  drawFramed(c, 118, 172, 560, { cleared: 34, done: true });
+  c.restore();
+  const rows = [['SCORE', d.score.toLocaleString('en-US')], ['ZOMBIES ERASED', d.kills.toLocaleString('en-US')], ['BEST COMBO', `${d.combo} HITS`], ['STARS', `${d.stars} / 102`], ['SECRET BOSSES', `${d.secrets} / 3`]];
+  rows.forEach(([name, value], i) => {
+    write(c, name, 752, 196 + i * 68, 18, '#5b6178');
+    write(c, value, 750, 232 + i * 68, 34, i === 4 && d.secrets === 3 ? '#c4590c' : INK, { max: 350 });
+  });
+  write(c, 'STICK VS ZOMBIES', 1086, 556, 22, '#5b6178', { align: 'right' });
 }
 
 /** What the card of a cleared stage needs, from the save; null before the first clear. */

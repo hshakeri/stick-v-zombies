@@ -31,7 +31,7 @@ function pen(id, color, hollow, ghost) {
 export const inPicture = (cleared, done) => (id) => id === 'orange' || (id === 'h4c3r' ? done : (FRIEND_JOINS[id] || 99) <= cleared + 1);
 
 /** Draws the picture with its centre at the foot of the group: x from -220 to 220, y from -206 to 42. */
-function scene(c, shows, done) {
+function scene(c, shows) {
   rect(c, -220, -206, 440, 248, '#d3ecf7');
   rect(c, -220, -60, 440, 102, '#cfe8b8');
   shape(c, 'M-220 -44 Q-120 -92 -10 -60 T220 -70 V42 H-220Z', '#b4dc96', 2.4, '#7fae62');
@@ -58,7 +58,6 @@ function scene(c, shows, done) {
   }
   // The cursor is in it too
   if (shows('cursor')) at(c, -207, -96, () => shape(c, 'M0 0 V26 L7 20 L12 31 L17 29 L12 18 H21Z', '#ffffff', 2.6));
-  if (done) at(c, 0, 33, () => word(c, 'THE LAST FRAME', 0, 0, "400 13px 'Bungee', Impact, sans-serif", '#35553a'));
 }
 
 /** The picture, `w` wide, its top left corner at (x, y). `done`: the photo has been taken. */
@@ -70,7 +69,7 @@ export function drawLastFrame(c, x, y, w, { cleared = 0, done = false } = {}) {
   c.translate(x + w / 2, y + w * 206 / FRAME_W);
   c.scale(w / FRAME_W, w / FRAME_W);
   c.lineJoin = c.lineCap = 'round';
-  scene(c, inPicture(cleared, done), done);
+  scene(c, inPicture(cleared, done));
   c.restore();
 }
 

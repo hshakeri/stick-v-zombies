@@ -76,7 +76,7 @@ import {
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
 } from './stage_toy_fx.js?v=3.0';
-import { installMenuInput } from './menu_input.js?v=1.6';
+import { installMenuInput } from './menu_input.js?v=1.7';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
   StickRig3D,
@@ -169,6 +169,7 @@ import { lastPage } from './last_page.js?v=1.0';
 import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.3';
 import { DOOR_LIES } from './doorman.js?v=1.1';
 import { finale } from './finale.js?v=1.0';
+import { dressVictory } from './ending.js?v=1.0';
 import { guardPicture } from './lost_picture.js?v=1.0';
 import { DoorSign } from './stage_logos.js?v=1.8';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
@@ -3292,6 +3293,7 @@ export class Game3D {
     if (kills) kills.innerText = combat.totalKills;
     if (combo) combo.innerText = `${combat.maxCombo} HITS`;
     this.showModal('victory-modal');
+    dressVictory();
   }
 
   captureStageCheckpoint() {

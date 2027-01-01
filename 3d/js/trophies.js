@@ -127,3 +127,40 @@ class SecretHunt {
   }
 }
 export const secretHunt = new SecretHunt();
+
+/** What to look for next: whoever is not found yet, in the order of the stages. */
+export function nextClue(data = save.data) {
+  const type = Object.keys(SECRETS).find((t) => !isFound(t, data));
+  return type ? { stage: SECRETS[type].stage, text: `Stage ${SECRETS[type].stage}: ${sentence(SECRETS[type].riddle.join(' '))}` } : null;
+}
+const sentence = (text) => `${text[0]}${text.slice(1).toLowerCase()}.`;
+
+/** The menus name a secret boss once it is found; before that there is only a question mark. */
+export function syncSecretMenus(doc = globalThis.document) {
+  if (!doc?.querySelectorAll) return;
+  for (const btn of doc.querySelectorAll('[data-secret-boss]')) btn.hidden = !isFound(btn.getAttribute('data-secret-boss'));
+  const box = doc.querySelector('.secret-fights');
+  const title = box?.querySelector?.('h3');
+  if (title) {
+    title.textContent = `Secret bosses: ${foundCount()} of 3 found`;
+    let clue = box.querySelector('.secret-clue');
+    if (!clue) {
+      clue = doc.createElement('p');
+      clue.className = 'secret-clue';
+      box.append(clue);
+    }
+    const next = nextClue();
+    clue.hidden = !next;
+    clue.textContent = next && (save.data?.highestStageCleared || 0) + 1 >= next.stage ? `??? ${next.text}` : '??? Keep your eyes open on the way.';
+  }
+  const spawn = doc.getElementById('creative-spawn-select');
+  const group = spawn?.querySelector?.('optgroup') || spawn;
+  if (!group?.prepend) return;
+  for (const row of SECRET_BOSSES) {
+    if (!isFound(row.type) || spawn.querySelector(`option[value="${row.type}"]`)) continue;
+    const option = doc.createElement('option');
+    option.value = row.type;
+    option.textContent = `${row.badge.split(' ')[0]} ${row.title} (secret boss)`;
+    group.prepend(option);
+  }
+}

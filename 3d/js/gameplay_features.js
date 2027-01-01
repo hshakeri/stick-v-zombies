@@ -19,7 +19,7 @@ import { projectiles } from '../../js/entities/projectiles.js?v=11.9';
 import { speech3d } from './speech3d.js?v=13.0';
 import { speakerKey } from './story_cast.js?v=2.2';
 import { drawPurplePaperWings2D } from './purple_ally.js?v=13.3';
-import { SECRETS, markFound, markWon, standing } from './trophies.js?v=1.0';
+import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.0';
 import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=13.9';
 import { ARSENAL } from './arsenal.js?v=2.0';
 import { drawWagon } from './place_props.js?v=1.2';
@@ -1614,7 +1614,7 @@ export class MegaFeaturesController {
     }
     if (z.isBoss) {
       this.unlockWeaponsForBoss(z.type, z);
-      markWon(z.type);
+      if (!this.inSandbox) markWon(z.type);
       this.spawnLootDrop(z.x - 36, groundY, 'golden_pear');
       this.spawnLootDrop(z.x + 36, groundY, 'lucky_dice');
     } else {
@@ -2238,6 +2238,7 @@ export class MegaFeaturesController {
 
   updateGameModes(dt, stageManager, waves, player, groundY, camera, callbacks = {}) {
     this.stageElapsed += dt;
+    this.inSandbox = Boolean(callbacks.creative);
     if (callbacks.allies) {
       this.squad.update(dt, callbacks.allies, player, {
         stage: stageManager?.currentStage || 1,
@@ -2423,25 +2424,8 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     else titleScreen.appendChild(banner);
   }
 
-  // 4. Add Secret Bosses to Creative Spawn Dropdown if present
-  const spawnSelect = document.getElementById('creative-spawn-select');
-  if (spawnSelect && !spawnSelect.querySelector('option[value="nobody_boss"]')) {
-    const firstOptgroup = spawnSelect.querySelector('optgroup') || spawnSelect;
-    const optH = document.createElement('option');
-    optH.value = 'nobody_boss';
-    optH.textContent = '🎩 Nobody (Secret Boss)';
-    const optV = document.createElement('option');
-    optV.value = 'victim_boss';
-    optV.textContent = '🕵️ Victim — Rocket Corp CEO (Secret Boss)';
-    const optB = document.createElement('option');
-    optB.value = 'chef_scorch';
-    optB.textContent = '🍳🔥 Chef Scorch (Secret Boss)';
-    firstOptgroup.prepend(optV);
-    firstOptgroup.prepend(optH);
-    if (!spawnSelect.querySelector('option[value="chef_scorch"]')) {
-      firstOptgroup.prepend(optB);
-    }
-  }
+  // 4. Secret bosses: in the menus by name only once they are found (trophies.js)
+  onTrophy(() => syncSecretMenus(document));
 
   // 5. HUD Weapon Hot-Swap Chip (Key T) + Mode Status Pill inside .hud-skills / .hud-center
   const hudSkills = document.querySelector('.hud-skills');

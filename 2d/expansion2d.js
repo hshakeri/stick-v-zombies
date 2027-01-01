@@ -131,6 +131,7 @@ import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.3';
 import { drawPlaceIcons2D, drawPlacePopups2D, isPlace } from './places2d.js?v=1.5';
 import { drawStatues } from './statues2d.js?v=1.0';
 import { finale } from '../3d/js/finale.js?v=1.0';
+import { dressVictory } from '../3d/js/ending.js?v=1.0';
 import { drawShapeBack, drawShapeWalls, drawTide } from './shapes2d.js?v=1.1';
 import { drawStageFloor2D } from './floors2d.js?v=1.4';
 import {
@@ -152,7 +153,7 @@ import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=2.0';
 import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=2.1';
 import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=2.1';
 import { noteBurn, withArena } from '../3d/js/world_play.js?v=2.2';
-import { installMenuInput } from '../3d/js/menu_input.js?v=1.6';
+import { installMenuInput } from '../3d/js/menu_input.js?v=1.7';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=1.6';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.6';
@@ -436,7 +437,6 @@ function ensure2DExpansionDOM() {
           <select id="creative-spawn-select" class="creative-select" aria-label="Select Boss or Zombie to Spawn">
             <optgroup label="★ STORY BOSSES">
               <option value="old_tock">🕰️ Old Tock (Thyme Garden)</option>
-              <option value="chef_scorch">🍳🔥 Chef Scorch</option>
               <option value="long_error">👾 The Long Error (The Spillover)</option>
               <option value="light_sleeper">😴 The Light Sleeper (Hushabye City)</option>
               <option value="foldwing">🐉 Foldwing</option>
@@ -1706,11 +1706,13 @@ export function install2DExpansion(game) {
 
   const origCompleteGame = game.completeGame.bind(game);
   game.completeGame = () => {
-    if (!game.trophyVisitOnly) return origCompleteGame();
-    const prevCheckpoint = game.stageCheckpoint;
-    preserveCampaignSave(save, origCompleteGame);
-    game.stageCheckpoint = prevCheckpoint;
-    game.syncContinueButton();
+    if (game.trophyVisitOnly) {
+      const prevCheckpoint = game.stageCheckpoint;
+      preserveCampaignSave(save, origCompleteGame);
+      game.stageCheckpoint = prevCheckpoint;
+      game.syncContinueButton();
+    } else origCompleteGame();
+    dressVictory();
   };
 
   // Returning to the menu ends the run: Creative, co-op/versus P2, perks and

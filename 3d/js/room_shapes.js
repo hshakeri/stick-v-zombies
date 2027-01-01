@@ -347,9 +347,14 @@ export function stepRoom(dt, { player, zombies, stageManager: sm, groundY = 0, c
   }
   if (sm.walls && !creative) {
     const { walls } = sm;
+    if (sm.isObjectiveComplete || sm.exitDoor?.isOpen) walls.to = 990; // the way out is never shut, however the fight ended
     const reach = walls.right + Math.sign(walls.to - walls.right) * Math.min(Math.abs(walls.to - walls.right), 150 * dt);
     walls.right = reach;
     walls.left = -reach;
+    if (Math.abs(player.x) > reach + 90) { // it starts in the middle, not at a door behind the shelves
+      player.x = Math.sign(player.x) * (reach - 40);
+      camera?.snapTo?.(player);
+    }
     if (reach < 960) for (const e of [player, ...zombies]) if (e && !e.isDead) e.x = Math.max(walls.left + 22, Math.min(walls.right - 22, e.x));
   }
   for (const d of sm.draughts || []) {

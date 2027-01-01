@@ -153,6 +153,12 @@ test('Shelves: they close the vault in, slide back with every key, and open for 
   assert.ok(walls.right > 480 && walls.right < 610, 'slowly');
   seconds(2, stand(0));
   assert.equal(walls.right, 610);
+  // Everybody falls at once: no quarter and no key has opened them, and the door is outside.
+  sm.isObjectiveComplete = true;
+  seconds(3, stand(0));
+  assert.ok(walls.right > 950, 'the way to the door is open');
+  sm.isObjectiveComplete = false;
+  Object.assign(walls, { left: -430, right: 430, to: 430 });
   R.sitOut(sm); // the secret boss: the whole vault is his
   seconds(4, stand(0));
   assert.equal(walls.right, 990);
