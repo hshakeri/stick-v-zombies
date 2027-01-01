@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.3';
+import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
 import assert from 'node:assert/strict';
 import { createCanvasMock as blankCanvas } from './support/stub-dom.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -58,17 +58,17 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintBlock2D
-} from '../2d/arenas2d.js?v=14.1';
+} from '../2d/arenas2d.js?v=14.2';
 import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=1.8';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=12.5';
+} from '../2d/depth2d.js?v=12.6';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=15.5';
+} from '../2d/expansion2d.js?v=15.6';
 import {
   PURPLE_ALLY_CONFIG
 } from '../3d/js/purple_ally.js?v=13.4';
@@ -85,7 +85,7 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=14.7';
+} from '../3d/js/gameplay_features.js?v=14.8';
 
 import { Zombie } from '../js/entities/zombies.js?v=12.0';
 import { DarkLord } from '../js/entities/dark_lord.js?v=12.0';
@@ -254,7 +254,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.5"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.5"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.6"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -935,7 +935,7 @@ test('2D Expansion [10] Creative Mob & Boss Spawner On-Screen Visibility Across 
   resetGlobalSystems();
 });
 
-test('2D Expansion [11] Stage 10 Showdown Lake Arena: Outernet Lake, Waterfall Cliff, Wrecked Shack, ViraBot Bunker, Depth Motif & Taskbar Suppression', () => {
+test('2D Expansion [11] Stage 10 Showdown Lake: the ink lake, its platforms, its boss & no taskbar', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
 
@@ -943,29 +943,6 @@ test('2D Expansion [11] Stage 10 Showdown Lake Arena: Outernet Lake, Waterfall C
   const stage10Opt = STAGE_OPTIONS_2D.find((s) => s.value === 10);
   assert.ok(stage10Opt, 'Stage 10 must exist in STAGE_OPTIONS_2D');
   assert.match(stage10Opt.label, /Showdown Lake/i, 'Stage 10 selector label must reference Showdown Lake');
-
-  // 2. Depth-of-field profile for dark_core uses Outernet ava8_lake motif and bakes cached blurred planes cleanly
-  const profile = getDepthProfile2D('dark_core');
-  assert.equal(profile.motif, 'ava8_lake', 'dark_core depth profile must use the ava8_lake Outernet mountain/cascade motif');
-  let bakedPlanes = 0;
-  const depthRenderer = new Depth2DRenderer({
-    createCanvas: (w, h) => ({
-      width: w,
-      height: h,
-      getContext: () => {
-        bakedPlanes += 1;
-        return createCanvasMock().ctx;
-      }
-    })
-  });
-  depthRenderer.drawBackgroundDepthPlanes(
-    createCanvasMock().ctx,
-    { currentStage: 10, theme: 'dark_core', isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
-    { x: 0, y: -140 },
-    0,
-    false
-  );
-  assert.equal(bakedPlanes, 2, 'ava8_lake offscreen Far + Mid depth planes must bake cleanly');
 
   // 3. Jump to Stage 10 and verify stage metadata, cliff/boulder platform names, and The Dark Lord boss spawn
   controller.jumpToStage(10, { freshStart: true });
@@ -993,7 +970,7 @@ test('2D Expansion [11] Stage 10 Showdown Lake Arena: Outernet Lake, Waterfall C
   assert.equal(calls.save, calls.restore, 'ctx.save and ctx.restore must stay balanced on Stage 10 Showdown Lake');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 10 Showdown Lake must render with zero 2D layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('OUTERNET://THE_SHOWDOWN_LAKE')),
+    calls.fillText.some((t) => t.includes('LAKE://SHOWDOWN')),
     'Stage 10 2D arena must paint the Showdown Lake banner'
   );
   assert.ok(
@@ -1104,7 +1081,7 @@ test('2D Expansion [12] All 30 blocks, KeyV Isolation & E-Key Voxel SketchBlocks
   resetGlobalSystems();
 });
 
-test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Ajar, Humdinger & Wobbly Easel, Vertical Equalizer Lifts, Eraser Pickup & Depth Motifs', () => {
+test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Ajar, Humdinger & Wobbly Easel, Vertical Equalizer Lifts & Eraser Pickup', () => {
   resetGlobalSystems();
   const { game, controller, calls } = create2DGameHarness();
 
@@ -1113,76 +1090,49 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Aja
       stage: 28,
       theme: 'video_studio',
       stageName: 'Video Studio',
-      motif: 'video_cards',
       staticCount: 3,
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 16,
-      uiSnippet: 'Lonelyvision'
+      uiSnippet: 'LONELYVISION://'
     },
     {
       stage: 29,
       theme: 'browser_cache',
       stageName: 'Browser Cache',
-      motif: 'browser_tabs',
       staticCount: 4,
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 16,
-      uiSnippet: 'ajar://left-open/stick-vs-zombies'
+      uiSnippet: 'AJAR://'
     },
     {
       stage: 30,
       theme: 'music_player',
       stageName: 'Music Player',
-      motif: 'equalizer',
       staticCount: 3,
       movingCount: 2,
       movingAxis: 'y',
       waveTotal: 16,
-      uiSnippet: 'Humdinger'
+      uiSnippet: 'HUMDINGER://'
     },
     {
       stage: 31,
       theme: 'slides',
       stageName: 'Slide Deck',
-      motif: 'slides_deck',
       staticCount: 4,
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 17,
-      uiSnippet: 'SLIDE 02'
+      uiSnippet: 'WOBBLY_EASEL://'
     }
   ];
 
-  // 1. Verify STAGE_OPTIONS_2D labels & depth-of-field blurred motif baking for all 4 apps
+  // 1. Verify STAGE_OPTIONS_2D labels for all 4 apps
   for (const app of expectedApps) {
     const opt = STAGE_OPTIONS_2D.find((o) => o.value === app.stage);
     assert.ok(opt, `Stage ${app.stage} must be present in STAGE_OPTIONS_2D`);
     assert.ok(opt.label.includes(app.stageName.split(' ')[0]), `Stage ${app.stage} option label must name ${app.stageName}`);
-
-    const profile = getDepthProfile2D(app.theme);
-    assert.equal(profile.motif, app.motif, `${app.theme} depth profile must map to ${app.motif}`);
-
-    let bakedCount = 0;
-    const depth = new Depth2DRenderer({
-      createCanvas: (w, h) => ({
-        width: w,
-        height: h,
-        getContext: () => {
-          bakedCount += 1;
-          return createCanvasMock().ctx;
-        }
-      })
-    });
-    depth.drawBackgroundDepthPlanes(
-      createCanvasMock().ctx,
-      { currentStage: app.stage, theme: app.theme, isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
-      { x: 0, y: -140 },
-      0,
-      false
-    );
-    assert.equal(bakedCount, 2, `${app.theme} (${app.motif}) must bake both Far and Mid blurred depth planes cleanly`);
   }
 
   // 2. Jump to each App Stage (28..31), verify layouts, wave counts, UI rendering, and taskbar suppression
@@ -1660,7 +1610,6 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   assert.ok(opt33 && opt33.label.includes('Rocket Corp HQ'), 'Stage 33 selector must be Rocket Corp HQ right after Outside Rocket Corp');
 
   assert.equal(getDepthProfile2D('drawing_vault').motif, 'vault_shelves', 'drawing_vault theme must use vault_shelves depth motif');
-  assert.equal(getDepthProfile2D('rocket_corp_exterior').motif, 'rocket_skyline', 'rocket_corp_exterior theme must use rocket_skyline depth motif');
 
   // Stage 17 clue leads into Stage 18 The Drawing Vault
   controller.jumpToStage(17, { freshStart: true, creative: false });
@@ -1739,8 +1688,8 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   assert.equal(calls.save, calls.restore, 'Stage 28 Outside Rocket Corp must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 28 Outside Rocket Corp must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('OUTERNET://OUTSIDE_ROCKET_CORP')),
-    'Stage 28 Outside Rocket Corp must paint the OUTERNET://OUTSIDE_ROCKET_CORP banner'
+    calls.fillText.some((t) => t.includes('GATE://ROCKET_CORP')),
+    'Stage 28 Outside Rocket Corp must paint the GATE://ROCKET_CORP banner'
   );
   assert.ok(
     calls.fillText.some((t) => t === 'ROCKET CORP'),
@@ -2306,7 +2255,7 @@ test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret 
   resetGlobalSystems();
 });
 
-test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2 Levels Before Half-Drawn Village): Arenas, Depth Motifs, Pyramid fireworks Trap & Creative Blocks', () => {
+test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2 Levels Before Half-Drawn Village): Rooms, Pyramid fireworks Trap & Creative Blocks', () => {
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
@@ -2319,31 +2268,6 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   assert.ok(opt23 && opt23.label.includes('Ice Caves'), 'Stage 23 must be Ice Caves');
   assert.ok(opt24 && opt24.label.includes('Desert Pyramid Interior'), 'Stage 24 must be Desert Pyramid Interior');
   assert.ok(opt25 && opt25.label.includes('Half-Drawn Village'), 'Stage 25 must be Half-Drawn Village right after the 2 new levels');
-
-  // Verify depth-of-field profiles & offscreen plane baking for both new biomes
-  assert.equal(getDepthProfile2D('ice_caves').motif, 'ice_cavern');
-  assert.equal(getDepthProfile2D('desert_pyramid').motif, 'pyramid_chambers');
-  for (const [stg, theme] of [[23, 'ice_caves'], [24, 'desert_pyramid']]) {
-    let baked = 0;
-    const depth = new Depth2DRenderer({
-      createCanvas: (w, h) => ({
-        width: w,
-        height: h,
-        getContext: () => {
-          baked += 1;
-          return createCanvasMock().ctx;
-        }
-      })
-    });
-    depth.drawBackgroundDepthPlanes(
-      createCanvasMock().ctx,
-      { currentStage: stg, theme, isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
-      { x: 0, y: -140 },
-      0,
-      false
-    );
-    assert.equal(baked, 2, `${theme} must bake both Far and Mid blurred depth planes`);
-  }
 
   // Stage 22 clue points into Ice Caves
   controller.jumpToStage(22, { freshStart: true, creative: false });
@@ -2373,7 +2297,7 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   game.render();
   assert.equal(calls.save, calls.restore, 'Stage 23 Ice Caves must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 23 Ice Caves must render with zero layer errors');
-  assert.ok(calls.fillText.some((t) => t.includes('BIOME://ICE_CAVES')), 'Stage 23 must paint BIOME://ICE_CAVES header');
+  assert.ok(calls.fillText.some((t) => t.includes('CAVE://THIN_ICE')), 'Stage 23 must paint CAVE://THIN_ICE header');
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 23 Ice Caves must suppress Windows taskbar');
 
   // 3. Stage 24: Desert Pyramid Interior — sand_brick platforms, counterweight, pre-placed Pyramid fireworks trap blocks, rendering & ground craters
@@ -2411,8 +2335,8 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   assert.equal(calls.save, calls.restore, 'Stage 24 Desert Pyramid Interior must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 24 Desert Pyramid Interior must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('DUNGEON://DESERT_PYRAMID_INTERIOR')),
-    'Stage 24 must paint DUNGEON://DESERT_PYRAMID_INTERIOR header'
+    calls.fillText.some((t) => t.includes('TOMB://FRAME_ONE')),
+    'Stage 24 must paint TOMB://FRAME_ONE header'
   );
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 24 Desert Pyramid Interior must suppress Windows taskbar');
 
@@ -2510,7 +2434,7 @@ test('2D Expansion [26] Stage 26 The Spillover: the torn counter, stuck windows 
   resetGlobalSystems();
 });
 
-test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, White Sift Trees, Glowing Ichor Pools, Sonorous Tide Chime Toy, Sift Blocks & Ground Craters', () => {
+test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Glowing Ichor Pools, the Tide Chime, Sift Blocks & Ground Craters', () => {
   resetGlobalSystems();
   const { game, controller, ctx, calls } = create2DGameHarness();
 
@@ -2521,28 +2445,6 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, 
   assert.ok(opt26 && opt26.label.includes('The Spillover'));
   assert.ok(opt27 && opt27.label.includes('The Sift'), 'Stage 27 must be The Sift');
   assert.ok(opt28 && opt28.label.includes('Video Studio'), 'Stage 28 must be Video Studio right after The Sift');
-
-  // Verify Depth-of-Field profile & offscreen plane baking for sift_meadow motif
-  assert.equal(getDepthProfile2D('the_sift').motif, 'sift_meadow');
-  let baked = 0;
-  const depth = new Depth2DRenderer({
-    createCanvas: (w, h) => ({
-      width: w,
-      height: h,
-      getContext: () => {
-        baked += 1;
-        return createCanvasMock().ctx;
-      }
-    })
-  });
-  depth.drawBackgroundDepthPlanes(
-    createCanvasMock().ctx,
-    { currentStage: 27, theme: 'the_sift', isTrophyRoom: false, bounds: { minX: -1200, maxX: 1200, minY: -620 } },
-    { x: 0, y: -140 },
-    0,
-    false
-  );
-  assert.equal(baked, 2, 'the_sift must bake both Far and Mid blurred depth planes');
 
   // 2. Jump to Stage 27: The Sift — verify platforms, Ichor pools, wave count, pre-spawned Sift blocks & Tide Chime stage toy
   controller.jumpToStage(27, { freshStart: true, creative: false });
@@ -2601,7 +2503,7 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Singer\'s Meadow, 
   game.render();
   assert.equal(calls.save, calls.restore, 'Stage 27 The Sift must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 27 The Sift must render with zero layer errors');
-  assert.ok(calls.fillText.some((t) => t.includes('DIMENSION://THE_SIFT')), 'Stage 27 must paint DIMENSION://THE_SIFT header');
+  assert.ok(calls.fillText.some((t) => t.includes('BEACH://THE_SIFT')), 'Stage 27 must paint BEACH://THE_SIFT header');
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 27 The Sift must suppress Windows taskbar');
 
   // 4. Stepping into glowing Ichor pool at low HP attributes Sift Ichor cause of death

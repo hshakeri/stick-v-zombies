@@ -1,21 +1,20 @@
 // ============================================================================
 // The 3D arena: floors, the giant monitor, platforms, hazards, portals and the
-// per-frame update. Theme builders and monitor backdrops are split into
-// arena3d_themes_world.js, arena3d_themes_desktop.js and arena3d_backdrops.js;
-// shared constants and helpers into arena3d_shared.js.
+// per-frame update. What stands in each room is in places3d.js, what hangs on its wall
+// in story_monitors.js; shared constants and helpers are in arena3d_shared.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.0';
+import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.1';
 import {
   StickRig3D,
   LuckyOrbRig3D
-} from './models3d.js?v=13.5';
+} from './models3d.js?v=13.6';
 import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.1';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.1';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.2';
 import { laserWarmup } from './hazard_ai.js?v=3.5';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
@@ -37,18 +36,14 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=3.1';
-import { WORLD_THEME_BUILDERS } from './arena3d_themes_world.js?v=3.1';
-import { PLACE_BUILDERS } from './places3d.js?v=1.6';
-import { buildStatues } from './gallery3d.js?v=1.1';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.2';
-import { PLACE_LOOKS } from './place_looks.js?v=1.3';
-import { DESKTOP_THEME_BUILDERS } from './arena3d_themes_desktop.js?v=3.2';
-import { MONITOR_BACKDROPS } from './arena3d_backdrops.js?v=3.2';
-import { placeLife } from './place_life.js?v=1.7';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.8';
+} from './arena3d_shared.js?v=3.2';
+import { PLACE_BUILDERS } from './places3d.js?v=1.7';
+import { buildStatues } from './gallery3d.js?v=1.2';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.3';
+import { PLACE_LOOKS } from './place_looks.js?v=1.4';
+import { placeLife } from './place_life.js?v=1.8';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.9';
 import { drawWallBand } from './stage_logos.js?v=1.8';
-import { lidAt } from './our_apps.js?v=1.5';
 
 export {
   WORLD_TO_3D,
@@ -62,7 +57,18 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=3.1';
+} from './arena3d_shared.js?v=3.2';
+
+/** What is written over the doors, where it is not START and EXIT. */
+const DOOR_SIGNS = Object.freeze({
+  drawing_vault: ['START', 'ROUND DOOR'],
+  ice_caves: ['CAVE ENTRY', 'PYRAMID GATE'],
+  desert_pyramid: ['TOMB ENTRY', 'VILLAGE EXIT'],
+  spillover: ['SCREEN EDGE', 'BEACH EXIT'],
+  the_sift: ['TIDES ENTRY', 'APP RIFT'],
+  rocket_corp_exterior: ['PLAZA GATE', 'HQ LOBBY'],
+  rocket_corp: ['AIRLOCK IN', 'SECTOR EXIT']
+});
 
 export class Arena3DBuilder {
   constructor(scene, stageManager) {
@@ -110,17 +116,15 @@ export class Arena3DBuilder {
     this._monBoss = undefined;
     this._monClue = undefined;
     this._monKeyPieces = undefined;
-    this._monTideIndex = -1;
+    this._monPainted = -1;
 
     // Adaptive quality (Game3D calls applyQualityTier): 2+ hides Sift spores and backdrop shadows.
     this.qualityTier = 0;
-    this.siftShadowCasters = [];
     // The Sift Tides: private scratch for getSiftTide plus accumulated phases (no jumps when rates change).
     // siftTideIndex is the current tide (index into SIFT_TIDES); the monitor footer follows it.
     this._siftTide = { index: 0, next: 1, blend: 0, tide: SIFT_TIDES[0], nextTide: SIFT_TIDES[1] };
     this.siftTideIndex = 0;
     this._siftSporeClock = 0;
-    this._siftRiftPhase = 0;
     this._siftPortalFlash = 0;
     this.resetSiftTideFx();
 
@@ -198,8 +202,8 @@ export class Arena3DBuilder {
       const floorTex = getVoxelTexture(floorKey, 31, 13);
       this.floorMat = new THREE.MeshStandardMaterial({
         map: floorTex,
-        roughness: theme === 'rocket_corp' ? 0.35 : 0.55,
-        metalness: theme === 'rocket_corp' ? 0.22 : 0.1
+        roughness: 0.55,
+        metalness: 0.1
       });
       const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(floorW, 1.5, floorD), this.floorMat);
       floorMesh.name = 'arenaFloorMesh';
@@ -263,8 +267,8 @@ export class Arena3DBuilder {
             const mx = (rx0 + rx1) * 0.5;
             const slabMat = new THREE.MeshStandardMaterial({
               map: getVoxelTexture(floorKey, Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(d * 0.5))),
-              roughness: theme === 'rocket_corp' ? 0.35 : 0.55,
-              metalness: theme === 'rocket_corp' ? 0.22 : 0.1
+              roughness: 0.55,
+              metalness: 0.1
             });
             this.floorMat = slabMat;
             const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 1.5, d), slabMat);
@@ -302,7 +306,7 @@ export class Arena3DBuilder {
       roughness: 0.78
     });
     const rubbleMat = new THREE.MeshStandardMaterial({
-      color: PLACE_LOOKS[theme]?.rubble ?? ({ ice_caves: 0x38bdf8, desert_pyramid: 0xc9a66b, the_sift: 0xf472b6 }[theme] ?? 0x1e293b),
+      color: PLACE_LOOKS[theme]?.rubble ?? 0x1e293b,
       roughness: 0.85
     });
     const abyssMat = (!isFloating && !isLava)
@@ -367,31 +371,13 @@ export class Arena3DBuilder {
     this.lavaSeaMat = null;
     this.floatingProps.length = 0;
     this.place = null;
-    this.rocketExteriorSearchlights = [];
-    this.iceCavesCrystalShrine = null;
-    this.iceCavesFrostMotes = [];
-    this.desertPyramidSunbeams = [];
-    this.desertPyramidFlames = [];
-    this.siftPortalShrine = null;
-    this.siftBlubStack = [];
     this.siftTideSpores = [];
-    this.siftIchorCascades = [];
-    this.siftShadowCasters = [];
-    this._siftSporeClock = 0;
-    this._siftRiftPhase = 0;
     this._siftPortalFlash = 0;
-    this.lonelyEye = null;
-    this.ajarDoor = null;
-    this.equalizerBars = [];
-    this.vinylDisc = null;
-    this.slidesChartBars = [];
-    this.wobblyEasel = null;
     this.groundHoles = [];
 
     if (stageManager) this.stageManager = stageManager;
     const sm = stageManager || this.stageManager;
     const theme = themeOverride || sm?.theme || 'desktop';
-    // Stage 16 shares the Film Set theme but plays out on the cat's wooden desk.
     const floorKey = getThemeFloorTextureKey(theme, false);
     const look = PLACE_LOOKS[theme];
     const floorW = 62;
@@ -400,23 +386,10 @@ export class Arena3DBuilder {
     // The wall frame belongs to the stage's own world.
     this.monitorFrame?.material?.color?.setHex(getStoryMonitor(theme)?.frame ?? 0x0f172a);
 
-    // Hide PC monitor stand neck when inside non-desktop biomes & Rocket Corp exteriors/facilities
-    if (this.standNeck) {
-      this.standNeck.visible = !look && theme !== 'rocket_corp' &&
-        theme !== 'rocket_corp_exterior' &&
-        theme !== 'ice_caves' &&
-        theme !== 'desert_pyramid' &&
-        theme !== 'the_sift' &&
-        theme !== 'dark_core';
-    }
+    if (this.standNeck) this.standNeck.visible = !look;
 
     // 1. Voxel Arena Floor + Sub-floor Strata (dynamically sliceable for craters)
-    const subTexKey = look ? look.sub
-      : (theme === 'ice_caves' ? 'singing_ice'
-      : (theme === 'desert_pyramid' ? 'sun_brick'
-      : (theme === 'the_sift' ? 'siftite_ore'
-      : (theme === 'dark_core' ? 'slate_tiles'
-      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall' : 'anvil_iron')))));
+    const subTexKey = look ? look.sub : 'anvil_iron';
     this.currentTheme = theme;
     this.currentFloorKey = floorKey;
     this.currentSubTexKey = subTexKey;
@@ -430,30 +403,16 @@ export class Arena3DBuilder {
       this.buildLavaSea();
     }
 
-    // Glowing Arena Border Rails (or Industrial Yellow/Black Hazard Curbs in Rocket Corp!)
+    // Glowing Arena Border Rails
     // Border rails are omitted on open-edge stages (floating islands & Lava Core) to permit free passage and void falling
     const accentHex = this.getThemeAccentColor(theme);
-    const isRocketCurb = theme === 'rocket_corp' || theme === 'rocket_corp_exterior';
     if (!isOpenEdgeTheme(theme)) {
-      const railMat = isRocketCurb
-        ? new THREE.MeshStandardMaterial({
-            map: getVoxelTexture('rocket_corp_hazard', 24, 1),
-            roughness: 0.4,
-            metalness: 0.2
-          })
-        : new THREE.MeshStandardMaterial({
-            color: accentHex,
-            emissive: accentHex,
-            emissiveIntensity: 0.55,
-            roughness: 0.25
-          });
-      const sideRailMat = isRocketCurb
-        ? new THREE.MeshStandardMaterial({
-            map: getVoxelTexture('rocket_corp_hazard', 1, 10),
-            roughness: 0.4,
-            metalness: 0.2
-          })
-        : railMat;
+      const railMat = new THREE.MeshStandardMaterial({
+        color: accentHex,
+        emissive: accentHex,
+        emissiveIntensity: 0.55,
+        roughness: 0.25
+      });
       const railNorth = new THREE.Mesh(new THREE.BoxGeometry(floorW, 0.35, 0.45), railMat);
       railNorth.name = 'railNorth';
       railNorth.userData = { isRail: true, side: 'north' };
@@ -463,7 +422,7 @@ export class Arena3DBuilder {
       railSouth.userData = { isRail: true, side: 'south' };
       railSouth.position.set(0, 0.18, floorD / 2 - 0.25);
       const wallX = to3DX(980) + 0.55;
-      const railWest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, floorD), sideRailMat);
+      const railWest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, floorD), railMat);
       railWest.name = 'railWest';
       railWest.userData = { isRail: true, side: 'west' };
       railWest.position.set(-wallX, 0.55, 0);
@@ -474,27 +433,11 @@ export class Arena3DBuilder {
       this.group.add(railNorth, railSouth, railWest, railEast);
     }
 
-    // 2. Voxel Pillars / Biome Props / Rocket Corp Facility Architecture
-    this.buildBiomeColumns(theme, accentHex);
+    // 2. What stands in the room (places3d.js)
+    this.buildPlace(theme);
 
     // 3. Start Portal & Exit Portal (set slightly back in Z so the full player figure is always visible in front)
-    const startLabel = sm.isTrophyRoom
-      ? 'ENTRY'
-      : (theme === 'rocket_corp' ? 'AIRLOCK IN'
-      : (theme === 'rocket_corp_exterior' ? 'PLAZA GATE'
-      : (theme === 'ice_caves' ? 'CAVE ENTRY'
-      : (theme === 'desert_pyramid' ? 'TOMB ENTRY'
-      : (theme === 'spillover' ? 'SCREEN EDGE'
-      : (theme === 'the_sift' ? 'TIDES ENTRY' : 'START'))))));
-    const exitLabel = sm.isTrophyRoom
-      ? 'RESULTS'
-      : (theme === 'rocket_corp' ? 'SECTOR EXIT'
-      : (theme === 'rocket_corp_exterior' ? 'HQ LOBBY'
-      : (theme === 'drawing_vault' ? 'ROUND DOOR'
-      : (theme === 'ice_caves' ? 'PYRAMID GATE'
-      : (theme === 'desert_pyramid' ? 'VILLAGE EXIT'
-      : (theme === 'spillover' ? 'SIFT PORTAL'
-      : (theme === 'the_sift' ? 'APP RIFT' : 'EXIT')))))));
+    const [startLabel, exitLabel] = sm.isTrophyRoom ? ['ENTRY', 'RESULTS'] : DOOR_SIGNS[theme] || ['START', 'EXIT'];
     this.buildPortal(to3DX(sm.entranceDoor.x), -2.2, false, startLabel);
     this.buildPortal(to3DX(sm.exitDoor.x), -2.2, true, exitLabel, to3DY(sm.exitDoor.y || 0));
 
@@ -570,8 +513,8 @@ export class Arena3DBuilder {
 
   /**
    * Adaptive quality for the arena (Game3D.applyQualityTier forwards its tier here).
-   * Tier 0-1: full detail. Tier 2+: The Sift's Tides spores are hidden (and their
-   * update is skipped) and its backdrop shadow casters stop casting. Safe on any theme.
+   * Tier 0-1: full detail. Tier 2+: the notes over The Sift are hidden, and their
+   * update is skipped. Safe on any theme.
    */
   applyQualityTier(tier) {
     const t = Number.isFinite(tier) ? Math.max(0, Math.min(3, Math.floor(tier))) : 0;
@@ -583,18 +526,12 @@ export class Arena3DBuilder {
         if (spores[i] && spores[i].mesh) spores[i].mesh.visible = full;
       }
     }
-    const casters = this.siftShadowCasters;
-    if (casters) {
-      for (let i = 0; i < casters.length; i++) {
-        if (casters[i]) casters[i].castShadow = full;
-      }
-    }
     return t;
   }
 
   /**
-   * Flash the Sift's Sonorous Portal (rift, ring and glow crystals), e.g. when the
-   * Tide Chime rings. strength is 0..1; the flash decays over ~0.6 s in update().
+   * Rings the bell of The Sift, e.g. when somebody hits the Tide Chime. strength is
+   * 0..1; it dies away over ~0.6 s in update().
    */
   pulseSiftPortal(strength = 1) {
     const s = Number.isFinite(strength) ? Math.max(0, Math.min(1, strength)) : 1;
@@ -606,19 +543,7 @@ export class Arena3DBuilder {
   }
 
   getThemeAccentColor(theme) {
-    return {
-      dark_core: 0x38bdf8,
-      ice_caves: 0x38bdf8,
-      desert_pyramid: 0xf59e0b,
-      the_sift: 0x2dd4bf,
-      video_studio: 0xb9a5ff,
-      browser_cache: 0x4a86ff,
-      music_player: 0x8f63ff,
-      slides: 0xffc24a,
-      rocket_corp_exterior: 0xff6b00,
-      rocket_corp: 0xff6b00,
-      zero_day: 0x00f5ff
-    }[theme] || PLACE_LOOKS[theme]?.accent || 0x38bdf8;
+    return PLACE_LOOKS[theme]?.accent ?? 0x38bdf8;
   }
 
   buildLavaSea() {
@@ -734,24 +659,10 @@ export class Arena3DBuilder {
 
     const theme = this.stageManager?.theme;
     const look = PLACE_LOOKS[theme];
-    const isRocketCorp = theme === 'rocket_corp' || theme === 'rocket_corp_exterior';
-    const isIceCaves = theme === 'ice_caves';
-    const isDesertPyramid = theme === 'desert_pyramid';
-    const isTheSift = theme === 'the_sift';
     const frameMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture(
-        isRocketCorp
-          ? 'rocket_corp_wall'
-          : (look ? look.door
-          : (isIceCaves ? 'singing_ice'
-          : (isDesertPyramid ? 'sun_brick'
-          : (isTheSift ? 'sift_wood'
-          : 'ink_stone')))),
-        1,
-        2
-      ),
-      roughness: isIceCaves ? 0.2 : 0.35,
-      metalness: isRocketCorp ? 0.65 : 0.3
+      map: getVoxelTexture(look ? look.door : 'ink_stone', 1, 2),
+      roughness: 0.35,
+      metalness: 0.3
     });
 
     const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.6, 0.7), frameMat);
@@ -761,9 +672,7 @@ export class Arena3DBuilder {
     pillarR.position.set(1.25, 1.8, 0);
     const lintel = new THREE.Mesh(
       new THREE.BoxGeometry(3.2, 0.7, 0.8),
-      isRocketCorp
-        ? new THREE.MeshStandardMaterial({ map: getVoxelTexture('rocket_corp_hazard', 4, 1), roughness: 0.4 })
-        : frameMat
+      frameMat
     );
     lintel.position.set(0, 3.75, 0);
     group.add(pillarL, pillarR, lintel);
@@ -781,22 +690,9 @@ export class Arena3DBuilder {
 
     const signTex = makeTextSignTexture(
       label,
-      theme === 'rocket_corp_exterior'
-        ? 'OUTSIDE HQ'
-        : (isRocketCorp ? 'ROCKET CORP'
-        : (look ? String(this.stageManager.stageName).toUpperCase()
-        : (isIceCaves ? 'ICE CAVES'
-        : (isDesertPyramid ? 'DESERT PYRAMID'
-        : (isTheSift ? 'THE SIFT'
-        : (isExit ? 'PORTAL' : 'SPAWN')))))),
+      look ? String(this.stageManager.stageName).toUpperCase() : (isExit ? 'PORTAL' : 'SPAWN'),
       '#0f172a',
-      isRocketCorp
-        ? '#ff6b00'
-        : (look ? look.title
-        : (isIceCaves ? '#38bdf8'
-        : (isDesertPyramid ? '#f59e0b'
-        : (isTheSift ? '#2dd4bf'
-        : (isExit ? '#10b981' : '#38bdf8')))))
+      look ? look.title : (isExit ? '#10b981' : '#38bdf8')
     );
     const signMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.9),
@@ -821,22 +717,19 @@ export class Arena3DBuilder {
 
     const group = new THREE.Group();
     const look = PLACE_LOOKS[theme];
-    const texKey = look ? (isMoving ? look.moving : look.platform)
-      : (theme === 'ice_caves' ? (isMoving ? 'singing_ice' : 'ice_cube')
-      : (theme === 'desert_pyramid' ? (isMoving ? 'sun_brick' : 'sand_brick')
-      : (theme === 'the_sift' ? (isMoving ? 'sift_wood' : 'siftite_ore')
-      : (theme === 'video_studio' ? 'video_studio_floor'
-      : (theme === 'browser_cache' ? 'browser_cache_floor'
-      : (theme === 'music_player' ? 'music_player_floor'
-      : (theme === 'slides' ? 'slides_floor'
-      : (theme === 'rocket_corp' || theme === 'rocket_corp_exterior' ? 'rocket_corp_wall'
-      : 'anvil_iron'))))))));
+    const paved = p.solid || (p.deep > 500 && theme === 'rocket_corp_exterior'); // a floor of its own: tiles on top
+    const texKey = look ? (isMoving ? look.moving : paved ? look.sub : look.platform) : 'anvil_iron';
 
     const bodyMat = new THREE.MeshStandardMaterial({
       map: getVoxelTexture(texKey, Math.max(2, Math.round(w / 2)), 2),
-      roughness: theme === 'ice_caves' ? 0.22 : 0.45,
-      metalness: 0.25
+      roughness: paved ? 0.8 : 0.45,
+      metalness: paved ? 0 : 0.25
     });
+    if (paved) { // one walks under these: their undersides keep some light
+      bodyMat.emissiveMap = bodyMat.map;
+      bodyMat.emissive.setHex(0xffffff);
+      bodyMat.emissiveIntensity = 0.2;
+    }
 
     // Flush Platform Top Alignment (F1):
     // Highest vertex of platform mesh is at exactly +h / 2 = (p.height * WORLD_TO_3D) / 2.
@@ -849,37 +742,14 @@ export class Arena3DBuilder {
     slab.receiveShadow = true;
     group.add(slab);
 
-    const isAppTheme = theme === 'video_studio' || theme === 'browser_cache' || theme === 'music_player' || theme === 'slides';
     const accentHex = p.accent
       ? new THREE.Color(p.accent).getHex()
-      : (look ? (isMoving ? look.movingTop : look.top) : (isMoving && !isAppTheme ? 0x38bdf8 : this.getThemeAccentColor(theme)));
-
-    const paved = p.solid || (p.deep > 500 && theme === 'rocket_corp_exterior'); // a floor of its own: tiles on top
-    const headerMat = (theme === 'rocket_corp' || theme === 'rocket_corp_exterior') && !isMoving
-      ? new THREE.MeshStandardMaterial({
-          map: getVoxelTexture('rocket_corp_hazard', Math.max(4, Math.round(w)), 1),
-          roughness: 0.35
-        })
-      : (theme === 'ice_caves' && !isMoving
-          ? new THREE.MeshStandardMaterial({
-              map: getVoxelTexture('snow_drift', Math.max(2, Math.round(w / 2)), 2),
-              roughness: 0.72
-            })
-          : (theme === 'desert_pyramid' && !isMoving
-            ? new THREE.MeshStandardMaterial({
-                map: getVoxelTexture('clay_tile', Math.max(2, Math.round(w / 2)), 2),
-                roughness: 0.6
-              })
-            : (theme === 'the_sift' && !isMoving
-              ? new THREE.MeshStandardMaterial({
-                  map: getVoxelTexture('sift_grass', Math.max(2, Math.round(w / 2)), 2),
-                  roughness: 0.55
-                })
-              : new THREE.MeshStandardMaterial({
-                  color: accentHex,
-                  emissive: accentHex,
-                  emissiveIntensity: look ? 0.1 : 0.38
-                }))));
+      : (look ? (isMoving ? look.movingTop : look.top) : 0x38bdf8);
+    const headerMat = new THREE.MeshStandardMaterial({
+      color: accentHex,
+      emissive: accentHex,
+      emissiveIntensity: look ? 0.1 : 0.38
+    });
     const headerBar = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.04, barH, d + 0.04),
       paved ? [headerMat, headerMat, new THREE.MeshStandardMaterial({
@@ -892,7 +762,7 @@ export class Arena3DBuilder {
     headerBar.castShadow = true;
     headerBar.receiveShadow = true;
     group.add(headerBar);
-    if (look) this.dressPlatform(group, p, theme, d);
+    if (look && !paved) this.dressPlatform(group, p, theme, d);
 
     return group;
   }
@@ -998,10 +868,8 @@ export class Arena3DBuilder {
     const clearedThrough = sm.currentStage - (sm.isObjectiveComplete ? 0 : 1);
     const keyPieces = sm.isTrophyRoom ? 3 : (clearedThrough < 5 ? 0 : (clearedThrough < 10 ? 1 : (clearedThrough < 11 ? 2 : 3)));
     const whiteVoid = sm.whiteVoidProgress > 0.5;
-    // The Sift's tide index comes from syncSiftTideFx (run by update() before this call
-    // and by rebuildForStage before its forced redraw), so the footer flips with the tide.
-    // In the village it is how far the paint has come.
-    const tideIndex = sm.theme === 'the_sift' ? this.siftTideIndex : (sm.theme === 'pencil_village' ? Math.round(placeLife.paint * 12) : -1);
+    // In the village the wall follows the paint.
+    const painted = sm.theme === 'pencil_village' ? Math.round(placeLife.paint * 12) : -1;
 
     // Called every frame: compare cached scalars first (no allocation) and only
     // rebuild the debug key and repaint the canvas when something changed.
@@ -1018,7 +886,7 @@ export class Arena3DBuilder {
       this._monBoss === beat.bossLabel &&
       this._monClue === beat.clue &&
       this._monKeyPieces === keyPieces &&
-      this._monTideIndex === tideIndex) {
+      this._monPainted === painted) {
       return;
     }
     this._monTheme = sm.theme;
@@ -1033,8 +901,8 @@ export class Arena3DBuilder {
     this._monBoss = beat.bossLabel;
     this._monClue = beat.clue;
     this._monKeyPieces = keyPieces;
-    this._monTideIndex = tideIndex;
-    this.lastMonitorStateKey = `${sm.theme}|${sm.currentStage}|${sm.stageName}|${sm.isObjectiveComplete}|${sm.isTrophyRoom}|${whiteVoid}|${beat.act || ''}|${beat.mission || ''}|${beat.bossLabel || ''}|${beat.clue || ''}|${keyPieces}|${tideIndex}`;
+    this._monPainted = painted;
+    this.lastMonitorStateKey = `${sm.theme}|${sm.currentStage}|${sm.stageName}|${sm.isObjectiveComplete}|${sm.isTrophyRoom}|${whiteVoid}|${beat.act || ''}|${beat.mission || ''}|${beat.bossLabel || ''}|${beat.clue || ''}|${keyPieces}|${painted}`;
     this.lastMonitorRedraw = sm.stageTime;
 
     const ctx = this.monitorCtx;
@@ -1050,42 +918,20 @@ export class Arena3DBuilder {
       ctx.fillText('untitled.fla — 100% — WHITE VOID OVERRIDE', 48, 72);
       ctx.fillStyle = '#00f5ff';
       ctx.fillRect(48, 100, w - 96, 6);
-    } else if (sm.theme === 'rocket_corp_exterior') {
-      this.drawRocketCorpExteriorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'rocket_corp') {
-      this.drawRocketCorpControlRoom(ctx, w, h, sm);
-    } else if (sm.theme === 'ice_caves') {
-      this.drawIceCavesMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'desert_pyramid') {
-      this.drawDesertPyramidMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'the_sift') {
-      this.drawTheSiftMonitorBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'dark_core') {
-      this.drawAvA8LakeBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'video_studio') {
-      this.drawVideoStudioBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'browser_cache') {
-      this.drawBrowserCacheBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'music_player') {
-      this.drawMusicPlayerBackdrop(ctx, w, h, sm);
-    } else if (sm.theme === 'slides') {
-      this.drawSlideDeckBackdrop(ctx, w, h, sm);
     } else {
       drawStoryMonitor(ctx, w, h, sm, keyPieces);
     }
-    // The app stages keep their own footers: they are part of the joke.
-    if (!whiteVoid && !sm.isTrophyRoom && (sm.currentStage < 28 || sm.currentStage > 30)) drawWallBand(ctx, w, h, sm.currentStage, PLACE_LOOKS[sm.theme]?.skirt);
+    if (!whiteVoid && !sm.isTrophyRoom) drawWallBand(ctx, w, h, sm.currentStage, PLACE_LOOKS[sm.theme]?.skirt);
 
     ctx.restore();
     this.monitorTexture.needsUpdate = true;
   }
 
   /**
-   * The Sift Tides, arena side: ichor pulse-rate and glow scales (relative to the
-   * authored Flow look, so ichor keeps its 0.72 base during Flow), spore drift speed,
-   * rift opacity/shimmer and the portal's teal/pink glow, all cross-faded with the
-   * tide blend. Writes scalar fields only. Same lerp as mixTideValue, done on named
-   * fields so nothing is boxed per frame.
+   * The Sift Tides, arena side: ichor pulse-rate and glow scales (relative to the Flow
+   * look, so ichor keeps its 0.72 base during Flow), how fast the notes drift and how
+   * much the bell glows, cross-faded with the tide blend. Writes scalar fields only.
+   * Same lerp as mixTideValue, done on named fields so nothing is boxed per frame.
    */
   syncSiftTideFx(stageT) {
     const tide = getSiftTide(stageT, this._siftTide);
@@ -1100,10 +946,7 @@ export class Arena3DBuilder {
     const fxA = SIFT_TIDE_ARENA_FX_BY_INDEX[tide.index] || SIFT_TIDE_ARENA_FX.flow;
     const fxB = SIFT_TIDE_ARENA_FX_BY_INDEX[tide.next] || SIFT_TIDE_ARENA_FX.flow;
     this.tideSporeSpeed = fxA.spore + (fxB.spore - fxA.spore) * k;
-    this.tideRiftBase = fxA.rift + (fxB.rift - fxA.rift) * k;
-    this.tideRiftRate = fxA.riftRate + (fxB.riftRate - fxA.riftRate) * k;
     this.tideTealGlow = fxA.teal + (fxB.teal - fxA.teal) * k;
-    this.tidePinkGlow = fxA.pink + (fxB.pink - fxA.pink) * k;
   }
 
   /** Neutral (authored Flow) tide values for every theme other than The Sift. */
@@ -1112,89 +955,7 @@ export class Arena3DBuilder {
     this.tideIchorRateScale = 1.0;
     this.tideIchorGlowScale = 1.0;
     this.tideSporeSpeed = flowFx.spore;
-    this.tideRiftBase = flowFx.rift;
-    this.tideRiftRate = flowFx.riftRate;
     this.tideTealGlow = flowFx.teal;
-    this.tidePinkGlow = flowFx.pink;
-  }
-
-  /**
-   * The Sift's per-frame arena work: the Tides sync, the Sonorous Portal (ring, rift,
-   * glow crystals, note blocks), the ichor cascades, the Blub stack and the Tides
-   * spores (skipped at quality tier 2+). Called from update() on the_sift only.
-   * Kept out of update() on purpose: V8 optimizes it on its own inlining budget, so
-   * none of its doubles are boxed (measured 0 B/frame). Indexed loops, scalar math.
-   */
-  updateSiftArena(dt) {
-    const sm = this.stageManager;
-    const stageT = (sm && typeof sm.stageTime === 'number') ? sm.stageTime : (this._portalTime || 0);
-    // Clamped step for the accumulated (rate-varying) phases, so a hitch never jumps them.
-    const pdt = dt > 0 ? (dt < TIDE_DT_MAX ? dt : TIDE_DT_MAX) : 0;
-
-    this.syncSiftTideFx(stageT);
-    const ichorGlowScale = this.tideIchorGlowScale;
-    const sporeSpeed = this.tideSporeSpeed;
-    const riftBase = this.tideRiftBase;
-    const riftRate = this.tideRiftRate;
-    const tealGlow = this.tideTealGlow;
-    const pinkGlow = this.tidePinkGlow;
-
-    const shrine = this.siftPortalShrine;
-    if (shrine) {
-      if (this._siftPortalFlash > 0) {
-        const decayed = this._siftPortalFlash - pdt * 1.6;
-        this._siftPortalFlash = decayed > 0 ? decayed : 0;
-      }
-      const flash = this._siftPortalFlash;
-      if (shrine.portalRing) {
-        shrine.portalRing.rotation.z -= dt * (1.15 + flash * 2.5);
-        shrine.portalRing.rotation.y = Math.sin(stageT * 1.4) * 0.32;
-      }
-      if (shrine.riftMat) {
-        this._siftRiftPhase += pdt * riftRate;
-        if (this._siftRiftPhase > POOL_PHASE_WRAP) this._siftRiftPhase -= POOL_PHASE_WRAP;
-        const op = riftBase + Math.sin(this._siftRiftPhase) * 0.16 + flash * 0.25;
-        shrine.riftMat.opacity = op < 0.05 ? 0.05 : (op > 0.95 ? 0.95 : op);
-      }
-      if (shrine.tealGlowMat) shrine.tealGlowMat.emissiveIntensity = tealGlow + flash * 0.8;
-      if (shrine.pinkGlowMat) shrine.pinkGlowMat.emissiveIntensity = pinkGlow + flash * 0.9;
-      const noteCubes = shrine.noteCubes;
-      if (noteCubes) {
-        for (let i = 0; i < noteCubes.length; i++) {
-          const nc = noteCubes[i];
-          nc.mesh.position.y = nc.baseY + Math.sin(stageT * 4.2 + nc.phase) * 0.34;
-          nc.mesh.rotation.y += dt * 2.0;
-        }
-      }
-    }
-    const cascades = this.siftIchorCascades;
-    for (let i = 0; i < cascades.length; i++) {
-      const ic = cascades[i];
-      const mat = ic.mat;
-      if (!mat) continue;
-      // Each cascade owns a cloned (unshared) texture, so incrementing is safe here.
-      const tex = mat.map;
-      if (tex && tex.offset) tex.offset.y = (tex.offset.y + dt * ic.speed) % 1;
-      mat.emissiveIntensity = 0.72 * ichorGlowScale;
-    }
-    const blubs = this.siftBlubStack;
-    for (let i = 0; i < blubs.length; i++) {
-      const blub = blubs[i];
-      blub.mesh.position.y = blub.baseY + Math.abs(Math.sin(stageT * 3.2 + blub.phase)) * 0.22;
-    }
-    const spores = this.siftTideSpores;
-    if (spores.length > 0 && (this.qualityTier || 0) < 2) {
-      // Tide-scaled drift on an accumulated clock (speed changes never jump the spores).
-      this._siftSporeClock += pdt * sporeSpeed;
-      const clock = this._siftSporeClock;
-      const spin = pdt * 1.2 * sporeSpeed;
-      for (let i = 0; i < spores.length; i++) {
-        const spore = spores[i];
-        spore.mesh.position.x = spore.baseX + Math.sin(clock * 1.1 + spore.phase) * 0.45;
-        spore.mesh.position.y = spore.baseY + Math.cos(clock * 1.7 + spore.phase) * 0.38;
-        spore.mesh.rotation.y += spin;
-      }
-    }
   }
 
   // Runs every frame: indexed loops and scalar math only (no allocation).
@@ -1211,10 +972,13 @@ export class Arena3DBuilder {
     // Clamped step for the accumulated (rate-varying) phases, so a hitch never jumps them.
     const pdt = dt > 0 ? (dt < TIDE_DT_MAX ? dt : TIDE_DT_MAX) : 0;
 
-    // The Sift: Tides sync + backdrop animation first, so the pools below read this
+    // The Sift: the tides first, so the pools and the room below read this
     // frame's tide scales. Off The Sift the scales stay neutral (set on rebuild).
     const isSift = this.currentTheme === 'the_sift';
-    if (isSift) this.updateSiftArena(dt);
+    if (isSift) {
+      this.syncSiftTideFx(stageT);
+      if (this._siftPortalFlash > 0) this._siftPortalFlash = Math.max(0, this._siftPortalFlash - pdt * 1.6);
+    }
     const ichorRateScale = this.tideIchorRateScale;
     const ichorGlowScale = this.tideIchorGlowScale;
 
@@ -1319,101 +1083,6 @@ export class Arena3DBuilder {
     this.stepPlace(dt, stageT);
     this.roomShape?.step(sm, stageT);
 
-    // Sweep Outside Rocket Corp Perimeter Searchlights
-    const searchlights = this.rocketExteriorSearchlights;
-    if (searchlights && searchlights.length > 0) {
-      for (let i = 0; i < searchlights.length; i++) {
-        const beam = searchlights[i];
-        if (beam.pivot) {
-          beam.pivot.rotation.z = beam.baseAngle + Math.sin(stageT * beam.speed + beam.phase) * 0.34;
-        }
-      }
-    }
-
-    // Pulse Ice Caves Blue Ice Crystal Spire & Drift Falling Frost Motes
-    if (this.iceCavesCrystalShrine) {
-      if (this.iceCavesCrystalShrine.crystalGlowMat) {
-        this.iceCavesCrystalShrine.crystalGlowMat.emissiveIntensity = 0.78 + Math.sin(stageT * 3.6) * 0.24;
-      }
-      if (this.iceCavesCrystalShrine.coreSpire) {
-        this.iceCavesCrystalShrine.coreSpire.rotation.y += dt * 0.65;
-      }
-    }
-    const motes = this.iceCavesFrostMotes;
-    if (motes && motes.length > 0) {
-      for (let i = 0; i < motes.length; i++) {
-        const mote = motes[i];
-        mote.mesh.position.y -= dt * mote.speedY;
-        mote.mesh.position.x = mote.baseX + Math.sin(stageT * 1.4 + mote.phase) * 0.65;
-        if (mote.mesh.position.y < 0.6) {
-          mote.mesh.position.y = 11.8;
-        }
-      }
-    }
-
-    // Shimmer Desert Pyramid Golden Sunbeams & Flicker Temple Torch/Brazier Flames
-    const sunbeams = this.desertPyramidSunbeams;
-    if (sunbeams && sunbeams.length > 0) {
-      for (let i = 0; i < sunbeams.length; i++) {
-        const beam = sunbeams[i];
-        if (beam.mat) {
-          beam.mat.opacity = beam.baseOpacity + Math.sin(stageT * 2.2 + beam.phase) * 0.045;
-        }
-      }
-    }
-    const flames = this.desertPyramidFlames;
-    if (flames && flames.length > 0) {
-      for (let i = 0; i < flames.length; i++) {
-        const flame = flames[i];
-        const s = 0.88 + Math.sin(stageT * 10.5 + flame.phase) * 0.18;
-        flame.mesh.scale.set(1, s, 1);
-        flame.mesh.position.y = flame.baseY + (s - 1) * 0.14;
-      }
-    }
-
-    // Stages 28 to 31: the eye looks around, the door swings, the record turns, the easel wobbles
-    const appTime = stageT;
-    if (this.lonelyEye) {
-      this.lonelyEye.iris.position.x = Math.sin(appTime * 0.7) * 1.25;
-      this.lonelyEye.ball.scale.y = 1 - lidAt(appTime) * 0.9;
-    }
-    if (this.ajarDoor) {
-      this.ajarDoor.hinge.rotation.y = -0.85 + Math.sin(appTime * 0.9) * 0.4;
-      const notes = this.ajarDoor.notes;
-      for (let i = 0; i < notes.length; i++) {
-        const k = (appTime * 0.16 + i / notes.length) % 1;
-        notes[i].position.set(0.6 + k * 4.4, 3 + k * 4.6, 1.3 + Math.sin(k * 7 + i) * 0.3);
-        notes[i].scale.setScalar(Math.max(0.01, Math.sin(k * Math.PI)));
-      }
-    }
-    if (this.wobblyEasel) {
-      this.wobblyEasel.rotation.z = Math.sin(appTime * 2.2) * 0.022;
-    }
-    if (this.vinylDisc) {
-      this.vinylDisc.rotation.y += dt * 2.4;
-    }
-    if (this.equalizerBars && this.equalizerBars.length > 0) {
-      for (let i = 0; i < this.equalizerBars.length; i++) {
-        const entry = this.equalizerBars[i];
-        const wave = 0.5 + 0.5 * Math.sin(appTime * 7.5 + entry.index * 0.72) * Math.cos(appTime * 3.1 + entry.index * 0.35);
-        const h = 1.1 + wave * 5.2;
-        entry.barMesh.scale.y = h;
-        entry.barMesh.position.y = 0.4 + h * 0.5;
-        entry.capMesh.position.y = 0.58 + h;
-      }
-    }
-    if (this.slidesChartBars && this.slidesChartBars.length > 0) {
-      for (let i = 0; i < this.slidesChartBars.length; i++) {
-        const entry = this.slidesChartBars[i];
-        const dynH = Math.max(1.2, entry.baseH + Math.sin(appTime * 2.8 + entry.index * 1.1) * 0.45);
-        entry.bar.scale.y = dynH;
-        entry.bar.position.y = 0.6 + dynH * 0.5;
-        if (entry.roof) entry.roof.position.y = 1.45 + dynH;
-      }
-    }
-
-    // Spin Trophy Key if in Trophy Room
-
     // Floating desktop icons gentle bob
     const props = this.floatingProps;
     for (let i = 0; i < props.length; i++) {
@@ -1424,10 +1093,9 @@ export class Arena3DBuilder {
   }
 }
 
-// The theme builders and monitor backdrops live in their own modules; they are
-// Arena3DBuilder methods, put back on the prototype the way class methods are
-// (non-enumerable), so `this.buildIceCavesCavern()` and friends work as before.
-for (const methods of [WORLD_THEME_BUILDERS, DESKTOP_THEME_BUILDERS, PLACE_BUILDERS, MONITOR_BACKDROPS]) {
+// The scenery lives in its own module; its functions are Arena3DBuilder methods, put on
+// the prototype the way class methods are (non-enumerable).
+for (const methods of [PLACE_BUILDERS]) {
   for (const name of Object.keys(methods)) {
     Object.defineProperty(Arena3DBuilder.prototype, name, { value: methods[name], writable: true, configurable: true, enumerable: false });
   }

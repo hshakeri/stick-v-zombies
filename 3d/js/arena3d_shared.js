@@ -1,23 +1,20 @@
 // ============================================================================
-// Constants and helpers the 3D arena modules share (arena3d.js and its split
-// parts: arena3d_themes_world.js, arena3d_themes_desktop.js,
-// arena3d_backdrops.js). arena3d.js re-exports the public ones, so importers
-// keep importing from arena3d.js.
+// Constants and helpers the 3D arena modules share. arena3d.js re-exports the
+// public ones, so importers keep importing from arena3d.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { SIFT_TIDES } from './stage_toy_fx.js?v=3.1';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=3.2';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 export const EMPTY_MONITOR_BEAT = Object.freeze({});
 
 // The Sift Tides, arena side. Flow is the authored baseline (the values the
 // arena had before the tides existed); the other tides shift the backdrop.
-// spore = spore drift speed multiplier, rift = portal rift base opacity,
-// riftRate = rift shimmer speed (rad/s), teal / pink = portal glow intensities.
+// spore = how fast the notes drift, teal = how much the bell glows.
 export const SIFT_TIDE_ARENA_FX = Object.freeze({
-  flow: Object.freeze({ spore: 1.0, rift: 0.52, riftRate: 3.8, teal: 0.92, pink: 0.85 }),
-  thrive: Object.freeze({ spore: 1.3, rift: 0.62, riftRate: 2.6, teal: 0.76, pink: 1.12 }),
-  endure: Object.freeze({ spore: 0.6, rift: 0.4, riftRate: 5.4, teal: 0.6, pink: 0.66 })
+  flow: Object.freeze({ spore: 1.0, teal: 0.92 }),
+  thrive: Object.freeze({ spore: 1.3, teal: 1.12 }),
+  endure: Object.freeze({ spore: 0.6, teal: 0.6 })
 });
 // The same table indexed like SIFT_TIDES (built once at load), so the per-frame
 // lookup is an array index, not a dynamic-key property read.

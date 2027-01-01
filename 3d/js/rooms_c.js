@@ -1,18 +1,18 @@
 // The rooms of stage 10 and of the last chapters: 23, 24 and 27 to 34. See rooms_a.js.
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { TAU, TOP, comic, drawCrumple, drawFloppy, drawPencilMug, drawPottedPlant, drawReel, plain, shine } from './room_props_a.js?v=1.0';
+import { TAU, TOP, comic, drawCrumple, drawFloppy, drawPencilMug, drawPottedPlant, drawReel, plain, shine } from './room_props_a.js?v=1.1';
 import {
-  drawBellGate, drawBrushReeds, drawClayJar, drawCrystal, drawFeatherReed, drawFoam, drawGlyph, drawIceBlock, drawIceOrgan, drawInkBottle, drawInkFall, drawMural, drawMusicNote, drawNoteMark, drawPaperBoat,
+  drawBellGate, drawBrushReeds, drawCinemaScreen, drawClayJar, drawCrystal, drawFeatherReed, drawFoam, drawGlyph, drawIceBlock, drawIceOrgan, drawInkBottle, drawInkFall, drawMural, drawMusicNote, drawNoteMark, drawPaperBoat,
   drawPaperCliff, drawPopcorn, drawPoster, drawRingLamp, drawSeat, drawShack, drawShellHorn, drawSign, drawSkyHole, drawSnowman, drawStoneCat, drawTapeReel, drawTorch
 } from './room_props_c.js?v=1.0';
 import {
   drawBillboard, drawBoard, drawCableRun, drawCassette, drawChamber, drawConveyor, drawCopy, drawCrayonBar, drawDoorLight, drawEmployee, drawEraserPile, drawFloodlight, drawGantry, drawGuardBooth,
-  drawHotelDoor, drawHumSpeaker, drawKeyRack, drawLabPoster, drawMugTower, drawOfficeChair, drawOfficeTower, drawOfficeWindow, drawOrangeBox, drawPie, drawRecord, drawRocket, drawRocketBadge,
+  drawHotelDoor, drawHotelSign, drawHumSpeaker, drawJukeSign, drawKeyRack, drawLabPoster, drawMugTower, drawOfficeChair, drawOfficeTower, drawOfficeWindow, drawOrangeBox, drawPie, drawRecord, drawRocket, drawRocketBadge,
   drawSconce, drawSleeve, drawStolenFrame, drawThiefsDesk, drawTrolley, drawWaterCooler
 } from './room_props_d.js?v=1.0';
-import { drawAjar, drawEye, drawHourglass, drawWordmark, lidAt } from './our_apps.js?v=1.5';
-import { below, floorLine, stand } from './rooms_a.js?v=1.0';
-import { getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.1';
+import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.6';
+import { below, floorLine, stand } from './rooms_a.js?v=1.1';
+import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.2';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);
@@ -213,6 +213,7 @@ const desertPyramid = {
 
 // --- 27 The Sift: a beach that plays everything back ----------------------------------------------------------
 const TIDE_TINT = Object.freeze({ thrive: ['#ff8f8f', 0.24], endure: ['#1f4a7a', 0.34] });
+const TIDE_SIGNS = Object.freeze(SIFT_TIDES.map((tide) => `BEACH://THE_SIFT — IT PLAYS EVERYTHING BACK · ${tide.label}`));
 const DUNES = Object.freeze([[-980, 420, 118], [-420, 380, 84], [140, 460, 100], [700, 420, 126], [1120, 300, 90]]);
 const theSift = {
   back(c, r) {
@@ -236,7 +237,7 @@ const theSift = {
     for (const [x, y, w] of [[-760, -520, 210], [-250, -580, 160], [60, -500, 120], [860, -560, 190]]) if (r.sees(x, w)) for (let k = 0; k < 3; k++) rect(c, x - w / 2 + k * 18, y + k * 17, w - k * 36, 9, 'rgba(255, 255, 255, 0.6)', 0, INK, 5);
     rect(c, r.x0, -190, wide(r), 190, '#4fb8b0');
     waves(c, r, -168, '#8fe3d6', 4, 90);
-    waves(c, r, -138, '#7ad8cb', 4, 120);
+    if (!r.tier) waves(c, r, -138, '#7ad8cb', 4, 120);
     for (const [x, w, h] of DUNES) {
       if (!r.sees(x, w)) continue;
       c.beginPath();
@@ -255,7 +256,7 @@ const theSift = {
     stand(c, r, -830, 190, () => drawTapeReel(c, r.calm ? 0.3 : r.t * 0.5));
     const ring = Math.sin(r.calm ? 0 : r.t * 1.6);
     if (r.sees(0, 320)) {
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < (r.tier ? 1 : 3); k++) {
         const q = r.calm ? 0.3 + k * 0.25 : (r.t * 0.5 + k / 3) % 1;
         c.globalAlpha = (1 - q) * 0.75;
         disc(c, 0, -226, 96 + q * 190, null, 6, '#ffffff', 76 + q * 130);
@@ -301,7 +302,7 @@ function tidePool(c, p, r, glow) {
   at(c, p.x, 0, () => {
     poly(c, [-w, -4, -w * 0.5, -9, 0, -5, w * 0.5, -9, w, -4, w - 12, 28, 0, 36, 12 - w, 28], '#e04fd0', 4);
     for (const [q, color] of [[0.9, '#ffb0f0'], [-1.2, '#8ff0e4']]) line(c, [-w * 0.5 + Math.sin(r.t * q) * 14, 7, -w * 0.1 + Math.sin(r.t * q) * 14, 8], color, 5);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (r.tier ? 1 : 3); i++) {
       const b = (r.t * 0.6 + i / 3) % 1;
       disc(c, -w * 0.5 + i * w * 0.5, 12 - b * 18, 3 + b * 5, '#ffe0f8', b > 0.7 ? 2 : 0);
     }
@@ -330,16 +331,11 @@ const videoStudio = {
     if (r.sees(0, 480)) {
       shine(c, 0, -330, 470, '#f2e6ff', 0.5);
       rect(c, x - 16, y - 16, 832, 372, '#3a2f5c', 5, INK, 12);
-      rect(c, x, y, 800, 340, '#efe6ff', 4, INK, 6);
+      at(c, x, y, () => drawCinemaScreen(c));
       drawEye(c, 0, y + 122, 226, swing(r, 0.7, 0.9), r.calm ? 0 : lidAt(r.t));
-      word(c, 'THE MISSING FRAME', x + 24, y + 30, comic(20), '#5a4590', 'left');
-      word(c, '1 VIEW', x + 776, y + 30, comic(17), '#8a74c8', 'right');
       const played = 760 * (r.calm ? 0.42 : 0.5 + Math.sin(r.t * 0.11) * 0.3);
-      rect(c, x + 20, y + 288, 760, 10, '#c9b9ea', 0, INK, 5);
       rect(c, x + 20, y + 288, played, 10, '#ff4a5f', 0, INK, 5);
       disc(c, x + 20 + played, y + 293, 11, '#ff4a5f', 3.4);
-      poly(c, [x + 24, y + 310, x + 40, y + 320, x + 24, y + 330], '#5a4590');
-      word(c, '04:20 / 10:01', x + 56, y + 321, plain(16), '#5a4590', 'left');
     }
     for (const q of [-470, 470]) stand(c, r, q, 60, () => drawRingLamp(c));
     stand(c, r, -650, 60, () => at(c, 0, -66, () => drawReel(c, r.calm ? 0 : r.t * 0.8)));
@@ -414,7 +410,7 @@ const browserCache = {
     // The desk, and the sign that lets the draught in
     if (r.sees(0, 260)) {
       shine(c, 0, -420, 230, '#fff0b8', 0.5);
-      drawAjar(c, 0, -420, 218, 0.55 + swing(r, 0.9, 0.3), r.calm ? 0 : r.t);
+      at(c, 0, -434, () => drawHotelSign(c, 0.55 + swing(r, 0.9, 0.3), r.calm ? 0 : r.t));
       at(c, 0, -222, () => drawKeyRack(c));
       rect(c, -176, -104, 352, 104, '#9c6a42', 4.8, INK, 8);
       for (let i = 0; i < 4; i++) rect(c, -160 + i * 82, -82, 74, 68, null, 3.6, '#7a4e2e', 5);
@@ -488,6 +484,7 @@ const musicPlayer = {
       line(c, [214, -556, 210, -470, 124, -404], '#fdfdff', 9);
       disc(c, 214, -558, 20, '#ff8fb4', 4.6);
       rect(c, 96, -420, 36, 22, '#ff8fb4', 4, INK, 5);
+      at(c, 0, -206, () => drawJukeSign(c));
     }
     const colors = [['#ff8fb4', '#ffd0de'], ['#ffc766', '#ffe9b8'], ['#8fd673', '#d2f2bf'], ['#5fc4d6', '#c0edf4'], ['#a78bfa', '#ddd0ff']];
     for (let i = 0; i < 22; i++) {
@@ -736,7 +733,7 @@ export const ROOMS_C = Object.freeze({
   dark_core: { ...darkCore, haze: ['#f4f7ff', 0.5], sky: [0, '#7fa9e0', 0.55, '#c9d8f2', 1, '#ffe6c8'], sign: 'LAKE://SHOWDOWN — SOMEBODY KNOCKED OVER THE INK', ink: '#1f3f8f' },
   ice_caves: { ...iceCaves, roof: true, haze: ['#ffffff', 0.5], sky: [0, '#8fc9e8', 1, '#c9ecfa'], sign: 'CAVE://THIN_ICE — SING QUIETLY', ink: '#2f6f9f' },
   desert_pyramid: { ...desertPyramid, roof: true, haze: ['#fff3d4', 0.5], sky: [0, '#cf9f5e', 1, '#e8c284'], sign: 'TOMB://FRAME_ONE — THE OLDEST ANIMATION', ink: '#6b3f1c' },
-  the_sift: { ...theSift, haze: ['#fff6ea', 0.5], sky: [0, '#5fc0c4', 0.5, '#b6e6dc', 1, '#ffd9d0'], sign: 'BEACH://THE_SIFT — IT PLAYS EVERYTHING BACK', ink: '#1f6a70' },
+  the_sift: { ...theSift, haze: ['#fff6ea', 0.5], sky: [0, '#5fc0c4', 0.5, '#b6e6dc', 1, '#ffd9d0'], sign: (r) => { const tide = getSiftTide(r.t); return TIDE_SIGNS[tide.blend < 0.5 ? tide.index : tide.next]; }, ink: '#1f6a70' },
   video_studio: { ...videoStudio, roof: true, haze: ['#f4ecff', 0.45], sky: [0, '#7460b4', 1, '#8a74c8'], sign: 'LONELYVISION://CINEMA — 99 SEATS LEFT', ink: '#fff0c8' },
   browser_cache: { ...browserCache, roof: true, haze: ['#eef4ff', 0.48], sky: [0, '#5f82c0', 1, '#6f92cf'], sign: 'AJAR://HOTEL — PLEASE CLOSE THE DOOR. ANY DOOR', ink: '#fff6dc' },
   music_player: { ...musicPlayer, roof: true, haze: ['#fff4ff', 0.45], sky: [0, '#7a4fb0', 1, '#a078d0'], sign: 'HUMDINGER://JUKEBOX — IT KNOWS ONE SONG', ink: '#fff0c8' },

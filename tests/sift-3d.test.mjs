@@ -74,13 +74,13 @@ if (typeof globalThis.window === 'undefined') {
 }
 
 const THREE = await import('../3d/lib/three.module.min.js');
-const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=14.5');
+const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=14.6');
 const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.4');
 const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.3');
-const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=3.1');
+const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=3.2');
 
 // The arena is split across arena3d.js and its parts; read them as one source.
-const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js', 'arena3d_themes_world.js', 'arena3d_themes_desktop.js', 'arena3d_backdrops.js']
+const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js']
   .map((f) => readFileSync(new URL(`../3d/js/${f}`, import.meta.url), 'utf8')).join('\n');
 
 // Fighters reach z = -PLAYER_CLAMP_Z / 34; decor below fighter height keeps its
@@ -88,14 +88,7 @@ const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js', 'arena3d_themes_world.js',
 const LANE_BACK_Z = -PLAYER_CLAMP_Z * WORLD_TO_3D;
 const DECOR_FRONT_LIMIT_Z = LANE_BACK_Z - 0.25;
 const FIGHTER_HEIGHT = 2.4;
-const SIFT_DECOR_ROOTS = [
-  'siftSingersMeadow',
-  'siftCarapaceFossils',
-  'siftIchorCascades',
-  'siftSonorousPortal',
-  'siftBlubCritter',
-  'siftTideSpore'
-];
+const SIFT_DECOR_ROOTS = ['placeScenery'];
 
 function createArenaHarness() {
   const stageManager = {
@@ -228,7 +221,7 @@ function sumMeshesUnder(arena, names, fn) {
 // S1 / S2: no per-frame allocation in Arena3DBuilder.update on Stage 27
 // ----------------------------------------------------------------------------
 
-test('Sift 3D perf: update(), updateSiftArena(), syncSiftTideFx() and the monitor early-out use no allocating constructs', () => {
+test('Sift 3D perf: update(), syncSiftTideFx() and the monitor early-out use no allocating constructs', () => {
   const ALLOCATING = [
     [/for\s*\(\s*(?:const|let|var)\s+[^;)]*\s+of\s/, 'for...of'],
     [/\.(?:forEach|map|filter|find|some|every|reduce)\(/, 'array callback'],
@@ -241,7 +234,7 @@ test('Sift 3D perf: update(), updateSiftArena(), syncSiftTideFx() and the monito
   ];
   // update() and every per-frame helper it calls on The Sift.
   const hot = [['update(dt) {', extractMethodBody(ARENA_SRC, '  update(dt) {')]];
-  for (const helper of ['updateSiftArena(dt) {', 'syncSiftTideFx(stageT) {', 'resetSiftTideFx() {']) {
+  for (const helper of ['syncSiftTideFx(stageT) {', 'resetSiftTideFx() {']) {
     if (ARENA_SRC.includes('  ' + helper)) hot.push([helper, extractMethodBody(ARENA_SRC, '  ' + helper)]);
   }
   for (const [name, body] of hot) {
@@ -250,9 +243,9 @@ test('Sift 3D perf: update(), updateSiftArena(), syncSiftTideFx() and the monito
       assert.doesNotMatch(code, re, `${name} runs every frame and must not use a ${label}`);
     }
   }
-  assert.equal(hot.length, 4, 'the Sift per-frame helpers exist (updateSiftArena, syncSiftTideFx, resetSiftTideFx)');
+  assert.equal(hot.length, 3, 'the Sift per-frame helpers exist (syncSiftTideFx, resetSiftTideFx)');
   // Every per-frame Sift array (and the shared pool list) is walked with an indexed loop.
-  assert.doesNotMatch(ARENA_SRC, /for\s*\(\s*const\s+\w+\s+of\s+this\.(?:sift\w+|lavaHazardMeshes|noteCubes)/,
+  assert.doesNotMatch(ARENA_SRC, /for\s*\(\s*const\s+\w+\s+of\s+this\.(?:sift\w+|lavaHazardMeshes)/,
     'Sift arrays and lavaHazardMeshes must use indexed loops');
 
   // redrawMonitorScreen(false) runs every frame: everything up to its unchanged-state
@@ -263,7 +256,6 @@ test('Sift 3D perf: update(), updateSiftArena(), syncSiftTideFx() and the monito
   const beforeEarlyOut = redraw.slice(0, earlyOut);
   assert.doesNotMatch(beforeEarlyOut, /`/, 'the monitor state key must not be built before the early-out');
   assert.doesNotMatch(beforeEarlyOut, /\|\|\s*\{\s*\}/, 'the empty campaign beat fallback must be a shared constant');
-  assert.doesNotMatch(beforeEarlyOut, /getSiftTide\(/, 'the per-frame monitor check reads the synced tide index');
 });
 
 test('Sift 3D perf: Arena3DBuilder.update allocates nothing measurable per frame on Stage 27 (heap probe)', (t) => {
@@ -336,57 +328,40 @@ test('Sift 3D perf: Arena3DBuilder.update allocates nothing measurable per frame
 // S3 / S4: adaptive quality tier reaches the arena
 // ----------------------------------------------------------------------------
 
-test('Sift 3D quality: applyQualityTier(2) hides the Tides spores, freezes them and stops backdrop shadows; it survives a rebuild', () => {
+test('Sift 3D quality: applyQualityTier(2) hides the notes over the beach and freezes them; it survives a rebuild', () => {
   const { arena, stageManager: sm, load } = createArenaHarness();
   load(27);
-  assert.equal(typeof arena.applyQualityTier, 'function', 'Arena3DBuilder must expose applyQualityTier(tier)');
-
-  // S4: only the 4 turf slabs and the 2 ground-level trunks cast in the meadow.
-  let meadowCasters = 0;
-  arena.group.getObjectByName('siftSingersMeadow').traverse((o) => {
-    if (o.isMesh && o.castShadow) meadowCasters++;
-  });
-  assert.equal(meadowCasters, 6, 'Singer\'s Meadow must cast from 4 turf slabs and the 2 ground trunks only');
-  arena.group.getObjectByName('siftSingersMeadow').traverse((o) => {
-    if (o.name === 'siftTreeTrunk' && o.castShadow) {
-      assert.ok(o.position.y - o.geometry.parameters.height / 2 < 0.01, 'only ground-level trunks cast shadows');
-    }
-  });
-  assert.ok(arena.siftShadowCasters.length >= 8, 'Sift backdrop casters are tracked (turf, ground trunks, portal pillars)');
-  for (const caster of arena.siftShadowCasters) assert.equal(caster.castShadow, true);
   for (const spore of arena.siftTideSpores) assert.equal(spore.mesh.visible, true);
+  const xs = () => arena.siftTideSpores.map((s) => s.mesh.position.x);
 
   assert.equal(arena.applyQualityTier(2), 2);
   assert.equal(arena.qualityTier, 2);
-  for (const spore of arena.siftTideSpores) assert.equal(spore.mesh.visible, false, 'tier 2 hides every spore');
-  for (const caster of arena.siftShadowCasters) assert.equal(caster.castShadow, false, 'tier 2 stops backdrop casters');
-  const sporeX = arena.siftTideSpores.map((s) => s.mesh.position.x);
+  for (const spore of arena.siftTideSpores) assert.equal(spore.mesh.visible, false, 'tier 2 hides every note');
+  const still = xs();
   sm.stageTime = 3.3;
   arena.update(0.25);
-  assert.deepEqual(arena.siftTideSpores.map((s) => s.mesh.position.x), sporeX, 'hidden spores are not animated');
+  assert.deepEqual(xs(), still, 'hidden notes are not animated');
 
   // The tier outlives a stage rebuild (fresh meshes get it re-applied).
   load(28);
   assert.equal(arena.qualityTier, 2);
   load(27);
   assert.equal(arena.qualityTier, 2);
-  assert.equal(arena.siftTideSpores.length, 14);
-  for (const spore of arena.siftTideSpores) assert.equal(spore.mesh.visible, false, 'spores stay hidden after a rebuild');
-  for (const caster of arena.siftShadowCasters) assert.equal(caster.castShadow, false, 'casters stay off after a rebuild');
+  assert.equal(arena.siftTideSpores.length, 6);
+  for (const spore of arena.siftTideSpores) assert.equal(spore.mesh.visible, false, 'notes stay hidden after a rebuild');
 
   arena.applyQualityTier(0);
   for (const spore of arena.siftTideSpores) assert.equal(spore.mesh.visible, true);
-  for (const caster of arena.siftShadowCasters) assert.equal(caster.castShadow, true);
+  const before = xs();
   sm.stageTime = 4.1;
   arena.update(0.25);
-  assert.notDeepEqual(arena.siftTideSpores.map((s) => s.mesh.position.x), sporeX, 'spores animate again at tier 0');
+  assert.notDeepEqual(xs(), before, 'notes drift again at tier 0');
 
   // Clamped and a safe no-op off The Sift.
   load(18);
   assert.equal(arena.applyQualityTier(7), 3);
   assert.equal(arena.applyQualityTier(Number.NaN), 0);
   assert.equal(arena.siftTideSpores.length, 0);
-  assert.equal(arena.siftShadowCasters.length, 0);
   assert.doesNotThrow(() => arena.update(1 / 60));
 });
 
@@ -504,7 +479,7 @@ test('Sift 3D layout: no Sift decor below fighter height has a front face inside
   const box = new THREE.Box3();
   const offenders = [];
   let roots = 0;
-  // Check at rest and at the animated extremes (bobbing note blocks and Blubs, ring sway and spin).
+  // Check at rest and at the animated extremes (the bell swings, notes drift, reeds bend).
   for (let i = 0; i < 24; i++) {
     sm.stageTime = i * 0.61;
     arena.update(1 / 7);
@@ -516,34 +491,8 @@ test('Sift 3D layout: no Sift decor below fighter height has a front face inside
       }
     });
   }
-  assert.ok(roots >= 6, 'all Sift decor groups are present');
+  assert.equal(roots, 1, 'the room is there');
   assert.deepEqual([...new Set(offenders)], [], `decor clips into the lane (front must be <= ${DECOR_FRONT_LIMIT_Z.toFixed(2)})`);
-
-  // Free-standing decor does not intersect the hills, and nothing pokes through the monitor.
-  const hillBoxes = [];
-  arena.group.traverse((o) => {
-    if (o.name === 'siftHillBase') hillBoxes.push(new THREE.Box3().setFromObject(o));
-  });
-  assert.equal(hillBoxes.length, 4);
-  const freeStanding = ['siftCarapaceRib', 'siftCrystalSpire', 'siftIchorCascade', 'siftPortalDais', 'siftNoteBlock'];
-  arena.group.traverse((o) => {
-    if (!o.isMesh || !freeStanding.includes(o.name)) return;
-    box.setFromObject(o);
-    for (const hill of hillBoxes) {
-      assert.ok(!box.intersectsBox(hill), `${o.name} at x ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)} must not intersect a hill`);
-    }
-  });
-  const blubBoxes = [];
-  arena.group.traverse((o) => {
-    if (o.name === 'siftBlubCritter') blubBoxes.push(new THREE.Box3().setFromObject(o));
-  });
-  for (const blubBox of blubBoxes) {
-    arena.group.traverse((o) => {
-      if (o.name === 'siftTreeTrunk' || o.name === 'siftPortalDais') {
-        assert.ok(!blubBox.intersectsBox(new THREE.Box3().setFromObject(o)), `the Blub stack must not intersect ${o.name}`);
-      }
-    });
-  }
   arena.monitorGroup.updateMatrixWorld(true);
   const screenZ = new THREE.Vector3();
   arena.screenMesh.getWorldPosition(screenZ);
@@ -557,24 +506,18 @@ test('Sift 3D layout: no Sift decor below fighter height has a front face inside
 // Tides (arena side)
 // ----------------------------------------------------------------------------
 
-test('Sift 3D tides: ichor pulse/glow, spore drift, rift and portal glow follow the tide without jumps', () => {
+test('Sift 3D tides: ichor glow, drifting notes and the bell follow the tide without jumps, and the chime rings the bell', () => {
   const { arena, stageManager: sm, load } = createArenaHarness();
   load(27);
   const ichor = arena.lavaHazardMeshes[0];
-  const shrine = arena.siftPortalShrine;
+  const bell = arena.group.getObjectByName('siftBell');
+  let metal = null;
+  bell.traverse((o) => { if (o.material?.name === 'siftBellMat') metal = o.material; });
   const tideStart = (id) => SIFT_TIDES.findIndex((tide) => tide.id === id) * SIFT_TIDE_LENGTH;
   const sample = (t) => {
     sm.stageTime = t;
     arena.update(1 / 60);
-    return {
-      index: arena.siftTideIndex,
-      spore: arena.tideSporeSpeed,
-      riftBase: arena.tideRiftBase,
-      glowScale: arena.tideIchorGlowScale,
-      rateScale: arena.tideIchorRateScale,
-      teal: shrine.tealGlowMat.emissiveIntensity,
-      pink: shrine.pinkGlowMat.emissiveIntensity
-    };
+    return { index: arena.siftTideIndex, spore: arena.tideSporeSpeed, glowScale: arena.tideIchorGlowScale, rateScale: arena.tideIchorRateScale, bell: metal.emissiveIntensity };
   };
   const flow = sample(tideStart('flow') + 2);
   assert.equal(flow.index, 0);
@@ -582,12 +525,18 @@ test('Sift 3D tides: ichor pulse/glow, spore drift, rift and portal glow follow 
   assert.equal(flow.rateScale, 1);
   const endure = sample(tideStart('endure') + 2);
   assert.equal(SIFT_TIDES[endure.index].id, 'endure');
-  assert.ok(endure.spore < flow.spore, 'spores drift slower during Endure');
+  assert.ok(endure.spore < flow.spore, 'notes drift slower during Endure');
   assert.ok(endure.glowScale > flow.glowScale, 'ichor glows hotter during Endure');
-  assert.notEqual(endure.riftBase, flow.riftBase, 'rift opacity follows the tide');
-  assert.notEqual(endure.teal, flow.teal, 'portal teal glow follows the tide');
-  const thrive = sample(tideStart('thrive') + 2);
-  assert.ok(thrive.pink > flow.pink, 'portal pink glow swells during Thrive');
+  assert.ok(endure.bell < flow.bell, 'the bell dims during Endure');
+  assert.ok(sample(tideStart('thrive') + 2).bell > flow.bell, 'and swells during Thrive');
+
+  // Somebody hits the Tide Chime: the bell answers, and it dies away
+  const quiet = metal.emissiveIntensity;
+  arena.pulseSiftPortal(1);
+  arena.update(1 / 60);
+  assert.ok(metal.emissiveIntensity > quiet + 0.5);
+  for (let i = 0; i < 60; i++) arena.update(1 / 60);
+  assert.ok(metal.emissiveIntensity < quiet + 0.05);
 
   // Step through a full blend at 60 fps: nothing jumps (accumulated phases, smooth blend).
   load(27);
@@ -595,28 +544,25 @@ test('Sift 3D tides: ichor pulse/glow, spore drift, rift and portal glow follow 
   let prev = null;
   let maxSlab = 0;
   let maxSpore = 0;
-  let maxRift = 0;
   const from = SIFT_TIDE_LENGTH - 6;
   for (let i = 0; i < 60 * 8; i++) {
     sm.stageTime = from + i / 60;
     arena.update(1 / 60);
-    const cur = { slab: ichor.slabMat.emissiveIntensity, x: spore.position.x, rift: shrine.riftMat.opacity };
+    const cur = { slab: ichor.slabMat.emissiveIntensity, x: spore.position.x };
     if (prev) {
       maxSlab = Math.max(maxSlab, Math.abs(cur.slab - prev.slab));
       maxSpore = Math.max(maxSpore, Math.abs(cur.x - prev.x));
-      maxRift = Math.max(maxRift, Math.abs(cur.rift - prev.rift));
     }
     prev = cur;
   }
   assert.ok(maxSlab < 0.03, `ichor glow changes smoothly across a tide change (max step ${maxSlab})`);
-  assert.ok(maxSpore < 0.03, `spores drift smoothly across a tide change (max step ${maxSpore})`);
-  assert.ok(maxRift < 0.03, `rift opacity changes smoothly across a tide change (max step ${maxRift})`);
+  assert.ok(maxSpore < 0.03, `notes drift smoothly across a tide change (max step ${maxSpore})`);
 
-  // A long hitch does not jump the accumulated phases.
-  const before = arena._siftSporeClock;
+  // A long hitch does not throw the notes about.
+  const phase = arena.siftTideSpores[0].phase;
   sm.stageTime += 9;
   arena.update(9);
-  assert.ok(arena._siftSporeClock - before <= 0.25 * 1.5 + 1e-9, 'accumulated spore clock advances by a clamped step');
+  assert.ok(arena.siftTideSpores[0].phase - phase <= 0.25 * 1.5 + 1e-9, 'a hitch advances the notes by a clamped step');
 
   // Off The Sift the arena tide values are neutral.
   load(18);
@@ -624,48 +570,23 @@ test('Sift 3D tides: ichor pulse/glow, spore drift, rift and portal glow follow 
   assert.equal(arena.tideIchorRateScale, 1);
 });
 
-test('Sift 3D tides: the monitor footer shows the current tide and repaints only when the tide changes', () => {
+test('3D wall: it is painted once for a stage, and again only when the mission changes', () => {
   const { arena, stageManager: sm, load } = createArenaHarness();
   load(27);
-  const painted = [];
-  arena.drawTheSiftMonitorBackdrop = function (ctx, w, h, stage) {
-    painted.push(SIFT_TIDES[this._monTideIndex].name);
-    return Arena3DBuilder.prototype.drawTheSiftMonitorBackdrop.call(this, ctx, w, h, stage);
-  };
-  const texts = [];
-  const ctx = arena.monitorCtx;
-  const realFillText = ctx.fillText;
-  ctx.fillText = (text) => {
-    texts.push(String(text));
-  };
+  let painted = 0;
+  const real = arena.monitorCtx.fillText;
+  arena.monitorCtx.fillText = (text) => { painted += String(text).includes('// STAGE 27'); };
   try {
-    sm.stageTime = 1;
-    arena.redrawMonitorScreen(true);
-    assert.equal(painted.length, 1);
-    assert.ok(texts.some((s) => s.includes('TIDES CYCLE: FLOW')), 'Flow is shown during the Flow tide');
-    painted.length = 0;
-    for (let i = 0; i < 600; i++) {
-      sm.stageTime = 1 + i / 60;
-      arena.update(1 / 60);
-    }
-    assert.equal(painted.length, 0, 'no repaint while the tide (and everything else) is unchanged');
-    texts.length = 0;
-    let lastIndex = getSiftTide(sm.stageTime).index;
-    for (let t = sm.stageTime; t < 3 * SIFT_TIDE_LENGTH + 2; t += 1 / 30) {
-      sm.stageTime = t;
+    for (let i = 0; i < 3000; i++) {
+      sm.stageTime = 1 + i / 30; // more than four tides
       arena.update(1 / 30);
-      const index = getSiftTide(t).index;
-      if (index !== lastIndex) lastIndex = index;
     }
-    assert.deepEqual(painted, ['THRIVE', 'ENDURE', 'FLOW'], 'exactly one repaint per tide change');
-    assert.ok(texts.some((s) => s.includes('TIDES CYCLE: THRIVE')));
-    assert.ok(texts.some((s) => s.includes('TIDES CYCLE: ENDURE')));
-    painted.length = 0;
+    assert.equal(painted, 0);
     sm.isObjectiveComplete = true;
     arena.update(1 / 30);
-    assert.equal(painted.length, 1, 'other monitor state changes still repaint');
+    assert.equal(painted, 1);
   } finally {
-    ctx.fillText = realFillText;
+    arena.monitorCtx.fillText = real;
   }
 });
 

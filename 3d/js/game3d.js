@@ -1,4 +1,4 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=3.0';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=3.1';
 import * as THREE from '../lib/three.module.min.js';
 import { audio } from '../../js/engine/audio.js?v=12.0';
 import { input } from '../../js/engine/input.js?v=12.0';
@@ -21,9 +21,9 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=14.5';
-import { getStoryMonitor } from './story_monitors.js?v=1.8';
-import { PLACE_LOOKS } from './place_looks.js?v=1.3';
+} from './arena3d.js?v=14.6';
+import { getStoryMonitor } from './story_monitors.js?v=1.9';
+import { PLACE_LOOKS } from './place_looks.js?v=1.4';
 import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=2.6';
 import {
   filterPlatformsForEntity,
@@ -57,16 +57,16 @@ import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=2.1'
 import { bossActs } from './boss_acts.js?v=2.1';
 import { GAP_FALL, installRoomShapes } from './room_shapes.js?v=1.2';
 import { installStageRules, stageRules } from './stage_rules.js?v=2.0';
-import { installDaily } from './daily_ui.js?v=2.0';
+import { installDaily } from './daily_ui.js?v=2.1';
 import { outline } from './outline.js?v=2.0';
 import { drawCopied, installNewFoes } from './new_foes.js?v=2.0';
-import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.0';
-import { StageRules3D } from './stage_rules3d.js?v=2.0';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.1';
+import { StageRules3D } from './stage_rules3d.js?v=2.1';
 import { forkTime, installForks } from './choices.js?v=2.1';
-import { drawBossSign, drawDrops } from './boss_acts_art.js?v=2.1';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=2.2';
 import { installPencil, installPencilTouch, pencil } from './pencil.js?v=2.2';
 import { drawPencilFront } from './pencil_art.js?v=2.2';
-import { Pencil3D } from './pencil3d.js?v=2.2';
+import { Pencil3D } from './pencil3d.js?v=2.3';
 import { noteBurn, withArena } from './world_play.js?v=2.3';
 import {
   getCooldownLabel,
@@ -75,7 +75,7 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=3.1';
+} from './stage_toy_fx.js?v=3.2';
 import { installMenuInput } from './menu_input.js?v=1.8';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import {
@@ -84,10 +84,10 @@ import {
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=13.5';
+} from './models3d.js?v=13.6';
 import { catPose } from './cat_pose.js?v=1.0';
 import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.1';
-import { getVoxelTexture } from './textures3d.js?v=12.0';
+import { getVoxelTexture } from './textures3d.js?v=12.1';
 import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.6';
 import {
   extendCampaignFor3D,
@@ -123,7 +123,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=14.7';
+} from './gameplay_features.js?v=14.8';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -159,15 +159,15 @@ import {
   mountVibrationToggle
 } from './combat_juice.js?v=3.2';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.6';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=3.2';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=3.3';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.6';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
 import { lastPage } from './last_page.js?v=1.0';
-import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.3';
+import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.4';
 import { DOOR_LIES } from './doorman.js?v=1.1';
 import { finale } from './finale.js?v=1.1';
-import { dressVictory } from './ending.js?v=1.1';
+import { dressVictory } from './ending.js?v=1.2';
 import { guardPicture } from './lost_picture.js?v=1.0';
 import { DoorSign } from './stage_logos.js?v=1.8';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
@@ -246,26 +246,7 @@ const _holePlatformScratch = [];
 // Lane probe and platform list handed to waves.update each frame (reused, never reallocated).
 const _waveLaneProbe = { z: 0 };
 const _waveLanePlatforms = [];
-// Per-theme sky/fog colour and fog density (denser fog in caves gives the arena depth).
-const THEME_BG_HEX = {
-  dark_core: 0x0c4a6e,
-  ice_caves: 0x082038,
-  desert_pyramid: 0x241608,
-  the_sift: 0x0a2e38,
-  video_studio: 0x17122a,
-  browser_cache: 0x152038,
-  music_player: 0x1a1030,
-  slides: 0x1e222b,
-  rocket_corp_exterior: 0x172542,
-  rocket_corp: 0x334155,
-  trophy: 0x041838,
-  zero_day: 0x060a14
-};
 const DEFAULT_FOG_DENSITY = 0.016;
-const THEME_FOG_DENSITY = {
-  the_sift: 0.013, desert_pyramid: 0.018,
-  ice_caves: 0.02
-};
 const SHADOW_FRUSTUM_HALF = 20;
 const ALLY_TYPES = ['red', 'blue', 'yellow', 'green', 'cursor', 'chosen', 'purple', 'king'];
 
@@ -558,14 +539,20 @@ function buildStageToyMesh3D(toy) {
   }
   const accent = TOY_ACCENT_3D[toy.kind] ?? 0xfacc15;
   const group = new THREE.Group();
+  // A cream box with an ink foot, and one big button on it
   const base = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 1.5, 1.2),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 })
+    new THREE.BoxGeometry(2.2, 0.94, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xfff6dc, roughness: 0.6 })
   );
-  base.position.y = 0.75;
-  const beaconMat = new THREE.MeshBasicMaterial({ color: accent });
-  const beacon = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.3), beaconMat);
-  beacon.position.y = 0.85;
+  base.position.y = 0.62;
+  base.castShadow = true;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.2, 1.3), new THREE.MeshStandardMaterial({ color: 0x1a1c2e, roughness: 0.6 }));
+  foot.position.y = 0.1;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.1, 26), foot.material);
+  collar.position.y = 1.12;
+  const beaconMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.4, roughness: 0.35 });
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.76, 0.5, 26), beaconMat);
+  beacon.castShadow = true;
   const ringMat = new THREE.MeshBasicMaterial({
     color: accent,
     transparent: true,
@@ -576,12 +563,12 @@ function buildStageToyMesh3D(toy) {
   const ring = new THREE.Mesh(SHARED_TOY_RING_GEO, ringMat);
   ring.position.y = 0.05;
   ring.visible = false;
-  group.add(base, beacon, ring);
+  group.add(base, foot, collar, beacon, ring);
   let bell = null;
   if (toy.kind === 'app_sift_chime') {
     // A hanging bell on the Tide Chime console that swings when it is rung.
     bell = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.7, 1.0, 8, 1, true),
+      new THREE.CylinderGeometry(0.2, 0.52, 0.8, 18, 1, true),
       new THREE.MeshStandardMaterial({
         color: 0x5eead4,
         emissive: 0x2dd4bf,
@@ -591,7 +578,7 @@ function buildStageToyMesh3D(toy) {
         side: THREE.DoubleSide
       })
     );
-    bell.position.y = 2.05;
+    bell.position.y = 2.1;
     group.add(bell);
   }
   group.userData.beacon = beacon;
@@ -655,11 +642,10 @@ function syncStageToyMesh3D(toy, mesh, time, reduced, videoPauseTimer) {
   mesh.scale.set(spread, press, spread);
   mesh.position.set(x3, to3DY(toy.y), z3);
 
-  // The accent band refills from the bottom as the cooldown runs out.
+  // The button goes in when it is pressed, and comes back as the cooldown runs out.
   const cd = toy.cooldown || 0;
   const fill = cd > 0 ? 0.12 + 0.88 * (1 - getToyCooldownFraction(toy)) : 1;
-  ud.beacon.scale.y = fill;
-  ud.beacon.position.y = 0.4 + 0.45 * fill;
+  ud.beacon.position.y = 1.06 + 0.32 * fill;
 
   // Colour only changes on a state flip: 0 ready, 1 cooling, 2 struck flash, 3 pause ending.
   let state = cd > 0 ? 1 : 0;
@@ -670,7 +656,9 @@ function syncStageToyMesh3D(toy, mesh, time, reduced, videoPauseTimer) {
   }
   if (state !== ud.visualState) {
     ud.visualState = state;
-    ud.beaconMat.color.setHex(state === 0 ? ud.accent : (state === 1 ? ud.dimAccent : 0xffffff));
+    const hex = state === 0 ? ud.accent : (state === 1 ? ud.dimAccent : 0xffffff);
+    ud.beaconMat.color.setHex(hex);
+    ud.beaconMat.emissive.setHex(hex);
   }
 
   // Floor ring: an expanding pulse when the toy becomes ready, then a soft breathing halo.
@@ -4426,7 +4414,7 @@ export class Game3D {
     // Mixed inline: a keyed helper call here measurably allocated every frame.
     const light = tide.tide.light + (tide.nextTide.light - tide.tide.light) * tide.blend;
     // Darker tides thicken the fog a little so the glowing Ichor and portal carry the scene.
-    this.scene.fog.density = (THEME_FOG_DENSITY.the_sift ?? DEFAULT_FOG_DENSITY) * (1 + (1 - light) * 1.5);
+    this.scene.fog.density = PLACE_LOOKS.the_sift.fog * (1 + (1 - light) * 1.5);
     if (this.ambientLight && this.hemiLight) {
       _tideColorA.setHex(tide.tide.tintHex);
       _tideColorB.setHex(tide.nextTide.tintHex);
@@ -4609,10 +4597,10 @@ export class Game3D {
       if (theme === 'the_sift') {
         this.applySiftTideAtmosphere3D();
       } else {
-        const bgHex = THEME_BG_HEX[theme] || getStoryMonitor(theme)?.air || 0x0b1528;
+        const bgHex = theme === 'trophy' ? 0x041838 : getStoryMonitor(theme)?.air || 0x0b1528;
         this.scene.background.setHex(bgHex);
         this.scene.fog.color.setHex(bgHex);
-        this.scene.fog.density = THEME_FOG_DENSITY[theme] ?? PLACE_LOOKS[theme]?.fog ?? DEFAULT_FOG_DENSITY;
+        this.scene.fog.density = PLACE_LOOKS[theme]?.fog ?? DEFAULT_FOG_DENSITY;
       }
     }
     if (this._tideLit && (this.stageManager.theme !== 'the_sift' || voidBlend > 0.2)) this.resetTideLighting3D();

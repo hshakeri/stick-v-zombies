@@ -11,7 +11,7 @@
 // ============================================================================
 import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.0';
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
-import { FINDS } from './room_gallery.js?v=1.1';
+import { FINDS } from './room_gallery.js?v=1.2';
 import { TIDE_LEVEL } from './shape_art.js?v=1.0';
 import { stageRules, ZONE_DEPTH } from './stage_rules.js?v=2.0';
 

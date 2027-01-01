@@ -4,13 +4,13 @@
 // things as models (rooms3d_a.js).
 // Coordinates are those of the stage: the ground is at 0, up is negative.
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { drawPaperCloud } from './place_props.js?v=1.2';
+import { drawPaperCloud } from './place_props.js?v=1.3';
 import {
   CARGO, OOPS_HEAPS, TOP, drawAnvil, drawAppleCore, drawBigScreen, drawBreak, drawBricks, drawCabinetLamps, drawCabinetPanel, drawCargoShip, drawChip, drawCrane, drawCrumple, drawDeskLamp,
   drawEasel, drawFilmFrame, drawFireBell, drawFireHose, drawFlasks, drawFloppy, drawFurnace, drawGauges, drawJar, drawLavaFall, drawLightTable, drawMicroscope, drawMother, drawNote, drawOldDisc,
   drawOops, drawPaintShelf, drawParachute, drawParcel, drawPencilMug, drawPencilStub, drawPinnedSheet, drawPlug, drawPottedPlant, drawReel, drawShard, drawSunClock, drawTornSheet, drawWarning,
   drawWindowHouse, plain, shine
-} from './room_props_a.js?v=1.0';
+} from './room_props_a.js?v=1.1';
 
 export const ISLAND = 980; // half the width of the ground on 7, 13, 17, 19 and 20
 const wide = (r) => r.x1 - r.x0;

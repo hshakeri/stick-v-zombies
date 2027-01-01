@@ -10,7 +10,7 @@ import { particles } from '../../js/engine/particles.js?v=12.0';
 import { combat } from '../../js/systems/combat.js?v=12.0';
 import { shop } from '../../js/systems/shop.js?v=12.0';
 import { PERK_PAIRS, bestCounter, stageLog } from './choices.js?v=2.1';
-import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=14.7';
+import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=14.8';
 import { ROUTE } from './route.js?v=1.8';
 import { RULES } from './rule_book.js?v=2.0';
 

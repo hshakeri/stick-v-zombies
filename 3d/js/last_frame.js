@@ -4,8 +4,8 @@
 import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.0';
 import { dress } from '../../2d/characters2d.js?v=2.4';
 import { INK, at, disc, line, rect, shape, word } from './pen.js?v=1.1';
-import { drawPaperCloud } from './place_props.js?v=1.2';
-import { drawWindowHouse, plain } from './room_props_a.js?v=1.0';
+import { drawPaperCloud } from './place_props.js?v=1.3';
+import { drawWindowHouse, plain } from './room_props_a.js?v=1.1';
 import { FRIEND_JOINS } from './story.js?v=2.2';
 
 export const FRAME_W = 440;

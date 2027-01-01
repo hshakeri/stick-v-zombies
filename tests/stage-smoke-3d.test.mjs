@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { installStubDom } from './support/stub-dom.mjs';
 
 installStubDom();
-const { Game3D } = await import('../3d/js/game3d.js?v=16.6');
+const { Game3D } = await import('../3d/js/game3d.js?v=16.7');
 const { input } = await import('../js/engine/input.js?v=12.0');
 const { waves } = await import('../js/systems/waves.js?v=12.0');
 const { SECRET_BOSSES } = await import('../3d/js/boss_registry.js?v=1.6');
@@ -241,7 +241,7 @@ test('Dark Lord 3D: a meteor plunge onto a platform crashes through to the floor
 
 test('Palette 3D: the colour-blind set turns floor rings, beacons and stage lasers yellow and blue', async () => {
   const { setTelegraphPalette } = await import('../3d/js/telegraph_palette.js?v=1.1');
-  const { SHARED_TELEGRAPH_MAT, SHARED_ARRIVAL_BEACON_MAT } = await import('../3d/js/game3d.js?v=16.6');
+  const { SHARED_TELEGRAPH_MAT, SHARED_ARRIVAL_BEACON_MAT } = await import('../3d/js/game3d.js?v=16.7');
   assert.ok(game.playerSettings, 'the 3D game carries its settings');
   game.jumpToStage(4);
   const laser = game.arena3D.laserMeshes[0];

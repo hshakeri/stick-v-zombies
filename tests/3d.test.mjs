@@ -11,10 +11,10 @@
 
 import assert from 'node:assert/strict';
 import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1';
-import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.3';
-import { paintPlaceTile } from '../3d/js/place_tiles.js?v=1.3';
+import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.4';
+import { paintPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { placeLife } from '../3d/js/place_life.js?v=1.7';
+import { placeLife } from '../3d/js/place_life.js?v=1.8';
 import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.3';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -118,7 +118,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=13.5';
+import * as models3d from '../3d/js/models3d.js?v=13.6';
 const {
   StickRig3D,
   LuckyOrbRig3D,
@@ -135,7 +135,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=14.5';
+} from '../3d/js/arena3d.js?v=14.6';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -161,8 +161,8 @@ import {
 } from '../3d/js/chef_scorch.js?v=3.5';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.1';
 import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from '../3d/js/cast_rigs3d.js?v=1.1';
-import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=12.0';
-import { Game3D } from '../3d/js/game3d.js?v=16.6';
+import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=12.1';
+import { Game3D } from '../3d/js/game3d.js?v=16.7';
 import { Player } from '../js/entities/player.js?v=12.0';
 import { allies } from '../js/entities/allies.js?v=12.0';
 import { projectiles } from '../js/entities/projectiles.js?v=12.0';
@@ -180,7 +180,7 @@ import {
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=14.7';
+} from '../3d/js/gameplay_features.js?v=14.8';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1057,7 +1057,7 @@ test('Tier 2 [F4.5] Texture Key Theme Mapping: getThemeFloorTextureKey maps vali
   assert.equal(getThemeFloorTextureKey('back_cover'), 'cover_cloth');
   assert.equal(getThemeFloorTextureKey('film_set'), 'studio_floor');
   assert.equal(getThemeFloorTextureKey('cat_archive'), 'carpet_floor');
-  assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'zero_day_floor', 'the floor of the only stage without a landscape');
+  assert.equal(getThemeFloorTextureKey('NONEXISTENT_THEME'), 'taskbar_floor', 'the desktop, where nothing better is known');
   assert.equal(getThemeFloorTextureKey('desktop', true), 'white_void_floor', 'white void override');
 });
 
@@ -4873,7 +4873,7 @@ test('Thyme Garden [2] Stage 22 Arena3DBuilder: the clock arch and its beating h
   stageManager.loadStage(23);
   assert.equal(stageManager.stageName, 'Ice Caves');
   arena.rebuildForStage();
-  assert.equal(arena.place, null, 'a stage that is not one of the places has none');
+  assert.ok(!arena.place.heads && !arena.group.getObjectByName('clockArch'), 'nothing of the garden is left');
   stageManager.loadStage(24);
   assert.equal(stageManager.stageName, 'Desert Pyramid Interior');
   stageManager.loadStage(25);
@@ -5188,44 +5188,20 @@ test('Voxel Block Parity [1] All 30 Creative Placed Blocks Render Distinct Textu
 // Stages 22–25: App Gauntlet 3D Suite (Lonelyvision, Ajar, Humdinger, Wobbly Easel)
 // ============================================================================
 
-test('App Gauntlet [1] Floor Textures: video_studio_floor, browser_cache_floor, music_player_floor, and slides_floor generate distinct cached 16x16 CanvasTextures', () => {
-  const mappings = [
-    ['video_studio', 'video_studio_floor'],
-    ['browser_cache', 'browser_cache_floor'],
-    ['music_player', 'music_player_floor'],
-    ['slides', 'slides_floor']
-  ];
-
-  const sigs = new Set();
-  for (const [theme, texKey] of mappings) {
+test('App Gauntlet [1] Floors: the four app stages stand on drawn floors of their own', () => {
+  const seen = new Set();
+  for (const [theme, texKey] of [['video_studio', 'cinema_floor'], ['browser_cache', 'hotel_floor'], ['music_player', 'dance_floor'], ['slides', 'office_floor']]) {
     assert.equal(getThemeFloorTextureKey(theme), texKey, `${theme} must map to ${texKey}`);
     const tex = getVoxelTexture(texKey);
-    assert.ok(tex instanceof THREE.CanvasTexture, `${texKey} must be a THREE.CanvasTexture`);
-    assert.equal(getVoxelTexture(texKey), tex, `${texKey} must be singleton-cached`);
-
-    const grid = new Array(256).fill('');
-    const ctx = {
-      fillStyle: '#000000',
-      fillRect(rx, ry, rw, rh) {
-        const c0 = Math.max(0, Math.floor(rx));
-        const r0 = Math.max(0, Math.floor(ry));
-        const c1 = Math.min(16, Math.ceil(rx + rw));
-        const r1 = Math.min(16, Math.ceil(ry + rh));
-        for (let r = r0; r < r1; r++) {
-          for (let c = c0; c < c1; c++) {
-            grid[r * 16 + c] = String(this.fillStyle).toLowerCase();
-          }
-        }
-      }
-    };
-    drawPixelBlock(ctx, texKey);
-    assert.ok(grid.every((p) => p.length > 0), `${texKey} must paint all 256 texels`);
-    sigs.add(grid.join('|'));
+    assert.ok(tex instanceof THREE.CanvasTexture);
+    assert.equal(getVoxelTexture(texKey), tex, `${texKey} is made once`);
+    assert.equal(tex.magFilter, THREE.LinearFilter, 'a drawing stays smooth');
+    seen.add(tex);
   }
-  assert.equal(sigs.size, 4, 'All 4 App Gauntlet floor textures must be visually distinct');
+  assert.equal(seen.size, 4);
 });
 
-test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop Animations (Lonelyvision, Ajar, Humdinger, Wobbly Easel)', () => {
+test('App Gauntlet [2] 3D rooms, wave recipes & what moves in them (Lonelyvision, Ajar, Humdinger, Wobbly Easel)', () => {
   const scene = new THREE.Scene();
   const stageManager = {
     currentStage: 1,
@@ -5269,10 +5245,10 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   assert.equal(stageManager.laserHazards.length, 1, 'Video Studio must spawn 1 red skip-ad/buffering laser');
   assert.equal(queuedTotal, 16, 'Video Studio wave recipe must queue 16 enemies');
   arena.rebuildForStage();
-  assert.ok(arena.lonelyEye?.iris, 'Lonelyvision must build its one viewer');
+  const { pupil } = arena.place;
   stageManager.stageTime = 0.6;
   arena.update(0.2);
-  assert.notEqual(arena.lonelyEye.iris.position.x, 0, 'the viewer looks around');
+  assert.notEqual(pupil.position.x, 0, 'the viewer looks around');
 
   // 2. Stage 29: Browser Cache
   stageManager.loadStage(29);
@@ -5282,12 +5258,16 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   assert.equal(stageManager.platforms.length, 4, 'Ajar must feature 4 coloured tab platforms');
   assert.equal(queuedTotal, 16, 'Ajar wave recipe must queue 16 enemies');
   arena.rebuildForStage();
-  assert.equal(arena.lonelyEye, null, 'Lonelyvision prop ref must clear when rebuilding for Ajar');
-  assert.ok(arena.ajarDoor, 'Ajar must build the tab somebody left open');
-  const doorWas = arena.ajarDoor.hinge.rotation.y;
+  const { doors } = arena.place;
+  assert.equal(doors.length, 8, 'a corridor of doors');
+  const doorWas = doors[0].leaf.rotation.y;
   stageManager.stageTime = 0.8;
   arena.update(0.25);
-  assert.notEqual(arena.ajarDoor.hinge.rotation.y, doorWas, 'the open tab swings in the draught');
+  assert.notEqual(doors[0].leaf.rotation.y, doorWas, 'they move in the draught');
+  for (let t = 0; t < 12; t += 0.1) {
+    arena.stepPlace(0.1, t);
+    assert.ok(doors.every((d) => d.leaf.rotation.y < 0), 'and none of them ever closes');
+  }
 
   // 3. Stage 30: Music Player
   stageManager.loadStage(30);
@@ -5298,14 +5278,13 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   assert.equal(stageManager.movingPlatforms[0].axis, 'y');
   assert.equal(queuedTotal, 16, 'Humdinger wave recipe must queue 16 enemies');
   arena.rebuildForStage();
-  assert.equal(arena.ajarDoor, null, 'Ajar prop ref must clear when rebuilding for Humdinger');
-  assert.equal(arena.equalizerBars.length, 12, 'Humdinger 3D arena must build 12-bar live audio equalizer');
-  assert.ok(arena.vinylDisc, 'Humdinger 3D arena must build spinning vinyl turntable');
-  const prevVinylRot = arena.vinylDisc.rotation.y;
+  const { record, bars } = arena.place;
+  assert.equal(bars.length, 22, 'a row of crayons for an equalizer');
+  const was = [record.rotation.z, bars[0].position.y];
   stageManager.stageTime = 1.1;
   arena.update(0.25);
-  assert.notEqual(arena.vinylDisc.rotation.y, prevVinylRot, 'Humdinger vinyl turntable must spin during update');
-  assert.ok(arena.equalizerBars[0].barMesh.scale.y > 1.0, 'Humdinger 3D equalizer bars must bounce dynamically');
+  assert.notEqual(record.rotation.z, was[0], 'the record turns');
+  assert.notEqual(bars[0].position.y, was[1], 'and the crayons jump');
 
   // 4. Stage 31: Slide Deck
   stageManager.loadStage(31);
@@ -5315,13 +5294,12 @@ test('App Gauntlet [2] 3D Arenas, Monitor Backdrops, Wave Recipes & Live Prop An
   assert.equal(stageManager.platforms.length, 4, 'Slides must feature 4 presentation slide platforms');
   assert.equal(queuedTotal, 17, 'Slides wave recipe must queue 17 enemies');
   arena.rebuildForStage();
-  assert.equal(arena.vinylDisc, null, 'Humdinger prop ref must clear when rebuilding for Slides');
-  assert.ok(arena.wobblyEasel && arena.slidesChartBars[3].roof, 'an easel, and a chart that ends in a tower');
-  assert.equal(arena.slidesChartBars.length, 4, 'Slides 3D arena must build bar-chart columns');
-  const prevChartH = arena.slidesChartBars[0].bar.scale.y;
+  const { board, bubbles } = arena.place;
+  const lean = [board.rotation.z, bubbles[0].position.y];
   stageManager.stageTime = 0.7;
   arena.update(0.25);
-  assert.notEqual(arena.slidesChartBars[0].bar.scale.y, prevChartH, 'Slides 3D bar-chart columns must animate smoothly');
+  assert.notEqual(board.rotation.z, lean[0], 'the board wobbles on its short leg');
+  assert.notEqual(bubbles[0].position.y, lean[1], 'the water cooler bubbles');
 
   verifyDisposeHierarchy(arena.group, true);
 });
@@ -5344,7 +5322,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=16.6"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=16.7"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['doodle_lawn', 'pebble_wall', 'vault_drawers', 'ice_cube', 'singing_ice', 'sand_brick', 'sun_brick', 'clay_tile', 'window_pile', 'blank_canvas', 'sift_grass', 'sift_wood', 'siftite_ore', 'crate', 'drawing_desk']) {
@@ -5862,10 +5840,10 @@ test('fireworks Ground Crater Destruction 3D [4]: Ground fireworks slices genuin
   }
 });
 
-test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & the Skyscraper Plaza of Stage 32 build, animate, attribute hazards, and dispose cleanly', () => {
+test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & the launch tower of Stage 32 build, animate, attribute hazards, and dispose cleanly', () => {
   assert.equal(getThemeFloorTextureKey('drawing_vault'), 'vault_floor');
-  assert.equal(getThemeFloorTextureKey('rocket_corp_exterior'), 'rocket_plaza_asphalt', 'Outside Rocket Corp floor must use rocket_plaza_asphalt texture');
-  assert.equal(getVoxelTexture('rocket_plaza_asphalt').magFilter, THREE.NearestFilter, 'pixel blocks stay crisp');
+  assert.equal(getThemeFloorTextureKey('rocket_corp_exterior'), 'pad_floor');
+  assert.equal(getVoxelTexture('anvil_iron').magFilter, THREE.NearestFilter, 'iron stays crisp');
   assert.equal(getVoxelTexture('vault_drawers').magFilter, THREE.LinearFilter, 'drawn tiles are smooth');
   assert.ok(getVoxelTexture('vault_drawers').image.width > 16);
 
@@ -5950,17 +5928,14 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
   assert.equal(stageManager.exitDoor.y, -500, 'the door is at the top');
 
   arena.rebuildForStage();
-  assert.equal(arena.place, null, 'the vault is gone when Outside Rocket Corp is built');
-  assert.equal(arena.standNeck.visible, false, 'Outside Rocket Corp exterior plaza must hide desktop monitor stand neck');
-  assert.ok(arena.group.children.some((c) => c.name === 'rocketCorpExteriorTower'), 'Outside Rocket Corp 3D arena must build monolithic Rocket Corp HQ Skyscraper');
-  assert.ok(arena.group.children.some((c) => c.name === 'rocketCorpGatehouse'), 'Outside Rocket Corp 3D arena must build West Security Gatehouse & boom barrier');
-  assert.ok(arena.group.children.some((c) => c.name === 'rocketCorpArmoredVan'), 'Outside Rocket Corp 3D arena must build East Mercenary Armored Van');
-  assert.equal(arena.rocketExteriorSearchlights.length, 2, 'Outside Rocket Corp 3D arena must build 2 sweeping perimeter searchlights');
-
-  const prevBeamAngle = arena.rocketExteriorSearchlights[0].pivot.rotation.z;
+  assert.ok(!arena.place.locks, 'the vault is gone when Outside Rocket Corp is built');
+  assert.ok(!arena.group.getObjectByName('vaultDoor'));
+  const { beams, puffs } = arena.place;
+  const swept = [beams[0].rotation.z, puffs[0].position.x];
   stageManager.stageTime = 0.85;
   arena.update(0.25);
-  assert.notEqual(arena.rocketExteriorSearchlights[0].pivot.rotation.z, prevBeamAngle, 'Perimeter searchlight beams must sweep across the twilight sky');
+  assert.notEqual(beams[0].rotation.z, swept[0], 'the floodlights sweep');
+  assert.notEqual(puffs[0].position.x, swept[1], 'the rocket steams');
 
   // 3. Stage 30 Security Laser Gate lethal hit attribution
   const laserPlayer = new Player(260, 0);
@@ -5982,10 +5957,10 @@ test('Drawing Vault & Outside Rocket Corp 3D [5]: the round door of Stage 18 & t
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior precede Stage 25 Half-Drawn Village with drawn tiles, 3D shrines, live animations, fireworks trap blocks & clean disposal', () => {
+test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior precede Stage 25 Half-Drawn Village with drawn tiles, live rooms, fireworks trap blocks & clean disposal', () => {
   // 1. Verify the 7 tiles & theme floor keys
-  assert.equal(getThemeFloorTextureKey('ice_caves'), 'ice_cube', 'Ice Caves floor must use ice_cube texture');
-  assert.equal(getThemeFloorTextureKey('desert_pyramid'), 'sand_brick', 'Desert Pyramid floor must use sand_brick texture');
+  assert.equal(getThemeFloorTextureKey('ice_caves'), 'ice_floor');
+  assert.equal(getThemeFloorTextureKey('desert_pyramid'), 'sand_floor');
   const newTexKeys = ['ice_cube', 'singing_ice', 'snow_drift', 'sand_brick', 'sun_brick', 'clay_tile', 'blue_tile'];
   const sigs = new Set();
   for (const texKey of newTexKeys) {
@@ -6056,19 +6031,12 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.equal(stageManager.movingPlatforms[0].title, 'Drifting_Ice_Floe');
 
   arena.rebuildForStage();
-  assert.equal(arena.standNeck.visible, false, 'Ice Caves subterranean cavern must hide monitor stand neck');
-  assert.ok(arena.iceCavesCrystalShrine?.coreSpire, 'Ice Caves 3D arena must build central Blue Ice Crystal Spire');
-  assert.ok(arena.group.getObjectByName('iceCavesCeilingArches'), 'Ice Caves must build ceiling arches & hanging icicles');
-  assert.ok(arena.group.getObjectByName('iceCavesWestGlacier'), 'Ice Caves must build West Glacier');
-  assert.ok(arena.group.getObjectByName('iceCavesEastTunnel'), 'Ice Caves must build East Ice Tunnel');
-  assert.equal(arena.iceCavesFrostMotes.length, 16, 'Ice Caves must build 16 drifting frost motes');
-
-  const prevSpireRot = arena.iceCavesCrystalShrine.coreSpire.rotation.y;
-  const prevMoteY = arena.iceCavesFrostMotes[0].mesh.position.y;
+  const { head, notes } = arena.place;
+  const sung = [head.rotation.z, notes[0].position.y];
   stageManager.stageTime = 0.75;
   arena.update(0.25);
-  assert.notEqual(arena.iceCavesCrystalShrine.coreSpire.rotation.y, prevSpireRot, 'Blue Ice Crystal Spire must rotate during update');
-  assert.notEqual(arena.iceCavesFrostMotes[0].mesh.position.y, prevMoteY, 'Ice Caves frost motes must drift downward during update');
+  assert.notEqual(head.rotation.z, sung[0], 'the snowman nods along');
+  assert.notEqual(notes[0].position.y, sung[1], 'with the notes of the organ');
 
   // 3. Stage 24: Desert Pyramid Interior (immediately before Stage 25 Half-Drawn Village!)
   stageManager.loadStage(24);
@@ -6082,23 +6050,17 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.ok(DESERT_PYRAMID_TRAP_BLOCKS.some((b) => b.texKey === 'firework_box' && b.armedOnHit), 'Desert Pyramid must include a hit-ignitable fireworks trap block');
 
   arena.rebuildForStage();
-  assert.equal(arena.iceCavesCrystalShrine, null, 'Ice Caves crystal shrine ref must clear when rebuilding for Desert Pyramid');
-  assert.equal(arena.iceCavesFrostMotes.length, 0, 'Ice Caves frost motes must clear when rebuilding for Desert Pyramid');
-  assert.equal(arena.standNeck.visible, false, 'Desert Pyramid interior must hide monitor stand neck');
-  assert.ok(arena.group.getObjectByName('desertPyramidVaultWalls'), 'Desert Pyramid must build sloped inner sand_brick vault walls');
-  assert.ok(arena.group.getObjectByName('desertPyramidCenterSanctum'), 'Desert Pyramid must build the tile mosaic center sanctum');
-  assert.ok(arena.group.getObjectByName('desertPyramidBlueTile'), 'Desert Pyramid must include the iconic center blue tile');
-  assert.ok(arena.group.getObjectByName('desertPyramidTreasureVault'), 'Desert Pyramid must build West Treasure Vault');
-  assert.ok(arena.group.getObjectByName('desertPyramidSarcophagus'), 'Desert Pyramid must build East Pharaoh Sarcophagus');
-  assert.equal(arena.desertPyramidSunbeams.length, 3, 'Desert Pyramid must build 3 golden skylight sunbeams');
-  assert.ok(arena.desertPyramidFlames.length >= 6, 'Desert Pyramid must build flickering wall torches & brazier flames');
-
-  const prevBeamOpacity = arena.desertPyramidSunbeams[0].mat.opacity;
-  const prevFlameScaleY = arena.desertPyramidFlames[0].mesh.scale.y;
-  stageManager.stageTime = 0.9;
-  arena.update(0.25);
-  assert.notEqual(arena.desertPyramidSunbeams[0].mat.opacity, prevBeamOpacity, 'Desert Pyramid sunbeams must shimmer during update');
-  assert.notEqual(arena.desertPyramidFlames[0].mesh.scale.y, prevFlameScaleY, 'Desert Pyramid flames must flicker during update');
+  const { murals, flames } = arena.place;
+  const burning = flames[0].scale.y;
+  const shown = new Set();
+  for (let i = 0; i < 8; i++) {
+    stageManager.stageTime = 0.9 + i * 0.2;
+    arena.update(0.2);
+    for (const pair of murals) assert.equal(pair.filter((m) => m.visible).length, 1, 'one picture of each mural at a time');
+    shown.add(murals[0][0].visible);
+  }
+  assert.equal(shown.size, 2, 'the oldest animation runs');
+  assert.notEqual(flames[0].scale.y, burning, 'the torches flicker');
 
   // Verify Game3D spawns DESERT_PYRAMID_TRAP_BLOCKS in desert_pyramid theme
   const { game } = createHeadlessGame3DHarness('desert_pyramid');
@@ -6113,8 +6075,7 @@ test('Ice Caves & Desert Pyramid Interior 3D [6]: Stage 23 Ice Caves & Stage 24 
   assert.equal(stageManager.stageName, 'Half-Drawn Village');
   assert.equal(stageManager.theme, 'pencil_village');
   arena.rebuildForStage();
-  assert.equal(arena.desertPyramidSunbeams.length, 0, 'Desert Pyramid sunbeam refs must clear on rebuild');
-  assert.equal(arena.desertPyramidFlames.length, 0, 'Desert Pyramid flame refs must clear on rebuild');
+  assert.ok(!arena.place.flames, 'the torches are gone');
 
   verifyDisposeHierarchy(arena.group, true);
 });
@@ -6209,14 +6170,14 @@ test('The Spillover 3D [7]: Stage 26 builds the torn counter, falling digits, st
   assert.equal(stageManager.stageName, 'The Sift');
   assert.equal(stageManager.theme, 'the_sift');
   arena.rebuildForStage();
-  assert.equal(arena.place, null, 'nothing of the place is left');
+  assert.ok(!arena.place.zeros, 'nothing of the place is left');
 
   verifyDisposeHierarchy(arena.group, true);
 });
 
-test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Meadow, White Sift Trees, Sonorous Portal, Ichor Pools & Cascades, Blub Stack, Sift Blocks & disposes cleanly', () => {
+test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds the beach, its bell, Ichor Pools, Sift Blocks & disposes cleanly', () => {
   // 1. Verify The Sift's tiles & theme floor key
-  assert.equal(getThemeFloorTextureKey('the_sift'), 'sift_floor', 'the meadow from above');
+  assert.equal(getThemeFloorTextureKey('the_sift'), 'beach_floor');
   const siftTexKeys = ['sift_grass', 'sift_wood', 'siftite_ore', 'sift_ichor'];
   const sigs = new Set();
   for (const texKey of siftTexKeys) {
@@ -6294,20 +6255,14 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   // 3. Build 3D arena & verify landmarks + Ichor slabs + live animations
   arena.rebuildForStage();
   assert.equal(arena.standNeck.visible, false, 'The Sift dimension must hide desktop monitor stand neck');
-  assert.ok(arena.group.getObjectByName('siftSingersMeadow'), 'The Sift 3D arena must build Singer\'s Meadow hills & white Sift trees');
-  assert.ok(arena.group.getObjectByName('siftCarapaceFossils'), 'The Sift 3D arena must build Carapace fossil ribcage & spires');
-  assert.ok(arena.group.getObjectByName('siftIchorCascades'), 'The Sift 3D arena must build glowing Ichor cascades');
-  assert.ok(arena.group.getObjectByName('siftSonorousPortal'), 'The Sift 3D arena must build Ancient Sonorous Portal shrine');
+  const bell = arena.group.getObjectByName('siftBell');
+  assert.ok(bell, 'the bell in its gate');
   assert.ok(arena.group.getObjectByName('ichorHazardSlab'), 'The Sift floor pools must render as glowing ichorHazardSlab');
-  assert.equal(arena.siftBlubStack.length, 3, 'The Sift 3D arena must build 3 stacked Blub critters');
-  assert.equal(arena.siftTideSpores.length, 14, 'The Sift 3D arena must build 14 floating Tides spores');
-
-  const prevRingZ = arena.siftPortalShrine.portalRing.rotation.z;
-  const prevSporeX = arena.siftTideSpores[0].mesh.position.x;
+  const rung = [bell.rotation.z, arena.siftTideSpores[0].mesh.position.x];
   stageManager.stageTime = 0.85;
   arena.update(0.25);
-  assert.notEqual(arena.siftPortalShrine.portalRing.rotation.z, prevRingZ, 'Sonorous Portal ring must rotate during update');
-  assert.notEqual(arena.siftTideSpores[0].mesh.position.x, prevSporeX, 'Tides spores must drift during update');
+  assert.notEqual(bell.rotation.z, rung[0], 'it swings');
+  assert.notEqual(arena.siftTideSpores[0].mesh.position.x, rung[1], 'notes drift over the beach');
 
   // 4. Verify Game3D spawns THE_SIFT_SANCTUM_BLOCKS & attributes glowing Ichor hazard damage cleanly
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('the_sift');
@@ -6332,10 +6287,8 @@ test('The Sift 3D [8]: Stage 27 The Sift (Fourth Dimension) builds Singer\'s Mea
   assert.equal(stageManager.stageName, 'Video Studio');
   assert.equal(stageManager.theme, 'video_studio');
   arena.rebuildForStage();
-  assert.equal(arena.siftPortalShrine, null, 'Sift portal shrine ref must clear on rebuild');
-  assert.equal(arena.siftBlubStack.length, 0, 'Sift Blub stack must clear on rebuild');
+  assert.ok(!arena.group.getObjectByName('siftBell'));
   assert.equal(arena.siftTideSpores.length, 0, 'Sift Tides spores must clear on rebuild');
-  assert.equal(arena.siftIchorCascades.length, 0, 'Sift Ichor cascades must clear on rebuild');
 
   verifyDisposeHierarchy(arena.group, true);
 });
@@ -6693,7 +6646,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=16.6');
+  const game3dModule = await import('../3d/js/game3d.js?v=16.7');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6916,7 +6869,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
   Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
   const mesh = fake.stageToyMeshes3D.get(chime);
   const ud = mesh.userData;
-  assert.equal(ud.beacon.scale.y, 1, 'a ready console shows a full accent band');
+  const up = ud.beacon.position.y;
   assert.equal(ud.ring.visible, true, 'a ready console breathes a floor ring');
   assert.equal(ud.beaconMat.color.getHex(), 0x2dd4bf);
   assert.ok(ud.bell, 'the Tide Chime carries a bell');
@@ -6925,7 +6878,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
   mega.updateStageToys(0.09, null, [], null, fake.stageManager, 0); // mid-press
   Game3D.prototype.syncMega3DEntities.call(fake, 1 / 60);
   assert.ok(mesh.scale.y < 0.95, 'a struck console presses in');
-  assert.ok(ud.beacon.scale.y < 0.2, 'the accent band empties when the cooldown starts');
+  assert.ok(ud.beacon.position.y < up - 0.2, 'the button goes in and stays there for the cooldown');
   assert.equal(ud.ring.visible, false);
   assert.ok(particles.shockwaves.length > 0, 'the chime spawns shockwaves');
   assert.ok(fake.shockRings3D?.length >= particles.shockwaves.length, 'every 2D shockwave gets a 3D ring');
@@ -7011,7 +6964,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=3.1');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=3.2');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),

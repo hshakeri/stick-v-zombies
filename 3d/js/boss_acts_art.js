@@ -7,7 +7,7 @@
 // ============================================================================
 import { INK, PAPER, path, spark } from './door_motif.js?v=1.1';
 import { ACTS, STRIKE_RADIUS, bossActs } from './boss_acts.js?v=2.1';
-import { paintPlaceTile } from './place_tiles.js?v=1.3';
+import { paintPlaceTile } from './place_tiles.js?v=1.4';
 import { drawLesson } from './fight_questions.js?v=2.3';
 
 const stay = (x, y) => ({ x, y, scale: 1 });

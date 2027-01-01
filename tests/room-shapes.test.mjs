@@ -12,7 +12,7 @@ import { TIDE_LEVEL, inTide, tideHeight } from '../3d/js/shape_art.js?v=1.0';
 import { stageRules as R } from '../3d/js/stage_rules.js?v=2.0';
 import { STORY_BEATS } from '../3d/js/story.js?v=2.2';
 import { ROUTE } from '../3d/js/route.js?v=1.8';
-import { drawStoneStep, drawShapeBack, drawShapeWalls, drawTide } from '../2d/shapes2d.js?v=1.2';
+import { drawStoneStep, drawShapeBack, drawShapeWalls, drawTide } from '../2d/shapes2d.js?v=1.3';
 import { createCanvasMock } from './support/stub-dom.mjs';
 
 const sim = createFightSim({ dom: true });

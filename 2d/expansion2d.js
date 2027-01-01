@@ -16,7 +16,7 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=3.0';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=3.1';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.1';
 import { audio } from '../js/engine/audio.js?v=12.0';
 import { input } from '../js/engine/input.js?v=12.0';
@@ -80,7 +80,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=14.7';
+} from '../3d/js/gameplay_features.js?v=14.8';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -93,7 +93,7 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=14.1';
+} from './arenas2d.js?v=14.2';
 import {
   install2DBossAndWeaponRenderers
 } from './bosses2d.js?v=13.9';
@@ -124,14 +124,14 @@ import {
   syncComboLetterbox,
   mountComboCamToggle
 } from '../3d/js/combo_cam.js?v=3.3';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=12.5';
-import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.3';
-import { drawPlaceIcons2D, drawPlacePopups2D, isPlace } from './places2d.js?v=1.6';
-import { drawStatues } from './statues2d.js?v=1.1';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=12.6';
+import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.4';
+import { drawPlaceIcons2D, drawPlacePopups2D, isPlace } from './places2d.js?v=1.7';
+import { drawStatues } from './statues2d.js?v=1.2';
 import { finale } from '../3d/js/finale.js?v=1.1';
-import { dressVictory } from '../3d/js/ending.js?v=1.1';
-import { drawShapeBack, drawShapeWalls, drawTide } from './shapes2d.js?v=1.2';
-import { drawStageFloor2D } from './floors2d.js?v=1.4';
+import { dressVictory } from '../3d/js/ending.js?v=1.2';
+import { drawShapeBack, drawShapeWalls, drawTide } from './shapes2d.js?v=1.3';
+import { drawStageFloor2D } from './floors2d.js?v=1.5';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
@@ -142,12 +142,12 @@ import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=2.1';
 import { bossActs } from '../3d/js/boss_acts.js?v=2.1';
 import { GAP_FALL, installRoomShapes } from '../3d/js/room_shapes.js?v=1.2';
 import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=2.0';
-import { installDaily } from '../3d/js/daily_ui.js?v=2.0';
+import { installDaily } from '../3d/js/daily_ui.js?v=2.1';
 import { outline } from '../3d/js/outline.js?v=2.0';
 import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=2.0';
-import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.0';
+import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.1';
 import { forkTime, installForks } from '../3d/js/choices.js?v=2.1';
-import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=2.1';
+import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=2.2';
 import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=2.2';
 import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=2.2';
 import { noteBurn, withArena } from '../3d/js/world_play.js?v=2.3';
@@ -168,7 +168,7 @@ import {
   mountVibrationToggle
 } from '../3d/js/combat_juice.js?v=3.2';
 import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=2.6';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=3.2';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=3.3';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.6';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
@@ -178,8 +178,8 @@ import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountSto
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
-// Backgrounds in arenas2d.js that paint their own ground.
-const OWN_GROUND_THEMES_2D = new Set([
+// Rooms without the readout of the indoor stages in their floor.
+const NO_READOUT_2D = new Set([
   'dark_core', 'drawing_vault', 'hushabye_city', 'thyme_garden', 'ice_caves', 'desert_pyramid', 'pencil_village', 'spillover',
   'the_sift', 'video_studio', 'browser_cache', 'music_player', 'slides', 'rocket_corp_exterior', 'rocket_corp'
 ]);
@@ -727,22 +727,7 @@ export function install2DExpansion(game) {
     stageManager.signInk = null; // a place puts paper under the mission
     const handledCustom = drawExpandedStageBackground2D(stageManager, ctx, groundY, renderDepthPlanes);
     if (handledCustom) {
-      const suppressLegacyMotifs = isPlace(stageManager.theme) || stageManager.theme === 'dark_core' ||
-        stageManager.theme === 'ice_caves' ||
-        stageManager.theme === 'desert_pyramid' ||
-        stageManager.theme === 'the_sift' ||
-        stageManager.theme === 'video_studio' ||
-        stageManager.theme === 'browser_cache' ||
-        stageManager.theme === 'music_player' ||
-        stageManager.theme === 'slides' ||
-        stageManager.theme === 'rocket_corp_exterior';
-      if (!suppressLegacyMotifs) {
-        stageManager.drawEnvironmentMotifs(ctx, 0);
-      }
       stageManager.drawCampaignSignal(ctx, stageManager.bounds.minX, stageManager.bounds.minY);
-      if (!suppressLegacyMotifs) {
-        stageManager.drawEnvironmentMotifs(ctx, 1);
-      }
       return;
     }
 
@@ -773,9 +758,9 @@ export function install2DExpansion(game) {
     ctx.restore();
   };
 
-  // The ground is part of the landscape. What is left are two floors, and the readout of the indoor stages.
+  // The ground comes with the room. What is left is the readout of the indoor stages.
   stageManager.drawFloor = (ctx, groundY) => {
-    if (OWN_GROUND_THEMES_2D.has(stageManager.theme) || isOpenEdgeTheme(stageManager.theme)) return;
+    if (NO_READOUT_2D.has(stageManager.theme) || isOpenEdgeTheme(stageManager.theme)) return;
     drawStageFloor2D(stageManager, ctx, groundY, stageManager.viewX0, stageManager.viewX1);
   };
 

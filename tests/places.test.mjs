@@ -1,4 +1,4 @@
-// Our own places: the rooms of stages 1 to 9 and 11 to 17, The Drawing Vault, The Back Cover, The Updraft, Hushabye
+// Every stage is a place of ours: the rooms of stages 1 to 17, 23, 24 and 27 to 34, The Drawing Vault, The Back Cover, The Updraft, Hushabye
 // City, Thyme Garden, the Half-Drawn Village and The Spillover, and the building blocks.
 // One pen draws them for both editions.
 import test from 'node:test';
@@ -9,15 +9,15 @@ import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 installStubDom();
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
 const THREE = await import('../3d/lib/three.module.min.js');
-const { drawPlaceIcons2D, drawPlacePlatform2D, drawPlacePopups2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS, placeMotes } = await import('../2d/places2d.js?v=1.6');
-const { getDepthProfile2D } = await import('../2d/depth2d.js?v=12.5');
-const { bursts, isLooseFile, isPlaceTile, opens, paintPlaceTile, PLACE_PALETTES } = await import('../3d/js/place_tiles.js?v=1.3');
-const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=1.7');
-const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.3');
-const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.5');
-const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.8');
+const { drawPlaceIcons2D, drawPlacePlatform2D, drawPlacePopups2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS, placeMotes } = await import('../2d/places2d.js?v=1.7');
+const { getDepthProfile2D } = await import('../2d/depth2d.js?v=12.6');
+const { bursts, isLooseFile, isPlaceTile, opens, paintPlaceTile, PLACE_PALETTES } = await import('../3d/js/place_tiles.js?v=1.4');
+const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=1.8');
+const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.4');
+const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.6');
+const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.9');
 const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.4');
-const { village } = await import('../3d/js/place_props.js?v=1.2');
+const { village } = await import('../3d/js/place_props.js?v=1.3');
 const { stageRules } = await import('../3d/js/stage_rules.js?v=2.0');
 const { ROUTE } = await import('../3d/js/route.js?v=1.8');
 const { waves } = await import('../js/systems/waves.js?v=12.0');
@@ -25,6 +25,7 @@ const { StageManager } = await import('../js/systems/stages.js?v=12.0');
 
 const ROOMS = [[1, 'desktop'], [2, 'animate'], [3, 'downloads'], [4, 'firewall'], [5, 'bsod'], [6, 'recycle'], [7, 'lava_core'], [8, 'terminal'], [9, 'virabot'],
   [11, 'command_realm'], [12, 'browser_glitch'], [13, 'cloud_cache'], [14, 'root_gateway'], [15, 'film_set'], [16, 'cat_archive'], [17, 'lucky_orb']];
+const LATE = [[10, 'dark_core'], [23, 'ice_caves'], [24, 'desert_pyramid'], [27, 'the_sift'], [28, 'video_studio'], [29, 'browser_cache'], [30, 'music_player'], [31, 'slides'], [32, 'rocket_corp_exterior'], [33, 'rocket_corp'], [34, 'zero_day']];
 const PLACES = [[18, 'drawing_vault'], [19, 'back_cover'], [20, 'updraft'], [21, 'hushabye_city'], [22, 'thyme_garden'], [25, 'pencil_village'], [26, 'spillover']];
 
 /** A canvas that counts: what it was asked to draw, and whether it was left as it was. */
@@ -42,7 +43,7 @@ function notebook() {
 const stages = (theme, more = {}) => ({ theme, stageTime: 3.4, currentStage: 18, bounds: { minX: -1100, maxX: 1100, minY: -700 }, lavaHazards: [], ...more });
 
 test('Places: each room draws, signs itself and leaves the canvas as it was, wherever the camera is', () => {
-  for (const [stage, theme] of [...ROOMS, ...PLACES]) {
+  for (const [stage, theme] of [...ROOMS, ...LATE, ...PLACES]) {
     for (const [viewX0, viewX1] of [[-1500, -400], [-600, 600], [400, 1500], [undefined, undefined]]) {
       const { ctx, seen } = notebook();
       let skies = 0;
@@ -55,18 +56,31 @@ test('Places: each room draws, signs itself and leaves the canvas as it was, whe
       assert.ok(seen.ops.length > 24, `${theme} at ${viewX0}: ${seen.ops.length} shapes`);
       assert.ok(seen.texts.some((t) => t.includes('://')), `${theme} signs its room`);
     }
-    if (stage < 18) {
+    if (LATE.some(([n]) => n === stage)) assert.ok(ROUTE[stage - 1].name);
+    else if (stage < 18) {
       const sm = new StageManager();
       sm.loadStage(stage);
       assert.equal(sm.theme, theme, `stage ${stage}`);
     } else if (theme === 'pencil_village') assert.equal(ROUTE[stage - 1].name, 'Half-Drawn Village');
     else assert.equal(ROUTE[stage - 1].name.replace(/^The /, '').toLowerCase().replaceAll(' ', '_'), theme);
   }
-  assert.equal(drawPlaceRoom2D(notebook().ctx, stages('zero_day'), 0, () => {}), false);
+  assert.equal(drawPlaceRoom2D(notebook().ctx, stages('nowhere'), 0, () => {}), false);
+});
+
+test('Places: every stage of the campaign is one', () => {
+  const sm = new StageManager();
+  const director = { spawnQueue: [], generateWaveQueue() {}, queueWaveRecipe() {}, spawnZombie() {}, update() {} };
+  extendCampaignFor3D(sm, director);
+  const themes = new Map([...ROOMS, ...LATE, ...PLACES]);
+  for (let stage = 1; stage <= 34; stage++) {
+    sm.loadStage(stage);
+    assert.ok(isPlace(sm.theme) && PLACE_LOOKS[sm.theme], `stage ${stage}: ${sm.theme}`);
+    assert.equal(sm.theme, themes.get(stage));
+  }
 });
 
 test('Places: only what the camera sees is drawn', () => {
-  for (const [, theme] of [...ROOMS, ...PLACES]) {
+  for (const [, theme] of [...ROOMS, ...LATE, ...PLACES]) {
     const near = notebook();
     const all = notebook();
     drawPlaceRoom2D(near.ctx, stages(theme, { viewX0: -200, viewX1: 200 }), 0, () => {});
@@ -76,7 +90,8 @@ test('Places: only what the camera sees is drawn', () => {
 });
 
 test('Places: platforms, craters, distance and wall screens exist for all of them', () => {
-  for (const [stage, theme] of [...ROOMS, ...PLACES]) {
+  for (const [stage, theme] of [...ROOMS, ...LATE, ...PLACES]) {
+    const walled = !PLACES.some(([n]) => n === stage);
     assert.ok(isPlace(theme));
     for (const axis of [undefined, 'x']) {
       const { ctx, seen } = notebook();
@@ -85,12 +100,12 @@ test('Places: platforms, craters, distance and wall screens exist for all of the
       assert.ok(seen.ops.length >= 3);
     }
     assert.ok(PLACE_CRATERS[theme].lipCol);
-    if (stage < 18) assert.match(placeMotes(theme), /^#[0-9a-f]{6}$/, 'its walls hide the distance; the motes take its light');
-    else assert.notEqual(getDepthProfile2D(theme), getDepthProfile2D('zero_day'));
+    if (walled) assert.match(placeMotes(theme), /^#[0-9a-f]{6}$/, 'its walls hide the distance; the motes take its light');
+    else assert.notEqual(getDepthProfile2D(theme), getDepthProfile2D('nowhere'));
     const { ctx, seen } = notebook();
     getStoryMonitor(theme).paint(ctx, 1024, 440);
     assert.equal(seen.depth, 0, `${theme}: the wall leaves the canvas as it was`);
-    assert.ok(seen.ops.length > (stage < 18 ? 3 : 30), `${theme}: ${seen.ops.length} shapes on the wall`); // the rooms stamp whole sheets
+    assert.ok(seen.ops.length > (walled ? 3 : 30), `${theme}: ${seen.ops.length} shapes on the wall`); // the rooms stamp whole sheets
   }
 });
 
@@ -107,8 +122,8 @@ test('Places: cards and windows on the wall are ink on paper, and the cards stay
     assert.equal(drawPlacePopups2D(ctx, theme, sm.errorPopups), true);
     assert.equal(seen.depth, 0);
   }
-  assert.equal(drawPlaceIcons2D(notebook().ctx, 'zero_day', []), false);
-  assert.equal(drawPlacePopups2D(notebook().ctx, 'zero_day', []), false);
+  assert.equal(drawPlaceIcons2D(notebook().ctx, 'nowhere', []), false);
+  assert.equal(drawPlacePopups2D(notebook().ctx, 'nowhere', []), false);
 });
 
 test('Place tiles: every tile covers its square and none looks like another', () => {
@@ -249,8 +264,8 @@ test('Places in 3D: nothing below head height stands where the fighters go, and 
   const scene = new THREE.Scene();
   const arena = new Arena3DBuilder(scene, stageManager);
   const box = new THREE.Box3();
-  for (const [stage, theme] of [...ROOMS, ...PLACES]) {
-    if (stage < 18) Object.assign(stageManager, { currentStage: stage, theme });
+  for (const [stage, theme] of [...ROOMS, ...LATE, ...PLACES]) {
+    if (stage < 18 || stage === 34) Object.assign(stageManager, { currentStage: stage, theme });
     else stageManager.loadStage(stage);
     assert.equal(stageManager.theme, theme);
     const empty = new THREE.Group();
@@ -269,13 +284,16 @@ test('Places in 3D: nothing below head height stands where the fighters go, and 
       const atTheEdge = Math.min(Math.abs(box.min.x), Math.abs(box.max.x)) > 27.5; // flags and ribbons mark where the ground stops
       if (box.min.y < 2.4 && box.max.y > 0 && !atTheEdge) assert.ok(box.max.z <= -10.6, `${theme}: something reaches z ${box.max.z.toFixed(2)} at height ${box.min.y.toFixed(2)}`);
     });
-    assert.ok(count > (stage < 18 ? 12 : 25) && count < 420, // most of a room is fused into a few
+    assert.ok(count > (PLACES.some(([n]) => n === stage) ? 25 : 12) && count < 420, // most of a room is fused into a few
       `${theme}: ${count} meshes`);
     for (let i = 0; i < 40; i++) { stageManager.stageTime = i * 0.37; arena.stepPlace(0.05, stageManager.stageTime); }
     empty.traverse((o) => assert.ok(Number.isFinite(o.position.x + o.position.y + o.rotation.z + o.scale.y), `${theme} keeps its numbers`));
   }
-  assert.equal(arena.buildPlace('zero_day'), false);
+  assert.equal(arena.buildPlace('nowhere'), false);
   stageManager.loadStage(23);
   arena.rebuildForStage();
-  assert.equal(arena.place, null);
+  const ice = arena.place;
+  stageManager.loadStage(24);
+  arena.rebuildForStage();
+  assert.ok(ice.notes && !arena.place.notes, 'the next room knows nothing of the last');
 });

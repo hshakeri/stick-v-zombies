@@ -1,7 +1,8 @@
 // The things that stand in the rooms of the last chapter, stages 29 to 34, and the fronts
 // of their platforms. See room_props_c.js.
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
-import { TAU, TOP, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.0';
+import { drawAjar, drawWordmark } from './our_apps.js?v=1.6';
+import { TAU, TOP, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.1';
 
 // --- 29 Browser Cache: a hotel where no door quite closes ----------------------------------------------
 /** One of its doors, 128 x 250. `gap` 0 to 1 is how far it stands open; `eyes` look out of it. */
@@ -15,6 +16,12 @@ export function drawHotelDoor(c, color, dark, plate, gap = 0.3, eyes = false) {
   disc(c, 62 - w * 0.88, -118, 6.5, '#ffd23e', 3);
   rect(c, -34, -304, 68, 30, '#fff6dc', 3.6, INK, 6);
   word(c, plate, 0, -288, comic(plate.length > 4 ? 12 : 17), INK);
+}
+/** The sign of the house: a folder whose door never shuts, and the name. */
+export function drawHotelSign(c, swing = 0.6, t = 0) {
+  drawAjar(c, 0, 0, 200, swing, t);
+  rect(c, -92, 88, 184, 44, '#fff6dc', 4, INK, 8);
+  drawWordmark(c, 29, -66, 109, 36, INK);
 }
 /** The light that falls out of an open door onto the carpet. */
 export const drawDoorLight = (c, gap) => poly(c, [-60, 0, -60 + gap * 70, 0, -20 + gap * 20, 34, -150, 34], 'rgba(255, 240, 184, 0.5)');
@@ -92,6 +99,11 @@ export function drawHumSpeaker(c, beat = 0, flip = false) {
   disc(c, flip ? -5 : 5, -160, 8 + beat * 4, '#3a2a5c', 3.4);
   for (const d of [-1, 1]) poly(c, [d * 64, -258, d * 40, -258, d * 58, -292], '#7a4fc0', 4.4);
 }
+export function drawJukeSign(c) {
+  rect(c, -150, -27, 300, 54, '#5a2f8f', 5, INK, 27);
+  rect(c, -143, -20, 286, 40, null, 3, '#ffd166', 20);
+  drawWordmark(c, 30, -124, 0, 38, '#fff0c8');
+}
 /** A wax crayon for a bar of the equalizer, h high, its point up. */
 export function drawCrayonBar(c, h, color, light) {
   poly(c, [-17, 6, -17, -h + 20, -6, -h, 6, -h, 17, -h + 20, 17, 6], color, 3.6);
@@ -134,6 +146,7 @@ export function drawBoard(c, tilt = 0, legs = true) {
     rect(c, -304, -158, 608, 18, '#ffb02e', 3.4, INK, 6);
     word(c, 'HOW TO DEFEAT ZOMBIES', -278, -112, comic(25), '#3a3f5c', 'left');
     line(c, [-278, -92, 96, -90], '#ff7a6b', 5);
+    drawWordmark(c, 31, 92, -112, 26, '#8a6a3c');
     POINTS.forEach((p, i) => word(c, p, -270, -58 + i * 42, comic(19), '#5d5a73', 'left'));
     // a graph, by somebody who believes in it
     line(c, [76, -66, 76, 104, 276, 104], '#3a3f5c', 5);

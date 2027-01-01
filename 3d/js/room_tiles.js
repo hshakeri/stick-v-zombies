@@ -1,9 +1,87 @@
-// The ground of the rooms of stages 1 to 17 seen from above, and what lies under it, on a
+// The ground of the rooms seen from above, and what lies under it, on a
 // 64 x 64 field (two units of the 3D arena). place_tiles.js adds them to its own. Red
 // warning rings are drawn over the floors, so these stay quiet and never red.
 import { INK, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 
 const FLOORS = Object.freeze({
+  jetty_floor(c) {
+    rect(c, 0, 0, 64, 64, '#cf9a63');
+    for (const [x, tone] of [[0, '#dcaa74'], [16, '#d39f68'], [32, '#dcaa74'], [48, '#cc965e']]) {
+      rect(c, x + 1, 0, 14, 64, tone);
+      line(c, [x + 5, 10 + x * 0.4, x + 7, 34 + x * 0.4], '#bd8850', 1.6);
+      for (const y of [5, 59]) disc(c, x + 8, y, 1.5, '#8a5a34');
+    }
+    for (const x of [0, 16, 32, 48]) line(c, [x, 0, x, 64], '#9c6c3c', 1.8);
+  },
+  ice_floor(c) {
+    rect(c, 0, 0, 64, 64, '#bfe6f7');
+    poly(c, [0, 0, 34, 0, 20, 26, 0, 20], '#cdeefa');
+    poly(c, [64, 30, 64, 64, 30, 64, 40, 40], '#cdeefa');
+    line(c, [34, 0, 20, 26, 40, 40, 30, 64], '#eefaff', 2);
+    line(c, [20, 26, 0, 20], '#eefaff', 2);
+    line(c, [40, 40, 64, 30], '#eefaff', 2);
+    for (const [x, y, r] of [[50, 12, 2.6], [56, 18, 1.6], [10, 46, 2.4], [15, 52, 1.5]]) disc(c, x, y, r, '#eefaff');
+  },
+  sand_floor(c) {
+    rect(c, 0, 0, 64, 64, '#f3c979');
+    for (const y of [10, 26, 42, 58]) shape(c, `M0 ${y} q8 -5 16 0 t16 0 t16 0 t16 0`, null, 1.8, '#dfae5e');
+    for (let i = 0; i < 9; i++) disc(c, chance(i, 3) * 62 + 1, chance(i, 9) * 62 + 1, 1.2, '#cfa35a');
+  },
+  beach_floor(c) {
+    rect(c, 0, 0, 64, 64, '#ffd9a2');
+    for (const r of [10, 18, 26]) disc(c, 32, 32, r, null, 1.8, '#f2be84');
+    for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) for (const r of [8, 15]) disc(c, x, y, r, null, 1.8, '#f2be84');
+    disc(c, 32, 32, 3, '#f2be84');
+  },
+  cinema_floor(c) {
+    rect(c, 0, 0, 64, 64, '#9a7cb8');
+    poly(c, [32, 4, 60, 32, 32, 60, 4, 32], '#a88bc6', 1.8, '#8468a4');
+    poly(c, [32, 20, 44, 32, 32, 44, 20, 32], '#9374b2');
+    for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64], [32, 32]]) disc(c, x, y, 3.4, '#e6c48a');
+  },
+  hotel_floor(c) {
+    rect(c, 0, 0, 64, 64, '#8796cf');
+    for (const [x, y] of [[0, 32], [32, 32], [64, 32], [16, 0], [48, 0], [16, 64], [48, 64]]) {
+      shape(c, `M${x - 16} ${y + 14} a16 16 0 0 1 32 0`, '#92a1d8', 1.8, '#c9b98a');
+      disc(c, x, y + 10, 2.4, '#c9b98a');
+    }
+  },
+  dance_floor(c) {
+    rect(c, 0, 0, 64, 64, '#8f72bf');
+    for (const [x, y, tone] of [[0, 0, '#e6b7d2'], [32, 0, '#a98fd6'], [0, 32, '#a98fd6'], [32, 32, '#a9d6de']]) {
+      rect(c, x + 2, y + 2, 28, 28, tone, 0, INK, 4);
+      rect(c, x + 5, y + 5, 22, 3, 'rgba(255, 255, 255, 0.45)', 0, INK, 1.5);
+    }
+  },
+  office_floor(c) {
+    rect(c, 0, 0, 64, 64, '#b3a0c0');
+    rect(c, 0, 0, 32, 32, '#bfaecb');
+    rect(c, 32, 32, 32, 32, '#bfaecb');
+    for (const [x, y] of [[8, 10], [20, 22], [40, 44], [52, 54], [42, 10], [54, 20], [10, 42], [22, 54]]) line(c, [x, y, x + 7, y], '#a08cb0', 2.4);
+  },
+  pad_floor(c) {
+    rect(c, 0, 0, 64, 64, '#a290b4');
+    rect(c, 2, 2, 60, 60, '#ad9cbe', 2, '#8a789e', 4);
+    for (const x of [9, 55]) for (const y of [9, 55]) disc(c, x, y, 2.6, '#8a789e');
+    for (let i = 0; i < 3; i++) poly(c, [18 + i * 11, 40, 24 + i * 11, 40, 32 + i * 11, 24, 26 + i * 11, 24], '#d9bd72');
+  },
+  lab_tiles(c) {
+    rect(c, 0, 0, 64, 64, '#c9d5e4');
+    for (const [x, y, tone] of [[0, 0, '#e6edf6'], [32, 0, '#dbe4ef'], [0, 32, '#dbe4ef'], [32, 32, '#e6edf6']]) {
+      rect(c, x + 1, y + 1, 30, 30, tone, 0, INK, 2);
+      line(c, [x + 6, y + 8, x + 16, y + 7], '#f6fafe', 2.4);
+    }
+    poly(c, [32, 26, 38, 32, 32, 38, 26, 32], '#f0a878');
+  },
+  mat_floor(c) {
+    rect(c, 0, 0, 64, 64, '#3f9a8b');
+    for (const v of [16, 32, 48]) {
+      line(c, [v, 0, v, 64], '#4aa898', 1.4);
+      line(c, [0, v, 64, v], '#4aa898', 1.4);
+    }
+    line(c, [0, 0, 0, 64], '#a4ead8', 2.6);
+    line(c, [0, 0, 64, 0], '#a4ead8', 2.6);
+  },
   taskbar_floor(c) {
     rect(c, 0, 0, 64, 64, '#5c9bcb');
     rect(c, 5, 5, 54, 54, '#69a7d5', 2, '#4d8bbb', 9);
@@ -143,6 +221,17 @@ const under = (joint, one, two, shapeOf) => (c) => {
   if (shapeOf === 'lump') for (let i = 0; i < 9; i++) disc(c, (i % 3) * 22 + 10, Math.floor(i / 3) * 21 + 11, 10 + (i % 2) * 2, i % 2 ? one : two, 1.6, joint, 9);
 };
 const UNDER = Object.freeze({
+  dark_core_under: under('#1f3f8f', '#2f5fc4', '#3f6fd0', 'lump'),
+  ice_caves_under: under('#5fa9d6', '#8fcbea', '#aee0f7', 'lump'),
+  desert_pyramid_under: under('#a87a42', '#dfbd7a', '#edd29a', 'brick'),
+  the_sift_under: under('#c08a62', '#e0ac80', '#f2c79c', 'plank'),
+  video_studio_under: under('#3a2450', '#5a3a6c', '#6a4a80', 'window'),
+  browser_cache_under: under('#2c3e6c', '#4f68a4', '#5f7ab8', 'window'),
+  music_player_under: under('#3a2468', '#6a48a4', '#7c58b8', 'lump'),
+  slides_under: under('#6f5c7c', '#927ea0', '#a592b2', 'window'),
+  rocket_corp_exterior_under: under('#4f3c66', '#735c8e', '#82699e', 'plank'),
+  rocket_corp_under: under('#70819a', '#9aabc2', '#aebdd2', 'brick'),
+  zero_day_under: under('#164a44', '#226a5e', '#2c7c6e', 'brick'),
   desktop_under: under('#24476e', '#2f6394', '#3f7fb5', 'window'),
   animate_under: under('#4a3c5e', '#7fb2e8', '#f2cc5c', 'plank'),
   downloads_under: under('#1f4a54', '#2f6570', '#3d7a84', 'plank'),
@@ -173,6 +262,22 @@ const panel = (base, field, light) => (c) => {
   rect(c, 9, 52, 46, 3, base, 0, INK, 1.5);
 };
 const PANELS = Object.freeze({
+  dark_core_panel: panel('#c9b893', '#e6d9bd', '#fffaf0'),
+  dark_core_moving: panel('#b87f45', '#d99f5f', '#ffd9a0'),
+  ice_caves_panel: panel('#5aa9dc', '#7fc4ee', '#cdeeff'),
+  ice_caves_moving: panel('#3a80c4', '#4f9fe0', '#a9dcf7'),
+  desert_pyramid_panel: panel('#b5813f', '#d3a258', '#f6e0ae'),
+  the_sift_panel: panel('#96583f', '#b8785a', '#e8ac8c'),
+  the_sift_moving: panel('#2f8a80', '#4fb0a2', '#a6ecdf'),
+  video_studio_panel: panel('#b9a9dd', '#d6caf0', '#f6f0ff'),
+  browser_cache_panel: panel('#6a4028', '#8f5f3f', '#c99a6c'),
+  browser_cache_moving: panel('#8f2f38', '#b0463f', '#e88f86'),
+  music_player_panel: panel('#3a2a5c', '#4d3a78', '#7f68b4'),
+  slides_panel: panel('#4f86ab', '#6fa9cf', '#b4dcf2'),
+  slides_moving: panel('#cf8a1c', '#f0a42c', '#ffd98a'),
+  rocket_corp_exterior_panel: panel('#574878', '#6a5a8c', '#9a88c0'),
+  rocket_corp_panel: panel('#d9683a', '#f0834c', '#ffc09a'),
+  zero_day_panel: panel('#174c57', '#1f5f6c', '#57b0b4'),
   desktop_panel: panel('#5c8fbb', '#6fa5d1', '#a9d3f2'),
   animate_panel: panel('#3a3752', '#4b4868', '#6d6990'),
   downloads_panel: panel('#a8783f', '#bf8c4e', '#e0b578'),

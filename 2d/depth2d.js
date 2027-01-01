@@ -12,10 +12,7 @@
 // ============================================================================
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
-import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.6';
-import { APPS } from '../3d/js/our_apps.js?v=1.5';
-
-const AJAR_TABS = APPS[29].accents;
+import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.7';
 
 export const DEPTH_PARALLAX = Object.freeze({
   FAR: 0.28,
@@ -25,107 +22,15 @@ export const DEPTH_PARALLAX = Object.freeze({
   FOREGROUND: 1.28
 });
 
-const THEME_DEPTH_PROFILES = Object.freeze({
-  ...PLACE_DISTANCES,
-  dark_core: {
-    farTint: '#7dd3fc',
-    midTint: '#38bdf8',
-    hazeTop: 'rgba(12, 74, 110, 0)',
-    hazeMid: 'rgba(56, 189, 248, 0.16)',
-    hazeBottom: 'rgba(186, 230, 253, 0.28)',
-    bokehTint: '#e0f2fe',
-    motif: 'ava8_lake'
-  },
-  ice_caves: {
-    farTint: '#7dd3fc',
-    midTint: '#38bdf8',
-    hazeTop: 'rgba(4, 18, 36, 0)',
-    hazeMid: 'rgba(14, 116, 144, 0.20)',
-    hazeBottom: 'rgba(56, 189, 248, 0.24)',
-    bokehTint: '#e0f2fe',
-    motif: 'ice_cavern'
-  },
-  desert_pyramid: {
-    farTint: '#fbbf24',
-    midTint: '#c25925',
-    hazeTop: 'rgba(28, 16, 6, 0)',
-    hazeMid: 'rgba(120, 62, 18, 0.22)',
-    hazeBottom: 'rgba(180, 108, 38, 0.26)',
-    bokehTint: '#fde68a',
-    motif: 'pyramid_chambers'
-  },
-  the_sift: {
-    farTint: '#2dd4bf',
-    midTint: '#f472b6',
-    hazeTop: 'rgba(6, 38, 45, 0)',
-    hazeMid: 'rgba(13, 79, 92, 0.20)',
-    hazeBottom: 'rgba(244, 114, 182, 0.16)',
-    bokehTint: '#5eead4',
-    motif: 'sift_meadow'
-  },
-  video_studio: {
-    farTint: '#6f58b8',
-    midTint: '#b9a5ff',
-    hazeTop: 'rgba(23, 18, 42, 0)',
-    hazeMid: 'rgba(74, 61, 120, 0.18)',
-    hazeBottom: 'rgba(36, 28, 64, 0.30)',
-    bokehTint: '#ffb3c4',
-    motif: 'video_cards'
-  },
-  browser_cache: {
-    farTint: '#4a86ff',
-    midTint: '#ffc24a',
-    hazeTop: 'rgba(21, 32, 56, 0)',
-    hazeMid: 'rgba(30, 58, 138, 0.14)',
-    hazeBottom: 'rgba(23, 37, 84, 0.24)',
-    bokehTint: '#ffe28c',
-    motif: 'browser_tabs'
-  },
-  music_player: {
-    farTint: '#5b3bb0',
-    midTint: '#8f63ff',
-    hazeTop: 'rgba(18, 10, 34, 0)',
-    hazeMid: 'rgba(67, 48, 122, 0.20)',
-    hazeBottom: 'rgba(31, 20, 56, 0.32)',
-    bokehTint: '#ffd166',
-    motif: 'equalizer'
-  },
-  slides: {
-    farTint: '#ffc24a',
-    midTint: '#c98a4a',
-    hazeTop: 'rgba(236, 228, 210, 0)',
-    hazeMid: 'rgba(254, 243, 199, 0.14)',
-    hazeBottom: 'rgba(226, 232, 240, 0.22)',
-    bokehTint: '#fde08a',
-    motif: 'slides_deck'
-  },
-  rocket_corp_exterior: {
-    farTint: '#ff6b00',
-    midTint: '#38bdf8',
-    hazeTop: 'rgba(15, 23, 42, 0)',
-    hazeMid: 'rgba(51, 35, 68, 0.22)',
-    hazeBottom: 'rgba(30, 41, 59, 0.32)',
-    bokehTint: '#fb923c',
-    motif: 'rocket_skyline'
-  },
-  rocket_corp: {
-    farTint: '#64748b',
-    midTint: '#38bdf8',
-    hazeTop: 'rgba(15, 23, 42, 0)',
-    hazeMid: 'rgba(30, 41, 59, 0.24)',
-    hazeBottom: 'rgba(15, 23, 42, 0.38)',
-    bokehTint: '#38bdf8',
-    motif: 'facility'
-  },
-  zero_day: {
-    farTint: '#67e8f9',
-    midTint: '#22d3ee',
-    hazeTop: 'rgba(7, 10, 18, 0)',
-    hazeMid: 'rgba(8, 145, 178, 0.14)',
-    hazeBottom: 'rgba(6, 78, 99, 0.28)',
-    bokehTint: '#a5f3fc',
-    motif: 'towers'
-  }
+// Rooms with a wall hide the distance; only the haze and the motes of this one show there.
+const INDOORS = Object.freeze({
+  farTint: '#67e8f9',
+  midTint: '#22d3ee',
+  hazeTop: 'rgba(7, 10, 18, 0)',
+  hazeMid: 'rgba(8, 145, 178, 0.14)',
+  hazeBottom: 'rgba(6, 78, 99, 0.28)',
+  bokehTint: '#a5f3fc',
+  motif: 'towers'
 });
 
 // World-space span covered by cached depth buffers
@@ -146,7 +51,7 @@ const FOREGROUND_MOTES = Object.freeze(
 );
 
 export function getDepthProfile2D(theme) {
-  return THEME_DEPTH_PROFILES[theme] || THEME_DEPTH_PROFILES.zero_day;
+  return PLACE_DISTANCES[theme] || INDOORS;
 }
 
 function defaultBufferFactory(width, height) {
@@ -179,154 +84,6 @@ function paintDepthMotifSilhouettes(ctx, motif, profile, stageSeed, isMidLayer) 
 
     if (drawPlaceDistance(ctx, motif, cx, groundLocalY, w, h, i, isMidLayer)) {
       // drawn
-    } else if (motif === 'sift_meadow') {
-      // Distant blurred Singer's Meadow pink/coral hills, tall white-barked Sift trees & Charoite spires
-      const hillW = Math.round(w * 1.15);
-      const hillH = Math.round(h * 0.52);
-      ctx.fillStyle = isMidLayer ? '#2e2438' : '#1b2838';
-      ctx.fillRect(cx - hillW * 0.5, groundLocalY - hillH, hillW, hillH + 40);
-      // Pink & coral infrared meadow turf crest
-      ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#fb923c';
-      ctx.fillRect(cx - hillW * 0.5, groundLocalY - hillH, hillW, 18);
-      if (i % 2 === 0) {
-        // Distant pale white-barked Sift tree with blossom canopy
-        const trunkH = 68 + (hash % 42);
-        const treeX = cx + ((hash % 40) - 20);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(treeX - 10, groundLocalY - hillH - trunkH, 20, trunkH);
-        ctx.fillStyle = isMidLayer ? '#f472b6' : '#fb923c';
-        ctx.fillRect(treeX - 46, groundLocalY - hillH - trunkH - 36, 92, 42);
-        ctx.fillStyle = '#f9a8d4';
-        ctx.fillRect(treeX - 28, groundLocalY - hillH - trunkH - 58, 56, 26);
-      } else {
-        // Distant glowing Siftite / Charoite crystal spire
-        const spireH = 54 + (hash % 50);
-        ctx.fillStyle = tint;
-        ctx.fillRect(cx - 12, groundLocalY - hillH - spireH, 24, spireH);
-      }
-    } else if (motif === 'ava8_lake') {
-      // Distant blurred Outernet mountain peaks, bay bluffs & secondary misty waterfalls
-      ctx.fillStyle = isMidLayer ? '#334155' : '#475569';
-      ctx.beginPath();
-      ctx.moveTo(cx - w * 0.72, groundLocalY + 25);
-      ctx.lineTo(cx - w * 0.18, groundLocalY - h * 0.85);
-      ctx.lineTo(cx + w * 0.24, groundLocalY - h * 0.78);
-      ctx.lineTo(cx + w * 0.72, groundLocalY + 25);
-      ctx.closePath();
-      ctx.fill();
-      // Emerald bluff turf crown
-      ctx.fillStyle = isMidLayer ? '#15803d' : '#16a34a';
-      ctx.fillRect(cx - w * 0.2, groundLocalY - h * 0.84, w * 0.44, 14);
-      if (i % 3 === 1) {
-        // Distant misty cascade ribbon plunging into the bay
-        ctx.fillStyle = tint;
-        ctx.fillRect(cx - 7, groundLocalY - h * 0.8, 14, h * 0.82);
-      }
-    } else if (motif === 'video_cards') {
-      // Distant blurred video cards, each with one pair of eyes on it
-      const cardY = 125 + ((hash >> 2) % 290);
-      const cardW = w * 0.92;
-      const cardH = Math.round(cardW * 0.56);
-      ctx.fillStyle = isMidLayer ? '#3b3066' : '#241c40';
-      ctx.fillRect(cx - cardW * 0.5, cardY, cardW, cardH);
-      ctx.fillStyle = '#b9a5ff';
-      ctx.fillRect(cx - cardW * 0.5, cardY + cardH - 5, cardW * 0.65, 5);
-      ctx.fillStyle = '#fff6dc';
-      ctx.beginPath();
-      ctx.arc(cx, cardY + cardH * 0.45, 13, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (motif === 'browser_tabs') {
-      // Distant blurred browser windows, their tabs in Ajar's colours
-      const accent = AJAR_TABS[i % 4];
-      const winY = 115 + ((hash >> 2) % 295);
-      const winH = 95 + (hash % 75);
-      ctx.fillStyle = isMidLayer ? '#3d5490' : '#213157';
-      ctx.fillRect(cx - w * 0.48, winY, w * 0.96, winH);
-      ctx.fillStyle = accent;
-      ctx.fillRect(cx - w * 0.48, winY, w * 0.52, 14);
-    } else if (motif === 'equalizer') {
-      // Distant blurred equalizer columns & floating vinyl halos
-      const bars = 4;
-      const barW = Math.max(12, Math.floor((w * 0.68) / bars) - 5);
-      for (let b = 0; b < bars; b++) {
-        const bh = 70 + (((hash + b * 43) % 190));
-        ctx.fillStyle = b % 2 === 0 ? '#5b3bb0' : tint;
-        ctx.fillRect(cx - w * 0.34 + b * (barW + 6), groundLocalY - bh, barW, bh + 20);
-      }
-      if (i % 3 === 0) {
-        ctx.beginPath();
-        ctx.arc(cx, 185 + (hash % 110), isMidLayer ? 34 : 46, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (motif === 'slides_deck') {
-      // Distant blurred 16:9 presentation slide cards & gold header ribbons
-      const slideY = 120 + ((hash >> 2) % 280);
-      const slideW = w * 0.94;
-      const slideH = Math.round(slideW * 0.56);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(cx - slideW * 0.5, slideY, slideW, slideH);
-      ctx.fillStyle = '#ffc24a';
-      ctx.fillRect(cx - slideW * 0.5, slideY, slideW, 13);
-      ctx.fillStyle = '#4a86ff';
-      ctx.fillRect(cx - slideW * 0.3, slideY + slideH - 36, 16, 26);
-      ctx.fillStyle = '#ff5d8f';
-      ctx.fillRect(cx - slideW * 0.08, slideY + slideH - 46, 16, 36);
-      ctx.fillStyle = '#9b7bff';
-      ctx.fillRect(cx + slideW * 0.14, slideY + slideH - 30, 16, 20);
-    } else if (motif === 'ice_cavern') {
-      // Distant blurred crystalline hanging stalactites & rising glacial stalagmites
-      ctx.fillStyle = isMidLayer ? '#0284c7' : '#0c4a6e';
-      ctx.beginPath();
-      ctx.moveTo(cx - w * 0.36, 0);
-      ctx.lineTo(cx, 130 + (hash % 165));
-      ctx.lineTo(cx + w * 0.36, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = tint;
-      ctx.beginPath();
-      ctx.moveTo(cx - w * 0.32, groundLocalY + 35);
-      ctx.lineTo(cx, groundLocalY - h * 0.72);
-      ctx.lineTo(cx + w * 0.32, groundLocalY + 35);
-      ctx.closePath();
-      ctx.fill();
-      if (i % 2 === 0) {
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath();
-        ctx.arc(cx, groundLocalY - h * 0.46, isMidLayer ? 6 : 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (motif === 'pyramid_chambers') {
-      // Distant blurred stepped inner pyramid sand_brick walls & recessed temple colonnades
-      ctx.fillStyle = isMidLayer ? '#78481d' : '#523012';
-      ctx.fillRect(cx - w * 0.44, groundLocalY - h * 0.84, w * 0.88, h * 0.84 + 35);
-      ctx.fillStyle = '#241407';
-      ctx.fillRect(cx - w * 0.22, groundLocalY - h * 0.52, w * 0.44, h * 0.52 + 20);
-      ctx.fillStyle = tint;
-      ctx.fillRect(cx - w * 0.44, groundLocalY - h * 0.66, w * 0.88, 12);
-      if (i % 2 === 1) {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(cx, groundLocalY - h * 0.58, isMidLayer ? 6 : 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (motif === 'rocket_skyline') {
-      // Distant Outernet industrial city skyscrapers & Rocket Corp glowing orange/cyan beacons
-      const towerH = Math.round(h * 0.92);
-      ctx.fillStyle = isMidLayer ? '#1e293b' : '#0f172a';
-      ctx.fillRect(cx - w * 0.36, groundLocalY - towerH, w * 0.72, towerH + 35);
-      ctx.fillStyle = i % 2 === 0 ? '#ff6b00' : '#38bdf8';
-      ctx.fillRect(cx - w * 0.26, groundLocalY - towerH + 14, w * 0.52, 8);
-      for (let wy = groundLocalY - towerH + 38; wy < groundLocalY - 30; wy += 32) {
-        ctx.fillRect(cx - w * 0.2, wy, 14, 10);
-        ctx.fillRect(cx + w * 0.08, wy, 14, 10);
-      }
-    } else if (motif === 'facility') {
-      // Distant Rocket Corp industrial testing bays & glowing cyan conduits
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(cx - w * 0.4, groundLocalY - h * 0.88, w * 0.8, h * 0.88 + 30);
-      ctx.strokeStyle = tint;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(cx - w * 0.32, groundLocalY - h * 0.72, w * 0.64, h * 0.45);
     } else {
       // Distant towers / spires / monoliths
       ctx.fillStyle = tint;

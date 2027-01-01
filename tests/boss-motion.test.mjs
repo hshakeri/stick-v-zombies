@@ -87,8 +87,8 @@ const { NobodyBoss, VictimBoss, NOBODY_BOLT_CAST, NOBODY_BOLT_RELEASE } = await 
 const { speech3d } = await import('../3d/js/speech3d.js?v=13.1');
 const { LongErrorRig3D, LightSleeperRig3D, OldTockRig3D, FoldwingRig3D, DirectorKaboomRig3D, GiantCatRig3D } = await import('../3d/js/cast_rigs3d.js?v=1.1');
 const { facingYaw } = await import('../3d/js/rig_feel3d.js?v=1.1');
-const { to3DX } = await import('../3d/js/arena3d.js?v=14.5');
-const { Game3D } = await import('../3d/js/game3d.js?v=16.6');
+const { to3DX } = await import('../3d/js/arena3d.js?v=14.6');
+const { Game3D } = await import('../3d/js/game3d.js?v=16.7');
 const { install2DBossAndWeaponRenderers } = await import('../2d/bosses2d.js?v=13.9');
 const { Zombie } = await import('../js/entities/zombies.js?v=12.0');
 const { DarkLord } = await import('../js/entities/dark_lord.js?v=12.0');

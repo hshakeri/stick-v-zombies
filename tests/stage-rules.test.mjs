@@ -15,7 +15,7 @@ import { pencil } from '../3d/js/pencil.js?v=2.2';
 import { ROUTE } from '../3d/js/route.js?v=1.8';
 import { GOAL_STAGES, PLAYER_MOVES, RULES, RULE_STAGES } from '../3d/js/rule_book.js?v=2.0';
 import { SCENES, STORY_BEATS } from '../3d/js/story.js?v=2.2';
-import { PROP_CARD, PROP_KINDS, drawFloor, drawProp, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.0';
+import { PROP_CARD, PROP_KINDS, drawFloor, drawProp, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.1';
 import { LATE_INK, stageRules as R } from '../3d/js/stage_rules.js?v=2.0';
 import { createCanvasMock } from './support/stub-dom.mjs';
 

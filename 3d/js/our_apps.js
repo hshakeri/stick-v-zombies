@@ -1,5 +1,5 @@
 // The four apps of chapter 7. They are made up for this game: a name, a mark, colours
-// and jokes of their own. Both editions draw them from here, on plain 2D canvases.
+// and jokes of their own. Their rooms are in rooms_c.js; both editions draw from here.
 //
 //   28 Lonelyvision   a video site with one viewer, who watches you back
 //   29 Ajar           a browser that never quite closes a tab
@@ -13,35 +13,9 @@ const CORAL = '#ff3b5e';
 const BLUE = '#4a86ff';
 const AMBER = '#ffc24a';
 const PINK = '#ff5d8f';
-const VIOLET = '#9b7bff';
 const WOOD = '#c98a4a';
 
-const app = (name, colors, text) => Object.freeze({ name, ...colors, ...text });
-export const APPS = Object.freeze({
-  28: app('Lonelyvision', { back: '#17122a', panel: '#241c40', line: '#4a3d78', soft: '#b9a5ff', main: CORAL }, {
-    search: 'how to get a second viewer',
-    video: 'The Missing Frame (uploaded by: someone)',
-    awards: Object.freeze([['#c58a56', 'FIRST VIEWER'], ['#cbd5e1', 'SAME VIEWER'], [AMBER, 'STILL WATCHING']]),
-    next: Object.freeze([['#45c2ff', 'Paint Drying, Part 9', '14:22'], ['#53c96f', 'A Zombie Learns to Type', '09:45'], [AMBER, 'Ten Hours of Rain', '10:00:00']]),
-    views: '1 view, 1 viewer'
-  }),
-  29: app('Ajar', { back: '#152038', panel: '#213157', line: '#3d5490', soft: '#dcebff', main: BLUE }, {
-    address: 'ajar://left-open/stick-vs-zombies',
-    accents: Object.freeze([BLUE, PINK, AMBER, VIOLET]),
-    tabs: Object.freeze(['Front door', 'Waiting room', 'Do not open', 'Engine room [F12]']),
-    downloads: Object.freeze(['⬇ more_doors.zip', '⬇ legs_for_hourglass.exe'])
-  }),
-  30: app('Humdinger', { back: '#150d26', panel: '#1f1438', line: '#43307a', soft: '#d9ccff', main: '#8f63ff', peak: '#ffd166' }, {
-    lists: Object.freeze(['🏠  Home', '🎤  Hum to search', '📚  Things You Hummed', '💜  Stuck in Your Head', '🔥  Bassline Brawl', '⚡  Boss Rush Synthwave', '🎧  Animator Lo-Fi Beats'])
-  }),
-  31: app('Wobbly Easel', { back: '#ece4d2', panel: '#fffaf0', line: '#d3c6a8', soft: '#5d5a73', main: AMBER, wood: WOOD }, {
-    file: 'Strategy_Deck.easel',
-    menu: 'File   Edit   Insert   Slide   Arrange   Wobble   Help',
-    accents: Object.freeze([BLUE, PINK, AMBER, VIOLET])
-  })
-});
-export const APP_INK = INK;
-export const APP_PAPER = PAPER;
+export const APPS = Object.freeze({ 28: 'Lonelyvision', 29: 'Ajar', 30: 'Humdinger', 31: 'Wobbly Easel' });
 
 /** Blinks for a moment every few seconds: 0 open, 1 shut. */
 export function lidAt(t) {
@@ -206,47 +180,6 @@ export function drawHourglass(ctx, x, y, s, t = 0, hop = 0) {
   ctx.restore();
 }
 
-/** An unplugged plug, standing in the way. Foot at y. */
-export function drawPlug(ctx, x, y, s, flip = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s * flip, s);
-  ctx.strokeStyle = '#6f8ac4';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, -18);
-  ctx.quadraticCurveTo(0, -3, 20, -3);
-  ctx.lineTo(46, -3);
-  ctx.stroke();
-  ctx.fillStyle = '#8fa9e0';
-  ctx.fillRect(-15, -44, 30, 27);
-  ctx.fillStyle = '#dcebff';
-  ctx.fillRect(-10, -58, 6, 15);
-  ctx.fillRect(4, -58, 6, 15);
-  ctx.restore();
-}
-
-/** Bars that grow towards the tower on the last slide. Feet at y. */
-export function drawTowerChart(ctx, x, y, width, gap, heights, scale = 1, t = 0, sway = 0) {
-  const { accents } = APPS[31];
-  for (let i = 0; i < 4; i++) {
-    const h = heights[i] * scale + Math.sin(t * 2.8 + i * 1.1) * sway;
-    const left = x + i * (width + gap);
-    ctx.fillStyle = accents[i];
-    ctx.fillRect(left, y - h, width, h);
-    if (i < 3) continue;
-    ctx.beginPath();
-    ctx.moveTo(left - width * 0.1, y - h);
-    ctx.lineTo(left + width / 2, y - h - width * 0.5);
-    ctx.lineTo(left + width * 1.1, y - h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = AMBER;
-    ctx.fillRect(left + width * 0.36, y - h + width * 0.16, width * 0.28, width * 0.28);
-  }
-}
-
 /** A mark and a name, the way the app would sign itself. */
 export function drawWordmark(ctx, stage, x, y, size, color = PAPER) {
   if (stage === 28) drawEye(ctx, x + size * 0.5, y, size * 1.05);
@@ -255,5 +188,5 @@ export function drawWordmark(ctx, stage, x, y, size, color = PAPER) {
   ctx.fillStyle = color;
   ctx.textAlign = 'left';
   ctx.font = `bold ${Math.round(size * 0.56)}px "Bungee", "Trebuchet MS", sans-serif`;
-  ctx.fillText(APPS[stage].name, x + size * 1.2, y + size * 0.2);
+  ctx.fillText(APPS[stage], x + size * 1.2, y + size * 0.2);
 }

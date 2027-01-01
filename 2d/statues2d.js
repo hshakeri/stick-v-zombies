@@ -10,7 +10,7 @@ import { NobodyBoss, VictimBoss } from '../3d/js/secret_bosses.js?v=14.0';
 import { ChefScorchBoss } from '../3d/js/chef_scorch.js?v=3.5';
 import { TROPHY_MONUMENT_ROWS, getBossRow } from '../3d/js/boss_registry.js?v=1.6';
 import { standing } from '../3d/js/trophies.js?v=1.1';
-import { PLINTH_H, drawPlate, drawPlinth, drawSheet, plateLines } from '../3d/js/room_gallery.js?v=1.1';
+import { PLINTH_H, drawPlate, drawPlinth, drawSheet, plateLines } from '../3d/js/room_gallery.js?v=1.2';
 import { at, stamp } from '../3d/js/pen.js?v=1.1';
 import { dressCast2D } from './characters2d.js?v=2.4';
 

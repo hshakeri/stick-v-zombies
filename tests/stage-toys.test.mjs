@@ -22,7 +22,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=14.7';
+} from '../3d/js/gameplay_features.js?v=14.8';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -37,7 +37,7 @@ import {
   SIFT_TIDES,
   TOY_SFX_NODE_BUDGET,
   TOY_READY_PULSE_TIME
-} from '../3d/js/stage_toy_fx.js?v=3.1';
+} from '../3d/js/stage_toy_fx.js?v=3.2';
 
 const DT = 1 / 60;
 const GF_SRC = readFileSync(new URL('../3d/js/gameplay_features.js', import.meta.url), 'utf8');
@@ -122,7 +122,7 @@ function methodSource(src, name) {
 }
 
 function createRecordingCtx() {
-  const calls = { save: 0, restore: 0, fillText: [], strokeStyles: [], alphas: [], shadowBlurSet: 0 };
+  const calls = { save: 0, restore: 0, fillText: [], strokeStyles: [], fillStyles: [], alphas: [], shadowBlurSet: 0 };
   const state = {};
   const ctx = new Proxy(state, {
     get(target, prop) {
@@ -135,6 +135,7 @@ function createRecordingCtx() {
       return () => {};
     },
     set(target, prop, value) {
+      if (prop === 'fillStyle') calls.fillStyles.push(value);
       if (prop === 'strokeStyle') calls.strokeStyles.push(value);
       if (prop === 'globalAlpha') calls.alphas.push(value);
       if (prop === 'shadowBlur') calls.shadowBlurSet++;
@@ -448,11 +449,11 @@ test('Stage toys [T8]: Video Pause warns in its last 0.6 s and plays its resume 
     mega.videoPauseTimer = 1.5;
     const calm = createRecordingCtx();
     mega.drawStageToys2D(calm.ctx, 0, 0);
-    assert.ok(!calm.calls.strokeStyles.includes('#ffffff'), 'no blink while the pause has time left');
+    assert.ok(!calm.calls.fillStyles.includes('#ffffff'), 'no blink while the pause has time left');
     mega.videoPauseTimer = 0.55; // floor(0.55 * 16) = 8 -> blink on
     const blink = createRecordingCtx();
     mega.drawStageToys2D(blink.ctx, 0, 0);
-    assert.ok(blink.calls.strokeStyles.includes('#ffffff'), 'the console blinks before play resumes');
+    assert.ok(blink.calls.fillStyles.includes('#ffffff'), 'the console blinks before play resumes');
     assert.equal(blink.calls.save, blink.calls.restore);
 
     run(mega, stageManager, idlePlayer(-700), [foe], 3);
@@ -713,7 +714,7 @@ test('Stage toys [T9]: per-frame toy code has no template strings, iterators, cl
 
 test('Stage toys: stage_toy_fx stays Three.js-free and gameplay_features imports it at ?v=1.0', () => {
   assert.doesNotMatch(FX_SRC, /three\.module|from\s+['"][^'"]*three/i);
-  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=3\.1'/);
+  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=3\.2'/);
   assert.match(FX_SRC, /Call once per frame AFTER the toy's\s*\n\s*\* cooldown has been decremented/, 'tickToyFeel documents the call order its edge needs');
 });
 
@@ -786,8 +787,8 @@ test('Stage toys: 2D console visuals show cooldown fill, countdown, ready ring a
   let calls = drawWith(false);
   assert.ok(calls.fillText.includes(getCooldownLabel(skip.cooldown)), 'countdown label');
   assert.ok(['6s', '7s'].includes(getCooldownLabel(skip.cooldown)));
-  const bar = rects.find((r) => r[0] === -skip.width / 2 + 4 && r[1] === -9 && r[2] < skip.width - 8);
-  assert.ok(bar && Math.abs(bar[2] - (skip.width - 8) * 0.25) < 2, 'the accent bar shows how far the recharge has come');
+  const bar = rects.find((r) => r[0] === -skip.width / 2 + 6 && r[1] === -9 && r[2] < skip.width - 12);
+  assert.ok(bar && Math.abs(bar[2] - (skip.width - 12) * 0.25) < 2, 'the accent bar shows how far the recharge has come');
 
   // Ready ring right after the ready edge; skipped under reduced effects.
   run(mega, stageManager, idlePlayer(-700), [], 6.05);
@@ -795,11 +796,11 @@ test('Stage toys: 2D console visuals show cooldown fill, countdown, ready ring a
   rects.length = 0;
   calls = drawWith(false);
   const ringRects = rects.filter((r) => r[0] === 'stroke');
-  assert.equal(ringRects.length, 2, 'frame + expanding ready ring');
+  assert.equal(ringRects.length, 1, 'an expanding ready ring');
   assert.ok(calls.fillText.includes(skip.label), 'ready shows the label again');
   rects.length = 0;
   drawWith(true);
-  assert.equal(rects.filter((r) => r[0] === 'stroke').length, 1, 'reduced effects drop the decorative ring but keep the frame');
+  assert.equal(rects.filter((r) => r[0] === 'stroke').length, 0, 'reduced effects drop the decorative ring');
 
   // Press-in squash anchored at the ground.
   scaleCalls.length = 0;

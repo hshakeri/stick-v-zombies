@@ -1,69 +1,21 @@
 // ============================================================================
-// The giant monitor behind the stages. Our own places paint their far wall on it
-// (place_walls.js); the Zero-Day Mainframe and the trophy room have scenes here.
+// The giant monitor behind the stages. Each room paints its far wall on it
+// (place_walls.js); the heading comes from here.
 //
 // The camera mostly sees the lower half of the screen, so each scene keeps its
 // subject there. The heading at the top is for looking up and for wide shots.
 // arena3d.js repaints this only when the stage or the mission changes.
 // ============================================================================
 
-import { paintPlaceWall } from './place_walls.js?v=1.5';
-import { PLACE_LOOKS } from './place_looks.js?v=1.3';
+import { paintPlaceWall } from './place_walls.js?v=1.6';
+import { PLACE_LOOKS } from './place_looks.js?v=1.4';
 
 const HEADER_H = 128;
 
-function poly(ctx, points) {
-  ctx.beginPath();
-  ctx.moveTo(points[0], points[1]);
-  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function stickman(ctx, x, y, size, step, color) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = size * 0.09;
-  const swing = Math.sin(step) * size * 0.2;
-  ctx.beginPath();
-  ctx.arc(x, y - size * 0.86, size * 0.14, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x, y - size * 0.72); ctx.lineTo(x, y - size * 0.36);
-  ctx.moveTo(x - swing, y); ctx.lineTo(x, y - size * 0.36); ctx.lineTo(x + swing, y);
-  ctx.moveTo(x - size * 0.2, y - size * 0.5 + swing * 0.5); ctx.lineTo(x, y - size * 0.66); ctx.lineTo(x + size * 0.2, y - size * 0.5 - swing * 0.5);
-  ctx.stroke();
-}
-
-// Zero-Day: the desktop itself, selected and pulled out of shape.
-function zeroDay(ctx, w, h) {
-  ctx.fillStyle = 'rgba(103, 232, 249, 0.09)';
-  for (let y = 138; y < h; y += 14) ctx.fillRect(0, y, w, 4);
-  ctx.fillStyle = '#0c2740';
-  poly(ctx, [230, 180, 820, 150, 760, 392, 300, 372]);
-  ctx.strokeStyle = '#67e8f9';
-  ctx.lineWidth = 4;
-  ctx.setLineDash([14, 10]);
-  ctx.strokeRect(210, 146, 630, 250);
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#e9fdff';
-  for (const x of [210, 525, 840]) for (const y of [146, 271, 396]) ctx.fillRect(x - 8, y - 8, 16, 16);
-  ctx.strokeStyle = '#e9fdff';
-  ctx.lineWidth = 13;
-  ctx.beginPath();
-  ctx.arc(525, 232, 34, 0, Math.PI * 2);
-  ctx.moveTo(525, 268); ctx.lineTo(525, 356);
-  ctx.moveTo(470, 300); ctx.lineTo(525, 288); ctx.lineTo(580, 300);
-  ctx.stroke();
-}
-
-// The gallery wall.
 const PLACE_WALLS = Object.fromEntries(Object.entries(PLACE_LOOKS).map(([theme, { back, frame, air, title }]) => [theme, { back, frame, air, title, paint: paintPlaceWall(theme) }]));
 
 /** theme -> { back: screen colour, frame: bezel hex, air: sky and fog hex, title: heading colour, paint }. */
-export const STORY_MONITORS = Object.freeze({
-  ...PLACE_WALLS,
-  zero_day: { back: '#060a14', frame: 0x0b2b38, air: 0x060a14, title: '#67e8f9', paint: zeroDay }
-});
+export const STORY_MONITORS = Object.freeze(PLACE_WALLS);
 
 /** The story monitor for a stage, or null when the theme has a landscape of its own. */
 export function getStoryMonitor(theme) {
@@ -71,7 +23,7 @@ export function getStoryMonitor(theme) {
 }
 
 export function drawStoryMonitor(ctx, w, h, sm, keyPieces) {
-  const look = getStoryMonitor(sm.theme) || STORY_MONITORS.zero_day;
+  const look = getStoryMonitor(sm.theme) || STORY_MONITORS.desktop;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = look.back;

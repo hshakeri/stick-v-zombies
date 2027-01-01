@@ -3,10 +3,10 @@
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, put, tube } from './rig_kit3d.js?v=1.0';
 import { INK, chance, rect, word } from './pen.js?v=1.1';
-import { PX, cutout, fuse, halo, upright } from './place_kit3d.js?v=1.2';
-import { comic, drawPottedPlant, plain } from './room_props_a.js?v=1.0';
-import { FRAME_H, FRAME_W, drawLastFrame } from './last_frame.js?v=1.1';
-import { PICTURE, pictureState, plateLines, plateSize } from './room_gallery.js?v=1.1';
+import { PX, cutout, fuse, halo, upright } from './place_kit3d.js?v=1.3';
+import { comic, drawPottedPlant, plain } from './room_props_a.js?v=1.1';
+import { FRAME_H, FRAME_W, drawLastFrame } from './last_frame.js?v=1.2';
+import { PICTURE, pictureState, plateLines, plateSize } from './room_gallery.js?v=1.2';
 import { TROPHY_MONUMENT_ROWS, getBossRow } from './boss_registry.js?v=1.6';
 import { standing } from './trophies.js?v=1.1';
 

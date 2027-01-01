@@ -7,14 +7,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawAppPlatform2D, drawAppStage2D } from '../2d/apps2d.js?v=1.5';
-import { MONITOR_BACKDROPS } from '../3d/js/arena3d_backdrops.js?v=3.2';
-import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.5';
+import { drawBoard, drawHotelSign, drawJukeSign } from '../3d/js/room_props_d.js?v=1.0';
+import { drawCinemaScreen } from '../3d/js/room_props_c.js?v=1.0';
+import { drawPlaceRoom2D } from '../2d/places2d.js?v=1.7';
+import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.6';
 import { ROUTE } from '../3d/js/route.js?v=1.8';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.5';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.6';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const ROOMS = [[28, 'video_studio', 'drawVideoStudioBackdrop'], [29, 'browser_cache', 'drawBrowserCacheBackdrop'], [30, 'music_player', 'drawMusicPlayerBackdrop'], [31, 'slides', 'drawSlideDeckBackdrop']];
+const ROOMS = [[28, 'video_studio', drawCinemaScreen], [29, 'browser_cache', drawHotelSign], [30, 'music_player', drawJukeSign], [31, 'slides', drawBoard]];
 
 /** A canvas that writes down its texts and colours, and counts what it saves. */
 function notebook() {
@@ -44,24 +45,18 @@ test('Our names: no real app, no Minecraft creature, place or block and no Mario
 
 test('Our apps: each room signs itself in both editions, in colours of its own', () => {
   const theirs = ['#ff0033', '#ff0000', '#1db954', '#4285f4', '#ea4335', '#fbbc05', '#fbbc04', '#34a853', '#202124'];
-  for (const [stage, theme, backdrop] of ROOMS) {
+  for (const [stage, theme, drawSign] of ROOMS) {
     for (const draw of [
-      (ctx) => assert.equal(drawAppStage2D(ctx, theme, { minX: -1200, maxX: 1200, minY: -620, groundY: 0, t: 1.7 }, (c) => { ctx.fillStyle = c; ctx.fillRect(); }), true),
-      (ctx) => MONITOR_BACKDROPS[backdrop](ctx, 1024, 512, { isObjectiveComplete: false }),
-      (ctx) => MONITOR_BACKDROPS[backdrop](ctx, 1024, 512, { isObjectiveComplete: true })
+      (ctx) => assert.equal(drawPlaceRoom2D(ctx, { theme, stageTime: 1.7, bounds: { minX: -1100, maxX: 1100, minY: -700 } }, 0, (sky) => { ctx.fillStyle = sky[1]; ctx.fillRect(); }), true),
+      (ctx) => drawSign(ctx) // the same sign hangs in the 3D room (rooms3d_c.js)
     ]) {
       const { ctx, seen } = notebook();
       draw(ctx);
       assert.equal(seen.depth, 0, `${theme} leaves the canvas as it was`);
-      assert.ok(seen.texts.some((t) => t.toLowerCase().includes(APPS[stage].name.toLowerCase())), `${APPS[stage].name} signs its room`);
+      assert.ok(seen.texts.includes(APPS[stage]), `${APPS[stage]} signs its room`);
       for (const c of theirs) assert.equal(seen.colors.has(c), false, `${theme} uses ${c}`);
     }
-    const { ctx, seen } = notebook();
-    assert.equal(drawAppPlatform2D(ctx, theme, { x: 0, width: 200, height: 22, title: 'A_Name' }, -22), true);
-    assert.ok(seen.texts.some((t) => t.includes('A_Name')));
   }
-  assert.equal(drawAppStage2D(createCanvasMock(), 'desktop', {}, () => {}), false);
-  assert.equal(drawAppPlatform2D(createCanvasMock(), 'desktop', {}, 0), false);
 });
 
 test('Our apps: the level lists call the stages what the map calls them', () => {

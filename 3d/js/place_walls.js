@@ -1,13 +1,13 @@
 // The far wall of each of our own places on the big 3D screen (story_monitors.js adds the
 // heading). The camera mostly sees the lower half, so that is where things stand.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, rect, word } from './pen.js?v=1.1';
-import { ROOMS_A } from './rooms_a.js?v=1.0';
-import { ROOM_GALLERY } from './room_gallery.js?v=1.1';
-import { ROOMS_B } from './rooms_b.js?v=1.2';
+import { ROOMS_A } from './rooms_a.js?v=1.1';
+import { ROOM_GALLERY } from './room_gallery.js?v=1.2';
+import { ROOMS_B } from './rooms_b.js?v=1.3';
 import { ROOMS_C } from './rooms_c.js?v=1.0';
 import {
   drawCrayonSun, drawCrayonTree, drawClockTree, drawCounter, drawDandelionHead, drawGlassHedge, drawHouse, drawLamp, drawMarble, drawMoon, drawPaperCloud, drawPaperPlane, drawPile, drawSpool, village
-} from './place_props.js?v=1.2';
+} from './place_props.js?v=1.3';
 
 function sky(c, w, h, ...stops) {
   const g = c.createLinearGradient?.(0, 0, 0, h);

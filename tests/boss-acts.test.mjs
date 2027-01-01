@@ -12,7 +12,7 @@ import { speakerKey } from '../3d/js/story_cast.js?v=2.2';
 import { withStrike } from '../3d/js/fight_questions.js?v=2.3';
 import { arenaCounts } from '../3d/js/world_play.js?v=2.3';
 import { ACTS, BREAK_TIME, HEAT, LAST_BREATH, OPEN_BONUS, STRIKE_DAMAGE, STRIKE_RADIUS, STRIKE_WARNING, bossActs } from '../3d/js/boss_acts.js?v=2.1';
-import { DROP_KINDS, drawBossSign, drawDrops, syncBossBar } from '../3d/js/boss_acts_art.js?v=2.1';
+import { DROP_KINDS, drawBossSign, drawDrops, syncBossBar } from '../3d/js/boss_acts_art.js?v=2.2';
 
 const sim = createFightSim({ dom: true });
 const DT = 1 / 60;

@@ -2,18 +2,18 @@
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
-import { drawStar } from '../3d/js/place_tiles.js?v=1.3';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.7';
+import { drawStar } from '../3d/js/place_tiles.js?v=1.4';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=1.8';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
   drawPaperRolls, drawPaperSun, drawPile, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
-} from '../3d/js/place_props.js?v=1.2';
-import { haze } from '../3d/js/room_props_a.js?v=1.0';
-import { drawFace } from '../3d/js/room_props_b.js?v=1.1';
-import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.0';
-import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.1';
-import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.2';
+} from '../3d/js/place_props.js?v=1.3';
+import { haze } from '../3d/js/room_props_a.js?v=1.1';
+import { drawFace } from '../3d/js/room_props_b.js?v=1.2';
+import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.1';
+import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.2';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.3';
 import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.0';
 
 const TAU = Math.PI * 2;
@@ -514,7 +514,7 @@ export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   c.textBaseline = 'alphabetic';
   c.fillStyle = place.ink;
   c.font = 'bold 14px monospace';
-  c.fillText(place.sign, minX + 60, minY + 58);
+  c.fillText(typeof place.sign === 'function' ? place.sign(room) : place.sign, minX + 60, minY + 58);
   c.restore();
   return true;
 }

@@ -483,6 +483,53 @@ export function drawCrayonSun(c, t = 0) {
   for (let i = 0; i < 14; i++) at(c, 0, 0, () => line(c, [0, -58, (i % 2) * 4 - 2, -78 - (i % 3) * 7], '#ffb02e', 6), 1, (i / 14) * TAU + t * 0.05);
 }
 /** The toy wagon of the village; its wheels have turned by `angle`. Faces right. */
+/**
+ * A box with one big button, for the rooms that have something to press. Foot at (0, 0).
+ * up 0 to 1 is how far the button has come back; glow 0 to 1 how much it asks for a push.
+ */
+export function drawConsole(c, w, h, { accent, label, up = 1, ready = true, flash = 0, glow = 0 }) {
+  const box = h * 0.64;
+  const dome = (h - box) * (0.3 + up * 0.7);
+  if (glow) {
+    const was = c.globalAlpha;
+    c.globalAlpha = was * glow * 0.4;
+    disc(c, 0, -box, w * 0.62, accent, 0, INK, h * 0.66);
+    c.globalAlpha = was;
+  }
+  c.beginPath();
+  c.moveTo(-w * 0.34, -box);
+  c.lineTo(-w * 0.34, -box - dome * 0.45);
+  c.quadraticCurveTo(-w * 0.3, -box - dome, 0, -box - dome);
+  c.quadraticCurveTo(w * 0.3, -box - dome, w * 0.34, -box - dome * 0.45);
+  c.lineTo(w * 0.34, -box);
+  c.closePath();
+  c.fillStyle = flash ? '#fff7d6' : ready ? accent : '#9aa3b8';
+  c.fill();
+  c.lineWidth = 3.4;
+  c.strokeStyle = INK;
+  c.stroke();
+  rect(c, -w / 2, -box, w, box, '#fff6dc', 3.6, INK, 7);
+  rect(c, -w / 2 + 6, -9, w - 12, 4, ready ? '#e3d3a8' : '#c9bd9c');
+  if (!ready) rect(c, -w / 2 + 6, -9, (w - 12) * up, 4, accent);
+  word(c, label, 0, -box / 2 - 2, '800 11px Inter, system-ui, sans-serif', ready ? INK : '#7a7488');
+}
+/** Something green that throws you up again. */
+export function drawJelly(c, w, h) {
+  c.beginPath();
+  c.moveTo(-w / 2, 0);
+  c.quadraticCurveTo(-w * 0.56, -h * 1.02, -w * 0.3, -h);
+  c.lineTo(w * 0.3, -h);
+  c.quadraticCurveTo(w * 0.56, -h * 1.02, w / 2, 0);
+  c.closePath();
+  c.fillStyle = '#8fe07a';
+  c.fill();
+  c.lineWidth = 3.6;
+  c.strokeStyle = INK;
+  c.stroke();
+  rect(c, -w * 0.3, -h + 5, w * 0.42, 5, '#dcffcf', 0, INK, 2.5);
+  disc(c, w * 0.24, -h + 7.5, 3, '#dcffcf');
+  for (const x of [-w * 0.22, w * 0.02, w * 0.3]) disc(c, x, -h * 0.34, 2.6, '#6cc457');
+}
 export function drawWagon(c, angle = 0, lit = false) {
   line(c, [38, -30, 66, -46], INK, 4);
   disc(c, 70, -48, 5, lit ? '#ffffff' : '#ffd23e', 2.6);

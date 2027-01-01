@@ -1,6 +1,6 @@
 import * as THREE from '../lib/three.module.min.js';
-import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.3';
-import { PLACE_LOOKS } from './place_looks.js?v=1.3';
+import { isPlaceTile, paintPlaceTile } from './place_tiles.js?v=1.4';
+import { PLACE_LOOKS } from './place_looks.js?v=1.4';
 
 const TEXTURE_CACHE = new Map();
 
@@ -25,7 +25,7 @@ export function getVoxelTexture(kind, repeatX = 1, repeatY = 1) {
   if (TEXTURE_CACHE.has(key)) return TEXTURE_CACHE.get(key);
 
   const canvas = document.createElement('canvas');
-  const smooth = isPlaceTile(kind); // the six places are drawn, the rest is pixel blocks
+  const smooth = isPlaceTile(kind); // the rooms and blocks are drawn; iron and the white void are pixels
   canvas.width = canvas.height = smooth ? 128 : 16;
   const ctx = canvas.getContext('2d');
   if (smooth) paintPlaceTile(ctx, kind, 0, 0, 128);
@@ -79,31 +79,6 @@ function paintPixelMap(ctx, rows, palette) {
 
 export function drawPixelBlock(ctx, kind) {
   switch (kind) {
-    case 'dark_core_floor': {
-      // The lakeshore of stage 10: Wet Canyon Slate, Moss Tufts & Shallow Water Seams
-      fillNoisyPixels(ctx, '#334155', 0.14, 100);
-      drawBevelBorder(ctx, '#475569', '#1e293b');
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(0, 7, 16, 2);
-      ctx.fillRect(7, 0, 2, 16);
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillRect(3, 7, 3, 1);
-      ctx.fillRect(11, 8, 3, 1);
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(2, 2, 2, 2);
-      ctx.fillRect(11, 12, 3, 2);
-      break;
-    }
-    case 'zero_day_floor': {
-      fillNoisyPixels(ctx, '#0b1324', 0.12, 180);
-      drawBevelBorder(ctx, '#00f5ff', '#04070e');
-      ctx.fillStyle = '#8cff00';
-      ctx.fillRect(2, 2, 3, 1);
-      ctx.fillRect(2, 2, 1, 3);
-      ctx.fillRect(11, 13, 3, 1);
-      ctx.fillRect(13, 11, 1, 3);
-      break;
-    }
     case 'white_void_floor': {
       fillNoisyPixels(ctx, '#f2efe8', 0.03, 185);
       drawBevelBorder(ctx, '#ffffff', '#cbd5e1');
@@ -112,98 +87,6 @@ export function drawPixelBlock(ctx, kind) {
     case 'anvil_iron': {
       fillNoisyPixels(ctx, '#334155', 0.16, 210);
       drawBevelBorder(ctx, '#64748b', '#0f172a');
-      break;
-    }
-    case 'rocket_corp_floor': {
-      fillNoisyPixels(ctx, '#cbd5e1', 0.06, 250);
-      drawBevelBorder(ctx, '#f1f5f9', '#64748b');
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(0, 7, 16, 1);
-      ctx.fillRect(7, 0, 1, 16);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(2, 2, 1, 1);
-      ctx.fillRect(13, 2, 1, 1);
-      ctx.fillRect(2, 13, 1, 1);
-      ctx.fillRect(13, 13, 1, 1);
-      break;
-    }
-    case 'rocket_corp_hazard': {
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(0, 0, 16, 16);
-      ctx.fillStyle = '#111827';
-      for (let x = -16; x < 32; x += 6) {
-        for (let y = 0; y < 16; y++) {
-          const sx = x + y;
-          if (sx >= 0 && sx < 16) {
-            ctx.fillRect(sx, y, 3, 1);
-          }
-        }
-      }
-      break;
-    }
-    // Stages 28 to 31, in the colours of our_apps.js
-    case 'video_studio_floor': {
-      fillNoisyPixels(ctx, '#241c40', 0.07, 305);
-      drawBevelBorder(ctx, '#3b3066', '#17122a');
-      ctx.fillStyle = '#8f7ad6';
-      ctx.fillRect(1, 14, 10, 1);
-      ctx.fillStyle = '#fff6dc';
-      ctx.fillRect(11, 14, 2, 1);
-      ctx.fillStyle = '#4a3d78';
-      ctx.fillRect(13, 14, 2, 1);
-      break;
-    }
-    case 'browser_cache_floor': {
-      fillNoisyPixels(ctx, '#213157', 0.06, 315);
-      drawBevelBorder(ctx, '#33487c', '#152038');
-      // A row of doors, one of them open
-      ctx.fillStyle = '#2c4070';
-      ctx.fillRect(3, 5, 4, 7);
-      ctx.fillRect(9, 5, 4, 7);
-      ctx.fillStyle = '#d9a640';
-      ctx.fillRect(12, 6, 1, 6);
-      ctx.fillStyle = '#152038';
-      ctx.fillRect(6, 8, 1, 1);
-      break;
-    }
-    case 'music_player_floor': {
-      fillNoisyPixels(ctx, '#1c1133', 0.07, 325);
-      drawBevelBorder(ctx, '#33225e', '#120a22');
-      const eqHeights = [4, 9, 6, 11];
-      for (let i = 0; i < 4; i++) {
-        const bx = 2 + i * 3;
-        const bh = eqHeights[i];
-        ctx.fillStyle = '#3f2a7d';
-        ctx.fillRect(bx, 14 - bh, 2, bh);
-        ctx.fillStyle = '#a98448';
-        ctx.fillRect(bx, 13 - bh, 2, 1);
-      }
-      break;
-    }
-    case 'slides_floor': {
-      fillNoisyPixels(ctx, '#fbf6ea', 0.03, 335);
-      drawBevelBorder(ctx, '#ffffff', '#ded3ba');
-      ctx.fillStyle = '#ebe2cd';
-      ctx.fillRect(0, 7, 16, 1);
-      ctx.fillRect(7, 0, 1, 16);
-      ctx.fillStyle = '#ffc24a';
-      ctx.fillRect(2, 2, 3, 2);
-      ctx.fillStyle = '#9b7bff';
-      ctx.fillRect(12, 12, 2, 2);
-      break;
-    }
-    case 'rocket_plaza_asphalt': {
-      fillNoisyPixels(ctx, '#1e2430', 0.14, 445);
-      // Concrete road expansion joints
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 16, 1);
-      ctx.fillRect(0, 0, 1, 16);
-      // Subtle yellow security lane dash & cyan guide reflection
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(3, 7, 7, 2);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(2, 2, 12, 1);
-      ctx.fillRect(2, 13, 12, 1);
       break;
     }
     default: {
@@ -215,20 +98,5 @@ export function drawPixelBlock(ctx, kind) {
 }
 
 export function getThemeFloorTextureKey(theme, isWhiteVoid = false) {
-  if (isWhiteVoid) return 'white_void_floor';
-  if (PLACE_LOOKS[theme]) return PLACE_LOOKS[theme].floor;
-  switch (theme) {
-    case 'dark_core': return 'dark_core_floor';
-    case 'ice_caves': return 'ice_cube';
-    case 'desert_pyramid': return 'sand_brick';
-    case 'the_sift': return 'sift_floor';
-    case 'video_studio': return 'video_studio_floor';
-    case 'browser_cache': return 'browser_cache_floor';
-    case 'music_player': return 'music_player_floor';
-    case 'slides': return 'slides_floor';
-    case 'rocket_corp_exterior': return 'rocket_plaza_asphalt';
-    case 'rocket_corp': return 'rocket_corp_floor';
-    case 'zero_day': return 'zero_day_floor';
-    default: return 'zero_day_floor';
-  }
+  return isWhiteVoid ? 'white_void_floor' : (PLACE_LOOKS[theme] || PLACE_LOOKS.desktop).floor;
 }

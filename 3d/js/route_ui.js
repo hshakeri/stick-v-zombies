@@ -3,7 +3,7 @@ import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars 
 import { bestCounter, stageLog } from './choices.js?v=2.1';
 import { StageRules } from './stage_rules.js?v=2.0';
 import { outline } from './outline.js?v=2.0';
-import { showStageCard } from './daily_ui.js?v=2.0';
+import { showStageCard } from './daily_ui.js?v=2.1';
 import { chapterArt } from './route_art.js?v=1.0';
 import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.8';
 import { Encore, ENCORES } from './encore.js?v=1.1';

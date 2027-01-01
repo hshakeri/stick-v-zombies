@@ -2,7 +2,8 @@
 // their platforms. Drawn once for everybody: rooms_c.js puts them into the 2D rooms,
 // rooms3d_c.js cuts them out for the 3D arena. See room_props_a.js.
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
-import { TAU, TOP, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.0';
+import { drawWordmark } from './our_apps.js?v=1.6';
+import { TAU, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.1';
 
 // --- 10 Showdown Lake: somebody knocked over the ink ----------------------------------------------
 /** A cliff made of a stack of paper, its top edge at -h. */
@@ -293,6 +294,16 @@ export function drawFeatherReed(c, h, color, sway = 0) {
 }
 
 // --- 28 Video Studio: a cinema with one viewer ---------------------------------------------------------
+/** What is on the big screen, 800 x 340, apart from the eye and the time played. */
+export function drawCinemaScreen(c) {
+  rect(c, 0, 0, 800, 340, '#efe6ff', 4, INK, 6);
+  drawWordmark(c, 28, 22, 32, 34, '#5a4590');
+  word(c, '1 VIEW', 776, 30, comic(17), '#8a74c8', 'right');
+  rect(c, 20, 288, 760, 10, '#c9b9ea', 0, INK, 5);
+  poly(c, [24, 310, 40, 320, 24, 330], '#5a4590');
+  word(c, '04:20 / 10:01', 56, 321, plain(16), '#5a4590', 'left');
+  word(c, 'THE MISSING FRAME', 776, 321, comic(16), '#5a4590', 'right');
+}
 export function drawSeat(c, color = '#c8475f', number = '') {
   rect(c, -33, -78, 66, 72, color, 4, INK, 14);
   rect(c, -24, -70, 48, 34, 'rgba(255, 255, 255, 0.16)', 0, INK, 9);

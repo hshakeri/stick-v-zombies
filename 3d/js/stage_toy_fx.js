@@ -435,9 +435,9 @@ export function getCooldownLabel(seconds) {
 export const SIFT_TIDE_LENGTH = 22;
 export const SIFT_TIDE_BLEND = 4;
 export const SIFT_TIDES = Object.freeze([
-  Object.freeze({ id: 'flow', name: 'FLOW', label: 'TIDES: FLOW', tint: '#2dd4bf', tintHex: 0x2dd4bf, fogHex: 0x0a2e38, ichorPulse: 4.0, ichorGlow: 0.85, light: 1.0, f0: 523.25 }),
-  Object.freeze({ id: 'thrive', name: 'THRIVE', label: 'TIDES: THRIVE', tint: '#f472b6', tintHex: 0xf472b6, fogHex: 0x2a1838, ichorPulse: 2.6, ichorGlow: 0.95, light: 1.08, f0: 587.33 }),
-  Object.freeze({ id: 'endure', name: 'ENDURE', label: 'TIDES: ENDURE', tint: '#6366f1', tintHex: 0x6366f1, fogHex: 0x0b1030, ichorPulse: 6.0, ichorGlow: 1.15, light: 0.86, f0: 392 })
+  Object.freeze({ id: 'flow', name: 'FLOW', label: 'TIDES: FLOW', tint: '#2dd4bf', tintHex: 0x2dd4bf, fogHex: 0x9fd9d2, ichorPulse: 4.0, ichorGlow: 0.85, light: 1.0, f0: 523.25 }),
+  Object.freeze({ id: 'thrive', name: 'THRIVE', label: 'TIDES: THRIVE', tint: '#f472b6', tintHex: 0xf472b6, fogHex: 0xe3b9b6, ichorPulse: 2.6, ichorGlow: 0.95, light: 1.08, f0: 587.33 }),
+  Object.freeze({ id: 'endure', name: 'ENDURE', label: 'TIDES: ENDURE', tint: '#6366f1', tintHex: 0x6366f1, fogHex: 0x6f9cb4, ichorPulse: 6.0, ichorGlow: 1.15, light: 0.86, f0: 392 })
 ]);
 
 const _tideState = { index: 0, next: 1, blend: 0, tide: SIFT_TIDES[0], nextTide: SIFT_TIDES[1] };

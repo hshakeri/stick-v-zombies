@@ -5,7 +5,7 @@ import { WaveDirector } from '../js/systems/waves.js?v=12.0';
 import { BOSS_REGISTRY } from '../3d/js/boss_registry.js?v=1.6';
 import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.4';
 import { paceEncounter } from '../3d/js/encounters.js?v=1.4';
-import { isAttackThreat } from '../3d/js/gameplay_features.js?v=14.7';
+import { isAttackThreat } from '../3d/js/gameplay_features.js?v=14.8';
 import { createFightSim, runStageSmoke, unreadableHits } from './support/fight-sim.mjs';
 
 function campaignDirector() {

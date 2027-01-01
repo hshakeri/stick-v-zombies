@@ -18,9 +18,9 @@ const { ParticleSystem } = await import('../js/engine/particles.js?v=12.0');
 const { Camera } = await import('../js/engine/camera.js?v=12.0');
 const { H4C3R } = await import('../js/entities/h4c3r.js?v=12.0');
 const { Player } = await import('../js/entities/player.js?v=12.0');
-const { drawStageFloor2D } = await import('../2d/floors2d.js?v=1.4');
-const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.8');
-const { isPlace } = await import('../2d/places2d.js?v=1.6');
+const { drawStageFloor2D } = await import('../2d/floors2d.js?v=1.5');
+const { STORY_MONITORS, getStoryMonitor } = await import('../3d/js/story_monitors.js?v=1.9');
+const { isPlace } = await import('../2d/places2d.js?v=1.7');
 
 const STEP = 1 / 60;
 

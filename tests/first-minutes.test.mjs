@@ -10,7 +10,7 @@ import { Camera } from '../js/engine/camera.js?v=12.0';
 import { waves } from '../js/systems/waves.js?v=12.0';
 import { combat } from '../js/systems/combat.js?v=12.0';
 import { CARD_AFTER, FirstLesson, LESSON_SETTING, STEPS, firstLesson } from '../3d/js/first_lesson.js?v=1.4';
-import { lessonControls } from '../3d/js/route_ui.js?v=3.0';
+import { lessonControls } from '../3d/js/route_ui.js?v=3.1';
 import { stageRules } from '../3d/js/stage_rules.js?v=2.0';
 import { guardPicture } from '../3d/js/lost_picture.js?v=1.0';
 

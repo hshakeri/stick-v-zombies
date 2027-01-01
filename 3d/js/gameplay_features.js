@@ -22,7 +22,7 @@ import { drawPurplePaperWings2D } from './purple_ally.js?v=13.4';
 import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.1';
 import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.0';
 import { ARSENAL } from './arsenal.js?v=2.1';
-import { drawWagon } from './place_props.js?v=1.2';
+import { drawConsole, drawJelly, drawWagon } from './place_props.js?v=1.3';
 import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.1';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
 import { ChefScorchBoss } from './chef_scorch.js?v=3.5';
@@ -55,7 +55,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=3.1';
+} from './stage_toy_fx.js?v=3.2';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -1465,13 +1465,7 @@ export class MegaFeaturesController {
     const wob = lowFx ? 0 : Math.sin(stageTime * 5) * 0.03;
     ctx.translate(toy.x, toy.y);
     ctx.scale(1 + 0.5 * sq + wob, Math.max(0.25, 1 - sq - wob));
-    ctx.fillStyle = 'rgba(74, 222, 128, 0.82)';
-    ctx.strokeStyle = '#15803d';
-    ctx.lineWidth = 3;
-    ctx.fillRect(-toy.width / 2, -toy.height, toy.width, toy.height);
-    ctx.strokeRect(-toy.width / 2, -toy.height, toy.width, toy.height);
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.7)';
-    ctx.fillRect(-toy.width * 0.3, -toy.height + 5, toy.width * 0.6, 6);
+    drawJelly(ctx, toy.width, toy.height);
   }
 
   drawWagon2D(ctx, toy) {
@@ -1508,38 +1502,14 @@ export class MegaFeaturesController {
     const blinkOn = toy.kind === 'app_pause_btn' && pauseT > 0 && pauseT <= VIDEO_PAUSE_WARN_TIME &&
       Math.floor(pauseT * 16) % 2 === 0;
 
-    ctx.fillStyle = ready ? '#0f172a' : '#1e293b';
-    ctx.fillRect(-w / 2, -h, w, h);
-    const flash = toy.flashTimer || 0;
-    if (flash > 0) {
-      ctx.globalAlpha = 0.6 * Math.min(1, flash / TOY_FLASH_TIME);
-      ctx.fillStyle = accent;
-      ctx.fillRect(-w / 2, -h, w, h);
-      ctx.globalAlpha = 1;
-    }
-    if (blinkOn) {
-      ctx.globalAlpha = 0.25;
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-w / 2, -h, w, h);
-      ctx.globalAlpha = 1;
-    }
-    ctx.strokeStyle = blinkOn ? '#ffffff' : (ready ? accent : '#475569');
-    ctx.lineWidth = ready && !lowFx ? 3 + 1.5 * (0.5 + 0.5 * Math.sin(stageTime * 6)) : 3;
-    ctx.strokeRect(-w / 2, -h, w, h);
-
-    // Cooldown fill bar: refills toward ready.
-    if (!ready) {
-      const fill = 1 - getToyCooldownFraction(toy);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(-w / 2 + 4, -9, w - 8, 4);
-      ctx.fillStyle = accent;
-      ctx.fillRect(-w / 2 + 4, -9, (w - 8) * fill, 4);
-    }
-
-    ctx.fillStyle = ready ? '#ffffff' : '#94a3b8';
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(ready ? toy.label : getCooldownLabel(toy.cooldown), 0, -h / 2 + 4);
+    drawConsole(ctx, w, h, {
+      accent: blinkOn ? '#ffffff' : accent,
+      label: ready ? toy.label : getCooldownLabel(toy.cooldown),
+      up: ready ? 1 : 1 - getToyCooldownFraction(toy),
+      ready: ready || blinkOn,
+      flash: toy.flashTimer || 0,
+      glow: ready && !lowFx ? 0.5 + 0.5 * Math.sin(stageTime * 6) : 0
+    });
   }
 
   // --------------------------------------------------------------------------
