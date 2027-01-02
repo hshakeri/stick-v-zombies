@@ -255,7 +255,7 @@ export function showBriefing(game, stage, prefix, is3D = false) {
   // The first visit has a lesson of its own (first_lesson.js): the strip only tells the story.
   const lesson = stage === 1 && firstLesson.arm(settings?.save || game.route?.save, () => lessonControls(settings, is3D));
   if (opening && game.route && !lesson) {
-    game.route.opening = { is3D, device: settings?.input?.lastDevice, bindings: settings?.save?.getSetting(KEY_BINDINGS_SETTING) };
+    game.route.opening = { is3D, device: settings?.input?.lastDevice, bindings: settings?.save?.getSetting(KEY_BINDINGS_SETTING), moves: settings?.save?.getSetting('touchMove') };
   }
   strip(game, chapter, heading, beat.mission || scene.name, prefix === 'RETRY' ? scene.tip : game.route?.encoreLabel || scene.story,
     lesson ? '' : opening ? openingLesson(settings, is3D) : '☆ ' + scene.goals.map(g => g.label).join('   ·   ☆ '), lesson ? CARD_AFTER : 4.5, stage);
@@ -374,8 +374,9 @@ export class CampaignRoute {
       const settings = this.game.playerSettings;
       const device = settings?.input?.lastDevice;
       const bindings = settings?.save?.getSetting(KEY_BINDINGS_SETTING);
-      if (this.opening.device !== device || this.opening.bindings !== bindings) {
-        Object.assign(this.opening, { device, bindings });
+      const moves = settings?.save?.getSetting('touchMove'); // stick or arrows
+      if (this.opening.device !== device || this.opening.bindings !== bindings || this.opening.moves !== moves) {
+        Object.assign(this.opening, { device, bindings, moves });
         const lesson = el('mission-lesson');
         if (lesson) lesson.textContent = openingLesson(settings, this.opening.is3D);
       }
