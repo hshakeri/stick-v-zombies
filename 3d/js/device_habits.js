@@ -4,8 +4,8 @@
 //   - no zooming by accident, and no menus on a long press
 //   - silence in the background, and sound again after a call, a lock or a timer
 //   - the screen stays awake during a fight, also with a controller in hand
-//   - the whole screen: a button where the browser allows it, and a short guide
-//     to the Home Screen on an iPhone, where it does not
+//   - the whole screen: a button where the browser allows it, and a short guide to the
+//     Home Screen on iPhones (no full screen) and iPads (a pull on the stick would end it)
 //   - the game stays on the device and opens without a connection (sw.js)
 // ============================================================================
 const IDLE_BEFORE_VOICES = 15000; // ms after the start until the rest of the voices are fetched
@@ -15,11 +15,11 @@ export const onHomeScreen = (win = globalThis.window) => win?.navigator?.standal
 export const isIPhone = (nav = globalThis.navigator) => /iPhone|iPod/.test(nav?.userAgent || '');
 const isIOS = (nav = globalThis.navigator) => isIPhone(nav) || (/Mac/.test(nav?.platform || nav?.userAgent || '') && nav?.maxTouchPoints > 1);
 
-/** 'on' (nothing to do), 'button' (the browser can), 'guide' (an iPhone: by the Home Screen) or 'none'. */
+/** 'on' (nothing to do), 'button' (the browser can), 'guide' (iPhone and iPad: by the Home Screen) or 'none'. */
 export function wholeScreenWay(win = globalThis.window, doc = globalThis.document) {
   if (onHomeScreen(win)) return 'on';
-  if (doc?.fullscreenEnabled || doc?.webkitFullscreenEnabled) return 'button';
-  return isIPhone(win?.navigator) ? 'guide' : 'none';
+  if (isIOS(win?.navigator)) return 'guide';
+  return doc?.fullscreenEnabled || doc?.webkitFullscreenEnabled ? 'button' : 'none';
 }
 export function toggleWholeScreen(doc = globalThis.document) {
   const root = doc.documentElement;
@@ -75,8 +75,8 @@ export function calmGestures(doc = globalThis.document) {
 function guide(doc) {
   doc.getElementById('home-guide')?.remove();
   doc.body.insertAdjacentHTML('beforeend', `<dialog id="home-guide" aria-labelledby="home-title">
-    <h2 id="home-title">The whole screen</h2><p>On an iPhone that works from the Home Screen. It also opens without a connection there.</p>
-    <ol><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg><span>Tap <b>Share</b> in Safari’s bar</span></li>
+    <h2 id="home-title">The whole screen</h2><p>On ${isIPhone(doc.defaultView?.navigator) ? 'an iPhone' : 'an iPad'} that works from the Home Screen. It also opens without a connection there.</p>
+    <ol><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg><span>Tap <b>Share</b> in the browser’s bar</span></li>
     <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg><span>Choose <b>Add to Home Screen</b></span></li>
     <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3.4"/><path d="M12 9.5v6M12 15.5l-3.5 5M12 15.5l3.5 5M6.5 12h11"/></svg><span>Play from the new icon</span></li></ol>
     <small>The icon starts with a progress of its own.</small>

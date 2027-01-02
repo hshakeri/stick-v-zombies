@@ -77,6 +77,11 @@ html[data-input-device='touch'] #mobile-controls { display: block; }
 #mobile-controls[data-move='arrows'] .d-pad { display: grid; }
 .d-pad .virtual-btn { border-radius: 30%; }
 
+@media (orientation: portrait) { /* the arrows are wider than the stick */
+  #mobile-controls[data-move='arrows'] { --u: min(calc(clamp(40px, 13.1vw, 86px) * var(--grow)), calc((100vw - 46px) / 6.9)); }
+  .d-pad { grid-template-columns: repeat(3, calc(.94 * var(--u))); gap: calc(.08 * var(--u)); }
+}
+
 /* --- Left-handed: the same, in a mirror --- */
 #mobile-controls[data-side='left'] .action-pad { right: auto; left: var(--edge-l); transform: scaleX(-1); }
 #mobile-controls[data-side='left'] .action-pad .virtual-btn { transform: scaleX(-1); }

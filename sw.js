@@ -8,7 +8,9 @@
 //             copy on the device is used. A newer version pushes the older out.
 //   The rest  the copy first, and a fresh one for next time.
 //
-// Registered by 3d/js/device_habits.js.
+// Registered by 3d/js/device_habits.js. To switch it off for everybody, publish this file with
+// nothing but: self.addEventListener('install', () => self.skipWaiting());
+// self.addEventListener('activate', () => self.registration.unregister());
 // ============================================================================
 const CACHE = 'stick-vs-zombies-1';
 const PATIENCE = 3500; // ms for a page before the copy is shown
@@ -33,24 +35,43 @@ function filesOf(html, base) {
 async function keep(cache, url) {
   if (await cache.match(url)) return;
   const res = await fetch(url);
-  if (!res.ok) return;
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
   await cache.put(url, res);
-  if (FIXED.test(url) && url.includes('?')) await dropOlder(cache, url);
-}
-async function dropOlder(cache, url) {
-  const path = url.split('?')[0];
-  for (const req of await cache.keys()) if (req.url !== url && req.url.split('?')[0] === path) await cache.delete(req);
 }
 
-/** Stores a page and everything it names. */
-async function keepPage(url, res) {
+/**
+ * Stores a page with everything it names, all or nothing: until the last file is here,
+ * the page before it stays, and so do its files.
+ */
+async function keepPage(url, res, other = true) {
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
   const cache = await caches.open(CACHE);
   const key = pageKey(url);
   const html = await res.text();
-  await cache.put(key, new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+  const before = await cache.match(key);
+  const isNew = !before || (await before.text()) !== html;
   const todo = filesOf(html, key);
   // A few at a time: a phone's connection is busy enough at the start
-  await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) { try { await keep(cache, todo.shift()); } catch { /* the next visit gets it */ } } }));
+  await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) await keep(cache, todo.shift()); }));
+  if (!isNew) return;
+  await cache.put(key, new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+  await dropOlder(cache);
+  if (!other) return;
+  for (const page of PAGES) { // the other edition moves along
+    const next = new URL(page, self.registration.scope).href;
+    if (next !== key) await keepPage(next, await fetch(next), false);
+  }
+}
+/** Removes the versions of a file that none of the stored pages names any more. */
+async function dropOlder(cache) {
+  const named = new Set();
+  for (const page of PAGES) {
+    const url = new URL(page, self.registration.scope).href;
+    const html = await (await cache.match(url))?.text();
+    if (html) for (const file of filesOf(html, url)) named.add(file);
+  }
+  const paths = new Set([...named].map((u) => u.split('?')[0]));
+  for (const { url } of await cache.keys()) if (url.includes('?v=') && !named.has(url) && paths.has(url.split('?')[0])) await cache.delete(url);
 }
 
 async function openPage(request) {
@@ -71,8 +92,7 @@ async function openFile(request) {
   if (copy && FIXED.test(request.url)) return copy;
   const fresh = fetch(request).then((res) => {
     if (res.ok && res.status === 200) {
-      const own = res.clone();
-      cache.put(request, own).then(() => FIXED.test(request.url) && request.url.includes('?') && dropOlder(cache, request.url)).catch(() => {});
+      cache.put(request, res.clone()).catch(() => {});
     }
     return res;
   });
@@ -85,7 +105,7 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(Promise.all(PAGES.map(async (page) => {
     const url = new URL(page, self.registration.scope).href;
-    await keepPage(url, await fetch(url, { cache: 'no-cache' }));
+    await keepPage(url, await fetch(url, { cache: 'no-cache' }), false);
   })));
 });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {

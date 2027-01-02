@@ -108,6 +108,9 @@ export function shareInput(input, mega, playing) {
     const theirs = SecondInput.padOf(all, second.device);
     return all.find((p) => p !== theirs);
   };
+  // In a menu too: one controller beside a tablet is the friend's, also while the game is paused
+  input.guestKey = (code) => active() && P2_KEY_CODES.includes(code);
+  input.guestPad = (pad) => active() && Boolean(pad) && pad === SecondInput.padOf(padsNow(), second.device);
   const update = input.update.bind(input);
   input.update = () => {
     if (playing()) mega.isolateP1InputsForCoop(input);

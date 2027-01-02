@@ -205,10 +205,14 @@ test('The screen stays on while somebody plays, and only then', async () => {
   await without(); // an older phone
 });
 
-test('The whole screen: a button where the browser can, a guide on an iPhone, nothing on the Home Screen', () => {
+test('The whole screen: a button where the browser can, a guide on iPhone and iPad, nothing on the Home Screen', () => {
   const phone = { navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }, matchMedia: () => ({ matches: false }) };
   assert.equal(wholeScreenWay(phone, {}), 'guide');
-  assert.equal(wholeScreenWay(phone, { fullscreenEnabled: true }), 'button');
+  const pad = { navigator: { platform: 'MacIntel', maxTouchPoints: 5, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605' }, matchMedia: phone.matchMedia };
+  assert.equal(wholeScreenWay(pad, { webkitFullscreenEnabled: true }), 'guide', 'there a pull on the stick would end the full screen');
+  const android = { navigator: { platform: 'Linux armv8l', maxTouchPoints: 5, userAgent: 'Mozilla/5.0 (Linux; Android 14)' }, matchMedia: phone.matchMedia };
+  assert.equal(wholeScreenWay(android, { fullscreenEnabled: true }), 'button');
+  assert.equal(wholeScreenWay({ ...pad, navigator: { ...pad.navigator, maxTouchPoints: 0 } }, { fullscreenEnabled: true }), 'button', 'a Mac');
   assert.equal(wholeScreenWay({ ...phone, navigator: { ...phone.navigator, standalone: true } }, {}), 'on');
   assert.equal(wholeScreenWay({ navigator: { userAgent: 'Windows' }, matchMedia: phone.matchMedia }, {}), 'none');
 });
@@ -281,6 +285,39 @@ test('A new release is there on the next visit, and the old files go', async () 
   await w.settle();
   assert.deepEqual([...w.store.keys()].filter((u) => u.includes('first.js')), [`${w.scope}js/first.js${TWO}`]);
   assert.equal(await (await w.ask(`js/first.js${TWO}`)).text(), 'new');
+});
+
+test('A release that breaks off halfway leaves the one before it whole', async () => {
+  const files = SITE();
+  const w = worker(files);
+  await w.wait('install');
+  files[''] = files[''].replace(`first.js${ONE}`, `first.js${TWO}`).replace(`b.js${ONE}`, `b.js${TWO}`);
+  files[`js/b.js${TWO}`] = 'new b'; // first.js never arrives
+  await w.ask('', 'navigate');
+  await w.settle();
+  w.net.up = false;
+  assert.ok((await (await w.ask('', 'navigate')).text()).includes(`first.js${ONE}`));
+  assert.equal(await (await w.ask(`js/first.js${ONE}`)).text(), 'old');
+  assert.equal(await (await w.ask(`js/b.js${ONE}`)).text(), 'b');
+});
+
+test('A release seen in one edition is there for the other, and shared files stay as long as one of them needs them', async () => {
+  const files = SITE();
+  const w = worker(files);
+  await w.wait('install');
+  files[''] = files[''].replace(`a.css${ONE}`, `a.css${TWO}`);
+  files[`css/a.css${TWO}`] = 'new a';
+  const third = files['3d/'];
+  delete files['3d/']; // the other page does not answer just now
+  await w.ask('', 'navigate');
+  await w.settle();
+  assert.ok(w.store.has(`${w.scope}css/a.css${ONE}`) && w.store.has(`${w.scope}css/a.css${TWO}`), 'the stored 3D page still names the old one');
+  files['3d/'] = third.replace(`a.css${ONE}`, `a.css${TWO}`);
+  await w.ask('3d/', 'navigate');
+  await w.settle();
+  assert.ok(!w.store.has(`${w.scope}css/a.css${ONE}`), 'nobody needs it any more');
+  w.net.up = false;
+  assert.ok((await (await w.ask('3d/', 'navigate')).text()).includes(`a.css${TWO}`));
 });
 
 test('The voices come along when the page asks, and nothing of other sites is touched', async () => {

@@ -94,13 +94,13 @@ function menuFixture(saved = false) {
   elements[saved ? 'btn-continue-game' : 'btn-start-game'].click = game.resumeGame;
   elements['btn-settings'].click = () => show(settings);
   elements['settings-done'].click = game.pauseGame;
-  const input = { resetHeldInputs() {} };
+  const input = { resetHeldInputs() {}, win };
   active = title;
   installMenuInput(game, input, doc);
   const key = (code, shiftKey = false) =>
     win.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, shiftKey }));
   const press = index => { input.menuPad(pad(index)); input.menuPad(pad()); };
-  return { input, game, key, press, show, menu, watched: win.watched, focus: () => doc.activeElement?.id };
+  return { input, game, key, press, show, menu, root: doc.documentElement, watched: win.watched, focus: () => doc.activeElement?.id };
 }
 
 test('Windows that are made later, for two players and for results, answer to a controller as well', () => {
@@ -153,6 +153,31 @@ test('Tab stays on the foreground panel and Back restores the Settings button', 
   assert.equal(focus(), 'btn-settings');
   press(1);
   assert.equal(game.state, 'PLAYING');
+});
+
+test('Two at one tablet: what the friend holds does not take the buttons off the glass, what player 1 picks up does', () => {
+  const { input, game, key, show, root } = menuFixture();
+  const finger = () => input.win.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
+  const theirs = (index) => { input.menuPad(pad(index), true); input.menuPad(pad(), true); };
+  const now = () => `${game.state} ${root.dataset.inputDevice}`;
+  show(null);
+  game.state = 'PLAYING';
+  finger();
+  key('ArrowLeft');
+  assert.equal(now(), 'PLAYING keyboard', 'alone, the last device counts');
+  input.guestKey = (code) => code.startsWith('Arrow');
+  finger();
+  key('ArrowLeft');
+  theirs(0);
+  assert.equal(now(), 'PLAYING touch');
+  theirs(9);
+  assert.equal(now(), 'PAUSED touch', 'their Start pauses');
+  theirs(13);
+  assert.equal(now(), 'PAUSED gamepad', 'in the menu they see where they are');
+  theirs(9);
+  assert.equal(now(), 'PLAYING touch', 'and then the buttons are back');
+  key('KeyA');
+  assert.equal(now(), 'PLAYING keyboard', 'a key of player 1');
 });
 
 test('Held confirm never jumps into play and held Start only pauses once', () => {

@@ -137,6 +137,9 @@ test('First lesson: the card names what is on the device in hand', () => {
   assert.deepEqual(lessonControls(settings('keyboard'), false).walk, ['A', 'D']);
   assert.deepEqual(lessonControls(settings('keyboard'), true).walk, ['W', 'A', 'S', 'D']);
   assert.deepEqual(lessonControls(settings('touch'), false).jump, ['Jump']);
+  assert.deepEqual(lessonControls(settings('touch'), false).walk, ['Stick']);
+  const arrows = { ...settings('touch'), save: { getSetting: (key, usual) => (key === 'touchMove' ? 'arrows' : usual) } };
+  assert.deepEqual(lessonControls(arrows, false).walk, ['⬅', '➡'], 'with the arrows switched on');
   assert.deepEqual(lessonControls(settings('gamepad'), true).walk, ['Left stick']);
   assert.deepEqual(lessonControls(settings('keyboard', { attack: 'KeyP' }), false).hit, ['P'], 'their own key');
   for (const device of ['keyboard', 'touch', 'gamepad']) for (const step of STEPS) assert.ok(lessonControls(settings(device), false)[step].length);

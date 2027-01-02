@@ -174,7 +174,8 @@ function labelTouchControls() {
 /** What to press to walk, jump, hit and roll, on the device in hand: lists of labels. */
 export function lessonControls(settings, is3D) {
   const device = settings?.input?.lastDevice;
-  if (device === 'touch') return { device, walk: ['⬅', '➡'], jump: ['Jump'], hit: ['Hit'], roll: ['Roll'] };
+  const stick = settings?.save?.getSetting?.('touchMove', 'stick') !== 'arrows';
+  if (device === 'touch') return { device, walk: stick ? ['Stick'] : ['⬅', '➡'], jump: ['Jump'], hit: ['Hit'], roll: ['Roll'] };
   // Standard face button positions travel across controller brands.
   if (device === 'gamepad') return { device, walk: ['Left stick'], jump: ['Bottom button'], hit: ['Left button'], roll: ['Right button'] };
   // Binding a key takes it away from its original action. Only advertise
@@ -197,7 +198,7 @@ export function lessonControls(settings, is3D) {
 /** The same in one line, for a player who starts stage 1 over. */
 function openingLesson(settings, is3D) {
   const { device, walk, jump, hit, roll } = lessonControls(settings, is3D);
-  if (device === 'touch') return 'Arrows move · Tap Hit, Jump or Roll';
+  if (device === 'touch') return `${walk.length > 1 ? 'Arrows move' : 'The stick moves'} · Tap Hit, Jump or Roll`;
   if (device === 'gamepad') return 'Stick moves · Face buttons — bottom jumps, left hits, right rolls';
   const move = walk.join(is3D && walk.length === 4 && walk.every(k => k.length === 1) ? '' : '/');
   return [move && move + ' moves', jump[0] && jump[0] + ' jumps', hit[0] + ' strikes', roll[0] && roll[0] + ' rolls']

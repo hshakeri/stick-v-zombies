@@ -49,6 +49,8 @@ export function installMenuInput(game, input, doc = globalThis.document) {
   const win = doc?.defaultView;
   if (!win?.MutationObserver || input.menuPad) return;
   const by = id => doc.getElementById(id);
+  const guestKey = code => Boolean(input.guestKey?.(code)); // 3d/js/second_player.js knows whose is whose
+  const isGuestPad = pad => Boolean(input.guestPad?.(pad));
   let active = null;
   let preview = null;
   let priorCommand = null;
@@ -64,8 +66,14 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     preview = null;
   }
 
-  function device(type) {
+  let thumbs = false; // player 1 plays on the glass, and the friend has the menu just now
+  /** `guest`: this came from player 2, whose keys or controller never take player 1's buttons off the glass. */
+  function device(type, guest = false) {
     if (input.lastDevice === type) return;
+    if (guest && input.lastDevice === 'touch') {
+      if (!active) return;
+      thumbs = true;
+    } else thumbs = false;
     cancelPreview();
     input.lastDevice = type;
     doc.documentElement.dataset.inputDevice = type;
@@ -90,6 +98,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     game.clearDepthInput?.();
     if (!next) {
       if (previous?.contains(doc.activeElement)) doc.activeElement.blur();
+      if (thumbs) device('touch');
       return;
     }
     if (next.id === 'title-screen') refreshTitle?.();
@@ -144,7 +153,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
   // Capture before key remapping and movement. Keep native Space/Enter
   // activation, range keys and select controls intact in the foreground menu.
   win.addEventListener('keydown', e => {
-    device('keyboard');
+    device('keyboard', guestKey(e.code));
     if (!active || game.playerSettings?.capturing || e.ctrlKey || e.metaKey || e.code === 'F3') return;
     e.stopImmediatePropagation();
     if (active.id === 'controls-page' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
@@ -215,12 +224,12 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     }
   }
 
-  input.menuPad = pad => {
+  input.menuPad = (pad, guest = isGuestPad(pad)) => {
     const command = menuCommand(pad);
     const now = win.performance.now();
     const repeated = command && command === priorCommand;
     if (pad && (command || Math.abs(pad.axes[0]) > .3 || Math.abs(pad.axes[1]) > .3 ||
-        pad.buttons.some(b => b.pressed))) device('gamepad');
+        pad.buttons.some(b => b.pressed))) device('gamepad', guest);
     priorCommand = command;
     if (!command) waitForRelease = false;
     if (command && (!repeated || (active && now >= repeatAt))) {

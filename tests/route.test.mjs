@@ -99,6 +99,9 @@ test('the opening follows the current device and remaps without restarting or re
     settings.bindKey('roll', 'KeyI');
     input.lastDevice = 'touch';
     route.track(0);
+    assert.match(lesson.textContent, /stick.*Hit.*Jump.*Roll/);
+    save.setSetting('touchMove', 'arrows');
+    route.track(0);
     assert.match(lesson.textContent, /Arrows.*Hit.*Jump.*Roll/);
     input.lastDevice = 'gamepad';
     route.track(0);

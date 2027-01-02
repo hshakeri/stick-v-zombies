@@ -105,10 +105,12 @@
   #rule-chip { font-size: 15px; }
   .combo-hits { font-size: 40px; }
   [data-two='coop'] #hud-p2 { top: calc(var(--hud-top) + 76px); right: 14px; zoom: 1.18; }
+  [data-two='coop'] #rule-chip { max-width: 38vw; }
 }
 @media (hover: none) and (pointer: coarse) and (min-width: 601px) and (min-height: 600px) and (orientation: portrait) {
   .hud-bottom { bottom: var(--squad-up, 360px); left: 0; right: 0; }
   #mission-strip { top: calc(var(--hud-top) + 160px); }
+  [data-two='coop'] #hud-p2 { top: calc(var(--hud-top) + 200px); }
 }
 /* A small tablet or an unfolded phone, sideways */
 @media (hover: none) and (pointer: coarse) and (min-width: 601px) and (min-height: 600px) and (orientation: landscape) {
@@ -120,6 +122,7 @@
 @media (hover: none) and (pointer: coarse) and (min-width: 601px) and (max-width: 1200px) and (min-height: 600px) and (orientation: landscape) {
   #hud-stage-name { display: none; }
   #mission-strip { top: calc(var(--hud-top) + 96px); }
+  #rule-chip { font-size: 13px; text-wrap: balance; }
 }
 /* The menus on a tablet are larger too; the two drawings beside the title keep their place. */
 @media (hover: none) and (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {

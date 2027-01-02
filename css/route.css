@@ -54,6 +54,7 @@
 #map-chapters { margin: 20px 0 24px; }
 #map-chapters button { border-bottom: 3px solid var(--color); }
 #route-map nav button[aria-pressed=true] {
+  background: #1d2b42; /* before iOS 16.2 */
   background: color-mix(in srgb, var(--ink) 15%, #161e30);
   border-color: var(--ink); color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset;
 }
@@ -83,7 +84,7 @@
 #route-map #map-play {
   font: 18px/1.3 var(--font-pop-art);
   background: var(--ink); border: none; color: #0e1828;
-  padding: 13px; width: 100%; box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 60%, #080f18);
+  padding: 13px; width: 100%; box-shadow: 0 4px 0 #2b5f78; box-shadow: 0 4px 0 color-mix(in srgb, var(--ink) 60%, #080f18);
 }
 #route-map #map-play:hover { filter: brightness(1.12); }
 #route-pause, #route-perk {

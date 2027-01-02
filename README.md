@@ -41,9 +41,20 @@ In 3D, W and S move between depth lanes. Use Space to jump and K to swing the pe
 
 On the first visit to stage 1 nobody comes in until you have moved. Walk, jump, hit and roll tick off in any order, the card names what is on the device in your hands, and the button it means lights up. You cannot be knocked out while you learn, and you can skip it. It is in [first_lesson.js](3d/js/first_lesson.js).
 
-### On a phone
+### On phones and tablets
 
-Add the page to your home screen to play it full screen. If a device cannot draw in 3D, the 3D page offers the 2D edition with the same progress, and if a phone takes the 3D picture away, the fight stops until it is back.
+The left thumb has a stick, which starts wherever the thumb lands. The right thumb has the buttons, which grow with the screen. A near miss counts for the nearest button, and a thumb can glide from one button to the next. In 2D push the stick up and hit for an uppercut, or pull it down to duck; in 3D up and down walk into the room and back. **Settings > Controls** has arrows in place of the stick, three button sizes, see-through buttons and a left-handed layout.
+
+Both ways of holding the device work. Upright and on tablets the floor stands above your thumbs, so nobody hides behind them.
+
+- **Full screen:** on Android there is a button on the title screen. On an iPhone or iPad the same button shows how to add the game to the Home Screen, where it has the whole screen to itself.
+- **Without a connection:** after the first visit the whole game, both editions and the voices included, stays on the device. A new release still arrives on the next visit with a connection.
+- **Sound:** it goes quiet in the background and comes back after a call. On an iPhone the mute switch quietens the game too.
+- **Two players:** player 1 has the glass, player 2 a keyboard or a controller.
+
+It needs iOS 15.4, or a Chrome from 2022 or later. If a device cannot draw in 3D, the 3D page offers the 2D edition with the same progress, and if a phone takes the 3D picture away, the fight stops until it is back.
+
+The controls are in [touch_controls.js](3d/js/touch_controls.js) and [touch.css](css/touch.css), the layouts in [phone.css](css/phone.css), full screen, sound and the rest in [device_habits.js](3d/js/device_habits.js), and the copy on the device in [sw.js](sw.js). While developing on `localhost` nothing is kept; add `?offline=1` to the address to try it.
 
 ### Movement
 | Action | Key / Input | Notes |
@@ -61,9 +72,9 @@ Add the page to your home screen to play it full screen. If a device cannot draw
 | **Rising Dragon** | `↑` + `Q` | Launches nearby enemies into an aerial combo |
 | **Dive Kick / Ground Slam** | In mid-air: `↓` + `Q` / `W` | Plummets down and explodes into a shockwave on landing |
 | **Grab & Throw** | `F`, `G`, or `Q` + `W` | Execute finisher (5s cooldown): rips a weakened, stunned, frozen, or launched zombie into a projectile; healthy targets take a heavy hit instead |
-| **Vector Hook** | `H`, touch 🪝, or gamepad LT | Pulls nearby walkers and spitters into melee range; a brute or boss in the hook lane pulls Orange instead |
+| **Vector Hook** | `H`, touch **Hook**, or gamepad LT | Pulls nearby walkers and spitters into melee range; a brute or boss in the hook lane pulls Orange instead |
 | **Sketch Block / Anvil Drop** | `E`; `↓` + `E` or airborne `E` | Places a ground block, or drops an upgraded anvil from above |
-| **Draw** (stages 3, 7, 18 and 34) | Hold `E` + a direction, slide a thumb off touch ✏️, or gamepad RB + stick | A line to walk on, a wall, a page around enemies, or a spring; see [Drawing](#drawing) |
+| **Draw** (stages 3, 7, 18 and 34) | Hold `E` + a direction, slide a thumb off touch **Draw**, or gamepad RB + stick | A line to walk on, a wall, a page around enemies, or a spring; see [Drawing](#drawing) |
 | **Roll Follow-up** | `Shift` / `L`, then `Q` or `W` | Converts a dodge into a low slide sweep |
 | **⚡ AWAKENING GOD MODE** | `R` (when meter is 100%) | Enter Awakening, then hold `W` or `Q` for the beam |
 | **Summon Stick Allies** | `1`, `2`, `3`, `4` | Red (Meteor), Blue (Heal/Freeze), Yellow (Turret), Green (Stun). Friends join as the story reaches them; see below |
