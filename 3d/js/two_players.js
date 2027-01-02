@@ -7,12 +7,12 @@
 //   Duel    best of three, with every move of the game. A row of hits gets
 //           weaker and ends in a knockdown, so nobody is locked in a corner.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=12.2';
-import { particles } from '../../js/engine/particles.js?v=12.2';
-import { allies } from '../../js/entities/allies.js?v=12.2';
-import { combat } from '../../js/systems/combat.js?v=12.2';
+import { audio } from '../../js/engine/audio.js?v=12.3';
+import { particles } from '../../js/engine/particles.js?v=12.3';
+import { allies } from '../../js/entities/allies.js?v=12.3';
+import { combat } from '../../js/systems/combat.js?v=12.3';
 import { difficulty } from './difficulty.js?v=1.1';
-import { markHitFlash } from './game_feel.js?v=4.4';
+import { markHitFlash } from './game_feel.js?v=4.5';
 
 export const HELP_TIME = 1.4;      // s beside a friend to get them up
 export const HELP_REACH = 84;

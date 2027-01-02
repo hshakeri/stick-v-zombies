@@ -7,15 +7,15 @@ import { FRIEND_JOINS, QUIPS, SCENES, STORY_BEATS } from '../3d/js/story.js?v=2.
 import { createCast, isFriend, speakerKey } from '../3d/js/story_cast.js?v=2.2';
 import { CAST } from '../scripts/voice-lines.mjs';
 import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice_fx.js?v=2.2';
-import { portraitFor } from '../3d/js/bubble_art.js?v=1.6';
-import { nextLine } from '../3d/js/fight_talk.js?v=2.8';
-import { HABITS, habitAt } from '../3d/js/character_acts.js?v=2.6';
+import { portraitFor } from '../3d/js/bubble_art.js?v=1.7';
+import { nextLine } from '../3d/js/fight_talk.js?v=2.9';
+import { HABITS, habitAt } from '../3d/js/character_acts.js?v=2.7';
 import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.2';
-import { WARDROBE, dress } from '../2d/characters2d.js?v=2.6';
-import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=2.6';
-const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=12.2');
-const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=13.3');
-const { StickRig3D } = await import('../3d/js/models3d.js?v=13.7');
+import { WARDROBE, dress } from '../2d/characters2d.js?v=2.7';
+import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=2.7';
+const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=12.3');
+const { BANTER_CHAINS, SPEAKER_BADGES, SpeechBubbleManager3D, wrapSpeechText3D, MAX_SPEECH_CHARS_3D, VIEWPORT_MARGIN_PX, SCENE_MIN_SCALE, READABLE_MIN_SCALE } = await import('../3d/js/speech3d.js?v=13.4');
+const { StickRig3D } = await import('../3d/js/models3d.js?v=13.8');
 
 const BEATS = Object.entries(STORY_BEATS).map(([stage, beat]) => ({ stage: Number(stage), ...beat }));
 const linesOf = (line) => (Array.isArray(line) ? line : [line]);

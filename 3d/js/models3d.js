@@ -1,4 +1,4 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=12.2';
+import { strikeTime } from '../../js/entities/stickman.js?v=12.3';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
 import { drawDoor } from './doorman.js?v=1.1';
@@ -694,23 +694,6 @@ export class StickRig3D {
         outline.add(dot);
       }
       this.chest.add(outline);
-    } else if (type === 'titan_boss') {
-      const hornMat = new THREE.MeshStandardMaterial({
-        color: 0xff1744,
-        emissive: 0xd50000,
-        emissiveIntensity: 0.7
-      });
-      const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.65, 5), hornMat);
-      hornL.position.set(-0.32, 0.42, 0.05);
-      hornL.rotation.z = 0.45;
-      const hornR = hornL.clone();
-      hornR.position.x = 0.32;
-      hornR.rotation.z = -0.45;
-      this.headGroup.add(hornL, hornR);
-
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), hornMat);
-      core.position.set(0, 0.0, 0.18);
-      this.chest.add(core);
     } else if (type === 'h4c3r') {
       const handleMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
       this.hackerHandles = new THREE.Group();
@@ -1597,60 +1580,6 @@ export class StickRig3D {
         break;
     }
     return out;
-  }
-}
-
-export class LuckyOrbRig3D {
-  constructor() {
-    this.root = new THREE.Group();
-    this.center = new THREE.Group();
-    this.center.position.y = 2.4;
-    this.root.add(this.center);
-
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0xffd43b,
-      emissiveIntensity: 1.1,
-      roughness: 0.1
-    });
-    this.coreSphere = new THREE.Mesh(new THREE.SphereGeometry(0.95, 24, 20), coreMat);
-    this.center.add(this.coreSphere);
-
-    const cageMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture('present'),
-      transparent: true,
-      opacity: 0.82,
-      roughness: 0.3
-    });
-    this.cage = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.15, 2.15), cageMat);
-    this.center.add(this.cage);
-
-    const wireGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(2.35, 2.35, 2.35));
-    this.wireCage = new THREE.LineSegments(
-      wireGeo,
-      new THREE.LineBasicMaterial({ color: 0x35e6ff })
-    );
-    this.center.add(this.wireCage);
-
-    this.orbitRing = new THREE.Group();
-    for (let i = 0; i < 3; i++) {
-      const staff = buildVoxelWeaponMesh('staff');
-      staff.scale.setScalar(0.55);
-      const angle = (i * Math.PI * 2) / 3;
-      staff.position.set(Math.cos(angle) * 2.1, 0, Math.sin(angle) * 2.1);
-      staff.rotation.z = 0.4;
-      this.orbitRing.add(staff);
-    }
-    this.center.add(this.orbitRing);
-  }
-
-  update(state = {}) {
-    const t = state.animTimer || 0;
-    this.cage.rotation.x = t * 1.4;
-    this.cage.rotation.y = t * 2.1;
-    this.wireCage.rotation.x = -t * 1.1;
-    this.wireCage.rotation.z = t * 1.6;
-    this.orbitRing.rotation.y = -t * 3.2;
   }
 }
 

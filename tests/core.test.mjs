@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { Camera } from '../js/engine/camera.js?v=12.2';
-import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=12.2';
+import { Camera } from '../js/engine/camera.js?v=12.3';
+import { IMPACT_PROFILES, SPLATTER_LIMITS, ParticleSystem, particles } from '../js/engine/particles.js?v=12.3';
 import {
   BOSS_SPEECH_EVENTS,
   MAX_SPEECH_BUBBLES,
@@ -14,21 +14,21 @@ import {
   SPEECH_CORPUS,
   SpeechBubbleManager,
   speech
-} from '../js/engine/speech.js?v=12.2';
-import { AllyManager, allies } from '../js/entities/allies.js?v=12.2';
-import { DarkLord } from '../js/entities/dark_lord.js?v=12.2';
-import { H4C3R } from '../js/entities/h4c3r.js?v=12.2';
-import { KingOrange } from '../js/entities/king_orange.js?v=12.2';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.2';
-import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.2';
-import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=12.2';
-import { Zombie } from '../js/entities/zombies.js?v=12.2';
-import { weapons } from '../js/entities/weapons.js?v=12.2';
-import { combat } from '../js/systems/combat.js?v=12.2';
-import { SaveSystem, save } from '../js/systems/save.js?v=12.2';
-import { shop } from '../js/systems/shop.js?v=12.2';
-import { Game } from '../js/main.js?v=12.2';
-import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=12.2';
+} from '../js/engine/speech.js?v=12.3';
+import { AllyManager, allies } from '../js/entities/allies.js?v=12.3';
+import { DarkLord } from '../js/entities/dark_lord.js?v=12.3';
+import { H4C3R } from '../js/entities/h4c3r.js?v=12.3';
+import { KingOrange } from '../js/entities/king_orange.js?v=12.3';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.3';
+import { ATTACK_BUFFER_SECONDS, JAVELIN_METER_COST, MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.3';
+import { ProjectileManager, projectiles } from '../js/entities/projectiles.js?v=12.3';
+import { Zombie } from '../js/entities/zombies.js?v=12.3';
+import { weapons } from '../js/entities/weapons.js?v=12.3';
+import { combat } from '../js/systems/combat.js?v=12.3';
+import { SaveSystem, save } from '../js/systems/save.js?v=12.3';
+import { shop } from '../js/systems/shop.js?v=12.3';
+import { Game } from '../js/main.js?v=12.3';
+import { CAMPAIGN_BEATS, MAX_ENVIRONMENT_DECORATIONS, StageManager } from '../js/systems/stages.js?v=12.3';
 import {
   ABSOLUTE_ACTIVE_ENEMY_CAP,
   MAX_BOSS_HELPERS,
@@ -39,9 +39,9 @@ import {
   WAVE_RECIPE_TOTALS,
   WaveDirector,
   waves
-} from '../js/systems/waves.js?v=12.2';
+} from '../js/systems/waves.js?v=12.3';
 
-const RELEASE_MODULE_VERSION = '12.2';
+const RELEASE_MODULE_VERSION = '12.3';
 
 function listJavaScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -1267,7 +1267,7 @@ test('holding jump evades medium and maximum-range Giant Cat pounces', () => {
   speech.reset();
 });
 
-test('Lucky Orb art is deterministic, balanced, and state-readable', () => {
+test('Lucky Orb warnings are deterministic, balanced, and state-readable', () => {
 	const render = (phase, state) => {
 		const trace = [];
 		const context = new Proxy({}, {
@@ -1300,14 +1300,11 @@ test('Lucky Orb art is deterministic, balanced, and state-readable', () => {
 		return trace;
 	};
 	assert.deepEqual(render(1, 'idle'), render(1, 'idle'));
-	const idleStyles = render(1, 'idle').flat();
-	assert.ok(idleStyles.includes('#ffffff') && idleStyles.includes('#ffd43b'));
-	const phaseStyles = render(2, 'phase_shift').flat();
-	assert.ok(phaseStyles.includes('#ef5cff'), 'phase shift should briefly reveal H4C3R corruption');
-	const dropStyles = render(2, 'drop_active').flat();
-	assert.ok(['#55dfff', '#687080', '#ef4b3f'].every((color) => dropStyles.includes(color)));
-	render(1, 'roll_windup');
-	render(1, 'roll_active');
+	// The figure itself is drawn in 2d/bosses2d.js (tests/cast.test.mjs)
+	assert.ok(render(1, 'roll_windup').flat().includes('LUCKY BOUNCE!'));
+	const drop = render(2, 'drop_windup').flat();
+	assert.ok(drop.includes('PRIZE DROP!') && drop.includes('#ef5cff'), 'the spot it aims at has a colour of its own');
+	assert.ok(!render(1, 'idle').flat().includes('ellipse'), 'no ring without a reason');
 });
 
 test('Lucky Orb roll and prize drop damage only after their telegraphs and only once', () => {

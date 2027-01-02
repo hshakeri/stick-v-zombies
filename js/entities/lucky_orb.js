@@ -1,7 +1,7 @@
-import { particles } from '../engine/particles.js?v=12.2';
-import { audio } from '../engine/audio.js?v=12.2';
-import { speech } from '../engine/speech.js?v=12.2';
-import { combat } from '../systems/combat.js?v=12.2';
+import { particles } from '../engine/particles.js?v=12.3';
+import { audio } from '../engine/audio.js?v=12.3';
+import { speech } from '../engine/speech.js?v=12.3';
+import { combat } from '../systems/combat.js?v=12.3';
 const LEFT = -980;
 const RIGHT = 980;
 const GOLD = '#ffd43b';
@@ -319,90 +319,11 @@ export class LuckyOrb {
 	draw(ctx) {
 		if (this.isDead) return;
 		this.drawTelegraph(ctx);
-		const rolling = this.state === 'roll_active';
-		const bob = Math.sin(this.animTimer * 3.6) * 5;
-		const cy = this.y - 72 + bob;
-		if (rolling) {
-			ctx.save();
-			ctx.fillStyle = GOLD;
-			for (let i = 3; i > 0; i--) {
-				ctx.globalAlpha = 0.07 * i;
-				ctx.beginPath();
-				ctx.ellipse(this.x - this.rollDirection * i * 24, cy, 28 - i * 3, 12, 0, 0, Math.PI * 2);
-				ctx.fill();
-			}
-			ctx.restore();
-		}
-		ctx.save();
-		ctx.globalAlpha = 0.2;
-		ctx.fillStyle = '#000000';
-		ctx.beginPath();
-		ctx.ellipse(this.x, this.groundY - 3, rolling ? 66 : 48, 9, 0, 0, Math.PI * 2);
-		ctx.fill();
-		ctx.restore();
-		ctx.save();
-		ctx.translate(this.x, cy);
-		const charge = this.state === 'roll_windup' ? 1 - this.stateTimer / this.stateDuration : 0;
-		const phasePulse = this.state === 'phase_shift' ? 1 + Math.sin(this.animTimer * 22) * 0.1 : 1;
-		ctx.scale((rolling ? 1.26 : 1 - charge * 0.16) * phasePulse,
-			(rolling ? 0.8 : 1 + charge * 0.1) * phasePulse);
-		ctx.rotate(rolling ? 0 : Math.sin(this.animTimer * 1.4) * 0.035);
-		for (let i = -1; i <= 1; i++) {
-			if (this.phase === 1 && i) continue;
-			ctx.save();
-			ctx.globalAlpha = this.phase === 2 ? (i ? 0.42 : 0.58) : 0.38;
-			ctx.rotate(i * (this.state === 'drop_windup' ? 0.62 : 0.42));
-			ctx.fillStyle = '#6f3500'; ctx.fillRect(-4, -48, 8, 116);
-			ctx.fillStyle = GOLD; ctx.fillRect(-1, -47, 3, 114);
-			ctx.translate(0, -58);
-			ctx.rotate(this.animTimer * 2.6);
-			this.drawPrize(ctx, 0, 0, 3, 10);
-			ctx.restore();
-		}
-		this.drawFragments(ctx, false);
-		ctx.save();
-		ctx.rotate(this.animTimer * 0.18);
-		ctx.strokeStyle = this.state === 'phase_shift' ? MAGENTA : '#fff2b0';
-		ctx.lineWidth = 4;
-		for (let i = 0; i < 6; i++) {
-			const angle = i * Math.PI / 3;
-			const inner = 44;
-			const outer = 57 + (i % 2) * 7 + Math.sin(this.animTimer * 5 + i) * 2;
-			ctx.beginPath();
-			ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-			ctx.lineTo(Math.cos(angle + 0.1) * outer, Math.sin(angle + 0.1) * outer);
-			ctx.stroke();
-		}
-		ctx.restore();
-		const cageOpen = this.state === 'phase_shift' ? 9 : charge * 7;
-		for (let i = 0; i < 4; i++) {
-			const angle = Math.PI / 4 + i * Math.PI / 2 + Math.sin(this.animTimer * 0.8) * 0.025;
-			const distance = 45 + cageOpen;
-			ctx.save();
-			ctx.translate(Math.cos(angle) * distance, Math.sin(angle) * distance);
-			ctx.rotate(angle + Math.PI / 4);
-			ctx.fillStyle = i % 2 ? ORANGE : GOLD;
-			ctx.strokeStyle = this.state === 'phase_shift' ? MAGENTA : '#754100';
-			ctx.lineWidth = 3;
-			ctx.fillRect(-12, -10, 24, 20); ctx.strokeRect(-12, -10, 24, 20);
-			ctx.fillStyle = '#fff1a8'; ctx.fillRect(-8, -6, 7, 6);
-			ctx.restore();
-		}
-		ctx.globalAlpha = this.isHurt ? 0.95 : 0.2;
-		ctx.fillStyle = this.isHurt ? '#ffffff' : GOLD;
-		ctx.beginPath(); ctx.arc(0, 0, 43, 0, Math.PI * 2); ctx.fill();
-		ctx.globalAlpha = 1;
-		ctx.fillStyle = this.isHurt ? '#ffffff' : '#ffe895';
-		ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill();
-		ctx.fillStyle = '#fff9da';
-		ctx.beginPath(); ctx.arc(-2, -3, 22, 0, Math.PI * 2); ctx.fill();
-		ctx.fillStyle = '#ffffff';
-		ctx.beginPath(); ctx.arc(-4, -5, 14, 0, Math.PI * 2); ctx.fill();
-		ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-		ctx.beginPath(); ctx.moveTo(-29, 0); ctx.lineTo(-17, 0); ctx.moveTo(17, 0); ctx.lineTo(29, 0); ctx.stroke();
-		this.drawFragments(ctx, true);
-		ctx.restore();
+		this.drawFigure(ctx);
 	}
+	/** The figure and its prizes are drawn in 2d/bosses2d.js. */
+	drawFigure() {}
+	drawPrize() {}
 	drawTelegraph(ctx) {
 		const pulse = 0.62 + Math.sin(this.animTimer * 18) * 0.18;
 		ctx.save();
@@ -456,48 +377,6 @@ export class LuckyOrb {
 				ctx.fillStyle = '#ffffff';
 				ctx.fillText('PRIZE DROP!', this.dropXs[0], this.groundY - 54);
 			}
-		}
-		ctx.restore();
-	}
-	drawFragments(ctx, front) {
-		ctx.save();
-		ctx.font = "900 10px 'Bungee', Impact, sans-serif";
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'middle';
-		for (let i = 0; i < 3; i++) {
-			const angle = this.animTimer * 1.25 + i * Math.PI * 2 / 3;
-			const depth = Math.sin(angle);
-			if ((depth >= 0) !== front) continue;
-			const scale = 0.78 + (depth + 1) * 0.14;
-			ctx.save();
-			ctx.translate(Math.cos(angle) * 75, depth * 29);
-			ctx.scale(scale, scale);
-			this.drawPrize(ctx, 0, 0, 3, 10);
-			ctx.restore();
-		}
-		ctx.restore();
-	}
-	drawPrize(ctx, x, y, index, size = 17) {
-		ctx.save();
-		ctx.translate(x, y);
-		ctx.rotate(this.animTimer * (index % 2 ? -2.6 : 2.6));
-		ctx.lineWidth = 4;
-		if (index === 0) {
-			ctx.fillStyle = '#55dfff'; ctx.strokeStyle = '#15465b';
-			ctx.beginPath(); ctx.arc(0, 3, size, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-			ctx.fillStyle = '#fff'; ctx.fillRect(-5, -size - 6, 10, 9);
-		} else if (index === 1) {
-			ctx.fillStyle = '#687080'; ctx.strokeStyle = '#242833';
-			ctx.fillRect(-size, -5, size * 2, 14); ctx.strokeRect(-size, -5, size * 2, 14);
-			ctx.fillRect(-size - 5, -size, size * 2 + 10, 8);
-		} else {
-			ctx.fillStyle = index === 2 ? '#ef4b3f' : GOLD;
-			ctx.strokeStyle = index === 2 ? '#651512' : '#754100';
-			ctx.fillRect(-size, -size, size * 2, size * 2); ctx.strokeRect(-size, -size, size * 2, size * 2);
-			ctx.fillStyle = index === 2 ? '#fff4df' : '#4a2600';
-			ctx.font = `900 ${Math.round(size * 1.3)}px 'Bungee', Impact, sans-serif`;
-			ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-			ctx.fillText(index === 2 ? 'T' : '?', 0, 1);
 		}
 		ctx.restore();
 	}

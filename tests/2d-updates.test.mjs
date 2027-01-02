@@ -1,28 +1,28 @@
 import test from 'node:test';
-import { drawSecond2D } from '../3d/js/two_players.js?v=1.0';
+import { drawSecond2D } from '../3d/js/two_players.js?v=1.1';
 import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
 import assert from 'node:assert/strict';
 import { createCanvasMock as blankCanvas } from './support/stub-dom.mjs';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.5';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.6';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=12.2';
-import { Camera } from '../js/engine/camera.js?v=12.2';
-import { input } from '../js/engine/input.js?v=12.2';
-import { particles } from '../js/engine/particles.js?v=12.2';
-import { audio } from '../js/engine/audio.js?v=12.2';
-import { speech as speech2d } from '../js/engine/speech.js?v=12.2';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.2';
-import { projectiles } from '../js/entities/projectiles.js?v=12.2';
-import { allies } from '../js/entities/allies.js?v=12.2';
-import { weapons } from '../js/entities/weapons.js?v=12.2';
-import { StageManager } from '../js/systems/stages.js?v=12.2';
-import { waves } from '../js/systems/waves.js?v=12.2';
-import { combat } from '../js/systems/combat.js?v=12.2';
-import { shop } from '../js/systems/shop.js?v=12.2';
-import { save } from '../js/systems/save.js?v=12.2';
+import { Game } from '../js/main.js?v=12.3';
+import { Camera } from '../js/engine/camera.js?v=12.3';
+import { input } from '../js/engine/input.js?v=12.3';
+import { particles } from '../js/engine/particles.js?v=12.3';
+import { audio } from '../js/engine/audio.js?v=12.3';
+import { speech as speech2d } from '../js/engine/speech.js?v=12.3';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.3';
+import { projectiles } from '../js/entities/projectiles.js?v=12.3';
+import { allies } from '../js/entities/allies.js?v=12.3';
+import { weapons } from '../js/entities/weapons.js?v=12.3';
+import { StageManager } from '../js/systems/stages.js?v=12.3';
+import { waves } from '../js/systems/waves.js?v=12.3';
+import { combat } from '../js/systems/combat.js?v=12.3';
+import { shop } from '../js/systems/shop.js?v=12.3';
+import { save } from '../js/systems/save.js?v=12.3';
 
 import {
   FoldwingBoss,
@@ -37,7 +37,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=14.6';
+} from '../3d/js/campaign3d.js?v=14.7';
 import {
   ChefScorchBoss,
   chefState,
@@ -45,11 +45,11 @@ import {
   resetChefWorld,
   CHEF_CURED_LINE,
   CHEF_CURED_BUBBLE
-} from '../3d/js/chef_scorch.js?v=3.7';
+} from '../3d/js/chef_scorch.js?v=3.8';
 import { clipFor } from '../3d/js/voice_fx.js?v=2.2';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=2.3';
-import { speech3d } from '../3d/js/speech3d.js?v=13.3';
+import { ACTS } from '../3d/js/boss_acts.js?v=2.4';
+import { speech3d } from '../3d/js/speech3d.js?v=13.4';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -59,24 +59,24 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintBlock2D
-} from '../2d/arenas2d.js?v=14.3';
-import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=2.0';
+} from '../2d/arenas2d.js?v=14.4';
+import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=2.1';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=12.7';
+} from '../2d/depth2d.js?v=12.8';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=15.7';
+} from '../2d/expansion2d.js?v=15.8';
 import {
   PURPLE_ALLY_CONFIG
-} from '../3d/js/purple_ally.js?v=13.6';
+} from '../3d/js/purple_ally.js?v=13.7';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=14.2';
+} from '../3d/js/secret_bosses.js?v=14.3';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -86,10 +86,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=14.9';
+} from '../3d/js/gameplay_features.js?v=15.0';
 
-import { Zombie } from '../js/entities/zombies.js?v=12.2';
-import { DarkLord } from '../js/entities/dark_lord.js?v=12.2';
+import { Zombie } from '../js/entities/zombies.js?v=12.3';
+import { DarkLord } from '../js/entities/dark_lord.js?v=12.3';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -103,7 +103,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=4.4';
+} from '../3d/js/game_feel.js?v=4.5';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -128,7 +128,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=3.5';
+} from '../3d/js/combo_cam.js?v=3.6';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -255,7 +255,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.7"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.7"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.8"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {

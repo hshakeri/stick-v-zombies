@@ -10,30 +10,30 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.2';
-import { audio } from '../../js/engine/audio.js?v=12.2';
-import { combat } from '../../js/systems/combat.js?v=12.2';
-import { save } from '../../js/systems/save.js?v=12.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.2';
-import { speech3d } from './speech3d.js?v=13.3';
+import { particles } from '../../js/engine/particles.js?v=12.3';
+import { audio } from '../../js/engine/audio.js?v=12.3';
+import { combat } from '../../js/systems/combat.js?v=12.3';
+import { save } from '../../js/systems/save.js?v=12.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.3';
+import { speech3d } from './speech3d.js?v=13.4';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=13.6';
-import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.3';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.2';
-import { ARSENAL } from './arsenal.js?v=2.3';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=13.7';
+import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.4';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.3';
+import { ARSENAL } from './arsenal.js?v=2.4';
 import { drawConsole, drawJelly, drawWagon } from './place_props.js?v=1.3';
-import { P2_KEY_CODES, SecondInput, SecondPlayer } from './second_player.js?v=1.0';
-import { TwoPlayers } from './two_players.js?v=1.0';
+import { P2_KEY_CODES, SecondInput, SecondPlayer } from './second_player.js?v=1.1';
+import { TwoPlayers } from './two_players.js?v=1.1';
 import { setCompany } from './difficulty.js?v=1.1';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.3';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.4';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=3.7';
-import { getComboCam } from './combo_cam.js?v=3.5';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.8';
+import { getComboCam } from './combo_cam.js?v=3.6';
 import { assignCreature } from './stage_creatures.js?v=1.1';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.5';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.4';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.6';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.5';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.8';
+import { SquadArrivals } from './progression.js?v=2.9';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -56,7 +56,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=3.3';
+} from './stage_toy_fx.js?v=3.4';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;

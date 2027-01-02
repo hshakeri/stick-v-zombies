@@ -4,15 +4,15 @@ import { TAU, TOP, comic, drawCrumple, drawFloppy, drawPencilMug, drawPottedPlan
 import {
   drawBellGate, drawBrushReeds, drawCinemaScreen, drawClayJar, drawCrystal, drawFeatherReed, drawFoam, drawGlyph, drawIceBlock, drawIceOrgan, drawInkBottle, drawInkFall, drawMural, drawMusicNote, drawNoteMark, drawPaperBoat,
   drawPaperCliff, drawPopcorn, drawPoster, drawRingLamp, drawSeat, drawShack, drawShellHorn, drawSign, drawSkyHole, drawSnowman, drawStoneCat, drawTapeReel, drawTorch
-} from './room_props_c.js?v=1.0';
+} from './room_props_c.js?v=1.1';
 import {
   drawBillboard, drawBoard, drawCableRun, drawCassette, drawChamber, drawConveyor, drawCopy, drawCrayonBar, drawDoorLight, drawEmployee, drawEraserPile, drawFloodlight, drawGantry, drawGuardBooth,
   drawHotelDoor, drawHotelSign, drawHumSpeaker, drawJukeSign, drawKeyRack, drawLabPoster, drawMugTower, drawOfficeChair, drawOfficeTower, drawOfficeWindow, drawOrangeBox, drawPie, drawRecord, drawRocket, drawRocketBadge,
   drawSconce, drawSleeve, drawStolenFrame, drawThiefsDesk, drawTrolley, drawWaterCooler
-} from './room_props_d.js?v=1.0';
-import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.6';
+} from './room_props_d.js?v=1.1';
+import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.7';
 import { below, floorLine, stand } from './rooms_a.js?v=1.2';
-import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.3';
+import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.4';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);

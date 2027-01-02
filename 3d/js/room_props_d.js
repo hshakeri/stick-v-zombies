@@ -1,7 +1,7 @@
 // The things that stand in the rooms of the last chapter, stages 29 to 34, and the fronts
 // of their platforms. See room_props_c.js.
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
-import { drawAjar, drawWordmark } from './our_apps.js?v=1.6';
+import { drawAjar, drawWordmark } from './our_apps.js?v=1.7';
 import { TAU, TOP, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.1';
 
 // --- 29 Browser Cache: a hotel where no door quite closes ----------------------------------------------

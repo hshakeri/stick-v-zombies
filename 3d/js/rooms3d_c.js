@@ -4,10 +4,10 @@ import { ball, box, group, lit, matte, paintedMat, put, rod, tube } from './rig_
 import { INK, at, chance, disc, line, poly, rect, word } from './pen.js?v=1.1';
 import { PX, TAU, carve, cord, cutout, fuse, halo, plate, upright } from './place_kit3d.js?v=1.3';
 import { comic, drawPottedPlant } from './room_props_a.js?v=1.1';
-import { PIPES, drawCinemaScreen, drawMural, drawMusicNote, drawPoster, drawSign } from './room_props_c.js?v=1.0';
-import { drawBillboard, drawBoard, drawCassette, drawHotelSign, drawJukeSign, drawKeyRack, drawLabPoster, drawOfficeWindow, drawRecord, drawStolenFrame, drawTrolley } from './room_props_d.js?v=1.0';
-import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.6';
-import { DOORS } from './rooms_c.js?v=1.1';
+import { PIPES, drawCinemaScreen, drawMural, drawMusicNote, drawPoster, drawSign } from './room_props_c.js?v=1.1';
+import { drawBillboard, drawBoard, drawCassette, drawHotelSign, drawJukeSign, drawKeyRack, drawLabPoster, drawOfficeWindow, drawRecord, drawStolenFrame, drawTrolley } from './room_props_d.js?v=1.1';
+import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.7';
+import { DOORS } from './rooms_c.js?v=1.2';
 
 const NEAR = -11.7;
 const flat = (mat) => { mat.flatShading = true; return mat; };

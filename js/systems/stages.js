@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=12.2';
-import { audio } from '../engine/audio.js?v=12.2';
-import { projectiles } from '../entities/projectiles.js?v=12.2';
-import { speech } from '../engine/speech.js?v=12.2';
-import { combat } from './combat.js?v=12.2';
-import { save } from './save.js?v=12.2';
+import { particles } from '../engine/particles.js?v=12.3';
+import { audio } from '../engine/audio.js?v=12.3';
+import { projectiles } from '../entities/projectiles.js?v=12.3';
+import { speech } from '../engine/speech.js?v=12.3';
+import { combat } from './combat.js?v=12.3';
+import { save } from './save.js?v=12.3';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -67,8 +67,8 @@ constructor() {
 		maxY: 100,
 		groundY: 0
 	};
-	this.entranceDoor = { x: -950, y: 0, width: 60, height: 90 };
-	this.exitDoor = { x: 950, y: 0, width: 60, height: 90, isOpen: false };
+	this.entranceDoor = { x: -950, y: 0, width: 60, height: 132 };
+	this.exitDoor = { x: 950, y: 0, width: 60, height: 132, isOpen: false };
 	this.platforms = [];
 	this.movingPlatforms = [];
 	this.desktopIcons = [];
@@ -980,54 +980,8 @@ drawErrorPopups(ctx) {
 		ctx.restore();
 	}
 }
-drawDoors(ctx, groundY) {
-	ctx.save();
-	ctx.fillStyle = '#0f172a';
-	ctx.strokeStyle = '#38bdf8';
-	ctx.lineWidth = 3;
-	ctx.fillRect(this.entranceDoor.x - 30, groundY - this.entranceDoor.height, 60, this.entranceDoor.height);
-	ctx.strokeRect(this.entranceDoor.x - 30, groundY - this.entranceDoor.height, 60, this.entranceDoor.height);
-	ctx.fillStyle = '#38bdf8';
-	ctx.font = "900 11px 'Bungee',Impact,sans-serif";
-	ctx.textAlign = 'center';
-	edged(ctx, this.isTrophyRoom ? 'ENTRY' : 'START', this.entranceDoor.x, groundY - this.entranceDoor.height - 8);
-	ctx.restore();
-	ctx.save();
-	const isOpen = this.exitDoor.isOpen;
-	const foot = groundY + (this.exitDoor.y || 0);
-	ctx.fillStyle = isOpen ? '#022c22' : '#3f1118';
-	ctx.strokeStyle = isOpen ? '#10b981' : '#ef4444';
-	ctx.lineWidth = 4;
-	ctx.fillRect(this.exitDoor.x - 32, foot - this.exitDoor.height, 64, this.exitDoor.height);
-	ctx.strokeRect(this.exitDoor.x - 32, foot - this.exitDoor.height, 64, this.exitDoor.height);
-	if (isOpen) {
-		ctx.shadowColor = '#10b981';
-		ctx.shadowBlur = 24;
-		ctx.fillStyle = '#10b981';
-		ctx.fillRect(this.exitDoor.x - 24, foot - this.exitDoor.height + 8, 48, this.exitDoor.height - 16);
-		const time = this.stageTime * 6;
-		ctx.fillStyle = '#6ee7b7';
-		for (let i = 0; i < 4; i++) {
-			const vy = (foot - this.exitDoor.height + 14) + ((time * 25 + i * 15) % (this.exitDoor.height - 28));
-			ctx.beginPath();
-			ctx.arc(this.exitDoor.x + Math.sin(time + i) * 12, vy, 3, 0, Math.PI * 2);
-			ctx.fill();
-		}
-		const bounce = Math.sin(this.stageTime * 8) * 8;
-		ctx.fillStyle = '#ffea00';
-		ctx.font = "900 13px 'Bungee',Impact,sans-serif";
-		ctx.textAlign = 'center';
-		const label = this.isTrophyRoom ? '⬇ RESULTS ⬇' : (this.currentStage === this.maxStage ? '⬇ TROPHY ROOM ⬇' : '⬇ ENTER EXIT ⬇');
-		ctx.shadowBlur = 0;
-		edged(ctx, label, this.exitDoor.x, foot - this.exitDoor.height - 16 + bounce);
-	} else {
-		ctx.fillStyle = '#ef4444';
-		ctx.font = "900 11px 'Bungee',Impact,sans-serif";
-		ctx.textAlign = 'center';
-		edged(ctx, '🔒 LOCKED', this.exitDoor.x, foot - this.exitDoor.height - 8);
-	}
-	ctx.restore();
-}
+/** Each edition has doors of its own: 2d/doors2d.js and 3d/js/doors3d.js. */
+drawDoors() {}
 drawPlatforms(ctx) {
 	const allPlatforms = this.getAllSolidPlatforms();
 	for (const p of allPlatforms) {

@@ -1,7 +1,10 @@
-// Seven bosses of our own, in 2D: Director Kaboom (15), the Giant Cat (16), Foldwing (19),
+// Bosses of our own, in 2D: the Titan (5), Director Kaboom (15), the Giant Cat (16), the Lucky Orb (17), Foldwing (19),
 // The Light Sleeper (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). Each function draws
 // one figure facing right, feet at (0, 0), from a small pose. What a boss does in the
 // world around it (rings, beams, roots, afterimages) stays with its fight.
+import { paintDie, paintReel } from '../3d/js/orb_pose.js?v=1.0';
+import { paintScreen } from '../3d/js/titan_pose.js?v=1.0';
+
 const INK = '#1a1c2e';
 const PAPER = '#fff6dc';
 const TAU = Math.PI * 2;
@@ -124,6 +127,137 @@ function end(c) {
   flash = false;
 }
 const clamp01 = (v) => Math.max(0, Math.min(1, v || 0));
+
+// --- 5. The Titan: a blue screen that got up and walked --------------------------------
+const SKIN = '#5a9a4c';
+const SKIN_DARK = '#40763a';
+/** An arm of two bones from a to b, with the elbow out to one side. */
+function arm(c, ax, ay, bx, by, bend, w, fill) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const out = bend * Math.max(0.15, 1 - len / 125);
+  limb(c, [ax, ay, (ax + bx) / 2 - (dy / len) * out, (ay + by) / 2 + (dx / len) * out, bx, by], w, fill);
+}
+function fist(c, x, y, r, fill, turn = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.beginPath();
+  if (c.roundRect) c.roundRect(-r, -r * 0.86, r * 2, r * 1.72, r * 0.55);
+  else c.rect(-r, -r * 0.86, r * 2, r * 1.72);
+  fillLine(c, fill, 3.4);
+  for (const q of [-0.42, 0.02, 0.46]) line(c, INK, 2.2, r * q, r * 0.2, r * q, r * 0.78);
+  line(c, 'rgba(255, 255, 255, 0.35)', 3, -r * 0.55, -r * 0.5, r * 0.3, -r * 0.52);
+  c.restore();
+}
+const mixed = (a, b, k) => a + (b - a) * k;
+/** raise, slam, crouch, rise, fall: 0 to 1 each; the rest is in 3d/js/titan_pose.js. */
+export function drawTitan(c, p) {
+  if (!begin(c, p.hurt)) return;
+  const { t, walk, raise, slam, crouch, rise, fall } = p;
+  const skin = p.cold ? '#8cc3d6' : SKIN;
+  const dark = p.cold ? '#6aa3ba' : SKIN_DARK;
+  const step = Math.sin(walk);
+  const breath = Math.sin(t * 2.2) * 1.6;
+  const shake = raise > 0.55 ? Math.sin(t * 50) * (raise - 0.55) * 5 : 0;
+  const low = crouch * 22 + slam * 15 + (p.dizzy ? 9 : 0) + p.off * 16;
+  const lean = slam * 0.3 - raise * 0.16 + crouch * 0.16 + (rise - fall) * 0.1 + (walk ? 0.07 : 0) + (p.dizzy ? Math.sin(t * 3) * 0.07 : 0);
+  const bob = (walk ? Math.abs(step) * -5 : breath * 0.6) + low;
+  // Where the hands want to be: on the knuckles, overhead, in the floor, or ahead of him in the air
+  const to = (rest, up, down, air, drop) => {
+    let [x, y] = rest;
+    const wide = Math.sin(raise * Math.PI) * (x < 0 ? -34 : 26); // round his face, which shows how far he is
+    x = mixed(x, up[0], raise); y = mixed(y, up[1], raise);
+    x = mixed(x, down[0], slam); y = mixed(y, down[1], slam);
+    x = mixed(x, air[0], rise); y = mixed(y, air[1], rise);
+    return [mixed(x, drop[0], fall) + shake + wide, mixed(y, drop[1], fall)];
+  };
+  const far = to([54 - step * 15, -21 - Math.max(0, -step) * 11], [62, -208], [88, -19], [66, -150], [62, -14]);
+  const near = to([-34 + step * 15, -19 - Math.max(0, step) * 11], [-36, -214], [62, -15], [-40, -138], [30, -8]);
+
+  arm(c, 28, -104 + bob, far[0], far[1], 26, 17, dark);
+  fist(c, far[0], far[1], 19, dark);
+  // Legs, short and heavy
+  const foot = (x, k) => [x + k * 15 + (rise || fall ? (x < 0 ? -9 : 9) : 0), -4 - Math.max(0, k) * (walk ? 7 : 0) - rise * 12];
+  const [fx, fy] = foot(18, -step);
+  const [nx, ny] = foot(-15, step);
+  limb(c, [13, -48 + bob * 0.8, 20, -27 + bob * 0.4, fx, fy], 19, dark);
+  disc(c, fx + 7, fy + 1, 14, dark, 3.2, 7.5);
+  limb(c, [-10, -48 + bob * 0.8, -14, -27 + bob * 0.4, nx, ny], 20, skin);
+  disc(c, nx + 7, ny + 1, 15, skin, 3.2, 8);
+
+  c.save();
+  c.translate(0, bob);
+  c.translate(0, -50);
+  c.rotate(lean);
+  c.translate(0, 50);
+  // The cable he tore out of the wall
+  c.beginPath();
+  c.moveTo(-14, -140);
+  c.bezierCurveTo(-58, -132, -44 + step * 4, -86, -62 + Math.sin(t * 2) * 4, -56);
+  c.lineWidth = 9;
+  c.strokeStyle = INK;
+  c.stroke();
+  c.lineWidth = 4;
+  c.strokeStyle = K('#e8ecf7');
+  c.stroke();
+  c.save();
+  c.translate(-62 + Math.sin(t * 2) * 4, -56);
+  c.rotate(0.35 + Math.sin(t * 2) * 0.1);
+  rect(c, -3.6, 12, 2.6, 9, '#ffd23e', 1.8);
+  rect(c, 2.4, 12, 2.6, 9, '#ffd23e', 1.8);
+  rect(c, -8, -2, 17, 15, '#ffb37a', 2.8);
+  c.restore();
+  // Trunk: wide at the top, a pair of torn shorts at the bottom
+  draw(c, 'M-27 -40C-36 -66 -52 -84 -46 -106C-40 -123 -18 -124 6 -123C30 -123 50 -118 50 -99C50 -80 36 -62 31 -40Z', skin);
+  draw(c, 'M-20 -112C-8 -118 16 -118 32 -112', null, 3, 'rgba(255, 255, 255, 0.28)');
+  draw(c, 'M-4 -84L6 -74L-3 -68M0 -79L8 -83M-2 -71L-9 -66', null, 2.6, dark);
+  disc(c, 30, -82, 6, dark, 0, 9, 0.3);
+  disc(c, -29, -92, 7, dark, 0, 5, 0.4);
+  draw(c, 'M-30 -52H34L33 -32L24 -38L16 -30L7 -38L-2 -30L-11 -38L-20 -30L-31 -35Z', '#39406b');
+  rect(c, -31, -57, 66, 8, '#ffb02e', 2.6);
+  // The head: his monitor, with the horns of the emblem
+  c.save();
+  const nod = p.dizzy ? Math.sin(t * 3.4) * 0.16 : Math.sin(t * 2.2) * 0.02 + raise * -0.1 + slam * 0.1;
+  c.translate(13, -124 + breath * 0.4);
+  c.rotate(nod + p.off * 0.3);
+  c.translate(0, -29);
+  draw(c, 'M-31 -25C-46 -31 -50 -47 -43 -60C-38 -47 -28 -41 -17 -31Z', '#fff1cf');
+  draw(c, 'M31 -25C46 -31 50 -47 43 -60C38 -47 28 -41 17 -31Z', '#fff1cf');
+  c.beginPath();
+  if (c.roundRect) c.roundRect(-39, -31, 78, 61, 9);
+  else c.rect(-39, -31, 78, 61);
+  fillLine(c, '#d9dded', 3.6);
+  rect(c, -39 + 5, 24, 68, 3, '#aab1ca', 0);
+  c.save();
+  c.scale(p.facing < 0 ? -1 : 1, 1); // the crack and the bar stay where they are
+  if (flash) rect(c, -31, -25, 62, 46, '#ffffff', 0);
+  else paintScreen(c, p);
+  c.restore();
+  c.strokeStyle = INK;
+  c.lineWidth = 3;
+  c.strokeRect(-31, -25 + 2, 62, 46);
+  disc(c, 32, 26, 2.2, p.act > 1 ? '#ff4d5e' : '#63dd8d', 0);
+  c.restore();
+  c.restore();
+
+  // The hand with the first piece of the key
+  arm(c, -22 - raise * 12, -104 + bob, near[0], near[1], raise || rise ? -22 : 24, 19, skin);
+  c.save();
+  c.translate(near[0], near[1]);
+  c.rotate(raise * 0.3 - 0.2);
+  halo(c, 14, -10, 11, '#ffe89a', 0.3);
+  disc(c, 20, -15, 9.5, null, 7.5);
+  c.lineWidth = 3.8;
+  c.strokeStyle = K('#ffc83d');
+  c.beginPath();
+  c.arc(20, -15, 9.5, 0, TAU);
+  c.stroke();
+  c.restore();
+  fist(c, near[0], near[1], 21, skin);
+  end(c);
+}
 
 // --- 15. Director Kaboom: a bomb who directs ---------------------------------------
 const FUSE = [-2, -126, -3, -138, 4, -146, 14, -150, 22, -156, 28, -166];
@@ -417,6 +551,110 @@ export function drawCat(c, { t = 0, walk = 0, awake = 0.35, cross = 0, coil = 0,
   draw(c, 'M-18 8Q-20 -12 2 -12Q22 -11 22 8Z', sole);
   for (const q of [5, 13]) line(c, INK, 2, q, -1, q, 7);
   c.restore();
+  end(c);
+}
+
+// --- 17. The Lucky Orb: a capsule toy that gambles --------------------------------------
+const ORB = 50;
+function glove(c, x, y, turn, hurt) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  for (const q of [-7, 0, 7]) { rect(c, q - 3.6, -17, 7.2, 13, '#ffffff', 2.6); }
+  disc(c, 0, 0, 11.5, '#ffffff', 3);
+  rect(c, -9, 7, 18, 6, hurt ? '#ffffff' : '#ff5d78', 2.6);
+  c.restore();
+}
+function topHat(c, facing) {
+  disc(c, 0, 0, 29, '#39305f', 3.2, 6.5);
+  draw(c, 'M-18 -2C-16 -14 -17 -24 -20 -33C-8 -38 8 -38 20 -33C17 -24 16 -14 18 -2C8 3 -8 3 -18 -2Z', '#4a3f7a', 3.2);
+  draw(c, 'M-17.6 -12C-7 -7 7 -7 17.6 -12L18 -3C8 2 -8 2 -18 -3Z', '#ff5d78', 2.4);
+  c.save();
+  c.translate(11, -14);
+  c.rotate(0.3);
+  rect(c, -7, -10, 14, 17, PAPER, 2.2);
+  words(c, '?', 0, 3, '900 12px Inter, sans-serif', INK, facing);
+  c.restore();
+}
+/** reel, spin, air, squash, open, hands, push: see 3d/js/orb_pose.js. */
+export function drawOrb(c, p) {
+  if (!begin(c, p.hurt)) return;
+  const { t, spin, open, hands, push, squash } = p;
+  const gold = p.cold ? '#a9dcec' : '#ffcb35';
+  const deep = p.cold ? '#7db9d1' : ['#ef8f1c', '#e5542f', '#c8309a'][p.act] || '#ef8f1c';
+  const rolling = p.reel === 'dash' && push === 0;
+  const jitter = p.shake ? Math.sin(t * 46) * 3 : 0;
+  const bob = rolling ? 0 : Math.sin(t * 3.2) * 2;
+  const cy = -ORB - 3 + bob + squash * 9;
+  const swing = (rest, up, down, back) => {
+    const k = Math.max(0, hands);
+    const d = Math.max(0, -hands);
+    return [0, 1].map((i) => rest[i] + (up[i] - rest[i]) * k + (down[i] - rest[i]) * d + (back[i] - rest[i]) * push);
+  };
+  const far = swing([63, cy + 20 + Math.sin(t * 3 + 2) * 4], [58, cy - 62], [66, -10], [72, cy + 34]);
+  const near = swing([-36, cy + 30 + Math.sin(t * 3) * 4], [-50, cy - 56], [-52, -10], [-74, cy + 2]);
+  if (!rolling) glove(c, far[0], far[1], hands > 0.2 ? 0.25 : 2.5 - push, p.hurt);
+
+  c.save();
+  c.translate(jitter, cy);
+  c.scale(1 + squash * 0.13, 1 - squash * 0.17);
+  c.rotate(spin + (p.dizzy ? Math.sin(t * 3.4) * 0.2 : 0) + p.off * 0.5 - push * 0.16);
+  // Inside: the dark, and what one could win
+  disc(c, 0, 0, ORB - 2, '#431a58', 0);
+  if (open > 0.16) {
+    halo(c, 8, -8, 17, '#ffe89a', 0.4 * open);
+    c.save();
+    c.translate(-6, -4 - open * 15);
+    c.rotate(t * 1.6);
+    star(c, 0, 0, 11, K('#ffe14d'), 5);
+    c.restore();
+    c.save();
+    c.translate(22, -2 - open * 13 + Math.sin(t * 7) * 2);
+    c.rotate(0.3 + Math.sin(t * 4) * 0.2);
+    paintDie(c, 17);
+    c.restore();
+  }
+  // The lower half, with its teeth
+  draw(c, 'M-50 0A50 50 0 0 0 50 0Z', deep, 3.6);
+  draw(c, 'M-38 20A43 43 0 0 0 -8 42', null, 4, 'rgba(255, 255, 255, 0.35)');
+  disc(c, 4, 25, 13, PAPER, 2.8);
+  words(c, '?', 4, 32.5, "400 21px 'Bungee', Impact, sans-serif", INK, p.facing);
+  if (open > 0.1) for (let x = -2; x < 46; x += 12) poly(c, [x, -3, x + 10, -3, x + 5, -11], '#ffffff', 2);
+  rect(c, -52, -5, 104, 9, '#fff1bd', 3);
+  // The upper half opens like a lid, with the hinge at the back
+  c.save();
+  c.translate(-46, -3);
+  c.rotate(-open * 0.6);
+  c.translate(46, 3);
+  draw(c, 'M-50 0A50 50 0 0 1 50 0Z', gold, 3.6);
+  draw(c, 'M-38 -17A42 42 0 0 1 -18 -37', null, 5, 'rgba(255, 255, 255, 0.75)');
+  rect(c, -52, -6, 104, 8, '#fff1bd', 3);
+  for (let i = 0; i < 2; i++) {
+    c.save();
+    c.translate(i ? 31 : 2, -23);
+    c.rotate(i ? 0.1 : -0.02);
+    c.scale(p.facing < 0 && p.reel !== 'look' && p.reel !== 'dash' ? -1 : 1, 1);
+    paintReel(c, p, i);
+    c.restore();
+  }
+  if (p.act > 0) draw(c, 'M-34 -33L-26 -24L-31 -18L-21 -9', null, 2.4);
+  if (p.act > 1) { draw(c, 'M-44 -12L-35 -14L-31 -7', null, 2.4); c.save(); c.translate(-15, -38); c.rotate(-0.5); rect(c, -11, -4, 22, 8, '#ffd9b0', 2.2); c.restore(); }
+  if (!rolling) { c.save(); c.translate(-9, -47); c.rotate(-0.2 + Math.sin(t * 3.2) * 0.03); topHat(c, p.facing); c.restore(); }
+  c.restore();
+  c.restore();
+
+  if (rolling) { c.save(); c.translate(-10, cy - ORB - 15 - p.air * 12); c.rotate(-0.25 + Math.sin(t * 14) * 0.12); topHat(c, p.facing); c.restore(); } else { // it keeps its hat
+    glove(c, near[0], near[1], hands > 0.2 ? -0.25 : -2.6 + push, p.hurt);
+    if (hands <= 0.05 && push < 0.05 && !p.dizzy && !p.off) { // a loaded die, up and down
+      const toss = Math.abs(Math.sin(t * 2.6));
+      c.save();
+      c.translate(near[0] - 3, near[1] - 21 - toss * 27);
+      c.rotate(t * 5);
+      paintDie(c, 17);
+      c.restore();
+    }
+  }
+  if (p.dizzy) for (let i = 0; i < 3; i++) star(c, Math.cos(t * 5 + i * 2.1) * 42, cy - ORB - 26 + Math.sin(t * 5 + i * 2.1) * 8, 7, '#ffe14d', 5);
   end(c);
 }
 

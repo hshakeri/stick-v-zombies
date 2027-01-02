@@ -1,8 +1,9 @@
-// Seven bosses of our own, in 3D: Director Kaboom (15), the Giant Cat (16), Foldwing (19),
+// Bosses of our own, in 3D: the Titan (5), Director Kaboom (15), the Giant Cat (16), Foldwing (19),
 // The Light Sleeper (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). The 2D drawings are
 // in 2d/cast2d.js. A rig faces +Z, stands on y = 0 and is moved by update(state) alone.
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, paintedMat, put, rod, tube } from './rig_kit3d.js?v=1.0';
+import { SCREEN_H, SCREEN_W, paintScreen, screenKey } from './titan_pose.js?v=1.0';
 
 const INK = 0x1a1c2e;
 const PAPER = 0xfff6dc;
@@ -385,6 +386,175 @@ export class GiantCatRig3D {
     }
     mood(this, this.furMat, state, 0xff6a1f);
     mood(this, this.coatMat, state, 0xff6a1f);
+  }
+}
+
+// --- 5. The Titan -----------------------------------------------------------------------
+/** What the pose looks like when only the action is known (previews and tests). */
+function titanStance(state) {
+  const k = unit(state.actionPhase);
+  const smash = state.actionKind === 'titan_smash';
+  return {
+    t: state.animTimer || 0, walk: walks(state) ? (state.animTimer || 0) * 7 : 0, raise: smash ? Math.sin(k * Math.PI) : 0, slam: 0, crouch: 0,
+    rise: 0, fall: 0, load: k, act: state.isAwakened ? 1 : 0, shout: smash ? k : 0, off: 0, dizzy: false, facing: 0, cold: Boolean(state.isFrozen)
+  };
+}
+/** A box with its edges taken off: a fist, a casing. */
+function softBox(w, h, d, soft) {
+  const geo = new THREE.BoxGeometry(w, h, d, 4, 4, 4);
+  const at = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < at.count; i++) {
+    v.set(at.getX(i) / (w / 2), at.getY(i) / (h / 2), at.getZ(i) / (d / 2));
+    const far = 1 / Math.max(1, v.length() * 0.78);
+    at.setXYZ(i, (v.x * w * (1 + (far - 1) * soft)) / 2, (v.y * h * (1 + (far - 1) * soft)) / 2, (v.z * d * (1 + (far - 1) * soft)) / 2);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const FACE_PX = 3;
+const shoulderAt = new THREE.Vector3();
+const elbowAt = new THREE.Vector3();
+export class TitanRig3D {
+  constructor() {
+    this.root = new THREE.Group();
+    this.skinMat = matte(0x5a9a4c, 0.8);
+    const dark = matte(0x40763a, 0.8);
+    const ink = matte(INK, 0.6);
+    const casing = matte(0xd9dded, 0.5);
+    const ivory = matte(0xfff1cf, 0.55);
+    const gold = matte(0xffc83d, 0.3, 0.35);
+
+    // Legs, short and heavy
+    this.feet = [-1, 1].map((side) => {
+      const foot = group(this.root, side * 0.5, 0.2, 0);
+      ball(foot, this.skinMat, 0.44, 0, 0, 0.16).scale.set(0.86, 0.5, 1.15);
+      const leg = put(this.root, new THREE.CylinderGeometry(0.34, 0.3, 1, 12), this.skinMat);
+      return { side, foot, leg };
+    });
+
+    // Trunk: it leans from the hips
+    this.trunk = group(this.root, 0, 1.3, 0);
+    const profile = [[0, -0.12], [0.72, -0.1], [0.78, 0.2], [0.98, 0.75], [1.2, 1.25], [1.18, 1.62], [0.86, 1.94], [0.4, 2.08], [0, 2.1]].map(([x, y]) => new THREE.Vector2(x, y));
+    const chest = put(this.trunk, new THREE.LatheGeometry(profile, 24), this.skinMat);
+    chest.scale.z = 0.78;
+    for (const [x, y, z, r] of [[0.5, 1.15, 0.72, 0.2], [-0.72, 1.45, 0.5, 0.18], [-0.3, 0.72, -0.62, 0.22]]) ball(this.trunk, dark, r, x, y, z).scale.z = 0.5;
+    const shorts = tube(this.trunk, matte(0x39406b, 0.8), 0.84, 0.94, 0.62, 0, -0.14, 0);
+    shorts.scale.z = 0.8;
+    const belt = tube(this.trunk, matte(0xffb02e, 0.55), 0.86, 0.87, 0.2, 0, 0.16, 0);
+    belt.scale.z = 0.81;
+
+    // The head: his monitor, with the horns of the emblem
+    this.look = 0;
+    this.head = group(this.trunk, 0, 2.02, 0.2);
+    put(this.head, softBox(2.2, 1.72, 0.9, 0.16), casing, 0, 0.86, 0);
+    put(this.head, softBox(1.6, 1.26, 0.7, 0.3), matte(0xaab1ca, 0.6), 0, 0.84, -0.66);
+    box(this.head, ink, 1.84, 1.4, 0.04, 0, 0.88, 0.44);
+    this.canvas = globalThis.document?.createElement?.('canvas') || null;
+    this.pen = this.canvas?.getContext?.('2d') || null;
+    let map = null;
+    if (this.pen) {
+      this.canvas.width = SCREEN_W * FACE_PX;
+      this.canvas.height = SCREEN_H * FACE_PX;
+      map = new THREE.CanvasTexture(this.canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+    }
+    this.screenMat = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : 0x2b7de9 });
+    put(this.head, new THREE.PlaneGeometry(1.74, 1.3), this.screenMat, 0, 0.88, 0.47, false);
+    this.shown = '';
+    for (const side of [-1, 1]) {
+      const horn = group(this.head, side * 0.84, 1.58, 0);
+      horn.rotation.z = side * -0.72;
+      put(horn, new THREE.CylinderGeometry(0.17, 0.27, 0.46, 12), ivory, 0, 0.18, 0);
+      const tip = group(horn, 0, 0.4, 0);
+      tip.rotation.z = side * 0.62;
+      put(tip, new THREE.ConeGeometry(0.17, 0.66, 12), ivory, 0, 0.3, 0);
+    }
+    // The cable he tore out of the wall
+    this.cable = group(this.trunk, 0, 2.5, -0.75);
+    const run = new THREE.CatmullRomCurve3([[0, 0, 0], [0.1, 0.1, -0.5], [0.34, -0.7, -0.85], [0.3, -1.7, -0.75]].map((p) => new THREE.Vector3(...p)));
+    put(this.cable, new THREE.TubeGeometry(run, 18, 0.07, 7), matte(0xe8ecf7, 0.6));
+    const plug = group(this.cable, 0.3, -1.84, -0.75);
+    put(plug, softBox(0.42, 0.4, 0.3, 0.2), matte(0xffb37a, 0.6));
+    for (const x of [-0.1, 0.1]) box(plug, gold, 0.06, 0.26, 0.05, x, -0.3, 0);
+
+    // Arms: two tubes each, laid from the shoulder over the elbow to the fist
+    this.arms = [-1, 1].map((side) => {
+      const fist = group(this.root, side * 1.7, 0.5, 0.3);
+      put(fist, softBox(1.02, 0.92, 1.06, 0.34), this.skinMat);
+      for (const q of [-0.26, 0, 0.26]) { box(fist, ink, 0.035, 0.42, 0.04, q, -0.14, 0.52); box(fist, ink, 0.04, 0.42, 0.035, side * 0.5, -0.14, q); }
+      const upper = put(this.root, new THREE.CylinderGeometry(0.28, 0.31, 1, 12), this.skinMat);
+      const lower = put(this.root, new THREE.CylinderGeometry(0.33, 0.28, 1, 12), this.skinMat);
+      const elbow = ball(this.root, this.skinMat, 0.29);
+      ball(this.trunk, this.skinMat, 0.42, side * 1.1, 1.52, 0);
+      return { side, fist, upper, lower, elbow };
+    });
+    // The first piece of the key, in the left one
+    const ring = put(this.arms[0].fist, new THREE.TorusGeometry(0.27, 0.085, 10, 22), gold, 0, 0.5, 0.42);
+    ring.rotation.y = 1.15;
+    glow(gold, 0xffb020, 0.35);
+    this.root.scale.setScalar(0.86);
+  }
+
+  /** Paints the face when it has changed. */
+  face(p) {
+    const key = screenKey(p);
+    if (key === this.shown) return;
+    this.shown = key;
+    if (!this.pen) return;
+    this.pen.setTransform?.(FACE_PX, 0, 0, FACE_PX, (SCREEN_W * FACE_PX) / 2, (SCREEN_H * FACE_PX) / 2);
+    paintScreen(this.pen, p);
+    this.screenMat.map.needsUpdate = true;
+  }
+
+  update(state = {}) {
+    const p = state.titan || titanStance(state);
+    const { t, raise, slam, crouch, rise, fall } = p;
+    const flinch = flinchOf(state);
+    const step = Math.sin(p.walk);
+    const breath = Math.sin(t * 2.2);
+    const shake = raise > 0.55 ? Math.sin(t * 50) * (raise - 0.55) * 0.14 : 0;
+    const low = crouch * 0.56 + slam * 0.4 + (p.dizzy ? 0.24 : 0) + p.off * 0.45;
+    const hips = 1.3 + (p.walk ? Math.abs(step) * 0.14 : breath * 0.02) - low;
+
+    this.trunk.position.set(0, hips, 0);
+    this.trunk.rotation.set(slam * 0.55 - raise * 0.24 + crouch * 0.4 + (rise - fall) * 0.14 + (p.walk ? 0.12 : 0.04) - flinch * 0.24, 0, p.dizzy ? Math.sin(t * 3) * 0.08 : step * 0.04);
+    // He turns his screen a little towards us, so it can be read from the side
+    this.look += ((p.facing || 0) * -0.72 - this.look) * 0.14;
+    this.head.rotation.set(-raise * 0.12 - slam * 0.3 + p.off * 0.5, this.look, p.dizzy ? Math.sin(t * 3.4) * 0.18 : breath * 0.02);
+    this.cable.rotation.set(0, 0, Math.sin(t * 2) * 0.08 + step * 0.06);
+    this.face(p);
+
+    for (const { side, foot, leg } of this.feet) {
+      const k = p.walk ? side * step : 0;
+      foot.position.set(side * 0.52, 0.2 + Math.max(0, k) * 0.22 + rise * 0.3, k * 0.5 + (rise || fall ? side * 0.24 : 0));
+      reach(leg, side * 0.42, hips + 0.1, 0, foot.position);
+    }
+    for (const { side, fist, upper, lower, elbow } of this.arms) {
+      const swing = p.walk ? -side * step : 0;
+      let x = 1.66;
+      let y = 0.52 + Math.max(0, swing) * 0.3;
+      let z = 0.3 + swing * 0.48;
+      const go = (k, tx, ty, tz) => { x += (tx - x) * k; y += (ty - y) * k; z += (tz - z) * k; };
+      go(raise, 1.25, 5.35, -1);
+      x += Math.sin(raise * Math.PI) * 0.7; // round his face, which shows how far he is
+      z -= Math.sin(raise * Math.PI) * 0.8;
+      go(slam, 0.82, 0.5, 2.3);
+      go(crouch * 0.8, 1.5, 0.48, 0.7);
+      go(rise, 1.9, 4, -0.5);
+      go(fall, 0.8, 0.36, 1.3);
+      fist.position.set(side * x + shake, y, z);
+      fist.rotation.set(raise * -0.6 + slam * 0.3, 0, side * raise * -0.2);
+      shoulderAt.set(side * 1.12, 1.5, 0).applyEuler(this.trunk.rotation).add(this.trunk.position);
+      elbowAt.copy(shoulderAt).add(fist.position).multiplyScalar(0.5);
+      const bend = Math.max(0.12, 1 - shoulderAt.distanceTo(fist.position) / 3.6);
+      elbowAt.x += side * bend * 1.1;
+      elbowAt.z -= bend * 0.9 * (1 - raise);
+      elbow.position.copy(elbowAt);
+      reach(upper, shoulderAt.x, shoulderAt.y, shoulderAt.z, elbowAt);
+      reach(lower, elbowAt.x, elbowAt.y, elbowAt.z, fist.position);
+    }
+    mood(this, this.skinMat, state, 0xff2a3c);
   }
 }
 

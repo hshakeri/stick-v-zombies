@@ -1,16 +1,16 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=12.2';
-import { audio } from '../../js/engine/audio.js?v=12.2';
-import { speech3d as speech } from './speech3d.js?v=13.3';
+import { particles } from '../../js/engine/particles.js?v=12.3';
+import { audio } from '../../js/engine/audio.js?v=12.3';
+import { speech3d as speech } from './speech3d.js?v=13.4';
 import { STORY_BEATS } from './story.js?v=2.2';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { combat } from '../../js/systems/combat.js?v=12.2';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.2';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=12.2';
-import { layoutRoom } from './room_shapes.js?v=1.4';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.3';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.3';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=12.3';
+import { layoutRoom } from './room_shapes.js?v=1.5';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=12.3';
 import { paceEncounter } from './encounters.js?v=1.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.4';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.5';
 import { bossDeathMessage } from './boss_registry.js?v=2.4';
 import {
   dampVx,
@@ -24,7 +24,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=3.8';
+} from './boss_motion.js?v=3.9';
 
 const LEFT = -960;
 const RIGHT = 960;

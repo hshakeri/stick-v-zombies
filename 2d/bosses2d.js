@@ -7,23 +7,26 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.2';
-import { installArsenal } from '../3d/js/arsenal.js?v=2.3';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.3';
+import { installArsenal } from '../3d/js/arsenal.js?v=2.4';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=14.6';
+} from '../3d/js/campaign3d.js?v=14.7';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=3.7';
-import { catPose } from '../3d/js/cat_pose.js?v=1.2';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.2';
-import { Zombie } from '../js/entities/zombies.js?v=12.2';
-import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from './cast2d.js?v=1.2';
-import { drawChefScorch2D } from './chef2d.js?v=2.0';
+} from '../3d/js/chef_scorch.js?v=3.8';
+import { catPose } from '../3d/js/cat_pose.js?v=1.3';
+import { titanPose } from '../3d/js/titan_pose.js?v=1.0';
+import { orbPose, paintPrize } from '../3d/js/orb_pose.js?v=1.0';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.3';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.3';
+import { Zombie } from '../js/entities/zombies.js?v=12.3';
+import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from './cast2d.js?v=1.3';
+import { drawChefScorch2D } from './chef2d.js?v=2.1';
 
 function drawCatInWorld(z, ctx) {
   ctx.save();
@@ -35,6 +38,18 @@ function drawCatInWorld(z, ctx) {
   ctx.translate(0, z.isGrounded ? 0 : -5);
   ctx.scale(z.facing * z.squashX, z.squashY);
   drawCat(ctx, catPose(z));
+  ctx.restore();
+}
+
+function drawTitanInWorld(z, ctx) {
+  ctx.save();
+  ctx.translate(z.x, z.y);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(4, 2, 74, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.scale(z.facing * z.squashX * 0.92, z.squashY * 0.92);
+  drawTitan(ctx, titanPose(z));
   ctx.restore();
 }
 
@@ -739,6 +754,28 @@ export function install2DBossAndWeaponRenderers() {
     ctx.restore();
   };
 
+  // The Lucky Orb fights in the core (lucky_orb.js); this is its figure, and its prizes
+  LuckyOrb.prototype.drawFigure = function drawLuckyOrb(ctx) {
+    const p = orbPose(this);
+    const high = Math.max(0, this.groundY - this.y);
+    ctx.save();
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.28 - Math.min(0.16, high / 900)})`;
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.groundY + 2, 56 - Math.min(20, high * 0.12), 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(this.x, this.y);
+    ctx.scale(this.facing < 0 ? -1 : 1, 1);
+    drawOrb(ctx, p);
+    ctx.restore();
+  };
+  LuckyOrb.prototype.drawPrize = function drawCapsule(ctx, x, y, index) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(this.animTimer * 9 + index) * 0.5);
+    paintPrize(ctx, index, 21);
+    ctx.restore();
+  };
+
   // 7. Nobody and Director Kaboom have their fights elsewhere (secret_bosses.js, zombies.js)
   NobodyBoss.prototype.figure = function figure(ctx) {
     const act = this.getActionRenderPhase();
@@ -753,6 +790,10 @@ export function install2DBossAndWeaponRenderers() {
   Zombie.prototype.drawReplayBoss = function drawDirectorOrCat(ctx, isFrozen = false) {
     if (this.type === 'giant_cat') {
       drawCatInWorld(this, ctx);
+      return;
+    }
+    if (this.type === 'titan_boss') {
+      drawTitanInWorld(this, ctx);
       return;
     }
     const act = this.actionPhase ? this.getActionRenderPhase() || 0 : 0;

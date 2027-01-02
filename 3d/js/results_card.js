@@ -4,11 +4,11 @@
 // sends it.
 // ============================================================================
 import { INK, PAPER, path } from './door_motif.js?v=1.1';
-import { drawLogo } from './stage_logos.js?v=1.8';
-import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.8';
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.2';
-import { drawFramed } from './last_frame.js?v=1.3';
-import { perkOf } from './daily.js?v=2.2';
+import { drawLogo } from './stage_logos.js?v=1.9';
+import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.9';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.3';
+import { drawFramed } from './last_frame.js?v=1.4';
+import { perkOf } from './daily.js?v=2.3';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;

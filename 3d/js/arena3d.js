@@ -5,17 +5,15 @@
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.1';
-import {
-  StickRig3D,
-  LuckyOrbRig3D
-} from './models3d.js?v=13.7';
-import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.1';
+import { StickRig3D } from './models3d.js?v=13.8';
+import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.0';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.2';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.3';
-import { laserWarmup } from './hazard_ai.js?v=3.7';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.4';
+import { laserWarmup } from './hazard_ai.js?v=3.8';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -36,14 +34,15 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=3.3';
-import { PLACE_BUILDERS } from './places3d.js?v=1.8';
-import { buildStatues } from './gallery3d.js?v=1.3';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.4';
+} from './arena3d_shared.js?v=3.4';
+import { PLACE_BUILDERS } from './places3d.js?v=1.9';
+import { buildStatues } from './gallery3d.js?v=1.4';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.5';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
-import { placeLife } from './place_life.js?v=1.9';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.0';
-import { drawWallBand } from './stage_logos.js?v=1.8';
+import { placeLife } from './place_life.js?v=2.0';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.1';
+import { drawWallBand } from './stage_logos.js?v=1.9';
+import { buildDoor3D, buildDoorWord } from './doors3d.js?v=1.0';
 
 export {
   WORLD_TO_3D,
@@ -57,8 +56,9 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=3.3';
+} from './arena3d_shared.js?v=3.4';
 
+const SIGN_Y = 5.1; // over the lantern and the crown
 /** What is written over the doors, where it is not START and EXIT. */
 const DOOR_SIGNS = Object.freeze({
   drawing_vault: ['START', 'ROUND DOOR'],
@@ -85,8 +85,8 @@ export class Arena3DBuilder {
     this.lavaSeaMat = null;
     this._lavaTime = 0;
     this.floatingProps = [];
-    this.exitPortalCore = null;
-    this.exitPortalMat = null;
+    this.exitDoor3D = null;
+    this.entranceDoor3D = null;
     this.exitSignMesh = null;
     this.floorGroup = null;
     this.groundHoles = [];
@@ -654,60 +654,19 @@ export class Arena3DBuilder {
   }
 
   buildPortal(x3d, z3d, isExit, label, y3d = 0) {
-    const group = new THREE.Group();
-    group.position.set(x3d, y3d, z3d);
+    const sm = this.stageManager;
+    const door = buildDoor3D(sm?.currentStage, { exit: isExit, hall: sm?.isTrophyRoom === true });
+    door.group.position.set(x3d, y3d, z3d);
 
-    const theme = this.stageManager?.theme;
-    const look = PLACE_LOOKS[theme];
-    const frameMat = new THREE.MeshStandardMaterial({
-      map: getVoxelTexture(look ? look.door : 'ink_stone', 1, 2),
-      roughness: 0.35,
-      metalness: 0.3
-    });
-
-    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.6, 0.7), frameMat);
-    pillarL.position.set(-1.25, 1.8, 0);
-    pillarL.castShadow = true;
-    const pillarR = pillarL.clone();
-    pillarR.position.set(1.25, 1.8, 0);
-    const lintel = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.7, 0.8),
-      frameMat
-    );
-    lintel.position.set(0, 3.75, 0);
-    group.add(pillarL, pillarR, lintel);
-
-    const coreColor = isExit ? 0xef4444 : 0x38bdf8;
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: coreColor,
-      transparent: true,
-      opacity: 0.65,
-      side: THREE.DoubleSide
-    });
-    const coreMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.2), coreMat);
-    coreMesh.position.set(0, 1.75, 0);
-    group.add(coreMesh);
-
-    const signTex = makeTextSignTexture(
-      label,
-      look ? String(this.stageManager.stageName).toUpperCase() : (isExit ? 'PORTAL' : 'SPAWN'),
-      '#0f172a',
-      look ? look.title : (isExit ? '#10b981' : '#38bdf8')
-    );
-    const signMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 0.9),
-      new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })
-    );
-    signMesh.position.set(0, 4.7, 0);
-    group.add(signMesh);
+    const signMesh = buildDoorWord(label);
+    signMesh.position.set(0, SIGN_Y, 0);
+    door.group.add(signMesh);
 
     if (isExit) {
-      this.exitPortalCore = coreMesh;
-      this.exitPortalMat = coreMat;
+      this.exitDoor3D = door;
       this.exitSignMesh = signMesh;
-    }
-
-    this.group.add(group);
+    } else this.entranceDoor3D = door;
+    this.group.add(door.group);
   }
 
   createPlatformMesh(p, theme, isMoving = false) {
@@ -847,7 +806,7 @@ export class Arena3DBuilder {
     };
     if (has('KABOOM')) return stand(new DirectorKaboomRig3D(), 0.5);
     if (has('CAT')) return stand(new GiantCatRig3D(), 0.5);
-    if (has('ORB')) return stand(new LuckyOrbRig3D(), 0.55);
+    if (has('ORB')) return stand(new LuckyOrbRig3D(), 0.58);
     if (has('FOLDWING')) return stand(new FoldwingRig3D(), 0.34);
     if (has('SLEEPER')) return stand(new LightSleeperRig3D(), 0.38);
     if (has('TOCK')) return stand(new OldTockRig3D(), 0.42);
@@ -855,7 +814,7 @@ export class Arena3DBuilder {
     if (has('CHEF')) return stand(new ChefScorchRig3D(), 0.45);
     if (has('NOBODY')) return stand(new NobodyRig3D(), 0.62);
     if (has('VICTIM')) return stick(0.72, { color: '#94a3b8', isHollowHead: true, zombieType: 'victim_boss' });
-    if (has('TITAN')) return stick(0.66, { color: '#1b5e20', scale: 1, isZombie: true, zombieType: 'titan_boss' });
+    if (has('TITAN')) return stand(new TitanRig3D(), 0.4);
     if (has('DARK')) return stick(0.68, { color: '#ff1744', isHollowHead: true, weaponType: 'vira_blades' });
     if (has('MERCENAR')) return stick(0.68, { color: '#1e293b', zombieType: 'mercenary_agent', weaponType: 'toolbar_staff' });
     if (has('KING')) return stick(0.68, { color: '#ff8a00', hasCrown: true, weaponType: 'staff' });
@@ -1070,14 +1029,11 @@ export class Arena3DBuilder {
       }
     }
 
-    // Sync Exit Portal color & pulse
-    if (this.exitPortalMat && this.exitPortalCore) {
+    this.entranceDoor3D?.step(false, stageT);
+    if (this.exitDoor3D) {
       const isOpen = sm.exitDoor.isOpen;
-      this.exitPortalMat.color.setHex(isOpen ? 0x10b981 : 0xef4444);
-      this.exitPortalMat.opacity = isOpen ? 0.65 + Math.sin(stageT * 8) * 0.2 : 0.45;
-      if (this.exitSignMesh) {
-        this.exitSignMesh.position.y = 4.7 + (isOpen ? Math.sin(stageT * 6) * 0.22 : 0);
-      }
+      this.exitDoor3D.step(isOpen, stageT);
+      if (this.exitSignMesh) this.exitSignMesh.position.y = SIGN_Y + (isOpen ? Math.abs(Math.sin(stageT * 4)) * 0.2 : 0);
     }
 
     this.stepPlace(dt, stageT);

@@ -2,14 +2,14 @@
 // Duels, Boss Rush and Endless end on a page of their own: who won, how far it
 // went, and the way back in. Both editions share it.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=12.2';
-import { waves } from '../../js/systems/waves.js?v=12.2';
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.3';
+import { waves } from '../../js/systems/waves.js?v=12.3';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.3';
 import { BOSS_RUSH_ROWS } from './boss_registry.js?v=2.4';
-import { CARD_W, RANKS, TEXT, clockText, rankMark, sheet, showCard, write } from './results_card.js?v=2.2';
+import { CARD_W, RANKS, TEXT, clockText, rankMark, sheet, showCard, write } from './results_card.js?v=2.3';
 import { INK } from './door_motif.js?v=1.1';
-import { drawLogo } from './stage_logos.js?v=1.8';
-import { getComboCam } from './combo_cam.js?v=3.5';
+import { drawLogo } from './stage_logos.js?v=1.9';
+import { getComboCam } from './combo_cam.js?v=3.6';
 
 /** Long enough to see the last blow land. */
 export const LAST_LOOK = 1.9;

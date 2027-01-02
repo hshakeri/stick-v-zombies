@@ -16,8 +16,8 @@
 // multiplies its simulation step by `timeScale` and blends its normal camera
 // toward the pose from getComboCamPose3D / getComboCamFrame2D by `blend`.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=12.2';
-import { waves } from '../../js/systems/waves.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.3';
+import { waves } from '../../js/systems/waves.js?v=12.3';
 import { STRIKE_LIFETIME } from './strike_art.js?v=1.0';
 
 export const COMBO_CAM_MIN_CHAIN = 4;       // hit counter needed when the finisher lands (launcher + meteor dive = 4)

@@ -4,11 +4,11 @@
 // ============================================================================
 
 import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=11.3';
-import { getSiftTide, mixTideValue } from '../3d/js/stage_toy_fx.js?v=3.3';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.7';
-import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.8';
+import { getSiftTide, mixTideValue } from '../3d/js/stage_toy_fx.js?v=3.4';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.8';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.9';
 import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
-import { drawStoneStep } from './shapes2d.js?v=1.4';
+import { drawStoneStep } from './shapes2d.js?v=1.5';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([

@@ -3,7 +3,7 @@
 // public ones, so importers keep importing from arena3d.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { SIFT_TIDES } from './stage_toy_fx.js?v=3.3';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=3.4';
 
 // Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
 export const EMPTY_MONITOR_BEAT = Object.freeze({});

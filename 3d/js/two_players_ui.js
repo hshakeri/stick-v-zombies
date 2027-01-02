@@ -2,8 +2,8 @@
 // Two at one screen: the page that brings player 2 in (who plays whom, with
 // which hands, where), and their panel in the corner. Both editions share it.
 // ============================================================================
-import { drawPortrait } from './bubble_art.js?v=1.6';
-import { P2_KEYS, SecondInput } from './second_player.js?v=1.0';
+import { drawPortrait } from './bubble_art.js?v=1.7';
+import { P2_KEYS, SecondInput } from './second_player.js?v=1.1';
 import { keyLabel } from './player_settings.js?v=1.7';
 
 const WORDS = { jump: 'Jump', attack: 'Hit', weapon: 'Slash', roll: 'Roll', grab: 'Grab', hook: 'Hook', block: 'Block', super: 'Power' };

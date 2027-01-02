@@ -632,11 +632,31 @@ const PORTRAITS = {
     disc(c, 0.08, 0, 0.26);
     paint(c, '#ff2368');
   },
-  titan: (c, col, o) => { block(c, '#2f3a2a'); poly(c, [-0.68, -0.58, -0.3, -0.86, 0, -0.6, 0.4, -0.92, 0.68, -0.58]); paint(c, '#2f3a2a', INK, 0.1); eyes(c, '#ff4438', 0.28, -0.06, 0.14); mouth(c, '#ff4438', o, 0, 0.42); },
+  titan: (c, col, o) => { // the blue screen with horns
+    for (const d of [-1, 1]) { poly(c, [d * 0.5, -0.5, d * 0.98, -0.72, d * 0.86, -1.14, d * 0.66, -0.84, d * 0.24, -0.58]); paint(c, '#fff1cf', INK, 0.1); }
+    block(c, '#d9dded', -0.82, -0.6, 1.64, 1.34);
+    block(c, '#2b7de9', -0.62, -0.42, 1.24, 0.98);
+    for (const x of [-0.24, 0.28]) { poly(c, [x - 0.08, -0.24, x + 0.08, -0.24, x + 0.08, 0.06, x - 0.08, 0.06]); paint(c, '#ffffff'); }
+    if (o > 0.05) mouth(c, '#ffffff', o, 0.02, 0.3);
+    else line(c, '#ffffff', 0.1, -0.2, 0.38, -0.08, 0.26, 0.12, 0.26, 0.24, 0.38);
+  },
   dark_lord: (c, col, o) => { poly(c, [-0.7, -0.2, -0.86, -1, -0.24, -0.6, 0.24, -0.6, 0.86, -1, 0.7, -0.2]); paint(c, '#1b0509', INK, 0.1); face(c, '#1b0509', o); eyes(c, '#ff2d44', 0.24, 0, 0.13); mouth(c, '#ff2d44', o, 0, 0.42); },
   director_kaboom: (c, col, o) => { line(c, '#c9a06a', 0.1, 0.1, -0.7, 0.3, -1); disc(c, 0.34, -1.04, 0.15); paint(c, '#ffb02e'); disc(c, 0, 0.12, 0.72); paint(c, '#4b3a6e', INK, 0.12); poly(c, [-0.66, -0.36, -0.5, -0.78, 0.4, -0.82, 0.68, -0.36]); paint(c, '#e8452c', INK, 0.11); disc(c, -0.18, -0.06, 0.2); paint(c, '#ffffff', INK, 0.07); disc(c, 0.36, -0.06, 0.2); paint(c, '#ffffff', INK, 0.07); eyes2(c, -0.12, 0.42, -0.04, 0.08); poly(c, [-0.4, 0.26 - o * 0.16, 0.6, 0.2 - o * 0.3, 0.62, 0.36 - o * 0.3, -0.38, 0.4 - o * 0.1]); paint(c, '#f4f6ff', INK, 0.07); poly(c, [-0.4, 0.42, 0.62, 0.42, 0.62, 0.7, -0.4, 0.7]); paint(c, '#23263a', INK, 0.07); },
   giant_cat: (c, col, o) => { poly(c, [-0.66, -0.1, -0.7, -0.92, -0.16, -0.5, 0.16, -0.5, 0.7, -0.92, 0.66, -0.1]); paint(c, '#f08a35', INK, 0.12); face(c, '#f08a35', 0); eyes(c, INK, 0.28, 0, 0.11); poly(c, [-0.1, 0.2, 0.1, 0.2, 0, 0.32]); paint(c, '#ff9fb0'); mouth(c, INK, o, 0, 0.46); },
-  lucky_orb: (c) => { disc(c, 0, 0, 0.82); paint(c, '#ffd43b', INK, 0.13); c.beginPath?.(); c.arc?.(0, -0.2, 0.26, Math.PI, Math.PI * 2.4); c.lineTo?.(0, 0.2); paint(c, null, '#a2580a', 0.18); disc(c, 0, 0.48, 0.12); paint(c, '#a2580a'); },
+  lucky_orb: (c, col, o) => { // the capsule toy: gold over orange, two reels, a hat
+    disc(c, 0, 0.14, 0.74);
+    paint(c, '#ef8f1c', INK, 0.13);
+    c.beginPath?.();
+    c.arc?.(0, 0.14, 0.68, Math.PI, Math.PI * 2);
+    paint(c, '#ffcb35');
+    if (o > 0.05) { poly(c, [-0.7, 0.14, 0.7, 0.14, 0.62, 0.2 + o * 0.3, -0.62, 0.2 + o * 0.3]); paint(c, '#431a58'); }
+    line(c, INK, 0.2, -0.72, 0.18, 0.72, 0.18);
+    line(c, '#fff1bd', 0.1, -0.72, 0.18, 0.72, 0.18);
+    for (const x of [-0.08, 0.38]) { poly(c, [x - 0.17, -0.36, x + 0.17, -0.36, x + 0.17, 0.06, x - 0.17, 0.06]); paint(c, '#ffffff', INK, 0.08); disc(c, x + 0.04, -0.12, 0.08); paint(c, INK); }
+    poly(c, [-0.5, -0.5, -0.56, -1.12, 0.06, -1.16, 0.08, -0.56]);
+    paint(c, '#4a3f7a', INK, 0.1);
+    line(c, INK, 0.16, -0.74, -0.44, 0.32, -0.56);
+  },
   foldwing: (c, col, o) => { poly(c, [-0.5, -0.1, -0.56, -1, -0.14, -0.42]); paint(c, '#8f63ff', INK, 0.09); poly(c, [-0.8, 0.3, -0.5, -0.4, 0.1, -0.62, 1, 0.08, 0.2, 0.2]); paint(c, '#fff6dc', INK, 0.11); poly(c, [-0.8, 0.3, 0.2, 0.2, 0.86, 0.28 + o * 0.3, 0, 0.62 + o * 0.2, -0.5, 0.8]); paint(c, '#d8c493', INK, 0.11); poly(c, [0.02, -0.26, 0.4, -0.2, 0.16, 0.02]); paint(c, '#ff5a5f'); },
   light_sleeper: (c, col, o) => { for (const s of [-1, 1]) { poly(c, [s * 0.5, 0, s * 1.06, -0.4, s * 1.1, 0.4]); paint(c, '#e6ad3f', INK, 0.1); } disc(c, 0, 0.14, 0.64); paint(c, '#2f6f7d', INK, 0.12); poly(c, [-0.6, -0.16, -0.3, -0.86, 0.5, -0.9, 0.96, -0.2, 0.6, -0.4, 0.58, -0.16]); paint(c, '#6c7fe0', INK, 0.1); line(c, INK, 0.1, -0.38, 0.12, -0.24, 0.2, -0.1, 0.12); line(c, INK, 0.1, 0.1, 0.12, 0.24, 0.2, 0.38, 0.12); mouth(c, INK, o, 0, 0.44); },
   old_tock: (c, col, o) => { line(c, '#8f8065', 0.14, -0.34, -0.6, -0.56, -1.06); line(c, '#8f8065', 0.14, 0.34, -0.6, 0.6, -1.04); block(c, '#6f4630', -0.7, -0.62, 1.4, 1.42); disc(c, 0, 0.06, 0.54); paint(c, '#fff3d6', INK, 0.08); line(c, INK, 0.13, 0, 0, -0.32, -0.2); line(c, INK, 0.13, 0, 0, 0.32, -0.2); eyes(c, '#ff6b1f', 0.2, 0.04, 0.1); mouth(c, INK, Math.max(0.1, o), 0, 0.34); },

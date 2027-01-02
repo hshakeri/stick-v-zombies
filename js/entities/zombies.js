@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=12.2';
-import { particles } from '../engine/particles.js?v=12.2';
-import { audio } from '../engine/audio.js?v=12.2';
-import { projectiles } from './projectiles.js?v=12.2';
-import { combat } from '../systems/combat.js?v=12.2';
-import { speech } from '../engine/speech.js?v=12.2';
+import { StickFigureRenderer } from './stickman.js?v=12.3';
+import { particles } from '../engine/particles.js?v=12.3';
+import { audio } from '../engine/audio.js?v=12.3';
+import { projectiles } from './projectiles.js?v=12.3';
+import { combat } from '../systems/combat.js?v=12.3';
+import { speech } from '../engine/speech.js?v=12.3';
 const HOOK_PULL_ARENA_BOUND = 1060;
 const ZOMBIE_ARENA_BOUND = 1060;
 const ZOMBIE_STATS = Object.freeze({
@@ -21,6 +21,8 @@ director_kaboom: [640, 92, 30, 58, 152, '#6a4fa0', 10, 2.3, 150, 2600, 'anchor',
 giant_cat: [620, 116, 32, 72, 128, '#e88932', 10, 2.4, 180, 3000, 'anchor', '', 0, 1]
 });
 
+/** Bosses with a figure of their own: 2d/bosses2d.js. */
+const OWN_FIGURE = new Set(['titan_boss', 'director_kaboom', 'giant_cat']);
 export class Zombie {
  constructor(x, y, type = 'walker', wave = 1) {
 this.x = x;
@@ -961,7 +963,7 @@ const isFrozen = this.freezeTimer > 0;
 const isStunned = this.stunTimer > 0;
 this.drawHeavyTelegraph(ctx);
 const suppressOrdinaryGlow = crowded === true && !this.isBoss && this.actionPhase === 'idle';
-if (this.type === 'director_kaboom' || this.type === 'giant_cat') {
+if (OWN_FIGURE.has(this.type)) {
   this.drawReplayBoss(ctx, isFrozen);
 } else this.renderer.draw(ctx, {
   x: this.x,
@@ -980,7 +982,7 @@ if (this.type === 'director_kaboom' || this.type === 'giant_cat') {
   combatActionPhase: this.actionPhase,
   suppressGlow: suppressOrdinaryGlow
 });
-if (this.type !== 'director_kaboom' && this.type !== 'giant_cat') {
+if (!OWN_FIGURE.has(this.type)) {
   this.drawTypeSilhouette(ctx, suppressOrdinaryGlow);
 }
 if (isStunned) {
@@ -1003,7 +1005,7 @@ if (!this.isBoss && this.hp < this.maxHp && this.hp > 0) {
   ctx.fillRect(this.x - barWidth / 2, barY, fillW, barHeight);
 }
  }
- drawReplayBoss() {} // Director Kaboom and the Giant Cat are drawn in 2d/bosses2d.js
+ drawReplayBoss() {} // drawn in 2d/bosses2d.js
  getActionRenderPhase() {
 if (this.actionPhase === 'windup' && this.actionDuration > 0) {
   return Math.max(0, Math.min(1, 1 - this.actionTimer / this.actionDuration));
@@ -1200,25 +1202,6 @@ if (this.type === 'crawler') {
   ctx.beginPath();
   ctx.moveTo(-5, -43); ctx.lineTo(2, -26); ctx.lineTo(-2, -26);
   ctx.lineTo(2, -16); ctx.lineTo(-12, -31); ctx.lineTo(-7, -31);
-  ctx.closePath();
-  ctx.fill();
-} else if (this.type === 'titan_boss') {
-  ctx.fillStyle = '#07150a';
-  ctx.strokeStyle = '#ff4866';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(-18, -96); ctx.lineTo(-34, -116); ctx.lineTo(-8, -105);
-  ctx.moveTo(18, -96); ctx.lineTo(34, -116); ctx.lineTo(8, -105);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-44, -72); ctx.lineTo(-17, -88); ctx.lineTo(-5, -66);
-  ctx.moveTo(44, -72); ctx.lineTo(17, -88); ctx.lineTo(5, -66);
-  ctx.stroke();
-  ctx.fillStyle = '#ff1744';
-  ctx.shadowColor = '#ff1744';
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  ctx.moveTo(0, -65); ctx.lineTo(9, -53); ctx.lineTo(0, -41); ctx.lineTo(-9, -53);
   ctx.closePath();
   ctx.fill();
 }

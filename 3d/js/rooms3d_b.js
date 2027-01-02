@@ -6,8 +6,8 @@ import { PX, TAU, arch, archway, carve, cord, cutout, fuse, halo, plate, rounded
 import { comic } from './room_props_a.js?v=1.1';
 import {
   GIFTS, drawBackdrop, drawBalloon, drawBookcase, drawCloudCabinet, drawLoopBanner, drawPuppetCross, drawTabHouse
-} from './room_props_b.js?v=1.2';
-import { CABINETS, TABS } from './rooms_b.js?v=1.4';
+} from './room_props_b.js?v=1.3';
+import { CABINETS, TABS } from './rooms_b.js?v=1.5';
 
 const NEAR = -11.7;
 const flat = (mat) => { mat.flatShading = true; return mat; };

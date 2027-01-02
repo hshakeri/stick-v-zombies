@@ -17,8 +17,8 @@ import {
   MAX_SPEECH_BUBBLES,
   BOSS_SPEECH_EVENTS,
   SPEECH_CORPUS
-} from '../../js/engine/speech.js?v=12.2';
-import { audio } from '../../js/engine/audio.js?v=12.2';
+} from '../../js/engine/speech.js?v=12.3';
+import { audio } from '../../js/engine/audio.js?v=12.3';
 import { BOSS_SPEAKER_BADGES, BOSS_ENTITY_IDS, bossSpeakerColor, bossSpeechPriority, bossVoice } from './boss_registry.js?v=2.4';
 import { QUIPS, SCENES, STORY_BEATS } from './story.js?v=2.2';
 import { isFriend, onHeroSide, speakerKey } from './story_cast.js?v=2.2';
@@ -26,7 +26,7 @@ import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voi
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
-} from './bubble_art.js?v=1.6';
+} from './bubble_art.js?v=1.7';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
