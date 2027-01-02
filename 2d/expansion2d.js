@@ -145,6 +145,9 @@ import { GAP_FALL, installRoomShapes } from '../3d/js/room_shapes.js?v=1.3';
 import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=2.1';
 import { installDaily } from '../3d/js/daily_ui.js?v=2.1';
 import { installModeEnds } from '../3d/js/mode_ends.js?v=1.0';
+import { drawSecond2D } from '../3d/js/two_players.js?v=1.0';
+import { installTwoPlayers } from '../3d/js/two_players_ui.js?v=1.0';
+import { shareInput } from '../3d/js/second_player.js?v=1.0';
 import { outline } from '../3d/js/outline.js?v=2.1';
 import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=2.1';
 import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.1';
@@ -778,9 +781,14 @@ export function install2DExpansion(game) {
 
     const origDie = player.die.bind(player);
     player.die = () => {
-      if (player.isDead || spendBackupCopy(player, waves.zombies)) return;
+      if (player.isDead || (!player.isSecond && mega.mode !== 'versus' && spendBackupCopy(player, waves.zombies))) return;
       const reason = resolvePlayerDeathCause(player, sandbox.lastDamageCause);
       player.lastDeathReason = reason;
+      if (mega.p2.active) { // a friend can still help, and a duel has its own words
+        player._pendingDamageCause = null;
+        origDie();
+        return;
+      }
       sandbox.lastDeathReason = reason;
       player._pendingDamageCause = null;
       origDie();
@@ -1432,14 +1440,7 @@ export function install2DExpansion(game) {
     mega.lootDrops.length = 0;
     mega.spawnStageToys(stageManager, game.groundY);
     if (game.player) mega.applyCharacterToPlayer(game.player);
-    if (mega.p2.active && mega.p2.mode === 'coop') {
-      mega.p2.x = clamp((stageManager.entranceDoor?.x ?? -900) + 75, -900, 900);
-      mega.p2.y = game.groundY;
-      mega.p2.vx = 0;
-      mega.p2.vy = 0;
-      mega.p2.hp = mega.p2.maxHp;
-      mega.p2.isDead = false;
-    }
+    mega.team.enter(game.player, clamp((stageManager.entranceDoor?.x ?? -900) + 75, -900, 900), game.groundY);
   }
 
   function launchSecretBoss(bossType) {
@@ -1910,8 +1911,16 @@ export function install2DExpansion(game) {
     }
 
     const currentPlatforms = stageManager.getAllSolidPlatforms();
-    const hostileTargets = game.collectHostileTargets();
+    const crowd = game.collectHostileTargets();
+    const { team } = mega;
+    // One sizzle per frame across the heroes and every enemy burn.
+    let sizzledThisFrame = false;
 
+    // Player 1 and player 2 go through the same steps, each with their own controls.
+    const stepHero = (player, input, hostileTargets) => {
+    const safe = player.isSecond ? player : sandbox;
+    const flying = sandbox.enabled && sandbox.flight && !player.isSecond;
+    team.before(player, simDt);
     // 3. Player Step-Off, Open-Edge + ground-crater Void Grounding & Swept Vertical CCD
     const prevPlayerX = player.x;
     const prevPlayerY = player.y;
@@ -1927,30 +1936,19 @@ export function install2DExpansion(game) {
     const playerOffFloor = playerOffIsland || Boolean(activePlayerHole);
     const effectivePlayerGroundY = playerOffFloor ? 99999 : game.groundY;
 
-    // Suppress KeyV -> SketchBlock double-spawn when Creative Mode is active ([V] places Creative voxel blocks)
-    if (sandbox.enabled && (input.keys?.['KeyV'] || input.keysPressed?.['KeyV'])) {
-      input.keys['KeyV'] = false;
-      input.keysPressed['KeyV'] = false;
-      if (!input.keys?.['KeyE'] && !input.keysPressed?.['KeyE'] && !input.touch?.block && !input.touch?.blockPressed) {
-        input.actions.block = false;
-        input.actions.blockPressed = false;
-      }
-    }
-
-    mega.isolateP1InputsForCoop(input);
-
     const wasGrounded = player.isGrounded;
     const prevVy = player.vy;
     try {
       player.update(
         simDt,
-        input,
+        team.controls(player, input),
         effectivePlayerGroundY,
         projectiles.sketchBlocks,
         hostileTargets,
         game.camera,
         currentPlatforms
       );
+      if (input.actions.swapPressed && !player.isDead) mega.cycleWeapon(player, false);
       if (input.actions.ally7 && !player.isDead && !player.isRolling) {
         allies.summonAlly('purple', player.x, game.groundY, player.facing, hostileTargets);
       }
@@ -1961,7 +1959,7 @@ export function install2DExpansion(game) {
     }
 
     // 2D Creative Flight Override
-    if (sandbox.enabled && sandbox.flight && !player.isDead) {
+    if (flying && !player.isDead) {
       let flyY = 0;
       if (input.actions.up || input.actions.jump) flyY -= 1;
       if (input.actions.down) flyY += 1;
@@ -1998,7 +1996,7 @@ export function install2DExpansion(game) {
 
     updateFootwork(player, simDt, {
       dx: player.x - prevPlayerX, wasGrounded, prevVy, theme, audio,
-      flying: sandbox.enabled && sandbox.flight, reduced: juice.visualsReduced
+      flying, reduced: juice.visualsReduced
     });
 
     // Prevent fake desktop wall-sliding out in empty air on open-edge islands
@@ -2008,11 +2006,11 @@ export function install2DExpansion(game) {
 
     // Record safe respawn spot whenever Orange is safely grounded on solid intact floor
     if (!playerOffFloor && player.isGrounded && !player.standingPlatform && Math.abs(player.x) <= ISLAND_FLOOR_BOUNDS.halfX - 40) {
-      sandbox.lastSafeIslandX = clamp(player.x, -860, 860);
+      safe.lastSafeIslandX = clamp(player.x, -860, 860);
     }
 
     // Resolve Player Void / Lava Sea / crater Plunge
-    if ((playerOffFloor || player.y > game.groundY + 40) && player.y >= VOID_FALL_THRESHOLD && !(sandbox.enabled && sandbox.flight)) {
+    if ((playerOffFloor || player.y > game.groundY + 40) && player.y >= VOID_FALL_THRESHOLD && !flying && !player.isDead) {
       const inLavaSea = isLavaSeaTheme(theme);
       const plungeCause = inLavaSea
         ? 'The Second Coming tried to swim in lava'
@@ -2040,7 +2038,7 @@ export function install2DExpansion(game) {
         player.die();
       }
       if (!player.isDead) {
-        const safePt = findSafeGroundPoint(sandbox.lastSafeIslandX, 0, sandbox.groundHoles, {
+        const safePt = findSafeGroundPoint(safe.lastSafeIslandX ?? 0, 0, sandbox.groundHoles, {
           ignoreZ: true,
           entranceX: stageManager.entranceDoor?.x ?? -900,
           exitX: stageManager.exitDoor?.x ?? 900
@@ -2060,15 +2058,6 @@ export function install2DExpansion(game) {
     }
 
     // 4. Stage Floor Lava / Ichor Hazard Pools & Creative Lava Blocks vs Player
-    // Each pool's edge cue (0..1) brightens as the hero walks up to it; arenas2d draws it.
-    // Co-op P2 is left out: nothing burns P2, so lighting a warning for it would mislead.
-    for (let i = 0; i < activeLavaHazards.length; i++) {
-      const lh = activeLavaHazards[i];
-      if (!lh) continue;
-      lh.cue = player && !player.isDead ? getHazardEdgeProximity(player, lh, HAZARD_CUE_MARGIN) : 0;
-    }
-    // One sizzle per frame across the hero and every enemy burn.
-    let sizzledThisFrame = false;
     for (let i = 0; i < activeLavaHazards.length && !player.isDead; i++) {
       const lh = activeLavaHazards[i];
       const hpBeforeBurn = player.hp;
@@ -2125,8 +2114,33 @@ export function install2DExpansion(game) {
         }
       }
     }
+    };
 
-    if (player.isDead && player.deathTimer <= 0 && mega.mode !== 'versus') {
+    // Suppress KeyV -> SketchBlock double-spawn when Creative Mode is active ([V] places Creative voxel blocks)
+    if (sandbox.enabled && (input.keys?.['KeyV'] || input.keysPressed?.['KeyV'])) {
+      input.keys['KeyV'] = false;
+      input.keysPressed['KeyV'] = false;
+      if (!input.keys?.['KeyE'] && !input.keysPressed?.['KeyE'] && !input.touch?.block && !input.touch?.blockPressed) {
+        input.actions.block = false;
+        input.actions.blockPressed = false;
+      }
+    }
+
+    const hostileTargets = team.targets(player, player, crowd);
+    projectiles.hand = player;
+    stepHero(player, input, hostileTargets);
+    if (mega.p2.active) {
+      const second = decoratePlayerInstance(mega.p2);
+      projectiles.hand = second;
+      stepHero(second, mega.p2Input.read(), team.targets(second, player, crowd));
+    }
+    projectiles.hand = null;
+    // Each pool's edge cue (0..1) brightens as a hero walks up to it; arenas2d draws it.
+    for (const lh of activeLavaHazards) {
+      if (lh) lh.cue = Math.max(0, ...team.heroes(player).map((h) => (h && !h.isDead ? getHazardEdgeProximity(h, lh, HAZARD_CUE_MARGIN) : 0)));
+    }
+
+    if (team.lost(player)) {
       game.gameOver();
       return;
     }
@@ -2146,7 +2160,7 @@ export function install2DExpansion(game) {
         try {
           waves.update(
             simDt,
-            player,
+            team.lead(player),
             game.groundY,
             projectiles.sketchBlocks,
             game.camera,
@@ -2161,9 +2175,9 @@ export function install2DExpansion(game) {
         updateChefWorld(
           simDt,
           game.groundY,
-          player,
+          team.lead(player),
           game.camera,
-          mega.p2?.active && !mega.p2.isDead ? [mega.p2] : null
+          team.guest(player) ? [mega.p2] : null
         );
 
         // Post-step Enemy Swept Platform Contact, Void/Crater Elimination & Lava Burn.
@@ -2243,8 +2257,7 @@ export function install2DExpansion(game) {
     }
 
     updateWorld(frame, simDt, {
-      hostileTargets,
-      platforms: currentPlatforms,
+      hostileTargets: team.duel ? team.heroes(player) : hostileTargets,
       creative: sandbox.enabled,
       setPhase: setDamagePhase,
       seen: frameErrors,
@@ -2440,7 +2453,7 @@ export function install2DExpansion(game) {
         mega.drawPlayerCharacterOverlay2D(layerCtx, game.player);
       });
       if (!playerDrawn) game.renderLayer('player-fallback', (layerCtx) => game.drawFallbackPlayer(layerCtx));
-      game.renderLayer('player2', (layerCtx) => mega.drawP22D(layerCtx));
+      if (mega.p2.active) game.renderLayer('player2', (layerCtx) => drawSecond2D(layerCtx, mega, game.player, { wings: (c, p2) => mega.drawPlayerCharacterOverlay2D(c, p2) }));
       game.renderLayer('outline', (layerCtx) => outline.draw(layerCtx, stageManager.stageTime, { reduced: particles.reducedEffects === true }));
       game.renderLayer('tide', (layerCtx) => drawTide(layerCtx, stageManager, stageManager.stageTime, { x0: stageManager.viewX0, x1: stageManager.viewX1, reduced: particles.reducedEffects === true }));
       game.renderLayer('effects', (layerCtx) => {
@@ -2527,6 +2540,25 @@ export function install2DExpansion(game) {
   if (typeof document !== 'undefined') {
     // A sliding thumb changes the d-pad direction without lifting.
     installTouchDpadSlide({ input, root: document, mode: '2d' });
+    // Two at one screen: from their page (two_players_ui.js), and again for a rematch
+    let twoUI = null;
+    let twoStage = 1;
+    const startTwo = (mode, stage) => {
+      audio.init?.();
+      twoStage = stage || twoStage;
+      const duel = mode === 'versus';
+      mega.stopP2Mode();
+      jumpToStage(twoStage, { freshStart: true, creative: false, suppressModeReset: duel });
+      if (duel) {
+        waves.spawnQueue.length = 0;
+        waves.zombies.length = 0;
+        waves.bossZombie = null;
+        waves.isWaveActive = false;
+        game.route?.stop();
+      }
+      mega.startP2Mode(mode, game.player, game.groundY);
+      if (duel) particles.addTextBanner(0, game.groundY - 115, 'ROUND 1', '#facc15');
+    };
     megaUI = mountMegaFeaturesUI(mega, {
       getPlayer: () => game.player,
       onCharacterChanged: () => {
@@ -2542,25 +2574,7 @@ export function install2DExpansion(game) {
         mega.stopP2Mode();
         mega.beginEndlessHorde(jumpToStage, waves, () => game.player, game.groundY, game.camera);
       },
-      onStartCoop: () => {
-        audio.init?.();
-        const chosen = Number(document.getElementById('title-stage-select')?.value) || 1;
-        jumpToStage(chosen, { freshStart: true, creative: false, suppressModeReset: false });
-        mega.startP2Mode('coop', game.player, game.groundY);
-        particles.addTextBanner(game.player.x, game.player.y - 105, '👥 2P CO-OP: P1 WASD+J/K • P2 ARROWS+NUM/SLASH! 👥', '#c084fc');
-      },
-      onStartVersus: () => {
-        audio.init?.();
-        const chosen = Number(document.getElementById('title-stage-select')?.value) || 1;
-        jumpToStage(chosen, { freshStart: true, creative: false, suppressModeReset: true });
-        waves.spawnQueue.length = 0;
-        waves.zombies.length = 0;
-        waves.bossZombie = null;
-        waves.isWaveActive = false;
-        game.route?.stop();
-        mega.startP2Mode('versus', game.player, game.groundY);
-        particles.addTextBanner(0, game.groundY - 115, '⚔️ 1V1 STICKMAN DUEL — BEST OF 3! ⚔️', '#facc15');
-      },
+      two: () => twoUI,
       onLaunchSecretBoss: (bossType) => {
         audio.init?.();
         launchSecretBoss(bossType);
@@ -2572,10 +2586,18 @@ export function install2DExpansion(game) {
         mega.applyPerk(perkId, game.player, allies);
       }
     });
+    shareInput(input, mega, () => game.state === 'PLAYING');
+    twoUI = installTwoPlayers({
+      mega, characters: PLAYABLE_CHARACTERS, edition: '2d',
+      stages: () => STAGE_OPTIONS_2D.filter((o) => o.value <= 34).map((o) => [o.value, o.label]),
+      stageNow: () => Number(document.getElementById('title-stage-select')?.value),
+      pick: (id) => document.querySelector(`.char-pick-btn[data-char-id="${id}"]`)?.click(),
+      start: startTwo
+    });
     const again = (id) => () => document.getElementById(id)?.click();
     installModeEnds({
       game, mega, save, charOf: getCharacterDef, jump: jumpToStage, camera: () => game.camera,
-      again: { rush: again('btn-boss-rush'), endless: again('btn-endless-mode'), versus: again('btn-versus-1v1') }
+      again: { rush: again('btn-boss-rush'), endless: again('btn-endless-mode'), versus: () => startTwo('versus', twoStage) }
     });
     installDaily({
       game, mega, save, allies,
@@ -2749,8 +2771,8 @@ export function install2DExpansion(game) {
     }
 
     // 2. Local Player 2 Keys (Arrows + Numpad / Slash / Period / Comma)
-    if (mega.p2.active && P2_KEY_CODES.includes(e.code)) {
-      if (e.code.startsWith('Arrow')) e.preventDefault?.();
+    if (mega.p2OnKeys && P2_KEY_CODES.includes(e.code)) {
+      e.preventDefault?.();
       mega.handleP2KeyDown(e.code);
       return;
     }

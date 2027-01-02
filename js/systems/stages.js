@@ -657,12 +657,12 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 			laser.hookedHitTargets = null;
 		}
 		laser.wasActive = isActive;
-		if (!this.isObjectiveComplete && isActive && player && (player.iFrames || 0) <= 0 && !player.isRolling && !player.isAwakened) {
-			const hitsY = Math.abs(player.y - 30 - laser.y) < 25 || (laser.y >= -105 && player.y >= laser.y - 20 && player.y <= 5);
-			if (player.x >= laser.x - 20 && player.x <= laser.x + laser.width + 20 && hitsY) {
+		for (const hero of this.friend ? [player, this.friend] : [player]) if (!this.isObjectiveComplete && isActive && hero && (hero.iFrames || 0) <= 0 && !hero.isRolling && !hero.isAwakened) {
+			const hitsY = Math.abs(hero.y - 30 - laser.y) < 25 || (laser.y >= -105 && hero.y >= laser.y - 20 && hero.y <= 5);
+			if (hero.x >= laser.x - 20 && hero.x <= laser.x + laser.width + 20 && hitsY) {
 				audio.playLaserZap();
-				player.takeDamage(laser.damage, player.x < laser.x + laser.width / 2 ? -1 : 1, 350);
-				particles.createHitSparks(player.x, laser.y, 8, '#ff2244');
+				hero.takeDamage(laser.damage, hero.x < laser.x + laser.width / 2 ? -1 : 1, 350);
+				particles.createHitSparks(hero.x, laser.y, 8, '#ff2244');
 			}
 		}
 		if (!this.isObjectiveComplete && isActive && Array.isArray(player?.currentZombies)) {
@@ -731,8 +731,8 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 	if (this.exitDoor.isOpen && player && !player.isDead && this.exitFocusTimer <= 0) {
 		// The timer is the door's own opening beat. After it, one touch at any speed leaves.
 		this.doorTransitionTimer += safeDt;
-		if (this.doorTransitionTimer > 0.4 && Math.abs(player.x - this.exitDoor.x) < 60 &&
-			Math.abs(player.y - this.exitDoor.y) < 110) {
+		if (this.doorTransitionTimer > 0.4 && [player, this.friend].some((h) => h && Math.abs(h.x - this.exitDoor.x) < 60 &&
+			Math.abs(h.y - this.exitDoor.y) < 110)) {
 			this.doorTransitionTimer = -999;
 			this.exitDoor.isOpen = false;
 			particles.createAwakeningAura(this.exitDoor.x, this.exitDoor.y - 45, 12);

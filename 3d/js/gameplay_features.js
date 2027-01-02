@@ -10,7 +10,6 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.1';
 import { particles } from '../../js/engine/particles.js?v=12.1';
 import { audio } from '../../js/engine/audio.js?v=12.1';
 import { combat } from '../../js/systems/combat.js?v=12.1';
@@ -23,12 +22,13 @@ import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from
 import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.1';
 import { ARSENAL } from './arsenal.js?v=2.2';
 import { drawConsole, drawJelly, drawWagon } from './place_props.js?v=1.3';
+import { P2_KEY_CODES, SecondInput, SecondPlayer } from './second_player.js?v=1.0';
+import { TwoPlayers } from './two_players.js?v=1.0';
 import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.2';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
 import { ChefScorchBoss } from './chef_scorch.js?v=3.6';
 import { getComboCam } from './combo_cam.js?v=3.4';
 import { assignCreature } from './stage_creatures.js?v=1.1';
-import { difficulty } from './difficulty.js?v=1.0';
 import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.4';
 import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.3';
 import { titleArt } from './title_art.js?v=1.0';
@@ -243,6 +243,7 @@ const BOSS_THREAT_STATE = /windup|telegraph|attack|charge|slam|dash|swipe|lunge|
 /** True while an enemy is winding up or swinging an attack (used by Perfect Dodge). */
 export function isAttackThreat(z) {
   if (!z || z.isDead) return false;
+  if (z.duelFoe) return z.movePhase === 'anticipation' || z.diveKick === true; // the other duellist
   if (z.windupTimer > 0 || isStriking(z)) return true;
   if (z.actionPhase === 'windup' || z.actionPhase === 'active') return true;
   return typeof z.state === 'string' && BOSS_THREAT_STATE.test(z.state);
@@ -288,11 +289,7 @@ function pairNote(id, owned) {
   return `<div class="perk-pair${owned.has(other.id) ? ' ready' : ''}">${owned.has(other.id) ? '★ With your' : 'Pairs with'} ${perk.name}${owned.has(other.id) ? `: ${other.both}` : ''}</div>`;
 }
 
-export const P2_KEY_CODES = Object.freeze([
-  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-  'Numpad0', 'Numpad1', 'Numpad2', 'Numpad3',
-  'Slash', 'Period', 'Comma'
-]);
+export { P2_KEY_CODES };
 
 export const TROPHY_MONUMENT_BOSSES = TROPHY_MONUMENT_ROWS;
 
@@ -494,7 +491,8 @@ export class MegaFeaturesController {
     this.p2 = this.createP2State();
     this.p2Keys = Object.create(null);
     this.p2KeysPressed = Object.create(null);
-    this.p2Renderer = new StickFigureRenderer('#9333ea', 5.4, 1.0, false);
+    this.p2Input = new SecondInput({ keys: this.p2Keys, pressed: this.p2KeysPressed });
+    this.team = new TwoPlayers(this);
     this.versusP1Wins = 0;
     this.versusP2Wins = 0;
     this.versusRound = 1;
@@ -505,43 +503,10 @@ export class MegaFeaturesController {
   }
 
   createP2State() {
-    const ch = getCharacterDef(this.p2Character);
-    return {
-      active: false,
-      mode: 'coop',
-      characterId: ch.id,
-      x: -780,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vy: 0,
-      facing: 1,
-      hp: 100 + ch.hpBonus,
-      maxHp: 100 + ch.hpBonus,
-      pose: 'idle',
-      animTimer: 0,
-      attackTimer: 0,
-      attackHit: false,
-      weaponTimer: 0,
-      rollTimer: 0,
-      rollCooldown: 0,
-      iFrames: 0,
-      hurtTimer: 0,
-      isHurt: false,
-      isDead: false,
-      respawnTimer: 0,
-      isGrounded: true,
-      canDoubleJump: true,
-      isPaperGliding: false,
-      wingSpread: 0.18,
-      pitchAngle: 0,
-      radius: 20,
-      height: 64,
-      weaponType: ch.starterWeapon || 'pencil',
-      isTargetable: true,
-      // Zombies hit player 2 as hard as player 1; the difficulty counts for both.
-      takeDamage: (amount, dir, power) => this.damageP2(amount * difficulty().damage, dir, power)
-    };
+    const p2 = new SecondPlayer(getCharacterDef(this.p2Character).id);
+    this.applyCharacterToPlayer(p2);
+    p2.hp = p2.maxHp;
+    return p2;
   }
 
   // --------------------------------------------------------------------------
@@ -620,9 +585,23 @@ export class MegaFeaturesController {
     return def;
   }
 
+  /** Who this fighter is: player 2 has picked for themselves. */
+  characterOf(player) {
+    return getCharacterDef(player?.isSecond ? this.p2Character : this.selectedCharacter);
+  }
+
+  setP2Character(charId) {
+    this.p2Character = getCharacterDef(charId).id;
+    if (save.data) {
+      save.data.p2Character = this.p2Character;
+      save.flush?.();
+    }
+    this.applyCharacterToPlayer(this.p2);
+  }
+
   applyCharacterToPlayer(player) {
     if (!player) return null;
-    const def = getCharacterDef(this.selectedCharacter);
+    const def = this.characterOf(player);
     player.characterId = def.id;
     player.hasCrown = def.hasCrown;
     player.hasPaperWings = def.hasPaperWings;
@@ -663,7 +642,7 @@ export class MegaFeaturesController {
 
     // King Orange unlocks & starts with the Command Staff!
     if (def.starterWeapon === 'staff') {
-      this.unlockedWeapons.add('staff');
+      if (!player.isSecond) this.unlockedWeapons.add('staff');
       if (player._charStarterApplied !== def.id || !player.weaponType || player.weaponType === 'pencil') {
         player.weaponType = 'staff';
       }
@@ -676,7 +655,7 @@ export class MegaFeaturesController {
 
   updateCharacterPassives(player, dt, input, zombies, camera, groundY) {
     if (!player || player.isDead) return;
-    const def = getCharacterDef(this.selectedCharacter);
+    const def = this.characterOf(player);
 
     // Purple: Hold SPACE in mid-air while descending to glide with Paper Wings!
     if (def.hasPaperWings) {
@@ -726,6 +705,12 @@ export class MegaFeaturesController {
       player.blockCooldown = 2.2;
     }
 
+    if (player.isSecond) { // the clocks below belong to the team and run once
+      if (this.goldenShieldTimer > 0) player.iFrames = Math.max(player.iFrames || 0, 0.15);
+      this.stepSlimeBoots(player, zombies, groundY);
+      return;
+    }
+
     // Firework Rocket boost timer
     if (this.fireworkBoostTimer > 0) {
       this.fireworkBoostTimer = Math.max(0, this.fireworkBoostTimer - dt);
@@ -743,15 +728,18 @@ export class MegaFeaturesController {
       const tier = Math.floor((combat.combo || 0) / 5);
       if (tier > this.prevComboForVamp) {
         this.prevComboForVamp = tier;
-        player.heal?.(8);
-        player.addSuper?.(6);
+        for (const hero of this.team.heroes(player)) if (!hero.isDead) { hero.heal?.(8); hero.addSuper?.(6); }
         particles.addDamageText(player.x, player.y - 54, '+8 HP 🩸', false, '#f43f5e');
       } else if (tier < this.prevComboForVamp) {
         this.prevComboForVamp = tier;
       }
     }
 
-    // Perk: Slime Bounce Boots landing shockwave
+    this.stepSlimeBoots(player, zombies, groundY);
+  }
+
+  /** Perk: Slime Bounce Boots landing shockwave */
+  stepSlimeBoots(player, zombies, groundY) {
     if (this.activePerks.has('slime_boots') && player.isGrounded && !player._wasGroundedPerk && (player._peakAirVy || 0) > 420) {
       particles.addShockwave(player.x, groundY, 125, '#4ade80', 7);
       for (const z of zombies || []) {
@@ -767,7 +755,7 @@ export class MegaFeaturesController {
 
   onPlayerMeleeOrWeaponHit(player, zombies, camera, isWeapon = false) {
     if (!player) return;
-    const def = getCharacterDef(this.selectedCharacter);
+    const def = this.characterOf(player);
 
     // Perfect Dodge Counter bonus! Only spent when someone is in reach, so a whiff keeps it.
     if (player.perfectCounterReady) {
@@ -1519,12 +1507,13 @@ export class MegaFeaturesController {
   // 6. PERFECT DODGE, RARE LOOT DROPS & ROGUELIKE PERKS
   // --------------------------------------------------------------------------
   checkPerfectDodge(player, zombies, projManager, stageManager, camera, startX = player?.x) {
+    const own = player?.isSecond ? player : this; // each has a roll of their own
     if (!player || player.isDead) {
-      this.prevRollState = false;
+      own.prevRollState = false;
       return false;
     }
-    const startedRoll = player.isRolling && !this.prevRollState;
-    this.prevRollState = Boolean(player.isRolling);
+    const startedRoll = player.isRolling && !own.prevRollState;
+    own.prevRollState = Boolean(player.isRolling);
     if (!startedRoll) return false;
 
     // A roll moves on its first frame. Judge the threat where the player tapped.
@@ -1644,8 +1633,9 @@ export class MegaFeaturesController {
         continue;
       }
 
-      if (player && !player.isDead && Math.hypot(player.x - d.x, (player.y - 30) - d.y) < 58) {
-        this.collectLootDrop(d, player, zombies, allies, camera, groundY);
+      const finder = this.team.heroes(player).find((h) => h && !h.isDead && Math.hypot(h.x - d.x, (h.y - 30) - d.y) < 58);
+      if (finder) {
+        this.collectLootDrop(d, finder, zombies, allies, camera, groundY);
         this.lootDrops.splice(i, 1);
       }
     }
@@ -1747,14 +1737,15 @@ export class MegaFeaturesController {
   // 7. LOCAL 2-PLAYER CO-OP & 1V1 STICKMAN VERSUS
   // --------------------------------------------------------------------------
   startP2Mode(mode = 'coop', player1 = null, groundY = 0) {
-    const ch = getCharacterDef(this.p2Character);
-    this.p2 = this.createP2State();
-    this.p2.active = true;
-    this.p2.mode = mode;
-    this.p2.x = mode === 'versus' ? 320 : clamp((player1?.x || -780) + 80, -900, 900);
-    this.p2.y = groundY;
-    this.p2.facing = mode === 'versus' ? -1 : 1;
-    this.p2Renderer = new StickFigureRenderer(ch.color, 5.4, 1.0, ch.isHollowHead);
+    this.stopP2Mode();
+    const p2 = this.p2 = this.createP2State();
+    p2.active = true;
+    p2.mode = mode;
+    p2.x = clamp((player1?.x || -780) + 80, -900, 900);
+    p2.y = groundY;
+    p2.z = player1?.z || 0;
+    this.p2Input.clear();
+    this.onSecondJoins?.(p2); // each edition dresses them like player 1
     if (mode === 'versus') {
       this.mode = 'versus';
       this.ends?.begin();
@@ -1763,18 +1754,14 @@ export class MegaFeaturesController {
       this.versusRound = 1;
       this.versusWinner = null;
       this.versusRoundResetTimer = 0;
-      if (player1) {
-        player1.x = -320;
-        player1.y = groundY;
-        player1.facing = 1;
-        player1.hp = player1.maxHp;
-        player1.isDead = false;
-      }
+      this.team.beginDuel(player1, groundY);
     }
-    return this.p2;
+    return p2;
   }
 
   stopP2Mode() {
+    this.team.disarm(this.p2.duelFoe);
+    this.team.disarm(this.p2);
     this.p2.active = false;
     if (this.mode === 'versus') this.mode = 'campaign';
   }
@@ -1810,282 +1797,32 @@ export class MegaFeaturesController {
   }
 
   endP2Frame() {
-    const pressed = this.p2KeysPressed;
-    for (const k in pressed) pressed[k] = false;
+    this.p2Input.endFrame();
   }
 
-  // Decouple Arrow keys from P1 when P2 is active so 2 players share 1 keyboard seamlessly!
+  /** Player 2 plays on the keyboard: these keys are theirs alone. */
+  get p2OnKeys() { return this.p2.active && !this.p2Input.pad; }
+
   isolateP1InputsForCoop(input) {
-    if (!this.p2.active || !input?.keys) return;
-    input.actions.left = Boolean(input.keys.KeyA || input.touch?.left);
-    input.actions.right = Boolean(input.keys.KeyD || input.touch?.right);
-    input.actions.up = Boolean(input.touch?.up);
-    input.actions.down = Boolean(input.keys.KeyS || input.touch?.down);
-    input.actions.jump = Boolean(input.keys.Space || input.touch?.jump);
-    input.actions.jumpPressed = Boolean(input.keysPressed?.Space || input.touch?.jumpPressed);
-  }
-
-  updateP2(dt, player1, zombies, groundY, platforms = [], camera = null) {
-    const p2 = this.p2;
-    if (!p2.active) return;
-
-    p2.animTimer += dt;
-    p2.z += ((player1?.z || 0) - p2.z) * Math.min(1, dt * 9); // the same lane as player 1
-    if (p2.isDead && p2.mode === 'coop') p2.x += ((player1?.x || 0) - p2.x) * Math.min(1, dt * 3); // and comes back beside them
-    if (p2.iFrames > 0) p2.iFrames = Math.max(0, p2.iFrames - dt);
-    if (p2.hurtTimer > 0) {
-      p2.hurtTimer = Math.max(0, p2.hurtTimer - dt);
-      if (p2.hurtTimer <= 0) p2.isHurt = false;
-    }
-    if (p2.rollCooldown > 0) p2.rollCooldown = Math.max(0, p2.rollCooldown - dt);
-    if (p2.attackTimer > 0) p2.attackTimer = Math.max(0, p2.attackTimer - dt);
-    if (p2.weaponTimer > 0) p2.weaponTimer = Math.max(0, p2.weaponTimer - dt);
-
-    // Versus Round Reset Handling
-    if (p2.mode === 'versus' && this.versusRoundResetTimer > 0) {
-      this.versusRoundResetTimer -= dt;
-      if (this.versusRoundResetTimer <= 0 && !this.versusWinner) {
-        this.versusRound++;
-        p2.x = 320; p2.y = groundY; p2.vx = 0; p2.vy = 0; p2.hp = p2.maxHp; p2.isDead = false; p2.facing = -1;
-        if (player1) {
-          player1.x = -320; player1.y = groundY; player1.vx = 0; player1.vy = 0;
-          player1.hp = player1.maxHp; player1.isDead = false; player1.facing = 1;
-        }
-        particles.addTextBanner(0, groundY - 110, `⚔️ ROUND ${this.versusRound} — FIGHT! ⚔️`, '#facc15');
-      }
-      return;
-    }
-
-    // Co-op auto-revive if P2 is downed
-    if (p2.isDead) {
-      if (p2.mode === 'coop') {
-        p2.respawnTimer -= dt;
-        if (p2.respawnTimer <= 0) {
-          p2.isDead = false;
-          p2.hp = p2.maxHp;
-          p2.x = clamp((player1?.x || 0) + 60, -880, 880);
-          p2.y = groundY - 120;
-          p2.iFrames = 1.5;
-          particles.addTextBanner(p2.x, groundY - 90, '✨ PLAYER 2 REVIVED! ✨', '#c084fc');
-        }
-      }
-      return;
-    }
-
-    const ch = getCharacterDef(p2.characterId);
-    const left = Boolean(this.p2Keys.ArrowLeft);
-    const right = Boolean(this.p2Keys.ArrowRight);
-    const jumpPressed = Boolean(this.p2KeysPressed.ArrowUp || this.p2KeysPressed.Numpad0);
-    const jumpHeld = Boolean(this.p2Keys.ArrowUp || this.p2Keys.Numpad0);
-    const atkPressed = Boolean(this.p2KeysPressed.Numpad1 || this.p2KeysPressed.Slash);
-    const wpnPressed = Boolean(this.p2KeysPressed.Numpad2 || this.p2KeysPressed.Period);
-    const rollPressed = Boolean(this.p2KeysPressed.Numpad3 || this.p2KeysPressed.Comma);
-
-    if (rollPressed && p2.rollCooldown <= 0) {
-      p2.rollTimer = 0.28;
-      p2.rollCooldown = 0.7;
-      p2.iFrames = 0.32;
-      audio.playDodge?.();
-    }
-
-    if (p2.rollTimer > 0) {
-      p2.rollTimer = Math.max(0, p2.rollTimer - dt);
-      p2.vx = p2.facing * 500;
-      p2.pose = 'roll';
-    } else {
-      const moveDir = (right ? 1 : 0) - (left ? 1 : 0);
-      const maxSpd = 360 + (ch.speedBonus || 0);
-      if (moveDir !== 0) {
-        p2.facing = moveDir;
-        p2.vx = clamp(p2.vx + moveDir * 2200 * dt, -maxSpd, maxSpd);
-      } else {
-        p2.vx *= Math.pow(0.75, dt * 60);
-        if (Math.abs(p2.vx) < 8) p2.vx = 0;
-      }
-
-      if (jumpPressed) {
-        if (p2.isGrounded) {
-          p2.vy = -590;
-          p2.isGrounded = false;
-          p2.canDoubleJump = true;
-          audio.playJump?.();
-        } else if (p2.canDoubleJump) {
-          p2.vy = -540;
-          p2.canDoubleJump = false;
-          audio.playJump?.();
-        }
-      }
-
-      // P2 Combat Attacks
-      if ((atkPressed || wpnPressed) && p2.attackTimer <= 0 && p2.weaponTimer <= 0) {
-        const isHeavy = wpnPressed;
-        if (isHeavy) {
-          p2.weaponTimer = 0.34;
-          p2.pose = 'weapon_slash';
-          audio.playSlash?.();
-        } else {
-          p2.attackTimer = 0.22;
-          p2.pose = 'attack_cross';
-          audio.playPunch?.('heavy');
-        }
-        const dmg = (isHeavy ? 42 : 26) * (ch.damageMult || 1);
-        const reach = isHeavy ? 145 : 105;
-
-        if (p2.mode === 'versus' && player1 && !player1.isDead) {
-          if (Math.abs(player1.x - (p2.x + p2.facing * 45)) <= reach && Math.abs(player1.y - p2.y) <= 78) {
-            player1._pendingDamageCause = 'Player 2 won the 1v1 Stickman Duel!';
-            // A duel is even: the difficulty softens zombies, never a friend.
-            player1.takeDamage(dmg / difficulty().damage, p2.facing, isHeavy ? 520 : 340);
-            particles.createHitSparks(player1.x, player1.y - 32, 10, ch.color);
-            camera?.addShake?.(0.24);
-          }
-        } else {
-          for (const z of zombies || []) {
-            if (!z || z.isDead) continue;
-            if (Math.abs(z.x - (p2.x + p2.facing * 48)) <= reach && Math.abs(z.y - p2.y) <= 84) {
-              z.takeDamage?.(dmg, p2.facing, isHeavy ? 580 : 380, isHeavy);
-              combat.registerHit?.(dmg, isHeavy);
-              particles.createHitSparks(z.x, z.y - 32, 8, ch.color);
-            }
-          }
-        }
-      }
-    }
-
-    // P2 Paper Wings Glide if Purple!
-    if (ch.hasPaperWings && !p2.isGrounded && jumpHeld && p2.vy > 35) {
-      p2.isPaperGliding = true;
-      p2.vy = Math.min(p2.vy, 110);
-      p2.wingSpread = Math.min(1.0, p2.wingSpread + dt * 7);
-      p2.pose = 'paper_glide';
-    } else {
-      p2.isPaperGliding = false;
-      p2.wingSpread = Math.max(0.18, p2.wingSpread - dt * 6);
-    }
-
-    // P2 Physics
-    p2.vy += 1250 * dt;
-    p2.x = clamp(p2.x + p2.vx * dt, -ARENA_BOUND, ARENA_BOUND);
-    p2.y += p2.vy * dt;
-    if (p2.y >= groundY) {
-      p2.y = groundY;
-      p2.vy = 0;
-      p2.isGrounded = true;
-      p2.canDoubleJump = true;
-    } else {
-      p2.isGrounded = false;
-    }
-
-    // Simple platform landing for P2
-    if (p2.vy >= 0 && platforms) {
-      for (let pi = 0; pi < platforms.length; pi++) {
-        const plat = platforms[pi];
-        const hw = (plat.width || 60) * 0.5;
-        const pTop = plat.y - (plat.height || 20);
-        if (p2.x >= plat.x - hw && p2.x <= plat.x + hw && p2.y >= pTop && p2.y <= pTop + 20) {
-          p2.y = pTop;
-          p2.vy = 0;
-          p2.isGrounded = true;
-          p2.canDoubleJump = true;
-        }
-      }
-    }
-
-    if (p2.rollTimer <= 0 && p2.attackTimer <= 0 && p2.weaponTimer <= 0 && !p2.isPaperGliding) {
-      if (!p2.isGrounded) p2.pose = p2.vy < 0 ? 'jump_rise' : 'jump_fall';
-      else p2.pose = Math.abs(p2.vx) > 25 ? 'run' : 'idle';
-    }
-
-    // In 1v1 Versus, check P1 attacks hitting P2!
-    if (p2.mode === 'versus' && player1 && !player1.isDead && p2.iFrames <= 0) {
-      if ((player1.attackTimer > 0 || player1.weaponTimer > 0) &&
-          Math.abs(p2.x - (player1.x + player1.facing * 52)) < 115 &&
-          Math.abs(p2.y - player1.y) < 82) {
-        const p1Dmg = (player1.weaponTimer > 0 ? 34 : 20) * (player1.damageMultiplier || 1);
-        this.damageP2(p1Dmg, player1.facing, 440);
-        camera?.addShake?.(0.24);
-      }
-    }
-
-    // In 1v1 Versus, check Round KO!
-    if (p2.mode === 'versus' && !this.versusWinner) {
-      if (p2.hp <= 0 || (player1 && player1.hp <= 0)) {
-        if (p2.hp <= 0) {
-          p2.isDead = true;
-          this.versusP1Wins++;
-          particles.addTextBanner(0, groundY - 120, `🏆 P1 WINS ROUND ${this.versusRound}! (${this.versusP1Wins}-${this.versusP2Wins})`, '#ff9800');
-        } else {
-          this.versusP2Wins++;
-          particles.addTextBanner(0, groundY - 120, `🏆 P2 WINS ROUND ${this.versusRound}! (${this.versusP1Wins}-${this.versusP2Wins})`, '#c084fc');
-        }
-        if (this.versusP1Wins >= 2 || this.versusP2Wins >= 2) {
-          this.versusWinner = this.versusP1Wins >= 2 ? 'P1' : 'P2';
-          particles.addTextBanner(0, groundY - 165, `👑 ${this.versusWinner} WINS THE DUEL! 👑`, '#facc15');
-        } else {
-          this.versusRoundResetTimer = 2.0;
-        }
-      }
+    if (!this.p2OnKeys || !input?.keys) return;
+    for (const code of P2_KEY_CODES) {
+      input.keys[code] = false;
+      if (input.keysPressed) input.keysPressed[code] = false;
     }
   }
 
-  damageP2(amount, kbDir = 1, kbPower = 300) {
-    const p2 = this.p2;
-    if (!p2.active || p2.isDead || p2.iFrames > 0) return false;
-    p2.hp = Math.max(0, p2.hp - Math.round(amount));
-    p2.isHurt = true;
-    p2.hurtTimer = 0.22;
-    p2.iFrames = 0.55;
-    p2.vx = Math.sign(kbDir || 1) * kbPower;
-    p2.vy = -180;
-    audio.playPlayerHurt?.();
-    particles.addDamageText(p2.x, p2.y - 48, Math.round(amount), false, '#c084fc');
-    particles.createHitSparks(p2.x, p2.y - 32, 8, '#c084fc');
-    if (p2.hp <= 0) {
-      p2.isDead = true;
-      p2.respawnTimer = 5.0;
-      if (p2.mode === 'coop') particles.addComicPopup(p2.x, p2.y - 60, 'P2 IS DOWN!', '#c084fc', '#0f172a');
-    }
-    return true;
-  }
-
-  drawP22D(ctx) {
-    const p2 = this.p2;
-    if (!p2.active || p2.isDead) return;
-    const ch = getCharacterDef(p2.characterId);
-    if (ch.hasPaperWings) {
-      ctx.save();
-      ctx.translate(p2.x, p2.y);
-      ctx.scale(p2.facing >= 0 ? 1 : -1, 1);
-      drawPurplePaperWings2D(ctx, { pose: p2.pose, wingSpread: p2.wingSpread, timer: p2.animTimer }, true);
-      ctx.restore();
-    }
-    this.p2Renderer.draw(ctx, {
-      x: p2.x,
-      y: p2.y,
-      facing: p2.facing,
-      pose: p2.pose,
-      animTimer: p2.animTimer,
-      isGrounded: p2.isGrounded,
-      isHurt: p2.isHurt,
-      weaponType: p2.weaponTimer > 0 ? p2.weaponType : null
-    });
-    // Overhead P2 tag + mini HP bar
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.fillRect(p2.x - 24, p2.y - 104, 48, 8);
-    ctx.fillStyle = '#c084fc';
-    ctx.fillRect(p2.x - 23, p2.y - 103, 46 * Math.max(0, p2.hp / p2.maxHp), 6);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('P2', p2.x, p2.y - 109);
-    ctx.restore();
+  /** The rules for two; both editions move player 2 with player 1. */
+  updateP2(dt, player1, zombies, groundY, camera = null, queue = 0) {
+    if (!this.p2.active) return;
+    if (this.p2.mode === 'versus') this.team.stepDuel(dt, player1, { groundY, camera });
+    else this.team.stepCoop(dt, player1, { zombies, queue, groundY });
   }
 
   // --------------------------------------------------------------------------
   // BOSS RUSH & ENDLESS MODE LIFECYCLE HELPERS
   // --------------------------------------------------------------------------
   beginBossRush(jumpToStageFn, waves, player, groundY, camera) {
+    if (this.p2.mode === 'versus') this.stopP2Mode();
     this.mode = 'boss_rush';
     this.ends?.begin();
     this.bossRushIndex = 0;
@@ -2125,6 +1862,7 @@ export class MegaFeaturesController {
   }
 
   beginEndlessHorde(jumpToStageFn, waves, playerOrGetter, groundY, camera) {
+    if (this.p2.mode === 'versus') this.stopP2Mode();
     this.mode = 'endless';
     this.ends?.begin();
     this.endlessWave = 1;
@@ -2478,8 +2216,8 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
 
   bindOnce('btn-boss-rush', () => hooks.onStartBossRush?.());
   bindOnce('btn-endless-mode', () => hooks.onStartEndless?.());
-  bindOnce('btn-coop-2p', () => hooks.onStartCoop?.());
-  bindOnce('btn-versus-1v1', () => hooks.onStartVersus?.());
+  bindOnce('btn-coop-2p', () => hooks.two?.().open('coop'));
+  bindOnce('btn-versus-1v1', () => hooks.two?.().open('versus'));
   bindOnce('hud-weapon-chip', () => hooks.onCycleWeapon?.());
 
   document.querySelectorAll('[data-secret-boss]').forEach((btn) => {
@@ -2527,8 +2265,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       if (wChip) wChip.title = `Weapon: ${meta.name}. ${ARSENAL[meta.id]?.note || ''} (${unlockedCount}/8 Unlocked — Press T to Swap)`;
     }
 
-    const root = document.documentElement;
-    if (root?.dataset && root.dataset.mode !== controller.mode) root.dataset.mode = controller.mode; // style3d.css
+    hooks.two?.()?.sync();
     const modeBadge = document.getElementById('hud-mode-badge');
     if (modeBadge) {
       let text = '';
@@ -2541,7 +2278,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       } else if (controller.mode === 'versus') {
         text = `⚔️ 1V1 VERSUS • P1 ${controller.versusP1Wins} - ${controller.versusP2Wins} P2 (ROUND ${controller.versusRound})`;
       } else if (controller.p2.active) {
-        text = controller.p2.isDead ? `👥 2P CO-OP • P2 BACK IN ${Math.ceil(controller.p2.respawnTimer)}` : `👥 2P CO-OP • P2 HP: ${Math.ceil(controller.p2.hp)}/${controller.p2.maxHp}`;
+        text = '👥 2P CO-OP';
       }
       if (text) {
         modeBadge.style.display = '';

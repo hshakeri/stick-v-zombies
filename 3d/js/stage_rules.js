@@ -140,6 +140,7 @@ export class StageRules {
 
   step(dt, ctx) {
     this.player = ctx.player;
+    this.friend = ctx.friend || null; // player 2
     this.camera = ctx.camera;
     this.sm = ctx.stageManager;
     this.mega = ctx.mega;
@@ -226,7 +227,6 @@ export class StageRules {
   }
 
   stepZones(dt) {
-    const { player } = this;
     for (const z of this.zones) {
       z.age += dt;
       if (z.warn > 0) {
@@ -245,9 +245,11 @@ export class StageRules {
       }
       const top = this.groundY - z.level;
       const depth = z.level > ZONE_HEIGHT ? Infinity : ZONE_DEPTH; // what rises fills the room
-      if (!z.hitPlayer && Math.abs(player.x - z.x) < z.half && player.y > top && Math.abs(player.z || 0) <= depth) {
-        z.hitPlayer = true;
-        if (this.hurtPlayer(z, z.damage, player.x >= z.x ? 1 : -1, z.power) && z.up) {
+      for (const player of [this.player, this.friend]) {
+        if (!player || (player === this.friend ? z.struck.has(player) : z.hitPlayer) || Math.abs(player.x - z.x) >= z.half || player.y <= top || Math.abs(player.z || 0) > depth) continue;
+        if (player === this.friend) z.struck.add(player);
+        else z.hitPlayer = true;
+        if (this.hurtPlayer(z, z.damage, player.x >= z.x ? 1 : -1, z.power, player) && z.up) {
           player.vy = -z.up; // out of it, and one jump to spare
           player.isGrounded = false;
           player.canDoubleJump = true;
@@ -264,8 +266,7 @@ export class StageRules {
   }
 
   /** Damage to the player from the rule. `from` is what did it ({ kind, age }). */
-  hurtPlayer(from, damage, dir, power = 260) {
-    const { player } = this;
+  hurtPlayer(from, damage, dir, power = 260, player = this.player) {
     if (player.iFrames > 0 || player.isRolling || player.isDead) return false;
     this.hitting = from;
     player._pendingDamageCause = this.rule.death || 'The second line of the rules went unread';

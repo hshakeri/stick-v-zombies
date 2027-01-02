@@ -333,7 +333,8 @@ export function dressSquad2D(allies) {
 /** The hero, player 2 and the bosses with a figure like theirs. Called before drawing; does nothing the second time. */
 export function dressCast2D({ player, mega, enemies }) {
   if (player?.renderer && !player.renderer.gear) dress(player.renderer, () => player.characterId || 'orange', () => player);
-  if (mega?.p2?.active && !mega.p2Renderer.gear) dress(mega.p2Renderer, () => mega.p2.characterId, () => mega.p2);
+  const p2 = mega?.p2;
+  if (p2?.active && !p2.renderer.gear) dress(p2.renderer, () => p2.characterId, () => p2);
   for (const e of enemies) {
     if ((e.type !== 'h4c3r' && e.type !== 'king_orange') || !e.renderer || e.renderer.gear) continue;
     dress(e.renderer, e.type === 'h4c3r' ? () => 'h4c3r_boss' : () => 'king_orange', () => e);

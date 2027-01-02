@@ -327,7 +327,7 @@ function ride(e, d, dt, isPlayer) {
 }
 
 /** Once a frame, after everybody has moved. */
-export function stepRoom(dt, { player, zombies, stageManager: sm, groundY = 0, camera = null, creative = false, drops = null }) {
+export function stepRoom(dt, { player, zombies, stageManager: sm, groundY = 0, camera = null, creative = false, drops = null, friend = null }) {
   if (!sm || !player) return;
   if (player.isGrounded) sm.playerLevel = player.y;
   else if (player.y > sm.playerLevel + LEVEL) sm.playerLevel = player.y; // on the way down
@@ -341,6 +341,7 @@ export function stepRoom(dt, { player, zombies, stageManager: sm, groundY = 0, c
   const stone = sm.platforms.some((p) => p.solid);
   if (stone) {
     if (!flying) holdOutside(player, sm, PLAYER_G);
+    if (friend) holdOutside(friend, sm, PLAYER_G);
     for (const z of zombies) if (z && !z.isDead && !z.isFlying) holdOutside(z, sm, ENEMY_G);
     for (const a of allies.activeAllies || []) if (a) a.y = Math.min(a.y, stoneUnder(sm, a.x, groundY));
     for (const d of drops || []) if (d && d.y > stoneUnder(sm, d.x, groundY)) d.y = stoneUnder(sm, d.x, groundY);
@@ -355,12 +356,14 @@ export function stepRoom(dt, { player, zombies, stageManager: sm, groundY = 0, c
       player.x = Math.sign(player.x) * (reach - 40);
       camera?.snapTo?.(player);
     }
-    if (reach < 960) for (const e of [player, ...zombies]) if (e && !e.isDead) e.x = Math.max(walls.left + 22, Math.min(walls.right - 22, e.x));
+    if (reach < 960) for (const e of [player, friend, ...zombies]) if (e && !e.isDead) e.x = Math.max(walls.left + 22, Math.min(walls.right - 22, e.x));
   }
   for (const d of sm.draughts || []) {
     if (!flying) ride(player, d, dt, true);
+    if (friend) ride(friend, d, dt, true);
     for (const z of zombies) if (z && !z.isDead && !z.isBoss && !z.isFlying) ride(z, d, dt, false);
   }
   player._shapeX = player.x;
+  if (friend) friend._shapeX = friend.x;
   for (const z of zombies) if (z) z._shapeX = z.x;
 }

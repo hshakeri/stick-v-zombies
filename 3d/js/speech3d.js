@@ -26,7 +26,7 @@ import { VOICES, clipFor, mouthAt, planSpeech, typedAt, voiceIdFor } from './voi
 import {
   CALL_IN_PAD, FILL_STEPS, TAG_OVERHANG, bubbleSize, bubbleTheme, drawCallIn, drawFrame, drawMoodIcon,
   drawTag, drawWords, layoutLines, portraitFor, tagLabel, tagWidth
-} from './bubble_art.js?v=1.3';
+} from './bubble_art.js?v=1.6';
 
 const to3DX = (x) => x / 34;
 const to3DY = (y) => -y / 34;
@@ -1249,6 +1249,7 @@ export class SpeechBubbleManager3D extends SpeechBubbleManager {
   }
 
   shout(x, y, category = 'playerAttack', subKey = null, duration = 1.45, options = {}) {
+    if (options.anchor?.isSecond) return false; // these are Orange's words
     if (category === 'zombieGroan') {
       const anchor = options.anchor || { x, y };
       const added = this.triggerZombieComedy(anchor, options);

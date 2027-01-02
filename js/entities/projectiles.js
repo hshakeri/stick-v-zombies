@@ -97,6 +97,7 @@ if (this.projectiles.length >= MAX_PROJECTILES) {
   if (evictionIndex < 0) return false;
   this.removeProjectileAt(evictionIndex);
 }
+if (this.hand && !projectile.isHostile) projectile.by = this.hand; // never hits whoever threw it
 this.projectiles.push(projectile);
 if (projectile.type === 'virabot' && Array.isArray(this.boundCombatTargets)
 	&& !this.boundCombatTargets.includes(projectile)) {
@@ -225,7 +226,7 @@ try {
 	  particles.addShockwave(p.x, groundY, 160, '#cccccc', 10);
 	  particles.createHitSparks(p.x, groundY, 15, '#ffffff');
 	  for (const z of zombies) {
-		if (!z.isDead && Math.abs(z.x - p.x) < 140 && Math.abs(z.y - groundY) < 60) {
+		if (!z.isDead && z !== p.by && Math.abs(z.x - p.x) < 140 && Math.abs(z.y - groundY) < 60) {
 		  const applied = z.takeDamage(p.damage, p.x < z.x ? 1 : -1, 700, true) ?? p.damage;
 		  if (p.ownerIsPlayer) combat.registerHit(applied, true, p.type);
 		}
@@ -322,7 +323,7 @@ try {
 	if (!p.isHostile && zombies) {
 	  if (!p.hitZombies) p.hitZombies = new Set();
 	  for (const z of zombies) {
-		if (z.isDead || p.hitZombies.has(z)) continue;
+		if (z.isDead || z === p.by || p.hitZombies.has(z)) continue;
 		if (p.effectRadius > 0) {
 		  const effectDx = z.x - p.effectOriginX;
 		  const effectDy = z.y - p.effectOriginY;

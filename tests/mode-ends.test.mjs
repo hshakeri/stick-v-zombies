@@ -10,6 +10,7 @@ import { waves } from '../js/systems/waves.js?v=12.1';
 import { BOSS_RUSH_ROWS } from '../3d/js/boss_registry.js?v=2.4';
 import { difficulty } from '../3d/js/difficulty.js?v=1.0';
 import { getCharacterDef } from '../3d/js/gameplay_features.js?v=14.8';
+import { DUEL_HOLD, HELP_TIME } from '../3d/js/two_players.js?v=1.0';
 import { LAST_LOOK, drawModeCard, installModeEnds } from '../3d/js/mode_ends.js?v=1.0';
 
 const { game, controller } = createFightSim({ dom: true });
@@ -51,8 +52,9 @@ test('A duel: two rounds decide it, the page comes after a last look, and a rema
   open('versus');
   for (const round of [1, 2]) {
     assert.equal(mega.versusRound, round);
+    run(DUEL_HOLD + 0.1);
     mega.p2.hp = 0;
-    run(round === 1 ? 2.2 : LAST_LOOK - 0.2);
+    run(round === 1 ? 2.3 : LAST_LOOK - 0.2);
   }
   assert.equal(pages.length, 0, 'the last blow can be seen first');
   run(0.5);
@@ -61,8 +63,9 @@ test('A duel: two rounds decide it, the page comes after a last look, and a rema
   assert.equal(game.state, 'VICTORY', 'the room holds still behind the page');
   press('Rematch');
   assert.deepEqual([game.state, mega.mode, mega.versusWinner, mega.versusP1Wins, mega.p2.hp], ['PLAYING', 'versus', null, 0, mega.p2.maxHp]);
+  run(DUEL_HOLD + 0.1);
   game.player.hp = 0;
-  run(2.2);
+  run(2);
   assert.equal(mega.versusP2Wins, 1);
   quiet(() => game.retryStage());
   assert.deepEqual([mega.mode, mega.versusP2Wins], ['versus', 0], 'Retry in the pause menu is a new duel');
@@ -161,9 +164,12 @@ test('Co-op: zombies see player 2, hit as hard as they hit player 1, and player 
   p2.takeDamage(900, 1, 300);
   assert.equal(p2.isDead, true);
   assert.ok(!allies.getCombatTargets().includes(p2), 'nobody hits somebody who is down');
-  waves.zombies.length = 0;
-  for (let i = 0; i < 60 * 5.5 && p2.isDead; i++) { game.player.hp = game.player.maxHp; quiet(() => game.update(1 / 60)); }
-  assert.ok(!p2.isDead && Math.abs(p2.x - game.player.x) < 200, 'back beside player 1');
+  waves.zombies.length = 1;
+  waves.zombies[0].stunTimer = 99;
+  run(1.5);
+  const { x } = p2;
+  for (let i = 0; i < 60 * HELP_TIME + 2; i++) { assert.equal(p2.isDead, true); game.player.x = x; game.player.hp = game.player.maxHp; quiet(() => game.update(1 / 60)); if (!p2.isDead) break; }
+  assert.ok(!p2.isDead && p2.hp > p2.maxHp * 0.5, 'player 1 helps them up');
   mega.stopP2Mode();
   run(0.05);
   assert.ok(!allies.getCombatTargets().includes(p2), 'one player: one target');

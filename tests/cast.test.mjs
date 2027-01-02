@@ -10,7 +10,7 @@ import { LAST_BREATH } from '../3d/js/boss_acts.js?v=2.2';
 import { GiantCatRig3D } from '../3d/js/cast_rigs3d.js?v=1.1';
 import { Zombie } from '../js/entities/zombies.js?v=12.1';
 import { LastPage, lastPage } from '../3d/js/last_page.js?v=1.0';
-import { portraitFor } from '../3d/js/bubble_art.js?v=1.3';
+import { portraitFor } from '../3d/js/bubble_art.js?v=1.6';
 
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
 

@@ -1,0 +1,69 @@
+/* Two at one screen, both editions: player 2's panel, and the page that brings them in (3d/js/two_players_ui.js). */
+#hud-p2 { display: none; }
+[data-two] #hud-p2 { display: flex; position: absolute; right: 14px; top: 84px; text-align: right; }
+[data-two] #hud-p2 .player-identity { flex-direction: row-reverse; }
+#hud-p2 .player-name { color: var(--p2, #c084fc); filter: brightness(1.35); }
+#hud-p2 .player-icon { color: #fff; background: var(--p2, #c084fc); box-shadow: none; }
+#hud-p2[style*='#dce4ff'] .player-icon { color: #14172a; }
+#hud-p2 .bar-label { flex-direction: row-reverse; }
+#hud-p2 .hp-bar-bg, #hud-p2 .super-bar-bg { display: flex; justify-content: flex-end; }
+#hud-p2.down { opacity: .72; }
+#hud-p2 .p2-rest { display: flex; gap: 5px; justify-content: flex-end; }
+#hud-p2 .p2-rest i { width: 30%; height: 4px; border-radius: 2px; background: #3a4166; overflow: hidden; }
+#hud-p2 .p2-rest i::after { content: ''; display: block; height: 100%; width: calc(var(--on, 1) * 100%); background: #58d9ff; border-radius: 2px; }
+/* A duel has no zombies to count, no squad to call and no score. */
+[data-two='versus'] :is(#hud-zombies-count, .hud-allies, .hud-score-box, #btn-open-shop, .boss-health-container) { display: none !important; }
+[data-two='versus'] #hud-p2 { position: static; }
+
+#two-players {
+  margin: auto; width: min(95vw, 920px); max-height: 96vh; padding: 16px 18px 18px; border: 2px solid #c084fc; border-radius: 18px;
+  background: #14172a; color: #f4f1ff; overflow: auto; font: 500 15px/1.35 Inter, 'Segoe UI', system-ui, sans-serif;
+}
+#two-players::backdrop { background: rgba(6, 8, 18, .8); }
+#two-players h2 { margin: 0; font: 400 26px/1.1 'Bungee', Impact, sans-serif; }
+#two-players button, #two-players select {
+  min-height: 42px; padding: 6px 14px; border: 1px solid #5a6390; border-radius: 10px; background: #252b49; color: #fff;
+  font: 700 15px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; cursor: pointer;
+}
+#two-players button:focus-visible, #two-players select:focus-visible { outline: 3px solid #ffd23e; outline-offset: 2px; }
+.two-head, .two-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.two-head { justify-content: space-between; margin-bottom: 12px; }
+.two-tabs { display: flex; gap: 6px; }
+#two-players [aria-pressed='true'] { background: #c084fc; border-color: #c084fc; color: #14172a; }
+.two-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two-side { border: 1px solid #39406a; border-radius: 14px; padding: 12px; background: #1b2038; border-top: 5px solid var(--who, #ff7700); min-width: 0; }
+.two-who { display: grid; grid-template-columns: 44px 92px 1fr 44px; gap: 10px; align-items: center; }
+.two-who button { padding: 0; font-size: 20px; }
+.two-who canvas { width: 92px; height: 92px; display: block; }
+.two-who b { display: block; font: 400 19px/1.15 'Bungee', Impact, sans-serif; color: var(--who); overflow-wrap: anywhere; }
+.two-who small { color: #b9bfdd; font-size: 13px; line-height: 1.25; display: block; min-height: 2.5em; }
+.two-hands { display: flex; gap: 6px; margin: 10px 0 8px; }
+.two-hands button { flex: 1; min-height: 36px; font-size: 14px; }
+.two-hands button:disabled { opacity: .45; cursor: default; }
+.two-keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 14px; margin: 0; }
+.two-keys div { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 27px; }
+.two-keys dt { color: #b9bfdd; font-size: 14px; }
+.two-keys dd { margin: 0; white-space: nowrap; }
+.two-keys kbd { display: inline-block; min-width: 24px; padding: 2px 6px; text-align: center; border: 1px solid #5a6390; border-bottom-width: 3px; border-radius: 6px; background: #252b49; font: 700 13px/1.2 Inter, system-ui, sans-serif; margin-left: 3px; }
+.two-foot { margin-top: 14px; }
+.two-foot p { margin: 0; flex: 1 1 260px; color: #d9dcf2; }
+.two-foot select { flex: 0 1 270px; min-width: 0; }
+#two-players .two-start { background: #ffb02e; border-color: #ffb02e; color: #14172a; min-width: 130px; }
+@media (max-width: 700px) {
+  .two-sides { grid-template-columns: 1fr; }
+  .two-who { grid-template-columns: 40px 64px 1fr 40px; }
+  .two-who canvas { width: 64px; height: 64px; }
+}
+@media (max-height: 500px) {
+  #two-players { padding: 10px 12px; }
+  .two-who canvas { width: 60px; height: 60px; }
+  .two-who { grid-template-columns: 40px 60px 1fr 40px; }
+  .two-hands { margin: 6px 0 4px; }
+  .two-keys div { min-height: 23px; }
+  .two-foot { margin-top: 8px; }
+}
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  [data-two] #hud-p2 { top: calc(var(--hud-top, 6px) + 84px); right: 14px; width: var(--life-width, 150px); }
+  [data-two='versus'] #hud-p2 { top: var(--hud-top, 6px); }
+  #hud-p2 .p2-rest { display: none; }
+}

@@ -184,7 +184,7 @@ class InputManager {
   }
   pollGamepad() {
 	const gamepads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
-	const gp = gamepads?.find(Boolean);
+	const gp = this.pickPad ? this.pickPad(gamepads) : gamepads?.find(Boolean);
 	if (this.menuPad?.(gp) || !gp) {
 	  this.gamepadButtonStates = [];
 	  return;

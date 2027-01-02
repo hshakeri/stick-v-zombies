@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { drawSecond2D } from '../3d/js/two_players.js?v=1.0';
 import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
 import assert from 'node:assert/strict';
 import { createCanvasMock as blankCanvas } from './support/stub-dom.mjs';
@@ -2224,30 +2225,30 @@ test('2D Expansion [24] Perfect Dodge, Rare Loot Drops, Roguelike Perks, Secret 
   input.keys.ArrowRight = true;
   input.keys.KeyD = false;
   mega.isolateP1InputsForCoop(input);
+  input.update();
   assert.equal(input.actions.right, false, 'ArrowRight must be isolated from P1 when P2 Co-op is active');
-  for (let i = 0; i < 12; i++) {
-    mega.updateP2(1 / 60, game.player, [], 0, [], game.camera);
-    mega.endP2Frame();
-  }
+  for (let i = 0; i < 12; i++) game.update(1 / 60);
   assert.ok(mega.p2.x > p2StartX + 10, 'P2 must move smoothly with ArrowRight in Co-op');
   mega.handleP2KeyUp('ArrowRight');
 
   calls.save = 0;
   calls.restore = 0;
-  mega.drawP22D(game.ctx);
-  assert.equal(calls.save, calls.restore, 'drawP22D must balance ctx.save/ctx.restore');
+  drawSecond2D(game.ctx, mega, game.player);
+  assert.equal(calls.save, calls.restore, 'drawing player 2 must balance ctx.save/ctx.restore');
 
   // 1v1 Versus Best-of-3 Duel
   mega.startP2Mode('versus', game.player, 0);
   assert.equal(mega.mode, 'versus');
+  mega.updateP2(2, game.player, [], 0, game.camera); // the bell
   mega.p2.hp = 0;
-  mega.updateP2(1 / 60, game.player, [], 0, [], game.camera);
+  mega.updateP2(1 / 60, game.player, [], 0, game.camera);
   assert.equal(mega.versusP1Wins, 1, 'KOing P2 in Round 1 must award P1 a round win');
   mega.versusRoundResetTimer = 0.01;
-  mega.updateP2(0.05, game.player, [], 0, [], game.camera);
+  mega.updateP2(0.05, game.player, [], 0, game.camera);
   assert.equal(mega.versusRound, 2, 'Versus must transition cleanly to Round 2');
+  mega.updateP2(2, game.player, [], 0, game.camera);
   mega.p2.hp = 0;
-  mega.updateP2(1 / 60, game.player, [], 0, [], game.camera);
+  mega.updateP2(1 / 60, game.player, [], 0, game.camera);
   assert.equal(mega.versusWinner, 'P1', 'Winning 2 rounds must crown P1 as Best-of-3 Duel Champion');
 
   mega.stopP2Mode();
@@ -3289,7 +3290,7 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
     game.render();
     assert.equal(game.stageManager.qualityTier2D, 0);
 
-    // 7. Regressions: co-op P2 (whom nothing burns) does not light a pool's warning; a burn
+    // 7. Regressions: a pool warns and burns co-op P2 as well; a burn
     //    at low HP counts only the HP actually lost; hero and enemy burns share one sizzle.
     clearWave();
     const { mega } = controller;
@@ -3299,7 +3300,8 @@ test('2D Sift wiring: Ichor burns count toward rank, tick once per frame, spare 
     mega.p2.x = pool.x;
     mega.p2.y = 0;
     game.update(1 / 60);
-    assert.equal(pool.cue, 0, 'co-op P2 standing in Ichor must not light the warning');
+    assert.ok(pool.cue > 0.9, 'the pool burns player 2 as well, so it warns them');
+    assert.ok(mega.p2.hp < mega.p2.maxHp, 'and it does burn them');
     mega.stopP2Mode();
 
     const sizzlesBefore = sizzles.n;

@@ -1493,7 +1493,13 @@ export class Game3D {
 
     const origDie = player.die.bind(player);
     player.die = () => {
-      if (player.isDead || spendBackupCopy(player, waves.zombies)) return;
+      if (player.isDead || (!player.isSecond && this.mega?.mode !== 'versus' && spendBackupCopy(player, waves.zombies))) return;
+      if (this.mega?.p2?.active) { // a friend can still help, and a duel has its own words
+        player._pendingDamageCause = null;
+        player.lastDeathReason = this.lastDeathReason = resolvePlayerDeathCause(player, this.lastDamageCause);
+        origDie();
+        return;
+      }
       const reason = resolvePlayerDeathCause(player, this.lastDamageCause);
       player.lastDeathReason = reason;
       this.lastDeathReason = reason;
@@ -3513,6 +3519,119 @@ export class Game3D {
     requestAnimationFrame((t) => this.gameLoop(t));
   }
 
+  /** Creative flight belongs to player 1. */
+  get flying() { return this.creativeMode && this.creativeFlyMode && !this.player.isSecond; }
+
+  /** Runs one of the hero steps for player 2: they see the other hero, their lane and their own safe ground. */
+  asHero(hero, z, step) {
+    const { player, zInput, lastSafeIslandPos } = this;
+    this.player = hero;
+    this.zInput = z;
+    this.lastSafeIslandPos = hero.safeSpot || lastSafeIslandPos;
+    try {
+      return step();
+    } finally {
+      hero.safeSpot = this.lastSafeIslandPos;
+      Object.assign(this, { player, zInput, lastSafeIslandPos });
+    }
+  }
+
+  /** Everything one fighter does in a frame, from the floor under them to the fall into the void. */
+  stepHero3D(simDt, controls, hostileTargets, allPlatforms) {
+    this.mega?.team?.before(this.player, simDt);
+    // Filter platforms by 3D Z-proximity (including custom Creative Voxel Blocks!) so the hero lands on 3D slabs
+    const zAlignedPlatforms = filterPlatformsForEntity(this.player, allPlatforms, 0);
+
+    // Feature 6: Dynamic Void Falling Physics
+    // On open-edge stages (floating islands / Lava Core), determine whether the player is over
+    // the island floor footprint. If stepping off into the void, supply effectiveGroundY = 99999
+    // so 2D gravity naturally plunges the 3D rig below 0 into the void.
+    const isOpenStage = isOpenEdgeTheme(this.stageManager?.theme);
+    let isPlayerOverFloor = true;
+    if (isOpenStage) {
+      const isInsideX = Math.abs(this.player.x) <= ISLAND_FLOOR_BOUNDS.halfX;
+      const isInsideZ = Math.abs(this.player.z || 0) <= ISLAND_FLOOR_BOUNDS.halfZ;
+      isPlayerOverFloor = isInsideX && isInsideZ;
+    }
+
+    const activePlayerHole = !this.stageManager?.isTrophyRoom && !this.player.standingPlatform
+      ? (this.getContainingGroundHole3D(this.player.x, this.player.z || 0, 12)
+        || (this.player.y > this.groundY + 18 ? this.player._fallingHole3D : null))
+      : null;
+    if (activePlayerHole && !(this.flying)) {
+      this.player._fallingHole3D = activePlayerHole;
+      isPlayerOverFloor = false;
+    } else if (this.player.y <= this.groundY + 18 || (this.flying)) {
+      this.player._fallingHole3D = null;
+    }
+
+    // Track safe interior coordinates when grounded on solid floor (away from craters & island edges)
+    if (
+      isPlayerOverFloor &&
+      this.player.isGrounded &&
+      !this.player.isDead &&
+      Math.abs(this.player.y - this.groundY) < 4 &&
+      !this.player.standingPlatform &&
+      !this.isPointInGroundHole3D(this.player.x, this.player.z || 0, -24)
+    ) {
+      const safeMarginX = 80;
+      const safeMarginZ = 60;
+      if (
+        Math.abs(this.player.x) <= ISLAND_FLOOR_BOUNDS.halfX - safeMarginX &&
+        Math.abs(this.player.z || 0) <= ISLAND_FLOOR_BOUNDS.halfZ - safeMarginZ
+      ) {
+        this.lastSafeIslandPos = { x: this.player.x, y: this.groundY, z: this.player.z || 0 };
+      }
+    }
+
+    const effectiveGroundY = isPlayerOverFloor ? this.groundY : 99999;
+    const prevPlayerX = this.player.x;
+    const prevPlayerZ = this.player.z || 0;
+    const prevPlayerY = this.player.y;
+    const wasGrounded = this.player.isGrounded;
+    const prevVy = this.player.vy;
+    this.player.update(simDt, this.mega?.team?.controls(this.player, controls) || controls, effectiveGroundY, projectiles.sketchBlocks, hostileTargets, this.camera2D, zAlignedPlatforms);
+    if (controls.actions.swapPressed && !this.player.isDead) this.mega?.cycleWeapon(this.player, false);
+    if (controls.actions.ally7 && !this.player.isDead && !this.player.isRolling) {
+      allies.summonAlly('purple', this.player.x, this.groundY, this.player.facing, hostileTargets);
+    }
+    this.mega?.checkPerfectDodge(this.player, hostileTargets, projectiles, this.stageManager, this.camera2D, prevPlayerX);
+    this.mega?.updateCharacterPassives(this.player, simDt, controls, hostileTargets, this.camera2D, this.groundY);
+
+    // Continuous Collision Detection (CCD) & Vertical Tunneling Prevention (F3)
+    if (prevPlayerY <= this.groundY + 18) {
+      sweepPlayerLanding(this.player, zAlignedPlatforms, prevPlayerY, simDt, wasGrounded, audio);
+    }
+    checkPlatformStepOff(this.player);
+    applyLandingSquash(this.player, wasGrounded, prevVy);
+
+    if (this.creativeMode && this.creativeGodMode && !this.player.isSecond) {
+      this.player.hp = this.player.maxHp;
+      this.player.isDead = false;
+    }
+
+    // Update Player 3D Z-axis movement & Creative 3D Flight
+    this.updatePlayer3DMovement(simDt, hostileTargets, controls);
+    if (this.player._fallingHole3D && this.player.y > this.groundY + 18 && !(this.flying)) {
+      const fh = this.player._fallingHole3D;
+      const minX = fh.minX + 14;
+      const maxX = fh.maxX - 14;
+      if (minX <= maxX) this.player.x = Math.max(minX, Math.min(maxX, this.player.x));
+      const minZ = fh.minZ + 14;
+      const maxZ = fh.maxZ - 14;
+      if (minZ <= maxZ) this.player.z = Math.max(minZ, Math.min(maxZ, this.player.z || 0));
+    }
+    checkPlatformStepOff(this.player);
+    updateFootwork(this.player, simDt, {
+      dx: this.player.x - prevPlayerX, dz: (this.player.z || 0) - prevPlayerZ, zInput: this.zInput,
+      wasGrounded, prevVy, theme: this.stageManager?.theme, audio,
+      flying: this.flying, reduced: this.juice?.visualsReduced
+    });
+
+    // Features 7 & 8: Void Fall Damage, Death & Safe Respawn
+    this.checkPlayerVoidFall();
+  }
+
   getAllActivePlatforms() {
     const solidPlats = this.stageManager?.getAllSolidPlatforms() || [];
     if (!this.creativeBlocks || this.creativeBlocks.length === 0) return solidPlats;
@@ -3562,61 +3681,11 @@ export class Game3D {
       }
     }
 
-    // Filter platforms by 3D Z-proximity (including custom Creative Voxel Blocks!) so player lands on 3D slabs
     const allPlatforms = this.getAllActivePlatforms();
-    const zAlignedPlatforms = filterPlatformsForEntity(this.player, allPlatforms, 0);
-
-    const hostileTargets = this.collectHostileTargets();
+    const crowd = this.collectHostileTargets();
     if (input.actions.weaponPressed) {
-      this.triggerCreativeWeaponEffect(hostileTargets);
+      this.triggerCreativeWeaponEffect(crowd);
     }
-
-    // Feature 6: Dynamic Void Falling Physics
-    // On open-edge stages (floating islands / Lava Core), determine whether the player is over
-    // the island floor footprint. If stepping off into the void, supply effectiveGroundY = 99999
-    // so 2D gravity naturally plunges the 3D rig below 0 into the void.
-    const isOpenStage = isOpenEdgeTheme(this.stageManager?.theme);
-    let isPlayerOverFloor = true;
-    if (isOpenStage) {
-      const isInsideX = Math.abs(this.player.x) <= ISLAND_FLOOR_BOUNDS.halfX;
-      const isInsideZ = Math.abs(this.player.z || 0) <= ISLAND_FLOOR_BOUNDS.halfZ;
-      isPlayerOverFloor = isInsideX && isInsideZ;
-    }
-
-    const activePlayerHole = !this.stageManager?.isTrophyRoom && !this.player.standingPlatform
-      ? (this.getContainingGroundHole3D(this.player.x, this.player.z || 0, 12)
-        || (this.player.y > this.groundY + 18 ? this.player._fallingHole3D : null))
-      : null;
-    if (activePlayerHole && !(this.creativeMode && this.creativeFlyMode)) {
-      this.player._fallingHole3D = activePlayerHole;
-      isPlayerOverFloor = false;
-    } else if (this.player.y <= this.groundY + 18 || (this.creativeMode && this.creativeFlyMode)) {
-      this.player._fallingHole3D = null;
-    }
-
-    // Track safe interior coordinates when grounded on solid floor (away from craters & island edges)
-    if (
-      isPlayerOverFloor &&
-      this.player.isGrounded &&
-      !this.player.isDead &&
-      Math.abs(this.player.y - this.groundY) < 4 &&
-      !this.player.standingPlatform &&
-      !this.isPointInGroundHole3D(this.player.x, this.player.z || 0, -24)
-    ) {
-      const safeMarginX = 80;
-      const safeMarginZ = 60;
-      if (
-        Math.abs(this.player.x) <= ISLAND_FLOOR_BOUNDS.halfX - safeMarginX &&
-        Math.abs(this.player.z || 0) <= ISLAND_FLOOR_BOUNDS.halfZ - safeMarginZ
-      ) {
-        this.lastSafeIslandPos = { x: this.player.x, y: this.groundY, z: this.player.z || 0 };
-      }
-    }
-
-    const effectiveGroundY = isPlayerOverFloor ? this.groundY : 99999;
-    const prevPlayerX = this.player.x;
-    const prevPlayerZ = this.player.z || 0;
-    const prevPlayerY = this.player.y;
     if (this.creativeMode && (input.keys?.['KeyV'] || input.keysPressed?.['KeyV'])) {
       input.keys['KeyV'] = false;
       input.keysPressed['KeyV'] = false;
@@ -3625,51 +3694,24 @@ export class Game3D {
         input.actions.blockPressed = false;
       }
     }
-    this.mega?.isolateP1InputsForCoop(input);
-    const wasGrounded = this.player.isGrounded;
-    const prevVy = this.player.vy;
-    this.player.update(simDt, input, effectiveGroundY, projectiles.sketchBlocks, hostileTargets, this.camera2D, zAlignedPlatforms);
-    if (input.actions.ally7 && !this.player.isDead && !this.player.isRolling) {
-      allies.summonAlly('purple', this.player.x, this.groundY, this.player.facing, hostileTargets);
-    }
-    this.mega?.checkPerfectDodge(this.player, hostileTargets, projectiles, this.stageManager, this.camera2D, prevPlayerX);
-    this.mega?.updateCharacterPassives(this.player, simDt, input, hostileTargets, this.camera2D, this.groundY);
 
-    // Continuous Collision Detection (CCD) & Vertical Tunneling Prevention (F3)
-    if (prevPlayerY <= this.groundY + 18) {
-      sweepPlayerLanding(this.player, zAlignedPlatforms, prevPlayerY, simDt, wasGrounded, audio);
+    // Player 1 and player 2 go through the same steps, each with their own controls.
+    const player1 = this.player;
+    const team = this.mega?.team || null;
+    const hostileTargets = team ? team.targets(player1, player1, crowd) : crowd;
+    projectiles.hand = player1;
+    this.stepHero3D(simDt, input, hostileTargets, allPlatforms);
+    if (this.mega?.p2?.active) {
+      const { p2, p2Input } = this.mega;
+      this.decoratePlayer3D(p2);
+      const controls = p2Input.read(true);
+      projectiles.hand = p2;
+      this.asHero(p2, team.controls(p2, controls).z, () => this.stepHero3D(simDt, controls, team.targets(p2, player1, crowd), allPlatforms));
     }
-    checkPlatformStepOff(this.player);
-    applyLandingSquash(this.player, wasGrounded, prevVy);
-
-    if (this.creativeMode && this.creativeGodMode) {
-      this.player.hp = this.player.maxHp;
-      this.player.isDead = false;
-    }
-
-    // Update Player 3D Z-axis movement & Creative 3D Flight
-    this.updatePlayer3DMovement(simDt, hostileTargets);
-    if (this.player._fallingHole3D && this.player.y > this.groundY + 18 && !(this.creativeMode && this.creativeFlyMode)) {
-      const fh = this.player._fallingHole3D;
-      const minX = fh.minX + 14;
-      const maxX = fh.maxX - 14;
-      if (minX <= maxX) this.player.x = Math.max(minX, Math.min(maxX, this.player.x));
-      const minZ = fh.minZ + 14;
-      const maxZ = fh.maxZ - 14;
-      if (minZ <= maxZ) this.player.z = Math.max(minZ, Math.min(maxZ, this.player.z || 0));
-    }
-    checkPlatformStepOff(this.player);
-    updateFootwork(this.player, simDt, {
-      dx: this.player.x - prevPlayerX, dz: (this.player.z || 0) - prevPlayerZ, zInput: this.zInput,
-      wasGrounded, prevVy, theme: this.stageManager?.theme, audio,
-      flying: this.creativeMode && this.creativeFlyMode, reduced: this.juice?.visualsReduced
-    });
+    projectiles.hand = null;
     this.updateCreativeBlocks(simDt);
 
-    // Features 7 & 8: Void Fall Damage, Death & Safe Respawn
-    this.checkPlayerVoidFall();
-
-    if (this.player.isDead && this.player.deathTimer <= 0 && this.mega?.mode !== 'versus') {
+    if (team ? team.lost(player1) : player1.isDead && player1.deathTimer <= 0) {
       this.gameOver();
       return;
     }
@@ -3715,7 +3757,7 @@ export class Game3D {
       try {
         waves.update(
           simDt,
-          this.player,
+          team?.lead(this.player) || this.player,
           this.groundY,
           projectiles.sketchBlocks,
           this.camera2D,
@@ -3732,9 +3774,9 @@ export class Game3D {
       updateChefWorld(
         simDt,
         this.groundY,
-        this.player,
+        team?.lead(this.player) || this.player,
         this.camera2D,
-        this.mega?.p2?.active && !this.mega.p2.isDead ? [this.mega.p2] : null
+        team?.guest(this.player) ? [this.mega.p2] : null
       );
     } else {
       // Even when AI is frozen, remove any enemies killed by the player
@@ -3747,8 +3789,7 @@ export class Game3D {
     }
 
     updateWorld(frame, simDt, {
-      hostileTargets,
-      platforms: allPlatforms,
+      hostileTargets: team?.duel ? team.heroes(player1) : hostileTargets,
       creative: Boolean(this.creativeMode),
       setPhase: (name) => { this.activeDamagePhase = name; },
       seen: this._frameErrors || (this._frameErrors = new Set()),
@@ -3784,6 +3825,7 @@ export class Game3D {
     // Update 3D Arena, 3D Laser Contact Damage & Voxel Particles
     this.arena3D.update(simDt);
     this.check3DLaserDamage();
+    if (this.mega?.p2?.active) this.asHero(this.mega.p2, 0, () => this.check3DLaserDamage());
     this.check3DLavaHazards(simDt);
     this.updateVoxelParticles(simDt);
   }
@@ -3994,12 +4036,12 @@ export class Game3D {
     }
   }
 
-  updatePlayer3DMovement(dt, hostileTargets) {
+  updatePlayer3DMovement(dt, hostileTargets, controls = input) {
     if (this.player.z === undefined) this.player.z = 0;
     if (this.player.vz === undefined) this.player.vz = 0;
 
     // Creative Mode 3D Flight (Space = Ascend, Z / Ctrl = Descend, Hover in Mid-Air)
-    if (this.creativeMode && this.creativeFlyMode && !this.player.isDead) {
+    if (this.flying && !this.player.isDead) {
       const flyUp = Boolean(this.keys3D.Space || input.touch?.jump);
       const flyDown = Boolean(this.keys3D.KeyZ || this.keys3D.ControlLeft || this.keys3D.ControlRight);
       const flyDir = (flyDown ? 1 : 0) - (flyUp ? 1 : 0);
@@ -4012,7 +4054,7 @@ export class Game3D {
 
     // Depth movement accelerates like X movement, and diagonals are no faster than straight runs.
     const zDir = this.player.isDead ? 0 : (this.zInput || 0);
-    const movingX = Boolean(input.actions.left || input.actions.right) && !this.player.isRolling;
+    const movingX = Boolean(controls.actions.left || controls.actions.right) && !this.player.isRolling;
     const zSpeed = this.player.speed * (this.player.isRolling ? 1.35 : 0.78) * (movingX ? 0.72 : 1);
     const zStep = (this.player.isGrounded === false ? 1500 : 2600) * dt;
     const zDelta = zDir * zSpeed - (this.player.vz || 0);

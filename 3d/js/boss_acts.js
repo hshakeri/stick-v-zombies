@@ -353,11 +353,11 @@ export class BossActs {
     audio.place = null;
     particles.createDust(s.x, this.groundY, 8);
     this.camera?.addShake?.(0.14);
-    if (player && !player.isDead && flat(player, s) < STRIKE_RADIUS + 12) {
+    for (const hero of [player, this.friend]) if (hero && !hero.isDead && flat(hero, s) < STRIKE_RADIUS + 12) {
       this.hitting = s;
-      player._pendingDamageCause = 'The Second Coming was flattened by the scenery';
-      player.takeDamage(STRIKE_DAMAGE, player.x >= s.x ? 1 : -1, 260);
-      player._pendingDamageCause = null;
+      hero._pendingDamageCause = 'The Second Coming was flattened by the scenery';
+      hero.takeDamage(STRIKE_DAMAGE, hero.x >= s.x ? 1 : -1, 260);
+      hero._pendingDamageCause = null;
       this.hitting = null;
     }
     for (const z of zombies || []) {

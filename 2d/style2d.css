@@ -570,8 +570,6 @@
   color: #ffe4e6 !important;
 }
 
-[data-mode='versus'] #hud-zombies-count { display: none; } /* a duel has no zombies to count */
-
 .hud-mode-badge {
   margin-top: 4px;
   padding: 3px 10px;

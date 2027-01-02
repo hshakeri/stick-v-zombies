@@ -68,15 +68,14 @@ export function guardStep(label, fn, seen = null) {
 export function beginFrame(frame, dt) {
   const { game, camera, comboCam, player, mega } = frame;
   // Two players, one screen: both stay in it.
-  const mate = mega?.p2?.active ? mega.p2 : null;
-  camera.partner = mate;
-  allies.guest = mate?.mode === 'coop' ? mate : null; // enemies go for player 2 as well
+  camera.partner = mega?.p2?.active ? mega.p2 : null;
+  allies.guest = mega?.team?.guest(player) || null; // enemies go for player 2 as well
   camera.update(dt, player, waves.zombies.length);
   if (comboCam) {
     // The system "reduce motion" setting lowers camera.motionScale; Reduced Effects does too.
     comboCam.reducedMotion = particles.reducedEffects === true || camera.motionScale < 0.5;
-    // Off only while a duel actually runs (p2.mode keeps 'versus' after the match ends).
-    comboCam.blocked = mega?.mode === 'versus' || (mega?.p2?.active === true && mega.p2.mode === 'versus');
+    // With two at the screen nobody's finisher may slow the other one down.
+    comboCam.blocked = mega?.mode === 'versus' || mega?.p2?.active === true;
     comboCam.update(dt, frame.stageManager);
   }
   if (player) audio.view = { x: player.x, half: 640 }; // effects come from their side of the screen
@@ -94,7 +93,7 @@ export function beginFrame(frame, dt) {
 
 /**
  * Step 3. `frame` as for beginFrame plus { stageManager, groundY }; `opts`:
- *   hostileTargets, platforms (for player 2),
+ *   hostileTargets,
  *   setPhase(name|null): where the edition records which system is dealing damage,
  *   onStageExit(nextStage), onMonument(monument) (a stage toy that jumps to a
  *   stage), jumpToStage(stage, opts), onOfferPerks(perks),
@@ -104,7 +103,10 @@ export function beginFrame(frame, dt) {
  */
 export function updateWorld(frame, simDt, opts) {
   const { camera, player, mega, stageManager, groundY } = frame;
-  const { hostileTargets, platforms, setPhase = () => {}, seen = null } = opts;
+  const { hostileTargets, setPhase = () => {}, seen = null } = opts;
+  // Whoever is up: player 1, or player 2 while player 1 is down. The other one is the friend.
+  const lead = mega?.team?.lead(player) ?? player;
+  const friend = mega?.p2?.active && lead === player && !mega.p2.isDead ? mega.p2 : null;
 
   guardStep('Stage update', () => {
     setPhase('stage_hazards');
@@ -112,7 +114,8 @@ export function updateWorld(frame, simDt, opts) {
       // With a goal unmet the stage does not get to see that the room is empty.
       // On a page of the day the exit leads to the next stage of the page (daily.js).
       const exit = mega?.daily?.active ? () => mega.daily.next() : opts.onStageExit;
-      stageManager.update(simDt, player, stageRules.open ? waves : null, exit, camera);
+      stageManager.friend = friend;
+      stageManager.update(simDt, lead, stageRules.open ? waves : null, exit, camera);
     } finally {
       setPhase(null);
     }
@@ -123,14 +126,15 @@ export function updateWorld(frame, simDt, opts) {
   guardStep('First lesson', () => firstLesson.step(simDt, { player, zombies: waves.zombies, stageManager, mega, creative: opts.creative === true }), seen);
   if (firstLesson.busy) {
     if (stageRules.rule) stageRules.reset(); // it has not begun yet
-  } else guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
+  } else guardStep('Stage rule', () => stageRules.step(mega?.videoPauseTimer > 0 ? 0 : simDt, { player: lead, friend, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   guardStep('Something to find', () => secretHunt.step(simDt, { player, zombies: waves.zombies, stageManager, groundY, mega, creative: opts.creative === true, queue: waves.spawnQueue.length }), seen);
   guardStep('Finale', () => finale.step(simDt, { player, stageManager, camera, groundY }), seen);
   guardStep('New foes', () => stepFoes(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Daily page', () => mega?.daily?.step(simDt, { player, stageManager }), seen);
   guardStep('Outline', () => outline.step(simDt, player), seen);
   guardStep('Arsenal', () => stepArsenal(simDt, waves.zombies), seen);
-  guardStep('Boss acts', () => bossActs.step(simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
+  bossActs.friend = friend;
+  guardStep('Boss acts', () => bossActs.step(simDt, { player: lead, zombies: waves.zombies, stageManager, groundY, camera, mega, creative: opts.creative === true }), seen);
   if (!(mega?.videoPauseTimer > 0)) guardStep('World play', () => stepWorldPlay(simDt, { player, zombies: waves.zombies, stageManager }), seen);
   guardStep('Places', () => placeLife.step(simDt, stageManager, player), seen);
 
@@ -138,7 +142,7 @@ export function updateWorld(frame, simDt, opts) {
   guardStep('Projectiles update', () => {
     setPhase('projectiles');
     try {
-      projectiles.update(simDt, groundY, hostileTargets, player, camera, allies.getCombatTargets?.() || []);
+      projectiles.update(simDt, groundY, hostileTargets, lead, camera, allies.getCombatTargets?.() || []);
     } finally {
       setPhase(null);
     }
@@ -152,7 +156,7 @@ export function updateWorld(frame, simDt, opts) {
       if (stageManager?.isTrophyRoom && mega.nearbyTrophyBoss && input.actions.blockPressed) player._trophyRematchTriggered = true; // whatever the button is called on this device
       mega.updateStageToys(simDt, player, hostileTargets, camera, stageManager, groundY, opts.onMonument);
       mega.updateLootDrops(simDt, player, waves.zombies, allies, groundY, camera);
-      mega.updateP2(simDt, player, hostileTargets, groundY, platforms, camera);
+      mega.updateP2(simDt, player, waves.zombies, groundY, camera, waves.spawnQueue.length);
       mega.updateGameModes(simDt, stageManager, waves, player, groundY, camera, {
         allies,
         creative: opts.creative === true,
@@ -166,7 +170,7 @@ export function updateWorld(frame, simDt, opts) {
     guardStep('Player 2 input', () => mega.endP2Frame(), seen);
   }
 
-  guardStep('Room shape', () => stepRoom(simDt, { player, zombies: waves.zombies, stageManager, groundY, camera, creative: opts.creative === true, drops: mega?.lootDrops }), seen);
+  guardStep('Room shape', () => stepRoom(simDt, { player: lead, friend, zombies: waves.zombies, stageManager, groundY, camera, creative: opts.creative === true, drops: mega?.lootDrops }), seen);
   guardStep('Combat update', () => combat.update(simDt, player), seen);
   guardStep('Particles update', () => particles.update(simDt), seen);
 }
