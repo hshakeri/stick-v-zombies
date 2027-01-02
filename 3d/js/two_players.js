@@ -48,6 +48,12 @@ export class TwoPlayers {
   lead(player) { return this.coop && player?.isDead && !this.p2.isDead ? this.p2 : player; }
   /** Player 2 when they stand beside player 1, for everything that also goes for friends. */
   guest(player) { return this.coop && !this.p2.isDead && !player?.isDead ? this.p2 : null; }
+  /** Whom this enemy walks towards in depth (3D): the nearer one. */
+  prey(enemy, player) {
+    const mate = this.guest(player);
+    if (!mate) return this.lead(player);
+    return Math.abs(mate.x - enemy.x) + Math.abs((mate.z || 0) - (enemy.z || 0)) < Math.abs(player.x - enemy.x) + Math.abs((player.z || 0) - (enemy.z || 0)) ? mate : player;
+  }
   /** Is this the end? One player: when they are down. Two: when both are. */
   lost(player) {
     const down = (h) => h.isDead && h.deathTimer <= 0;

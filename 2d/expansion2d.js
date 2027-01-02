@@ -1764,6 +1764,8 @@ export function install2DExpansion(game) {
         const p = game.player;
         const prevAttacker = p ? p._activeAttacker : null;
         if (p) p._activeAttacker = z;
+        const mate = mega.team.guest(game.player); // player 2, for the cap on a blow
+        if (mate) mate._activeAttacker = z;
         const prevZY = z.y;
         const prevZX = z.x;
         const wasWindingUp = isWindingUp(z);
@@ -1798,6 +1800,7 @@ export function install2DExpansion(game) {
           return res;
         } finally {
           if (p) p._activeAttacker = prevAttacker;
+          if (mate) mate._activeAttacker = null;
         }
       };
     }

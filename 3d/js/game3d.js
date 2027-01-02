@@ -59,6 +59,9 @@ import { GAP_FALL, installRoomShapes } from './room_shapes.js?v=1.3';
 import { installStageRules, stageRules } from './stage_rules.js?v=2.1';
 import { installDaily } from './daily_ui.js?v=2.1';
 import { installModeEnds } from './mode_ends.js?v=1.0';
+import { drawHelpRing, drawTag } from './two_players.js?v=1.0';
+import { installTwoPlayers } from './two_players_ui.js?v=1.0';
+import { shareInput } from './second_player.js?v=1.0';
 import { outline } from './outline.js?v=2.1';
 import { drawCopied, installNewFoes } from './new_foes.js?v=2.1';
 import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.1';
@@ -593,6 +596,58 @@ function buildStageToyMesh3D(toy) {
   return group;
 }
 
+/** A fighter's figure this frame; player 1 and player 2 alike. */
+function syncHeroRig3D(game, rig, hero, dt) {
+  const { root } = rig;
+  const strike = game.comboCam?.strikePose?.(hero);
+  const down = hero.isDead && hero.deathTimer <= 0 && game.mega?.team?.coop;
+  root.position.set(to3DX(hero.x + (strike?.dx || 0)), to3DY(hero.y) + (down ? 0.3 : 0), to3DZ(hero.z || 0));
+  root.rotation.y = hero.yaw ?? (hero.facing >= 0 ? Math.PI / 2 : -Math.PI / 2);
+  const runs = !hero.isDead && hero.isGrounded !== false && Math.abs(hero.vz || 0) > 20 && Math.abs(hero.vx || 0) <= 20; // in depth only
+  const pose = down ? 'idle' : hero.isPaperGliding ? 'paper_glide' : runs && (hero.pose === 'idle' || hero.pose === 'crouch') ? 'run' : hero.pose;
+  const pitch = down ? -Math.PI / 2 : hero.isPaperGliding ? Math.max(-0.7, Math.min(0.7, (hero.pitchAngle || 0) * 0.72)) : 0;
+  root.rotation.x += (pitch - root.rotation.x) * Math.min(1, dt * 16);
+  applySquash3D(root, hero);
+  // Post-hit invulnerability flicker (not during your own rolls).
+  root.visible = Boolean(strike) || !hero.blinkOff;
+  rig.update({
+    pose: strike?.pose ?? pose,
+    animTimer: hero.animTimer,
+    stridePhase: hero.footwork?.phase,
+    rollAngle: hero.rollAngle,
+    isGrounded: hero.isGrounded !== false,
+    isHurt: hero.isHurt && !down,
+    hitFlash: isHitFlashing(hero),
+    isAwakened: hero.isAwakened,
+    weaponType: (!hero.isSecond && game.creativeMode && game.creativeWeaponOverride) ? game.creativeWeaponOverride : (hero.weaponType || 'pencil'),
+    actionPhase: strike?.phase ?? (hero.moveProgress || (hero.diveKick ? Math.max(0, Math.min(1, 1 - (hero.diveKickTimer || 0.5) / 0.5)) : 0)),
+    contactPhase: strike?.contactPhase ?? hero.contactPhase,
+    wingSpread: hero.hasPaperWings ? hero.wingSpread : null,
+    dt
+  });
+}
+
+/** The line of the hook, and the beam of an awakened fighter. */
+function syncHookAndBeam3D(hero, line3D, beam) {
+  const x = to3DX(hero.x);
+  const y = to3DY(hero.y);
+  const z = to3DZ(hero.z || 0);
+  const line = hero.hookVisualTimer > 0 ? hero.hookLines?.[0] : null;
+  line3D.visible = Boolean(line);
+  if (line) {
+    const at = line.target && Number.isFinite(line.target.x) ? { x: line.target.x, y: line.target.y - (line.target.height || 50) * 0.45, z: line.target.z } : line;
+    const points = line3D.geometry.attributes.position;
+    points.setXYZ(0, x, y + 1.4, z);
+    points.setXYZ(1, to3DX(at.x), Math.max(0.5, to3DY(at.y)), at.z !== undefined ? to3DZ(at.z) : z);
+    points.needsUpdate = true;
+  }
+  beam.visible = Boolean(hero.isAwakened && hero.isFiringLaser && !hero.isDead);
+  if (beam.visible) {
+    beam.position.set(x, y + 1.5, z);
+    beam.scale.x = hero.facing >= 0 ? 1 : -1;
+  }
+}
+
 /**
  * Dispose meshes whose entity left `live`. The Map is only walked (one iterator) on the
  * rare frame something actually went stale, so the usual frame allocates nothing.
@@ -833,12 +888,15 @@ function wrapEnemyUpdate3D(e, game) {
 
     const prevAttacker = player ? player._activeAttacker : null;
     if (player) player._activeAttacker = this;
+    const mate = game.mega?.team?.guest(game.player); // player 2, for the lanes and the cap on a blow
+    if (mate) mate._activeAttacker = this;
     const wasWindingUp = isWindingUp(this);
     let res;
     try {
       res = this._origUpdate3D(dt, effectiveGroundY, player, sketchBlocks, camera, zFiltered, zombies, friendlyTargets);
     } finally {
       if (player) player._activeAttacker = prevAttacker;
+      if (mate) mate._activeAttacker = null;
     }
     enforceWindupCap(this, zombies || waves.zombies, wasWindingUp);
     // Walkers hop over or wait at Ichor / lava pools instead of strolling in.
@@ -1324,8 +1382,8 @@ export class Game3D {
           }
           return;
         }
-        if (this.mega?.p2?.active && P2_KEY_CODES.includes(e.code)) {
-          if (e.code.startsWith('Arrow')) e.preventDefault();
+        if (this.mega?.p2OnKeys && P2_KEY_CODES.includes(e.code)) {
+          e.preventDefault();
           this.mega.handleP2KeyDown(e.code);
           return;
         }
@@ -1582,6 +1640,25 @@ export class Game3D {
     return player;
   }
 
+  /** Two at one screen: from their page (two_players_ui.js), and again for a rematch. */
+  startTwo(mode, stage = null) {
+    audio.init();
+    this.twoStage = stage || this.twoStage || 1;
+    const duel = mode === 'versus';
+    this.mega.stopP2Mode();
+    this.startGame({ stage: this.twoStage, suppressModeReset: duel });
+    if (duel) {
+      this.route?.enterSideMode();
+      waves.spawnQueue.length = 0;
+      waves.zombies.length = 0;
+      waves.bossZombie = null;
+      waves.isWaveActive = false;
+      this.route?.stop();
+    }
+    this.mega.startP2Mode(mode, this.player, this.groundY);
+    if (duel) particles.addTextBanner(0, this.groundY - 115, 'ROUND 1', '#facc15');
+  }
+
   populateStageSelector() {
     const stageNames = [
       '1: Main Desktop',
@@ -1680,15 +1757,7 @@ export class Game3D {
     resetChefWorld();
     this.mega.spawnStageToys(this.stageManager, this.groundY);
     if (this.player) this.mega.applyCharacterToPlayer(this.player);
-    if (this.mega.p2.active && this.mega.p2.mode === 'coop') {
-      this.mega.p2.x = Math.max(-900, Math.min(900, (this.stageManager.entranceDoor?.x ?? -900) + 75));
-      this.mega.p2.y = this.groundY;
-      this.mega.p2.z = 0;
-      this.mega.p2.vx = 0;
-      this.mega.p2.vy = 0;
-      this.mega.p2.hp = this.mega.p2.maxHp;
-      this.mega.p2.isDead = false;
-    }
+    this.mega.team.enter(this.player, Math.max(-900, Math.min(900, (this.stageManager.entranceDoor?.x ?? -900) + 75)), this.groundY);
   }
 
   launchSecretBoss(bossType) {
@@ -2113,25 +2182,7 @@ export class Game3D {
         this.mega.stopP2Mode();
         this.mega.beginEndlessHorde((st, opts) => this.jumpToStage(st, opts), waves, () => this.player, this.groundY, this.camera2D);
       },
-      onStartCoop: () => {
-        audio.init();
-        const stg = Number(document.getElementById('title-stage-select')?.value) || 1;
-        this.jumpToStage(stg, { suppressModeReset: false });
-        this.mega.startP2Mode('coop', this.player, this.groundY);
-        particles.addTextBanner(this.player.x, this.player.y - 105, '👥 2P CO-OP: P1 WASD+J/K • P2 ARROWS+NUM/SLASH! 👥', '#c084fc');
-      },
-      onStartVersus: () => {
-        audio.init();
-        const stg = Number(document.getElementById('title-stage-select')?.value) || 1;
-        this.jumpToStage(stg, { suppressModeReset: true });
-        waves.spawnQueue.length = 0;
-        waves.zombies.length = 0;
-        waves.bossZombie = null;
-        waves.isWaveActive = false;
-        this.route?.stop();
-        this.mega.startP2Mode('versus', this.player, this.groundY);
-        particles.addTextBanner(0, this.groundY - 115, '⚔️ 1V1 3D STICKMAN DUEL — BEST OF 3! ⚔️', '#facc15');
-      },
+      two: () => this.twoUI,
       onLaunchSecretBoss: (bossType) => {
         audio.init();
         this.launchSecretBoss(bossType);
@@ -2146,11 +2197,19 @@ export class Game3D {
         this.mega.applyPerk(perkId, this.player, allies);
       }
     });
+    this.twoUI = installTwoPlayers({
+      mega: this.mega, characters: PLAYABLE_CHARACTERS, edition: '3d',
+      stages: () => [...(document.getElementById('title-stage-select')?.options || [])].filter((o) => Number(o.value) <= 34).map((o) => [o.value, o.textContent]),
+      stageNow: () => Number(document.getElementById('title-stage-select')?.value),
+      pick: (id) => document.querySelector(`.char-pick-btn[data-char-id="${id}"]`)?.click(),
+      start: (mode, stage) => this.startTwo(mode, stage)
+    });
+    shareInput(input, this.mega, () => this.state === 'PLAYING');
     const again = (id) => () => document.getElementById(id)?.click();
     installModeEnds({
       game: this, mega: this.mega, save, charOf: getCharacterDef, camera: () => this.camera2D,
       jump: (st, opts) => this.jumpToStage(st, opts),
-      again: { rush: again('btn-boss-rush'), endless: again('btn-endless-mode'), versus: again('btn-versus-1v1') }
+      again: { rush: again('btn-boss-rush'), endless: again('btn-endless-mode'), versus: () => this.startTwo('versus') }
     });
     installDaily({
       game: this, mega: this.mega, save, allies,
@@ -3469,7 +3528,7 @@ export class Game3D {
     try {
       input.update();
       if (this.state === 'PLAYING') {
-        const p2On = Boolean(this.mega?.p2?.active);
+        const p2On = Boolean(this.mega?.p2OnKeys);
         // input.update() already merged gamepad buttons/sticks into these actions; keep those
         // sources while remapping the keyboard (W/S walk in depth here, Space jumps).
         const padUp = input.actions.up && !input.keys.ArrowUp;
@@ -3905,21 +3964,20 @@ export class Game3D {
     }
 
     // Pool edge cue (0..1): the arena brightens a pool's lip as the hero walks up to it.
-    // Co-op P2 is left out: nothing burns P2, so lighting a warning for it would mislead.
     if (stageHazards) {
-      const cueP = this.player && !this.player.isDead ? this.player : null;
+      const heroes = (this.mega?.team?.heroes(this.player) || [this.player]).filter((h) => h && !h.isDead);
       for (let i = 0; i < stageHazards.length; i++) {
         const sh = stageHazards[i];
         if (!sh) continue;
-        sh.cue = cueP ? getHazardEdgeProximity(cueP, sh, HAZARD_CUE_MARGIN, cueP.z || 0) : 0;
+        sh.cue = Math.max(0, ...heroes.map((h) => getHazardEdgeProximity(h, sh, HAZARD_CUE_MARGIN, h.z || 0)));
       }
     }
     // One sizzle per frame across the hero and every enemy burn.
     let sizzledThisFrame = false;
 
     // 3. Player Lava Hazard Check & Burn Recoil
-    const p = this.player;
-    if (p && !p.isDead) {
+    for (const p of this.mega?.team?.heroes(this.player) || [this.player]) {
+      if (!p || p.isDead) continue;
       p.isGodMode = Boolean(this.creativeMode && this.creativeGodMode);
 
       if (!p.isGodMode && !p.isRolling && (p.iFrames || 0) <= 0 && hazards.length > 0) {
@@ -4130,7 +4188,8 @@ export class Game3D {
       }
 
       // Steer enemy Z toward player Z
-      const targetZ = this.player.z || 0;
+      const prey = this.mega?.team?.prey(e, this.player) || this.player;
+      const targetZ = prey.z || 0;
       const dz = targetZ - e.z;
       const zRate = e.isBoss ? 110 : 95;
       let vz = Math.max(-zRate, Math.min(zRate, dz * 1.8));
@@ -4662,41 +4721,7 @@ export class Game3D {
       this.dirLight.target.position.set(px, 0, pz);
       this.dirLight.position.set(px + 14, 28, pz + 18);
     }
-    const strike = this.comboCam?.strikePose?.(this.player);
-    this.playerRig.root.position.set(px + to3DX(strike?.dx || 0), py, pz);
-    this.playerRig.root.rotation.y = this.player.yaw ?? (this.player.facing >= 0 ? Math.PI / 2 : -Math.PI / 2);
-
-    const isPureZRun = !this.player.isDead && this.player.isGrounded !== false &&
-      Math.abs(this.player.vz || 0) > 20 && Math.abs(this.player.vx || 0) <= 20;
-    const playerPose = this.player.isPaperGliding
-      ? 'paper_glide'
-      : ((isPureZRun && (this.player.pose === 'idle' || this.player.pose === 'crouch'))
-        ? 'run'
-        : this.player.pose);
-
-    const targetPlayerPitch = this.player.isPaperGliding
-      ? Math.max(-0.7, Math.min(0.7, (this.player.pitchAngle || 0) * 0.72))
-      : 0;
-    this.playerRig.root.rotation.x += (targetPlayerPitch - this.playerRig.root.rotation.x) * Math.min(1, dt * 16);
-
-    applySquash3D(this.playerRig.root, this.player);
-    // Post-hit invulnerability flicker (not during your own rolls).
-    this.playerRig.root.visible = Boolean(strike) || !this.player.blinkOff;
-    this.playerRig.update({
-      pose: strike?.pose ?? playerPose,
-      animTimer: this.player.animTimer,
-      stridePhase: this.player.footwork?.phase,
-      rollAngle: this.player.rollAngle,
-      isGrounded: this.player.isGrounded !== false,
-      isHurt: this.player.isHurt,
-      hitFlash: isHitFlashing(this.player),
-      isAwakened: this.player.isAwakened,
-      weaponType: (this.creativeMode && this.creativeWeaponOverride) ? this.creativeWeaponOverride : (this.player.weaponType || 'pencil'),
-      actionPhase: strike?.phase ?? (this.player.moveProgress || (this.player.diveKick ? Math.max(0, Math.min(1, 1 - (this.player.diveKickTimer || 0.5) / 0.5)) : 0)),
-      contactPhase: strike?.contactPhase ?? this.player.contactPhase,
-      wingSpread: this.player.hasPaperWings ? this.player.wingSpread : null,
-      dt
-    });
+    syncHeroRig3D(this, this.playerRig, this.player, dt);
 
     const isEnclosedStage = !isOpenEdgeTheme(this.stageManager?.theme);
     const inGroundHole = !this.player.standingPlatform
@@ -4716,29 +4741,8 @@ export class Game3D {
       this.playerLight.intensity += (hit.strong ? 8 : 3) * glow;
     }
 
-    // 3. Sync Vector Hook 3D Line
-    if (this.player.hookVisualTimer > 0 && this.player.hookLines && this.player.hookLines.length > 0) {
-      const line = this.player.hookLines[0];
-      this.hookLine3D.visible = true;
-      const hx = to3DX(line.endX ?? (this.player.x + this.player.facing * 260));
-      const hy = to3DY(line.endY ?? (this.player.y - 30));
-      const hz = this.player.hookPullTarget?.z !== undefined ? to3DZ(this.player.hookPullTarget.z) : pz;
-      const posAttr = this.hookLine3D.geometry.attributes.position;
-      posAttr.setXYZ(0, px, py + 1.4, pz);
-      posAttr.setXYZ(1, hx, Math.max(0.5, hy), hz);
-      posAttr.needsUpdate = true;
-    } else {
-      this.hookLine3D.visible = false;
-    }
-
-    // 4. Sync Awakening God Mode Laser Beam
-    if (this.player.isAwakened && this.player.isFiringLaser) {
-      this.awakeningBeamGroup.visible = true;
-      this.awakeningBeamGroup.position.set(px, py + 1.5, pz);
-      this.awakeningBeamGroup.scale.x = this.player.facing >= 0 ? 1 : -1;
-    } else {
-      this.awakeningBeamGroup.visible = false;
-    }
+    // 3. The hook's line and the awakened beam
+    syncHookAndBeam3D(this.player, this.hookLine3D, this.awakeningBeamGroup);
 
     // 5. Sync Enemies & Bosses in 3D
     this.syncEnemyRigs3D(dt);
@@ -4838,7 +4842,7 @@ export class Game3D {
 
     // 1. Player 2 3D StickRig3D (Co-op & 1v1 Versus)
     const p2 = this.mega.p2;
-    if (p2?.active && !p2.isDead) {
+    if (p2?.active) {
       if (!this.p2Rig3D || this.p2RigCharId !== p2.characterId) {
         if (this.p2Rig3D?.root) {
           this.dynamicGroup.remove(this.p2Rig3D.root);
@@ -4858,24 +4862,26 @@ export class Game3D {
         this.p2RigCharId = p2.characterId;
         this.dynamicGroup.add(this.p2Rig3D.root);
       }
-      this.p2Rig3D.root.visible = true;
-      this.p2Rig3D.root.position.set(to3DX(p2.x), to3DY(p2.y), to3DZ(p2.z || 0));
-      this.p2Rig3D.root.rotation.y = p2.facing >= 0 ? Math.PI / 2 : -Math.PI / 2;
-      this.p2Rig3D.update({
-        pose: p2.pose || 'idle',
-        animTimer: p2.animTimer || 0,
-        isGrounded: p2.isGrounded !== false,
-        isHurt: p2.isHurt,
-        isAwakened: false,
-        weaponType: p2.weaponTimer > 0 ? p2.weaponType : null,
-        wingSpread: getCharacterDef(p2.characterId).hasPaperWings ? p2.wingSpread : null,
-        dt
-      });
+      syncHeroRig3D(this, this.p2Rig3D, p2, dt);
+      if (this.hookLine3D && !this.p2Extras) {
+        // The same line, beam and shadow as player 1's
+        const hook = this.hookLine3D.clone();
+        hook.geometry = this.hookLine3D.geometry.clone();
+        this.p2Extras = { hook, beam: this.awakeningBeamGroup.clone(), blob: this.playerShadowBlob.clone() };
+        this.p2Extras.blob.material = this.playerShadowBlob.material.clone();
+        for (const part of Object.values(this.p2Extras)) this.scene.add(part);
+      }
+      if (this.p2Extras) {
+        syncHookAndBeam3D(p2, this.p2Extras.hook, this.p2Extras.beam);
+        const hole = Boolean(p2._fallingHole3D) || this.isPointInGroundHole3D(p2.x, p2.z || 0, 0);
+        this.syncPlayerShadow((!isOpenEdgeTheme(this.stageManager?.theme) || isEntityOverIsland(p2)) && !hole, p2, this.p2Extras.blob);
+      }
     } else if (this.p2Rig3D) {
       this.dynamicGroup.remove(this.p2Rig3D.root);
       disposeHierarchy(this.p2Rig3D.root, true);
       this.p2Rig3D = null;
       this.p2RigCharId = null;
+      for (const part of Object.values(this.p2Extras || {})) part.visible = false;
     }
 
     // 2. Interactive 3D Stage Toys (Slime Pads, Wagon, App Pause/Skip/Present/Chime Consoles).
@@ -5777,9 +5783,7 @@ export class Game3D {
     return out;
   }
 
-  syncPlayerShadow(overFloor) {
-    const p = this.player;
-    const blob = this.playerShadowBlob;
+  syncPlayerShadow(overFloor, p = this.player, blob = this.playerShadowBlob) {
     blob.visible = false;
     if (p.isDead || p.y > this.groundY + 2) return;
 
@@ -5967,21 +5971,15 @@ export class Game3D {
         ctx.restore();
       }
     }
-    if (this.mega?.p2?.active && !this.mega.p2.isDead) {
-      const p2 = this.mega.p2;
-      const scr = this.projectWorldToOverlay(p2.x, p2.y - 98, p2.z || 0);
-      if (scr.visible) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(scr.x - 24, scr.y - 6, 48, 8);
-        ctx.fillStyle = '#c084fc';
-        ctx.fillRect(scr.x - 23, scr.y - 5, 46 * Math.max(0, p2.hp / p2.maxHp), 6);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('P2', scr.x, scr.y - 10);
-        ctx.restore();
-      }
+    if (this.mega?.p2?.active) {
+      this.mega.team.heroes(this.player).forEach((hero, at) => {
+        const down = hero.isDead && hero.deathTimer <= 0;
+        if (hero.isDead && (!down || !this.mega.team.coop)) return;
+        const scr = this.projectWorldToOverlay(hero.x, hero.y - (down ? 58 : 98), hero.z || 0);
+        if (!scr.visible) return;
+        if (down) drawHelpRing(ctx, hero, scr.x, scr.y);
+        else drawTag(ctx, `P${at + 1}`, hero.renderer.color, scr.x, scr.y, hero.hp / hero.maxHp);
+      });
     }
 
     // Edge arrows assume the usual front view, so they sit out the combo cam swing.
