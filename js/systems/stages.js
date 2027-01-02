@@ -719,8 +719,10 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 				stageRank === 'S' ? '#ffd700' : (stageRank === 'A' ? '#67e8f9' : '#c3c8e0'));
 			save.recordStageRank(this.currentStage, stageRank);
 		}
-		particles.addTextBanner(this.exitDoor.x, this.exitDoor.y - 120, '★ EXIT DOOR OPEN! ★', '#33ff88');
-		particles.addShockwave(this.exitDoor.x, this.exitDoor.y - 45, 120, '#33ff88', 8);
+		if (!this.exitDoor.drawn) { // the last one is not finished yet (3d/js/pencil.js)
+			particles.addTextBanner(this.exitDoor.x, this.exitDoor.y - 120, '★ EXIT DOOR OPEN! ★', '#33ff88');
+			particles.addShockwave(this.exitDoor.x, this.exitDoor.y - 45, 120, '#33ff88', 8);
+		}
 		if (this.currentStage === this.maxStage || this.campaignBeat?.bossLabel) {
 			this.exitFocusTimer = this.currentStage === this.maxStage ? 1.8 : 0.85;
 		} else {

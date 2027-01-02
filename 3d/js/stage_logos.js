@@ -271,7 +271,7 @@ export class DoorSign {
   draw(ctx, camera, portalZ = 0, height = 720) {
     const { stageManager: stages, route, state, creativeMode } = this.game;
     const door = stages.exitDoor;
-    if (state !== 'PLAYING' || !door?.isOpen || stages.isTrophyRoom || creativeMode || !route?.active) {
+    if (state !== 'PLAYING' || !door?.isOpen || stages.exitNote || stages.isTrophyRoom || creativeMode || !route?.active) {
       this.openedAt = null;
       return false;
     }

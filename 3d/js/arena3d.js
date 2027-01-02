@@ -1033,6 +1033,7 @@ export class Arena3DBuilder {
     if (this.exitDoor3D) {
       const isOpen = sm.exitDoor.isOpen;
       this.exitDoor3D.step(isOpen, stageT);
+      this.exitDoor3D.group.visible = !sm.exitDoor.drawn; // the last way out is drawn by the player
       if (this.exitSignMesh) this.exitSignMesh.position.y = SIGN_Y + (isOpen ? Math.abs(Math.sin(stageT * 4)) * 0.2 : 0);
     }
 

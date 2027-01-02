@@ -137,7 +137,7 @@ The [campaign scenes and star goals](3d/js/route.js), [enemy arrivals](3d/js/enc
 7. **Boom-Bugs**: Volatile zombies with a visible countdown ring. Interrupt them or dodge the comic burst.
 8. **Glitch Stalkers** (stage 12+): Purple corrupted sprinters that blink-teleport through your attacks — turn around fast, or set them up with stuns.
 9. **Doormen** (stage 12+): Brutes who carry their own door. Flank them or answer with heavy moves.
-10. **The Titan Undead (Boss)**: A multi-phase giant with enrage phases, seismic stomps, a telegraphed cross-arena leap, and its own war cries.
+10. **The Titan Undead (Boss)**: The blue screen that got up and walked, with the first piece of the key in its fist. The bar on its screen fills while it winds up; when it is full, the fists come down.
 11. **H4C3R (Final Boss)**: Fights in three phases. In the last one, the fork bomb, every attack starts a second before the boss rests. Save your counterattack for the pause after the pair.
 
 Enemy damage and speed scale gently with stage number (hard-capped), so the late campaign stays dangerous even as Orange grows stronger.
@@ -266,6 +266,8 @@ A boss fight has three acts, with a break between them. No blow, however big, sk
 
 At the end the boss is held at its last breath and the screen names the blow that suits it. Any blow ends the fight; that one pays 60 ink.
 
+Some bosses give themselves away. The Titan's screen shows how far the blow has loaded, and the Lucky Orb has the reels of a slot machine for eyes: they spin, then stop on an arrow when it is about to bounce at you, or on a present when prizes are about to fall. What a boss does right now is read once ([titan_pose.js](3d/js/titan_pose.js), [orb_pose.js](3d/js/orb_pose.js), [cat_pose.js](3d/js/cat_pose.js)) and drawn from the same numbers in both editions.
+
 The acts are in [boss_acts.js](3d/js/boss_acts.js): one row per boss with its health, what the arena drops and the last blow.
 
 Six of them are characters of our own who took over older fights:
@@ -315,6 +317,12 @@ Six of them are characters of our own who took over older fights:
 
 [rooms_a.js](3d/js/rooms_a.js), [rooms_b.js](3d/js/rooms_b.js) and [rooms_c.js](3d/js/rooms_c.js) hold the rooms: a back wall, the things in front of it, a haze that keeps the fight easy to see, and the ground. The things are in `room_props_a.js` to [room_props_d.js](3d/js/room_props_d.js), with the fronts of the platforms. In 3D the back wall is painted on the big screen, `rooms3d_a.js` to [rooms3d_c.js](3d/js/rooms3d_c.js) build the things as models, and [room_tiles.js](3d/js/room_tiles.js) has the floors.
 
+### The doors
+
+Every stage begins and ends at a door, and each chapter has its own: a window as tall as a door, a steel hatch, a palace gate, gold with film holes, night wood with a moon in it, a stone slab, a lift. The door carries the mark of the stage behind it. It hangs on a padlock until the room is done; then the lock drops, the door swings, rises or parts, and the light of the next room falls out. The tag in the floor beside it shows the pieces of the key and the time of your run.
+
+Both editions build the same seven from the same outlines and pictures: [doors.js](3d/js/doors.js), stood in the room by [doors2d.js](2d/doors2d.js) and [doors3d.js](3d/js/doors3d.js).
+
 ### Seven places of our own
 
 | Stage | Place | What it is |
@@ -345,7 +353,7 @@ On Downloads (3), Lava Core (7), the Drawing Vault (18) and in the last fight (3
 
 Lines cost lead, shown by the bar on the button. Hits refill it, and so does waiting. You can always walk through your own lines, and ↓ drops you off one. Each stage teaches one shape and shows it as a dotted stroke until you have drawn it. Torn pages over the lava and high in the vault refill the pencil and heal.
 
-The last stage keeps a door behind the fight. Every phase you win gives one side back, and the fourth is yours to draw.
+The last stage keeps a door behind the fight. Every phase you win gives one side back, and the fourth is yours to draw. Then walk through it: there is no other way out.
 
 The moves are in [pencil.js](3d/js/pencil.js), their look in [pencil_art.js](3d/js/pencil_art.js) and [pencil3d.js](3d/js/pencil3d.js). `PAGES` lists the stages that have it.
 

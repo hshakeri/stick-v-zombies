@@ -45,6 +45,7 @@ export const SIDE_TIME = 0.6;     // s for a side of the door to draw itself bac
 export const LAST_LINE = 1.1;     // s of holding the button for the fourth side
 export const PATIENCE = 8;        // s before the pencil starts on it alone
 export const DOOR = Object.freeze({ half: 62, height: 172, lift: 20 });
+export const EXIT_X = 950; // where the way out stands on every other page
 
 const CLOSE_ENOUGH = 80;
 const LEASH = 26;                 // px a thumb can lead the centre it steers from
@@ -220,6 +221,14 @@ export class Pencil {
     this.groundY = groundY;
     this.on = stage in PAGES;
     if (sm) sm.exitNote = this.door && this.door.state !== 'open' ? '★ ONE LINE MISSING' : null;
+    const out = sm?.exitDoor;
+    if (out && this.door) { // on the last page there is no other way out than the one you draw
+      out.x = this.door.x;
+      out.drawn = true;
+    } else if (out?.drawn) {
+      out.x = EXIT_X;
+      out.drawn = false;
+    }
     if (!this.on || !player || player.isDead) {
       this.hold = this.stroke = null;
       this.pace = 1;

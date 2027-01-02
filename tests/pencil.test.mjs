@@ -13,7 +13,7 @@ import { arenaCounts, stepWorldPlay } from '../3d/js/world_play.js?v=2.6';
 import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=11.3';
 import { ribbon } from '../3d/js/pencil3d.js?v=2.5';
 import { drawPencilBack, drawPencilFront, paintDoor, pointAlong } from '../3d/js/pencil_art.js?v=2.5';
-import { HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=2.5';
+import { EXIT_X, HOLD, LEAD, LINE_MAX, PAGES, PATIENCE, SLOW, TRAP_TIME, inside, installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=2.5';
 
 createFightSim({ dom: true }); // installs the feel layer once
 installPencil(Player);
@@ -417,6 +417,24 @@ test('The last door: H4C3R rubs it out, each phase won gives a side back, the pl
   w.wait(1);
   assert.equal(w.stageManager.exitFocusTimer, left, 'from here the stage counts down by itself');
   assert.equal(w.stageManager.exitNote, null);
+});
+
+test('The last door is the way out: one leaves through the door one has drawn, and every other page has its own again', () => {
+  const w = finale();
+  const out = w.stageManager.exitDoor = { x: EXIT_X, y: 0, isOpen: false };
+  w.wait(0.1);
+  assert.equal(out.drawn, true, 'there is no other door from the start');
+  w.wait(3);
+  w.win();
+  w.wait(3);
+  w.hold(['block'], 2);
+  assert.equal(pencil.door.state, 'open');
+  assert.equal(out.x, pencil.door.x);
+  assert.ok(Math.abs(out.x - w.player.x) < 220, 'a few steps away');
+  w.stageManager.currentStage = 7;
+  w.stageManager.stageTime = 0;
+  w.wait(0.1);
+  assert.deepEqual([out.x, out.drawn], [EXIT_X, false]);
 });
 
 test('The last door cannot be missed: left alone, the pencil draws it', () => {

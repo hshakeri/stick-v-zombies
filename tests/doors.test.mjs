@@ -78,6 +78,12 @@ test('In 2D the door is locked until the stage is done, says so only to somebody
   assert.ok(words().includes('START') && words().includes('LOCKED'));
   player.isDead = true;
   assert.ok(!words().includes('LOCKED'));
+  Object.assign(player, { isDead: false });
+  Object.assign(stages.exitDoor, { drawn: true, isOpen: true });
+  stages.exitNote = '★ ONE LINE MISSING';
+  assert.ok(!words().some((w) => /LOCKED|WAY|ROOM/.test(w)), 'the last door says nothing before it is drawn');
+  stages.exitNote = null;
+  assert.ok(words().includes('THIS WAY'));
 });
 
 test('In 3D the same seven doors stand there: shut, then swung, risen or parted, and the lock is gone', () => {

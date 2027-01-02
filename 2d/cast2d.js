@@ -194,8 +194,8 @@ export function drawTitan(c, p) {
   c.translate(0, 50);
   // The cable he tore out of the wall
   c.beginPath();
-  c.moveTo(-14, -140);
-  c.bezierCurveTo(-58, -132, -44 + step * 4, -86, -62 + Math.sin(t * 2) * 4, -56);
+  c.moveTo(-2, -126);
+  c.bezierCurveTo(-56, -140, -50 + step * 4, -92, -62 + Math.sin(t * 2) * 4, -56);
   c.lineWidth = 9;
   c.strokeStyle = INK;
   c.stroke();
@@ -212,15 +212,14 @@ export function drawTitan(c, p) {
   // Trunk: wide at the top, a pair of torn shorts at the bottom
   draw(c, 'M-27 -40C-36 -66 -52 -84 -46 -106C-40 -123 -18 -124 6 -123C30 -123 50 -118 50 -99C50 -80 36 -62 31 -40Z', skin);
   draw(c, 'M-20 -112C-8 -118 16 -118 32 -112', null, 3, 'rgba(255, 255, 255, 0.28)');
-  draw(c, 'M-4 -84L6 -74L-3 -68M0 -79L8 -83M-2 -71L-9 -66', null, 2.6, dark);
-  disc(c, 30, -82, 6, dark, 0, 9, 0.3);
-  disc(c, -29, -92, 7, dark, 0, 5, 0.4);
+  draw(c, 'M-24 -74L-14 -66L-22 -60M-19 -70L-11 -74', null, 2.6, dark);
+  disc(c, -25, -100, 7, dark, 0, 5, 0.4);
   draw(c, 'M-30 -52H34L33 -32L24 -38L16 -30L7 -38L-2 -30L-11 -38L-20 -30L-31 -35Z', '#39406b');
   rect(c, -31, -57, 66, 8, '#ffb02e', 2.6);
   // The head: his monitor, with the horns of the emblem
   c.save();
   const nod = p.dizzy ? Math.sin(t * 3.4) * 0.16 : Math.sin(t * 2.2) * 0.02 + raise * -0.1 + slam * 0.1;
-  c.translate(13, -124 + breath * 0.4);
+  c.translate(25, -96 + breath * 0.4 - raise * 14); // hunched: his face has to stay under the HUD of a phone
   c.rotate(nod + p.off * 0.3);
   c.translate(0, -29);
   draw(c, 'M-31 -25C-46 -31 -50 -47 -43 -60C-38 -47 -28 -41 -17 -31Z', '#fff1cf');

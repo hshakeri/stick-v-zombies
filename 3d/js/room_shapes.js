@@ -111,7 +111,7 @@ export function layoutRoom(sm, stage) {
   sm.draughts = [];
   sm.climbs = false;
   sm.skyY = null;
-  if (sm.exitDoor) sm.exitDoor.y = 0;
+  if (sm.exitDoor) Object.assign(sm.exitDoor, { x: 950, y: 0, drawn: false });
   sm.playerLevel = 0;
   const plain = sm.bossVisit; // a boss that borrows the stage finds it as its fight was made
   sm.bossVisit = false;

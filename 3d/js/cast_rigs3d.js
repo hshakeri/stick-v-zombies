@@ -412,6 +412,15 @@ function softBox(w, h, d, soft) {
   geo.computeVertexNormals();
   return geo;
 }
+/** Many small boxes that the card draws in one go. */
+function pieces(parent, mat, w, h, d, spots) {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, d), mat, spots.length);
+  const at = new THREE.Matrix4();
+  spots.forEach(([x, y, z], i) => m.setMatrixAt(i, at.makeTranslation(x, y, z)));
+  m.frustumCulled = false;
+  parent.add(m);
+  return m;
+}
 const FACE_PX = 3;
 const shoulderAt = new THREE.Vector3();
 const elbowAt = new THREE.Vector3();
@@ -438,18 +447,21 @@ export class TitanRig3D {
     const profile = [[0, -0.12], [0.72, -0.1], [0.78, 0.2], [0.98, 0.75], [1.2, 1.25], [1.18, 1.62], [0.86, 1.94], [0.4, 2.08], [0, 2.1]].map(([x, y]) => new THREE.Vector2(x, y));
     const chest = put(this.trunk, new THREE.LatheGeometry(profile, 24), this.skinMat);
     chest.scale.z = 0.78;
-    for (const [x, y, z, r] of [[0.5, 1.15, 0.72, 0.2], [-0.72, 1.45, 0.5, 0.18], [-0.3, 0.72, -0.62, 0.22]]) ball(this.trunk, dark, r, x, y, z).scale.z = 0.5;
+    const scar = ball(this.trunk, dark, 0.2, -0.62, 1.5, 0.6);
+    scar.scale.z = 0.5;
+    scar.castShadow = false;
     const shorts = tube(this.trunk, matte(0x39406b, 0.8), 0.84, 0.94, 0.62, 0, -0.14, 0);
     shorts.scale.z = 0.8;
     const belt = tube(this.trunk, matte(0xffb02e, 0.55), 0.86, 0.87, 0.2, 0, 0.16, 0);
     belt.scale.z = 0.81;
+    belt.castShadow = false;
 
     // The head: his monitor, with the horns of the emblem
     this.look = 0;
-    this.head = group(this.trunk, 0, 2.02, 0.2);
+    this.head = group(this.trunk, 0, 1.36, 0.86); // hunched, as in 2D
     put(this.head, softBox(2.2, 1.72, 0.9, 0.16), casing, 0, 0.86, 0);
     put(this.head, softBox(1.6, 1.26, 0.7, 0.3), matte(0xaab1ca, 0.6), 0, 0.84, -0.66);
-    box(this.head, ink, 1.84, 1.4, 0.04, 0, 0.88, 0.44);
+    box(this.head, ink, 1.84, 1.4, 0.04, 0, 0.88, 0.44).castShadow = false;
     this.canvas = globalThis.document?.createElement?.('canvas') || null;
     this.pen = this.canvas?.getContext?.('2d') || null;
     let map = null;
@@ -471,18 +483,18 @@ export class TitanRig3D {
       put(tip, new THREE.ConeGeometry(0.17, 0.66, 12), ivory, 0, 0.3, 0);
     }
     // The cable he tore out of the wall
-    this.cable = group(this.trunk, 0, 2.5, -0.75);
-    const run = new THREE.CatmullRomCurve3([[0, 0, 0], [0.1, 0.1, -0.5], [0.34, -0.7, -0.85], [0.3, -1.7, -0.75]].map((p) => new THREE.Vector3(...p)));
+    this.cable = group(this.trunk, 0, 1.98, -0.3);
+    const run = new THREE.CatmullRomCurve3([[0, 0, 0.3], [0.1, 0.3, -0.35], [0.34, -0.4, -0.95], [0.3, -1.5, -0.85]].map((p) => new THREE.Vector3(...p)));
     put(this.cable, new THREE.TubeGeometry(run, 18, 0.07, 7), matte(0xe8ecf7, 0.6));
-    const plug = group(this.cable, 0.3, -1.84, -0.75);
+    const plug = group(this.cable, 0.3, -1.64, -0.85);
     put(plug, softBox(0.42, 0.4, 0.3, 0.2), matte(0xffb37a, 0.6));
-    for (const x of [-0.1, 0.1]) box(plug, gold, 0.06, 0.26, 0.05, x, -0.3, 0);
+    pieces(plug, gold, 0.06, 0.26, 0.05, [[-0.1, -0.3, 0], [0.1, -0.3, 0]]);
 
     // Arms: two tubes each, laid from the shoulder over the elbow to the fist
     this.arms = [-1, 1].map((side) => {
       const fist = group(this.root, side * 1.7, 0.5, 0.3);
       put(fist, softBox(1.02, 0.92, 1.06, 0.34), this.skinMat);
-      for (const q of [-0.26, 0, 0.26]) { box(fist, ink, 0.035, 0.42, 0.04, q, -0.14, 0.52); box(fist, ink, 0.04, 0.42, 0.035, side * 0.5, -0.14, q); }
+      pieces(fist, ink, 0.05, 0.42, 0.05, [-0.26, 0, 0.26].flatMap((q) => [[q, -0.14, 0.51], [side * 0.49, -0.14, q]]));
       const upper = put(this.root, new THREE.CylinderGeometry(0.28, 0.31, 1, 12), this.skinMat);
       const lower = put(this.root, new THREE.CylinderGeometry(0.33, 0.28, 1, 12), this.skinMat);
       const elbow = ball(this.root, this.skinMat, 0.29);

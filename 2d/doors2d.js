@@ -131,17 +131,17 @@ export function installDoors2D(game, stages, particles) {
     const heroes = [game.player, this.friend].filter((h) => h && !h.isDead);
     const near = Math.min(...heroes.map((h) => Math.abs(h.x - to.x) + Math.abs((h.y || 0) - (to.y || 0)) * 0.6), Infinity);
     const rattles = !to.isOpen && near < 58 && !calm;
-    drawDoor2D(c, to.x, foot, {
+    if (!to.drawn) drawDoor2D(c, to.x, foot, { // the last one is drawn by the player (3d/js/pencil.js)
       look, mark: goes, light: hall || !goes ? '#fff3c4' : doorLight(stage), open: to.isOpen ? swingOut(age / OPENS) : 0, age,
       lock: !to.isOpen, t, calm, shake: rattles ? Math.sin(t * 34) * 0.16 : 0
     });
-    if (to.isOpen) {
+    if (to.isOpen && !this.exitNote) {
       const text = hall ? 'RESULTS' : stage === this.maxStage ? 'TROPHY ROOM' : 'THIS WAY';
       const bob = calm ? 0 : Math.abs(Math.sin(t * 4)) * 7;
       const y = foot - DOOR_H - 58 - (hall || !goes ? 0 : 76); // the mark of the next stage hangs between (DoorSign)
       label(c, text, to.x, y, '#ffe14d', 14);
       at(c, to.x, y + 9 + bob, () => poly(c, [-9, 0, 9, 0, 0, 11], '#ffe14d', 2.6));
-    } else if (near < NEAR) {
+    } else if (near < NEAR && !to.drawn) {
       c.save();
       c.globalAlpha *= clamp01((NEAR - near) / 60);
       label(c, 'LOCKED', to.x, foot - DOOR_H - 56, '#ff7d7d', 12);
