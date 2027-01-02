@@ -723,10 +723,7 @@ export function installCameraFeel2D(camera) {
     const vy = Number.isFinite(target.feelVy) ? target.feelVy : (Number.isFinite(target.vy) ? target.vy : 0);
     const leadX = Math.max(-90, Math.min(90, (target.facing || 1) * 58 + vx * 0.1));
     const airborneLeadY = target.isGrounded === false ? Math.max(-20, Math.min(28, vy * 0.04)) : 0;
-    const groundOffset = height <= 500
-      ? Math.max(36, height * 0.1)
-      : Math.max(82, Math.min(190, height * 0.24));
-    return { x: target.x + leadX, y: target.y - groundOffset + airborneLeadY + (this.lookDown || 0) * (height <= 500 ? 0.4 : 1) };
+    return { x: target.x + leadX, y: target.y - this.getGroundOffset() + airborneLeadY + (this.lookDown || 0) * (height <= 500 ? 0.4 : 1) };
   };
   const origUpdate = camera.update.bind(camera);
   camera.update = (dt, target, zombieCount) => {

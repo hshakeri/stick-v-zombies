@@ -82,6 +82,9 @@ import {
 } from './stage_toy_fx.js?v=3.3';
 import { installMenuInput } from './menu_input.js?v=2.0';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
+import { installDeviceHabits } from './device_habits.js?v=1.0';
+import { PACKS } from './voice_lines.js?v=1.8';
+import { installTouchControls } from './touch_controls.js?v=1.0';
 import {
   StickRig3D,
   LuckyOrbRig3D,
@@ -149,11 +152,11 @@ import {
 import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=3.4';
 import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=3.8';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=2.4';
-import { installMusicDirector } from './music_director.js?v=1.6';
+import { installMusicDirector } from './music_director.js?v=1.7';
 import { installVoices } from './voice_fx.js?v=2.2';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
 import { createCast } from './story_cast.js?v=2.2';
-import { createHudSpace } from './hud_space.js?v=1.1';
+import { createHudSpace } from './hud_space.js?v=1.2';
 import { dressRig } from './characters3d.js?v=2.6';
 import { FightTalk, nextLine } from './fight_talk.js?v=2.8';
 import {
@@ -241,6 +244,7 @@ const _camDesiredPos = new THREE.Vector3();
 const _camFinalPos = new THREE.Vector3();
 const _camFinalLook = new THREE.Vector3();
 const CAMERA_BASE_FOV = 48;
+const SEEN_ASIDE = 5; // at least this far to each side of the hero (3D units)
 const _comboOccluders = [];
 const _occlusionTargets = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
 // Inside the side walls (x ±29.4, 1.1 tall). The front is open: the follow camera
@@ -1020,6 +1024,7 @@ export class Game3D {
     if (typeof document !== 'undefined') {
       // A sliding thumb changes direction without lifting; in 3D one thumb can move diagonally.
       installTouchDpadSlide({ input, root: document, mode: '3d' });
+      this.touchControls = installTouchControls({ input, save, depth: true, camera: this.camera2D });
     }
     this.stageManager = stages;
     extendCampaignFor3D(this.stageManager, waves);
@@ -2214,6 +2219,7 @@ export class Game3D {
     });
     shareInput(input, this.mega, () => this.state === 'PLAYING');
     const again = (id) => () => (this.mega.p2.active ? this.startTwo('coop') : document.getElementById(id)?.click()); // with whoever was there
+    installDeviceHabits({ game: this, audio, voices: Object.values(PACKS).map((name) => new URL(`../voice/${name}`, import.meta.url).href) });
     installModeEnds({
       game: this, mega: this.mega, save, charOf: getCharacterDef, camera: () => this.camera2D,
       jump: (st, opts) => this.jumpToStage(st, opts),
@@ -5641,6 +5647,7 @@ export class Game3D {
     const mate = this.mega?.p2?.active ? this.mega.p2 : null;
     const mateX = mate ? to3DX(mate.x) : px;
     if (mate) camDistZ = Math.max(camDistZ, (Math.abs(mateX - px) * 0.5 + 3.4) / (Math.tan(halfFovRad) * (this.camera3D.aspect || 1.6)));
+    camDistZ = Math.max(camDistZ, SEEN_ASIDE / (Math.tan(halfFovRad) * (this.camera3D.aspect || 1.6))); // upright screens
     const halfHeight = camDistZ * Math.tan(halfFovRad);
     const halfWidth = halfHeight * (this.camera3D.aspect || 1.6);
 

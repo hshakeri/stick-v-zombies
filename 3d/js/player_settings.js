@@ -14,6 +14,7 @@
 //   new action. Gamepad and mouse buttons are not remapped.
 // - Palette: see telegraph_palette.js.
 // ============================================================================
+import { TOUCH_CHOICES } from './touch_controls.js?v=1.0';
 import { DIFFICULTIES, DIFFICULTY_SETTING, StoryOffer, difficulty, setDifficulty } from './difficulty.js?v=1.1';
 import {
   TELEGRAPH_PALETTES,
@@ -296,6 +297,7 @@ function el(doc, tag, props = {}, children = []) {
  * that turns the overlay on and off (phones have no F3 key).
  */
 export function mountSettingsPanel(settings, doc = globalThis.document, { debugOverlay = null } = {}) {
+  const touchUi = () => doc.getElementById('mobile-controls')?._touchControls || null;
   if (!settings || !doc?.getElementById || !doc.createElement) return null;
   if (doc.getElementById('btn-settings')) return doc._settingsPanel || null;
   const pauseModal = doc.getElementById('pause-modal');
@@ -425,8 +427,18 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
     el(doc, 'div', { className: 'settings-choice' }, paletteButtons),
     note('Colour-blind safe uses yellow for danger and blue for landing spots.')
   ]);
+  // On a touch screen the same page is about thumbs.
+  const touchRows = TOUCH_CHOICES.map(({ key, label, options }) => {
+    const buttons = options.map(([id, text]) => {
+      const b = el(doc, 'button', { type: 'button', className: 'secondary-btn', 'data-touch': `${key}:${id}`, text });
+      b.addEventListener('click', () => { touchUi()?.choose(key, id); refresh(); });
+      return b;
+    });
+    return { key, buttons, row: el(doc, 'div', { className: 'settings-touch-row' }, [el(doc, 'span', { text: label }), el(doc, 'div', { className: 'settings-choice' }, buttons)]) };
+  });
   addSection('controls', 'Controls', [
-    note('Choose an action, then press a key. Escape cancels.'), keyGrid, status, resetBtn
+    el(doc, 'div', { className: 'settings-touch' }, [...touchRows.map((r) => r.row), note('The stick starts wherever your thumb lands. A thumb can glide from one button to the next.')]),
+    el(doc, 'div', { className: 'settings-keyboard' }, [note('Choose an action, then press a key. Escape cancels.'), keyGrid, status, resetBtn])
   ]);
   addSection('device', 'Device', [
     slot('device-options'), debugBtn,
@@ -454,6 +466,8 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
   pauseModal.after(modal);
 
   function refresh() {
+    const thumbs = touchUi()?.settings() || {};
+    for (const { key, buttons } of touchRows) for (const b of buttons) b.setAttribute('aria-pressed', String(b.getAttribute('data-touch') === `${key}:${thumbs[key]}`));
     music.sync();
     sfx.sync();
     voices.sync();

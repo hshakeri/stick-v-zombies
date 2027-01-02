@@ -634,7 +634,9 @@ export function drawLesson(ctx, x, y, text, scale = 1, width = Infinity, hud = n
   x = Math.max(w / 2 + 6, Math.min(width - w / 2 - 6, x));
   for (let i = 0; i < (hud?.length || 0); i++) {
     const r = hud[i];
-    if (r.left < x + w / 2 && r.right > x - w / 2 && r.top < y && r.bottom > y - h) y = r.bottom + h + 4;
+    if (!(r.left < x + w / 2 && r.right > x - w / 2 && r.top < y && r.bottom > y - h)) continue;
+    // Under what hangs from the top, over what stands at the bottom (the squad, the thumbs)
+    y = r.top > (ctx.canvas?.clientHeight || Infinity) * 0.45 ? r.top - 4 : r.bottom + h + 4;
   }
   ctx.fillStyle = 'rgba(16, 16, 20, 0.86)';
   ctx.strokeStyle = '#ffd400';

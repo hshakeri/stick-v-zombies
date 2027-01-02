@@ -15,9 +15,12 @@ const FIRST = {
   '3d': { move: ['W', 'A', 'S', 'D'], jump: ['Space'], attack: ['Q'], weapon: ['X'], roll: ['Shift'], grab: ['F'], hook: ['H'], block: ['E'], super: ['R'] }
 };
 const sign = (code) => SIGNS[code] || keyLabel(code);
+/** Nobody has keys in front of them on a phone. */
+const onTouch = () => globalThis.document?.documentElement?.dataset?.inputDevice === 'touch';
 
 /** What to show for a fighter's hands: [[word, [key, ...]], ...]. */
-export function handsOf(second, device, edition = '2d') {
+export function handsOf(second, device, edition = '2d', touch = false) {
+  if (touch && device === 'keys') return second ? [['Connect', ['a controller']], ['or', ['a keyboard']]] : [['Move', ['stick']], ['Fight', ['buttons']]];
   const own = device === 'pad' ? PAD : second
     ? { move: edition === '3d' ? ['↑', '←', '↓', '→'] : ['←', '→'], ...Object.fromEntries(ORDER.map((id) => [id, [...(id === 'jump' && edition === '2d' ? ['↑'] : []), ...P2_KEYS[id].slice().reverse().map(sign)]])) }
     : FIRST[edition];
@@ -145,9 +148,10 @@ export function installTwoPlayers(own, doc = globalThis.document) {
         if (b.dataset.device === 'pad') { b.disabled = !any; b.textContent = any ? 'Controller' : 'Controller: none found'; }
       }
       const list = box.querySelector('dl');
-      if (list.dataset.for === device) continue;
-      list.dataset.for = device;
-      list.innerHTML = handsOf(second, device, edition).map(([word, keys]) => `<div><dt>${word}</dt><dd>${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</dd></div>`).join('');
+      const touch = onTouch();
+      if (list.dataset.for === device + touch) continue;
+      list.dataset.for = device + touch;
+      list.innerHTML = handsOf(second, device, edition, touch).map(([word, keys]) => `<div><dt>${word}</dt><dd>${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</dd></div>`).join('');
     }
   }
   return ui;

@@ -36,9 +36,10 @@ export class Camera {
 	}
 	return cache;
   }
-  /** Phones see more of the room: 1 from 1060 px up. */
+  /** Phones see more of the room: 1 from 1060 px up; upright from 860, where the sky fills the rest. */
   getFit() {
-	return clamp(this.getViewportSize().width / 1060, 0.72, 1);
+	const { width, height } = this.getViewportSize();
+	return clamp(width / (height > width ? 860 : 1060), 0.72, 1);
   }
   getMinimumZoom() {
 	const { width } = this.getViewportSize();
@@ -53,8 +54,13 @@ export class Camera {
 	const budgetRatio = Math.sqrt(maxBackingPixels / Math.max(1, width * height));
 	return Math.max(Number.EPSILON, Math.min(2, devicePixelRatio, budgetRatio));
   }
-  getTargetPosition(target) {
+  /** How far under the middle the floor lies. Upright it is just above the thumbs (3d/js/touch_controls.js). */
+  getGroundOffset() {
 	const { height } = this.getViewportSize();
+	if (this.floorRoom > 0) return clamp((height / 2 - this.floorRoom) / this.getEffectiveZoom(), 30, 460);
+	return height <= 500 ? Math.max(36, height * 0.1) : Math.max(82, Math.min(190, height * 0.24));
+  }
+  getTargetPosition(target) {
 	const vx = Number.isFinite(target.vx) ? target.vx : 0;
 	const vy = Number.isFinite(target.vy) ? target.vy : 0;
 	const leadX = Math.abs(vx) > 35
@@ -63,9 +69,7 @@ export class Camera {
 	const airborneLeadY = target.isGrounded === false
 	  ? clamp(vy * 0.06, -35, 35)
 	  : 0;
-	const groundOffset = height <= 500
-	  ? Math.max(36, height * 0.1)
-	  : Math.max(82, Math.min(190, height * 0.24));
+	const groundOffset = this.getGroundOffset();
 	return {
 	  x: target.x + leadX,
 	  y: target.y - groundOffset + airborneLeadY
@@ -82,7 +86,7 @@ export class Camera {
 	} else {
 	  this.x = Math.max(minCenter, Math.min(maxCenter, this.x));
 	}
-	const viewportMaxY = height <= 500 ? -32 : this.maxY;
+	const viewportMaxY = height <= 500 || this.floorRoom > 0 ? -32 : this.maxY;
 	this.y = Math.max(this.minY, Math.min(viewportMaxY, this.y));
   }
   snapTo(target) {

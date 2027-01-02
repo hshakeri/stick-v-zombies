@@ -158,12 +158,15 @@ import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=2.4';
 import { noteBurn, withArena } from '../3d/js/world_play.js?v=2.5';
 import { installMenuInput } from '../3d/js/menu_input.js?v=2.0';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
+import { installDeviceHabits } from '../3d/js/device_habits.js?v=1.0';
+import { PACKS } from '../3d/js/voice_lines.js?v=1.8';
+import { installTouchControls } from '../3d/js/touch_controls.js?v=1.0';
 import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=2.4';
-import { installMusicDirector } from '../3d/js/music_director.js?v=1.6';
+import { installMusicDirector } from '../3d/js/music_director.js?v=1.7';
 import { installVoices } from '../3d/js/voice_fx.js?v=2.2';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
 import { createCast } from '../3d/js/story_cast.js?v=2.2';
-import { createHudSpace } from '../3d/js/hud_space.js?v=1.1';
+import { createHudSpace } from '../3d/js/hud_space.js?v=1.2';
 import { dressCast2D, dressSquad2D } from './characters2d.js?v=2.6';
 import { FightTalk } from '../3d/js/fight_talk.js?v=2.8';
 import {
@@ -2546,6 +2549,7 @@ export function install2DExpansion(game) {
   if (typeof document !== 'undefined') {
     // A sliding thumb changes the d-pad direction without lifting.
     installTouchDpadSlide({ input, root: document, mode: '2d' });
+    game.touchControls = installTouchControls({ input, save, camera: game.camera });
     // Two at one screen: from their page (two_players_ui.js), and again for a rematch
     let twoUI = null;
     let twoStage = 1;
@@ -2606,6 +2610,7 @@ export function install2DExpansion(game) {
       start: startTwo
     });
     const again = (id) => () => (mega.p2.active ? startTwo('coop') : document.getElementById(id)?.click()); // with whoever was there
+    installDeviceHabits({ game, audio, voices: Object.values(PACKS).map((name) => new URL(`../3d/voice/${name}`, import.meta.url).href) });
     installModeEnds({
       game, mega, save, charOf: getCharacterDef, jump: jumpToStage, camera: () => game.camera,
       again: { rush: again('btn-boss-rush'), endless: again('btn-endless-mode'), versus: () => startTwo('versus', twoStage) }

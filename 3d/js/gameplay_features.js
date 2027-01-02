@@ -2181,7 +2181,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     modal.innerHTML = `
       <div class="modal-box perk-modal-box">
         <div class="modal-title" style="color:#facc15;">✨ BOSS DEFEATED — CHOOSE A POWER PERK!</div>
-        <p style="color:#cbd5e1;font-size:13px;margin:6px 0 14px;">Pick 1 upgrade for the rest of your run (or press 1 / 2 / 3):</p>
+        <p style="color:#cbd5e1;font-size:13px;margin:6px 0 14px;">Pick 1 upgrade for the rest of your run<span class="keys-only"> (or press 1 / 2 / 3)</span>:</p>
         <div id="perk-cards-grid" class="perk-cards-grid"></div>
       </div>
     `;

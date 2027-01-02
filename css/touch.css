@@ -1,0 +1,131 @@
+/* Under the thumbs, both editions (3d/js/touch_controls.js). Everything is measured in --u, the
+   size of one ordinary button: it follows the short side of the screen, so a phone gets buttons
+   a thumb can hit and a tablet gets buttons a thumb can reach. Loaded last. */
+#mobile-controls {
+  --grow: 1;
+  --u: min(calc(clamp(44px, 13.4vmin, 86px) * var(--grow)), calc((100vw - 92px) / 7.22)); /* the stick, the buttons and a gap */
+  --edge-r: max(16px, calc(env(safe-area-inset-right) + 2px));
+  --edge-l: max(16px, calc(env(safe-area-inset-left) + 2px));
+  /* A tablet is held by its sides, so the thumbs rest higher. */
+  --edge-b: calc(max(14px, env(safe-area-inset-bottom) + 4px) + clamp(0px, (100vmin - 600px) * .16, 64px));
+}
+#mobile-controls[data-size='s'] { --grow: .86; }
+#mobile-controls[data-size='l'] { --grow: 1.16; }
+html[data-input-device='touch'] #mobile-controls { display: block; }
+@media (hover: none) and (pointer: coarse) { html:not([data-input-device]) #mobile-controls { display: block; } }
+#mobile-controls, #mobile-controls * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+
+.virtual-btn, .touch-utility-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0;
+  border: 2.5px solid #14172a; border-radius: 50%; color: #fff; background: #343b63; touch-action: none; cursor: pointer;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .34), 0 3px 0 rgba(10, 12, 26, .55);
+  font: 800 11px/1 Inter, 'Segoe UI', system-ui, sans-serif;
+}
+.virtual-btn .vbtn-sign { width: 52%; height: 52%; flex: none; filter: drop-shadow(0 1.5px 0 #14172a); }
+
+/* --- The buttons: each has a place (--x, --y from the corner, to its middle) and a size (--s), in --u --- */
+.action-pad { position: absolute; right: var(--edge-r); bottom: var(--edge-b); width: calc(4.72 * var(--u)); height: calc(2.42 * var(--u)); pointer-events: auto; touch-action: none; }
+.action-pad .virtual-btn {
+  position: absolute; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u));
+  right: calc((var(--x) - var(--s) / 2) * var(--u)); bottom: calc((var(--y) - var(--s) / 2) * var(--u));
+  transition: transform .06s;
+}
+.action-pad .virtual-btn::after { content: attr(data-label); font-size: clamp(9.5px, calc(var(--s) * var(--u) * .19), 15px); text-shadow: 0 0 3px #14172a, 0 1.5px 0 #14172a; }
+.action-pad .virtual-btn.held { transform: scale(.91); filter: brightness(1.35); box-shadow: inset 0 0 0 3px #fff; }
+/* Flat, for a screen held sideways: the fight keeps its floor */
+[data-act='jump'] { --x: .68; --y: .68; --s: 1.28; background: #e8681c; }
+[data-act='attack'] { --x: 2.04; --y: .68; --s: 1.28; background: #f09a16; }
+[data-act='roll'] { --x: 3.24; --y: .56; --s: .98; background: #3d6fd6; }
+[data-act='super'] { --x: 4.24; --y: .52; --s: .9; background: #d8344f; }
+[data-act='hook'] { --x: .5; --y: 1.86; --s: .92; background: #128fa8; }
+[data-act='weapon'] { --x: 1.5; --y: 1.84; --s: 1.04; background: #c99708; }
+[data-act='grab'] { --x: 2.56; --y: 1.8; --s: .94; background: #8a4fd0; }
+[data-act='block'] { --x: 3.58; --y: 1.56; --s: .94; background: #4a5480; }
+/* Around the thumb, where there is height */
+@media (orientation: portrait) {
+  .action-pad { width: calc(3.9 * var(--u)); height: calc(3.44 * var(--u)); }
+  [data-act='roll'] { --x: 3.36; --y: .6; --s: 1; }
+  [data-act='hook'] { --x: .5; --y: 1.9; }
+  [data-act='weapon'] { --x: 1.54; --y: 1.94; --s: 1.1; }
+  [data-act='grab'] { --x: 2.72; --y: 1.84; }
+  [data-act='super'] { --x: .96; --y: 2.94; }
+  [data-act='block'] { --x: 2.16; --y: 2.9; }
+}
+/* Upright, both thumbs share the width: 2.5 for the stick, 3.9 for the buttons, and a gap. */
+@media (orientation: portrait) { #mobile-controls { --u: min(calc(clamp(40px, 13.1vw, 86px) * var(--grow)), calc((100vw - 46px) / 6.4)); } }
+
+/* The block button holds the pencil on some pages */
+#vbtn-block .vbtn-sign + .vbtn-sign, #vbtn-block.pencil-on .vbtn-sign:first-child { display: none; }
+#vbtn-block.pencil-on .vbtn-sign + .vbtn-sign { display: block; }
+#vbtn-block.pencil-on { position: absolute; border-color: #ff9d2e; background: #c4590c; }
+.virtual-btn:is(.lesson-lit, .asked) { box-shadow: 0 0 0 4px #ffe06b, 0 0 18px #ffe06b; }
+
+/* --- The stick: lies in the corner, and goes where the thumb lands --- */
+.stick-zone { position: absolute; left: 0; bottom: 0; width: min(44%, calc(var(--edge-l) + 5 * var(--u))); height: min(62%, calc(var(--edge-b) + 4.4 * var(--u))); pointer-events: auto; touch-action: none; }
+.stick { position: absolute; left: var(--edge-l); bottom: var(--edge-b); width: calc(2.5 * var(--u)); height: calc(2.5 * var(--u)); border-radius: 50%; background: rgba(28, 33, 62, .5); border: 2.5px solid #14172a; box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, .42); }
+.stick::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; background:
+  conic-gradient(from -45deg, transparent 32deg, rgba(255, 255, 255, .5) 32deg 58deg, transparent 58deg 122deg, rgba(255, 255, 255, .5) 122deg 148deg, transparent 148deg 212deg, rgba(255, 255, 255, .5) 212deg 238deg, transparent 238deg 302deg, rgba(255, 255, 255, .5) 302deg 328deg, transparent 328deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 85%); mask: radial-gradient(closest-side, transparent 84%, #000 85%); }
+.stick i { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23%; border-radius: 50%; background: #f4f1ff; border: 2.5px solid #14172a; box-shadow: inset 0 -5px 0 rgba(20, 23, 42, .2), 0 3px 0 rgba(10, 12, 26, .5); }
+.stick.held { background: rgba(28, 33, 62, .68); }
+.stick.held i { background: #ffd23e; }
+.stick.lesson-lit { box-shadow: 0 0 0 4px #ffe06b, 0 0 20px #ffe06b; }
+#mobile-controls[data-move='arrows'] .stick-zone { display: none; }
+
+/* --- Or the arrows --- */
+.d-pad { position: absolute; left: var(--edge-l); bottom: var(--edge-b); display: none; grid-template-columns: repeat(3, calc(1.06 * var(--u))); grid-template-rows: repeat(2, calc(1.06 * var(--u))); gap: calc(.1 * var(--u)); pointer-events: auto; touch-action: none; }
+#mobile-controls[data-move='arrows'] .d-pad { display: grid; }
+.d-pad .virtual-btn { border-radius: 30%; }
+
+/* --- Left-handed: the same, in a mirror --- */
+#mobile-controls[data-side='left'] .action-pad { right: auto; left: var(--edge-l); transform: scaleX(-1); }
+#mobile-controls[data-side='left'] .action-pad .virtual-btn { transform: scaleX(-1); }
+#mobile-controls[data-side='left'] .action-pad .virtual-btn.held { transform: scaleX(-1) scale(.91); }
+#mobile-controls[data-side='left'] .stick-zone { left: auto; right: 0; width: min(44%, calc(var(--edge-r) + 5 * var(--u))); }
+#mobile-controls[data-side='left'] .stick { left: auto; right: var(--edge-r); }
+#mobile-controls[data-side='left'] .d-pad { left: auto; right: var(--edge-r); }
+
+#mobile-controls[data-look='clear'] :is(.virtual-btn, .touch-utility-btn, .stick) { opacity: .5; }
+#mobile-controls[data-look='clear'] :is(.virtual-btn.held, .stick.held) { opacity: .9; }
+
+/* --- Shop and pause --- */
+.touch-utility-controls { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; pointer-events: auto; }
+.touch-utility-btn { width: 46px; height: 46px; border-radius: 14px; background: rgba(28, 33, 62, .9); }
+.touch-utility-btn .vbtn-sign { width: 24px; height: 24px; }
+.touch-utility-btn:active { background: #e8681c; }
+@media (orientation: portrait), (min-height: 600px) {
+  .touch-utility-controls { left: auto; right: var(--edge-r); transform: none; bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+}
+
+/* --- The squad, a finger wide --- */
+@media (hover: none) and (pointer: coarse) {
+  .hud-skills, .hud-quick-buttons { display: none; }
+  .hud-bottom .ally-slot { width: 38px; height: 38px; }
+  .hud-bottom .ally-slot::before { content: ''; position: absolute; inset: -7px -3px; }
+  .hud-allies { gap: 6px; padding: 5px 8px; }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .hud-bottom { bottom: var(--squad-up, calc(max(14px, env(safe-area-inset-bottom) + 4px) + 3.44 * clamp(40px, 13.1vw, 86px) + 12px)); top: auto; left: 0; right: 0; }
+}
+@media (hover: none) and (pointer: coarse) and (min-width: 601px) and (min-height: 600px) {
+  .hud-bottom { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); left: var(--squad-l, 0px); right: var(--squad-r, 0px); }
+  .hud-bottom .ally-slot { width: 50px; height: 50px; font-size: 17px; }
+  .hud-allies { gap: 10px; padding: 8px 12px; }
+}
+
+/* --- The page itself holds still: no bounce, no zoom, no blue boxes --- */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { position: fixed; inset: 0; }
+#game-container, #game-container canvas { touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+button, a, select, input { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* The short guide to the Home Screen (3d/js/device_habits.js) */
+#home-guide { margin: auto; width: min(92vw, 420px); max-height: 94vh; overflow: auto; padding: 18px 20px; border: 2px solid #ffb02e; border-radius: 18px; background: #14172a; color: #f4f1ff; font: 500 16px/1.4 Inter, 'Segoe UI', system-ui, sans-serif; }
+#home-guide::backdrop { background: rgba(6, 8, 18, .8); }
+#home-guide h2 { margin: 0 0 6px; font: 400 23px/1.1 'Bungee', Impact, sans-serif; color: #ffd23e; }
+#home-guide p { margin: 0 0 8px; }
+#home-guide ol { list-style: none; margin: 0 0 8px; padding: 0; }
+#home-guide li { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+#home-guide svg { flex: none; width: 38px; height: 38px; padding: 7px; border-radius: 10px; background: #252b49; fill: none; stroke: #8ee9ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#home-guide small { color: #b9bfdd; }
+#home-guide button { display: block; width: 100%; min-height: 46px; margin-top: 12px; border: 0; border-radius: 11px; background: #ffb02e; color: #14172a; font: 700 17px/1 Inter, system-ui, sans-serif; }

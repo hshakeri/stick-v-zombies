@@ -131,6 +131,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     switch (active?.id) {
       case 'route-map': active.close(); break;
       case 'two-players': active.querySelector('.two-close').click(); break;
+      case 'home-guide': active.querySelector('button').click(); break;
       case 'results-card': active.querySelector('.card-actions button:last-child').click(); break;
       case 'settings-modal': by('settings-done').click(); break;
       case 'shop-modal': game.closeShop(); break;

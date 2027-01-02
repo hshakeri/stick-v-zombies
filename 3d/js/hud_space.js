@@ -4,7 +4,7 @@
 // second, in canvas pixels, and the bubble layout keeps clear of them.
 // ============================================================================
 const PANELS = '.hud-player-stats, .wave-badge, .hud-score-box, .hud-skills, .hud-allies, .hud-quick-buttons, '
-  + '#rule-chip, #first-lesson, #mission-strip.active, #hud-combo.active, #boss-health-box, .d-pad, .action-pad, .touch-utility-controls';
+  + '#rule-chip, #first-lesson, #mission-strip.active, #hud-combo.active, #boss-health-box, .d-pad, .stick, .action-pad, .touch-utility-controls';
 export const MEASURE_MS = 250;
 
 /**

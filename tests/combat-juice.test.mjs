@@ -26,7 +26,7 @@ import {
   mountVibrationToggle,
   stepKick
 } from '../3d/js/combat_juice.js?v=3.4';
-import { MusicDirector } from '../3d/js/music_director.js?v=1.6';
+import { MusicDirector } from '../3d/js/music_director.js?v=1.7';
 import { audio } from '../js/engine/audio.js?v=12.2';
 import { Camera } from '../js/engine/camera.js?v=12.2';
 import { particles } from '../js/engine/particles.js?v=12.2';

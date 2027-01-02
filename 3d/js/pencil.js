@@ -771,9 +771,9 @@ export function syncPencilHud(doc = globalThis.document) {
     el.classList.toggle('pencil-on', lead >= 0);
     el.classList.toggle('pencil-dry', empty);
     if (turned) {
-      const icon = el.querySelector?.('.skill-icon') || el;
-      icon.textContent = lead >= 0 ? '✏️' : '🧱';
-      if (icon === el) el.setAttribute?.('data-label', lead >= 0 ? 'Draw' : 'Block');
+      const icon = el.querySelector?.('.skill-icon');
+      if (icon) icon.textContent = lead >= 0 ? '✏️' : '🧱';
+      else el.setAttribute?.('data-label', lead >= 0 ? 'Draw' : 'Block'); // its two signs are in touch.css
     }
     el.style?.setProperty?.('--lead', `${Math.max(0, lead)}%`);
   }

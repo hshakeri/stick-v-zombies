@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import * as THREE from '../3d/lib/three.module.min.js';
 import * as comboCamModule from '../3d/js/combo_cam.js?v=3.5';
 import * as touchDpadModule from '../3d/js/touch_dpad.js?v=1.1';
+import { NEAR } from '../3d/js/touch_controls.js?v=1.0';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -347,8 +348,7 @@ const valueFor = (rules, media, selector, prop) => {
 const SHEETS = Object.freeze({ '2D': '2d/style2d.css', '3D': '3d/css/style3d.css' });
 const COARSE = '(hover:none)and(pointer:coarse)';
 const SHORT_TOUCH = '(hover:none)and(pointer:coarse)and(max-height:500px)and(min-width:501px)';
-const PORTRAIT = '(max-width:600px)';
-const MID_PHONE = '(hover:none)and(pointer:coarse)and(min-width:360px)and(max-width:420px)';
+const PORTRAIT = '(max-width:600px)and(orientation:portrait)';
 
 test('CSS: both editions dim the secondary HUD during the combo cam shot, never HP or score', () => {
   for (const [edition, file] of Object.entries(SHEETS)) {
@@ -405,7 +405,7 @@ test('CSS: portrait phones keep the wave title on screen and stack the mission s
   for (const [edition, file] of Object.entries(SHEETS)) {
     const rules = parseCss(read(file));
     for (const picker of ['#hud-stage-select', '#stage-select-dropdown']) {
-      assert.equal(valueFor(rules, PORTRAIT, picker, 'display'), 'none', `${edition}: ${picker} hidden at 600 px and below`);
+      assert.equal(valueFor(rules, PORTRAIT, picker, 'display'), 'none', `${edition}: ${picker} hidden on upright phones`);
     }
     assert.equal(valueFor(rules, PORTRAIT, '.wave-title', 'white-space'), 'nowrap', `${edition}: the wave title stays on one line`);
     assert.equal(valueFor(rules, PORTRAIT, '.wave-badge', 'max-width'), '100%', `${edition}: the badge never runs off screen`);
@@ -418,38 +418,56 @@ test('CSS: portrait phones keep the wave title on screen and stack the mission s
   assert.equal(valueFor(rules2d, '', '.hud-stage-select', 'max-width'), '230px', '2D cap unchanged');
 });
 
-test('CSS: touch targets reach 44 px, with the pad sizes scoped to 360-420 px wide screens (regression: 1 px gap at 351 px)', () => {
-  for (const [edition, file] of Object.entries(SHEETS)) {
-    const rules = parseCss(read(file));
-    const hit = rulesFor(rules, COARSE, '.hud-bottom .ally-slot::before')[0];
-    assert.ok(hit, `${edition}: ally slots get a ::before hit area on touch screens`);
-    assert.equal(decl(hit, 'position'), 'absolute');
-    assert.ok(decl(hit, 'content') !== null);
-    assert.match(decl(hit, 'inset') || '', /^-\d+px/, `${edition}: the hit area grows past the slot`);
-    assert.equal(valueFor(rules, COARSE, '.touch-utility-btn', 'width'), '44px', `${edition}: touch utility buttons are 44 px`);
-    assert.equal(valueFor(rules, COARSE, '.touch-utility-btn', 'height'), '44px');
-    assert.equal(valueFor(rules, COARSE, '.d-pad', 'touch-action'), 'none', `${edition}: no browser pan from the d-pad (touchmove keeps coming)`);
-    assert.equal(valueFor(rules, MID_PHONE, '.d-pad', 'grid-template-columns'), 'repeat(3, 44px)');
-    assert.equal(valueFor(rules, MID_PHONE, '.action-pad', 'grid-template-columns'), 'repeat(4, 44px)');
-    for (const r of rules) {
-      if (!r.selectors.some((s) => s === '.d-pad' || s === '.action-pad' || s === '.virtual-btn')) continue;
-      if (!/44px/.test(r.body)) continue;
-      assert.equal(r.media, MID_PHONE, `${edition}: 44 px pads only between 360 and 420 px (the core's 38 px stay below 360)`);
+/** The size of one button (--u in css/touch.css) on a screen, in px. */
+function buttonUnit(w, h, grow) {
+  const clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+  const css = read('css/touch.css').replace(/\s+/g, ' ');
+  const flat = css.match(/--u: min\(calc\(clamp\((\d+)px, ([\d.]+)vmin, (\d+)px\) \* var\(--grow\)\), calc\(\(100vw - (\d+)px\) \/ ([\d.]+)\)\)/).slice(1).map(Number);
+  const up = css.match(/--u: min\(calc\(clamp\((\d+)px, ([\d.]+)vw, (\d+)px\) \* var\(--grow\)\), calc\(\(100vw - (\d+)px\) \/ ([\d.]+)\)\)/).slice(1).map(Number);
+  return h >= w
+    ? Math.min(clamp(up[0], (up[1] * w) / 100, up[2]) * grow, (w - up[3]) / up[4])
+    : Math.min(clamp(flat[0], (flat[1] * Math.min(w, h)) / 100, flat[2]) * grow, (w - flat[3]) / flat[4]);
+}
+
+test('CSS: touch targets reach 44 px on every screen and in every size, and the stick never touches the buttons', () => {
+  const rules = parseCss(read('css/touch.css'));
+  const all = '(hover:none)and(pointer:coarse)';
+  const hit = rulesFor(rules, all, '.hud-bottom .ally-slot::before')[0];
+  assert.ok(hit && decl(hit, 'content') !== null && decl(hit, 'position') === 'absolute', 'ally slots get a ::before hit area');
+  const [tall, wide] = decl(hit, 'inset').match(/-?\d+(?=px)/g).map(Number);
+  const slot = parseFloat(valueFor(rules, all, '.hud-bottom .ally-slot', 'width'));
+  assert.ok(slot - 2 * tall >= 44 && slot - 2 * wide >= 44, `a slot is ${slot - 2 * wide} x ${slot - 2 * tall} px under a finger`);
+  for (const side of ['width', 'height']) assert.ok(parseFloat(valueFor(rules, '', '.touch-utility-btn', side)) >= 44);
+  for (const box of ['.action-pad', '.stick-zone', '.virtual-btn']) assert.equal(valueFor(rules, '', box, 'touch-action'), 'none', `${box}: no browser pan under a thumb`);
+
+  const text = read('css/touch.css');
+  const grow = { s: Number(text.match(/data-size='s'\] \{ --grow: ([\d.]+)/)[1]), m: 1, l: Number(text.match(/data-size='l'\] \{ --grow: ([\d.]+)/)[1]) };
+  const smallest = Math.min(...[...text.matchAll(/--s: ([\d.]+)/g)].map((m) => Number(m[1])));
+  for (const [size, g] of Object.entries(grow)) {
+    for (let w = 320; w <= 1400; w += 1) {
+      for (const h of [320, 360, 390, 430, 568, 667, 744, 820, 1024, 1366]) {
+        const u = buttonUnit(w, h, g);
+        const upright = h >= w;
+        if (!upright && w < 480) continue; // no phone is that square
+        assert.ok(smallest * u * (1 + NEAR) >= 44, `${size} at ${w} x ${h}: ${smallest * u * (1 + NEAR)} px counts as a button`);
+        assert.ok((2.5 + (upright ? 3.9 : 4.72)) * u + 32 <= w - (upright ? 0 : 60) + 1e-6, `${size} at ${w} x ${h}: both thumbs fit`);
+        if (h >= w * 1.3) assert.ok(3.44 * u <= h * 0.52, `${size} at ${w} x ${h}: the fight keeps the upper half`);
+      }
     }
   }
 });
 
-test('CSS: the shared phone HUD block matches in both editions, and the short-landscape modal rule is kept', () => {
+test('CSS: the phone rules are the same in both editions, and the short-landscape modal rule is kept', () => {
   const pick = (rules) => rules
-    .filter((r) => r.selectors.some((s) => s.includes('combo-cam-on') || s.includes('ally-slot::before') || s === '.touch-utility-btn')
-      || [SHORT_TOUCH, PORTRAIT, MID_PHONE].includes(r.media))
+    .filter((r) => r.selectors.some((s) => s.includes('combo-cam-on')) || [SHORT_TOUCH, PORTRAIT].includes(r.media))
     .map((r) => `${r.media} | ${r.selectors.join(',')} { ${r.body} }`);
   const a = pick(parseCss(read(SHEETS['2D'])));
   const b = pick(parseCss(read(SHEETS['3D'])));
-  assert.ok(a.length >= 15);
+  for (const media of [SHORT_TOUCH, PORTRAIT]) assert.ok(a.some((r) => r.startsWith(media)), media);
   assert.deepEqual(a, b);
   for (const [edition, file] of Object.entries(SHEETS)) {
     const rules = parseCss(read(file));
+    assert.ok(!rules.some((r) => r.selectors.some((s) => /virtual-btn|action-pad|d-pad|touch-utility|vbtn-/.test(s))), `${edition}: the thumb controls live in css/touch.css alone`);
     assert.equal(valueFor(rules, '(max-height:520px)', '.modal-overlay .modal-box', 'overflow-y'), 'auto', `${edition}: modals still scroll in short landscape`);
   }
 });

@@ -211,3 +211,10 @@
   #gameover-modal .modal-box:has(> .story-offer:not([hidden])) { padding-block: 14px; }
   #gameover-modal .modal-box:has(> .story-offer:not([hidden])) > p { display: none; }
 }
+/* Thumbs or keys: the page shows what is in hand (player_settings.js). */
+.settings-touch { display: none; }
+html[data-input-device='touch'] .settings-touch { display: block; }
+html[data-input-device='touch'] .settings-keyboard { display: none; }
+.settings-touch-row { display: grid; grid-template-columns: minmax(104px, .6fr) 2fr; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.settings-touch-row .settings-choice { margin: 0; }
+.settings-touch-row button { min-height: 44px; }

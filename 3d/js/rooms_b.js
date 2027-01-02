@@ -6,7 +6,7 @@ import {
   drawGift, drawGlobeLamp, drawGumballs, drawHallWindow, drawLantern, drawLoopBanner, drawMushroom, drawPillar, drawPuff, drawPuppetCross, drawRoot, drawRootGate, drawScratchPost, drawSpotlight,
   drawStall, drawTabHouse, drawThrone, drawWheelHub, drawWheelRim, drawYarn
 } from './room_props_b.js?v=1.2';
-import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.1';
+import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.2';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);
@@ -36,7 +36,7 @@ const commandRealm = {
     for (const [x, sign] of [[-515, '↻'], [-925, '▶'], [515, '↻'], [925, '▶']]) stand(c, r, x, 50, () => drawLoopBanner(c, sign), -410);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#2f1d56');
+    rect(c, r.x0, 0, wide(r), 900, '#2f1d56');
     cells(r.x0, r.x1, 96, (x, i) => poly(c, [x, 3, x + 96, 3, x + 84, 40, x - 12, 40], i & 1 ? '#f6e6c4' : '#c9a5e0', 3), 20);
     below(c, r, 'foundation', 50, (s) => {
       for (let k = 0; k < 4; k++) for (let i = -1; i < 5; i++) at(s, i * 120 + (k % 2) * 60 + 30, 36 + k * 56, () => poly(s, [0, -24, 34, 0, 0, 24, -34, 0], '#38246a', 3, '#432c78'));
@@ -71,7 +71,7 @@ const browserGlitch = {
     }
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#38246b');
+    rect(c, r.x0, 0, wide(r), 900, '#38246b');
     rect(c, r.x0, 0, wide(r), 54, '#5b44a0');
     rect(c, r.x0, 0, wide(r), 7, '#ffb0d8');
     cells(r.x0, r.x1, 520, (x) => {
@@ -190,7 +190,7 @@ const rootGateway = {
     }
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#5c3f2f');
+    rect(c, r.x0, 0, wide(r), 900, '#5c3f2f');
     cells(r.x0, r.x1, 150, (x, i) => disc(c, x + 60, 88 + (Math.abs(i) % 3) * 26, 20, '#7a553d', 0, INK, 13));
     rect(c, r.x0, 0, wide(r), 24, '#7fbf57');
     c.beginPath();
@@ -225,7 +225,7 @@ const filmSet = {
     stand(c, r, -440, 70, () => drawClapper(c, r.calm ? 0 : Math.max(0, Math.sin(r.t * 1.2)) * 0.12), 0, 1, -0.06);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#6b4a34');
+    rect(c, r.x0, 0, wide(r), 900, '#6b4a34');
     cells(r.x0, r.x1, 170, (x, i) => {
       rect(c, x, 2, 168, 30, i & 1 ? '#d9b07c' : '#cba06a', 3);
       line(c, [x + 24, 16, x + 100, 14], '#a97c4a', 2.6);
@@ -274,7 +274,7 @@ const catArchive = {
     for (const [x, q, color, dark] of [[-300, 38, '#e0607a', '#b53f5a'], [290, 30, '#5fb0a0', '#3f8577'], [-820, 26, '#f2bd3e', '#c08a1e'], [430, 22, '#8a7fd6', '#655ab0']]) stand(c, r, x, 60, () => drawYarn(c, q, color, dark));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#8a5a34');
+    rect(c, r.x0, 0, wide(r), 900, '#8a5a34');
     below(c, r, 'floor boards', 40, (s) => {
       for (let k = 0; k < 6; k++) {
         line(s, [0, k * 44 + 22, 481, k * 44 + 22], '#74492a', 3);

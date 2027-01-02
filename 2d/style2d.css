@@ -416,9 +416,6 @@
 #gameover-best { color: #67e8f9; }
 .go-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .ex-cost { font-style: normal; color: #ffb347; }
-#vbtn-attack { background: rgba(255, 119, 0, 0.7); }
-#vbtn-weapon { background: rgba(255, 200, 0, 0.7); }
-#vbtn-super { background: rgba(255, 50, 50, 0.7); }
 
 .gameover-death-banner {
   background: linear-gradient(135deg, rgba(69, 10, 10, 0.92), rgba(24, 24, 36, 0.95));
@@ -742,41 +739,6 @@
   }
 }
 
-/* Touch screens: 44px targets and a d-pad that follows a sliding thumb (touch_dpad.js). */
-@media (hover: none) and (pointer: coarse) {
-  /* The ally slots are the only touch control for summoning allies: grow the hit
-     area without moving the layout (the slots are position: relative in the core). */
-  .hud-bottom .ally-slot::before {
-    content: '';
-    position: absolute;
-    inset: -7px -2px;
-  }
-  .touch-utility-btn {
-    width: 44px;
-    height: 44px;
-  }
-  /* No browser pan or zoom from the pad, so touchmove keeps arriving while a thumb slides. */
-  .d-pad {
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
-}
-/* 44px pads on 360-420px wide phones. Below 360px the core's 38px pads stay:
-   3x44 + 4x44 pads plus their gaps and margins would sit under 10px apart. */
-@media (hover: none) and (pointer: coarse) and (min-width: 360px) and (max-width: 420px) {
-  .d-pad {
-    grid-template-columns: repeat(3, 44px);
-    grid-template-rows: repeat(2, 44px);
-  }
-  .action-pad {
-    grid-template-columns: repeat(4, 44px);
-    grid-template-rows: repeat(2, 44px);
-    gap: 4px;
-  }
-}
-
 /* Phones held sideways: keep the two HUD rows, but stop the allies bar covering the
    second row (wave badge, zombie count). The in-HUD stage pickers are hidden: they
    stay in the pause and title menus. */
@@ -806,7 +768,7 @@
 /* Narrow screens (portrait phones): the wave title stays on one line and on screen,
    the stage pickers move out of the HUD (pause and title menus keep them), and the
    stage-start mission strip stacks into one column instead of a tall, thin text column. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait) {
   #hud-stage-select,
   #stage-select-dropdown {
     display: none;

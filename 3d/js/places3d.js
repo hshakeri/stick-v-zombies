@@ -11,8 +11,8 @@ import { BACK, PX, TAU, cutout, fuse, halo, plate, tiled, triangles } from './pl
 import { isPlace3D } from './place_looks.js?v=1.4';
 import { drawFace } from './room_props_b.js?v=1.2';
 import { buildGallery } from './gallery3d.js?v=1.3';
-import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.3';
-import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.4';
+import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.4';
+import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.5';
 import { BUILD_C, STEP_C } from './rooms3d_c.js?v=1.1';
 import { STAR_GAP, placeLife } from './place_life.js?v=1.9';
 import { drawStar } from './place_tiles.js?v=1.4';

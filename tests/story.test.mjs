@@ -10,7 +10,7 @@ import { VOICES, mouthAt, planSpeech, typedAt, voiceIdFor } from '../3d/js/voice
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.6';
 import { nextLine } from '../3d/js/fight_talk.js?v=2.8';
 import { HABITS, habitAt } from '../3d/js/character_acts.js?v=2.6';
-import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.1';
+import { createHudSpace, MEASURE_MS } from '../3d/js/hud_space.js?v=1.2';
 import { WARDROBE, dress } from '../2d/characters2d.js?v=2.6';
 import { OUTFIT_IDS, dressRig } from '../3d/js/characters3d.js?v=2.6';
 const { StickFigureRenderer } = await import('../js/entities/stickman.js?v=12.2');

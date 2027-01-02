@@ -2,22 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Orange Stickman vs Zombies 3D — Voxel Desktop Edition</title>
-<link rel="stylesheet" href="../css/style.css?v=10.1">
+<link rel="stylesheet" href="../css/style.css?v=10.2">
 <link rel="stylesheet" href="css/style3d.css?v=12.3">
 <link rel="stylesheet" href="../css/desktop.css?v=1.1">
-<link rel="stylesheet" href="../css/route.css?v=1.5">
+<link rel="stylesheet" href="../css/route.css?v=1.6">
 <link rel="stylesheet" href="../css/menus.css?v=1.4">
-<link rel="stylesheet" href="../css/options.css?v=1.1">
-<link rel="stylesheet" href="../css/pencil.css?v=1.0">
+<link rel="stylesheet" href="../css/options.css?v=1.2">
+<link rel="stylesheet" href="../css/pencil.css?v=1.1">
 <link rel="stylesheet" href="../css/boss.css?v=1.0">
 <link rel="stylesheet" href="../css/choices.css?v=1.0">
 <link rel="stylesheet" href="../css/rules.css?v=1.0">
 <link rel="stylesheet" href="../css/lesson.css?v=1.0">
 <link rel="stylesheet" href="../css/daily.css?v=1.0">
 <link rel="stylesheet" href="../css/two.css?v=1.0">
-<link rel="stylesheet" href="../css/phone.css?v=1.0">
+<link rel="stylesheet" href="../css/touch.css?v=1.0">
+<link rel="stylesheet" href="../css/phone.css?v=1.1">
 <link rel="stylesheet" href="../css/boot.css?v=1.0">
 <!-- Fetch the whole startup module graph at once (scripts/sync-preloads.mjs keeps this list in sync). -->
 <!-- modulepreload:start -->
@@ -35,8 +36,8 @@
 <link rel="modulepreload" href="../js/entities/zombies.js?v=12.2">
 <link rel="modulepreload" href="js/voice_lines.js?v=1.8">
 <link rel="modulepreload" href="../js/systems/stages.js?v=12.2">
-<link rel="modulepreload" href="js/game_feel.js?v=4.4">
 <link rel="modulepreload" href="js/rooms_c.js?v=1.1">
+<link rel="modulepreload" href="js/game_feel.js?v=4.4">
 <link rel="modulepreload" href="js/speech_fonts.js?v=1.0">
 <link rel="modulepreload" href="js/hazard_ai.js?v=3.7">
 <link rel="modulepreload" href="js/combo_cam.js?v=3.5">
@@ -52,15 +53,15 @@
 <link rel="modulepreload" href="js/place_props.js?v=1.3">
 <link rel="modulepreload" href="../js/engine/particles.js?v=12.2">
 <link rel="modulepreload" href="../js/entities/projectiles.js?v=12.2">
+<link rel="modulepreload" href="js/player_settings.js?v=1.7">
 <link rel="modulepreload" href="js/story.js?v=2.2">
 <link rel="modulepreload" href="js/purple_ally.js?v=13.6">
-<link rel="modulepreload" href="js/player_settings.js?v=1.7">
 <link rel="modulepreload" href="js/room_props_a.js?v=1.1">
-<link rel="modulepreload" href="js/rooms3d_a.js?v=1.3">
-<link rel="modulepreload" href="js/rooms3d_b.js?v=1.4">
+<link rel="modulepreload" href="js/rooms3d_a.js?v=1.4">
+<link rel="modulepreload" href="js/rooms3d_b.js?v=1.5">
 <link rel="modulepreload" href="js/physics3d.js?v=11.3">
 <link rel="modulepreload" href="../js/entities/stickman.js?v=12.2">
-<link rel="modulepreload" href="js/rooms_a.js?v=1.1">
+<link rel="modulepreload" href="js/rooms_a.js?v=1.2">
 <link rel="modulepreload" href="js/voice_fx.js?v=2.2">
 <link rel="modulepreload" href="js/room_props_d.js?v=1.0">
 <link rel="modulepreload" href="js/combat_juice.js?v=3.4">
@@ -75,10 +76,10 @@
 <link rel="modulepreload" href="js/room_props_c.js?v=1.0">
 <link rel="modulepreload" href="../js/entities/lucky_orb.js?v=12.2">
 <link rel="modulepreload" href="../js/engine/speech.js?v=12.2">
-<link rel="modulepreload" href="js/rooms_b.js?v=1.3">
+<link rel="modulepreload" href="js/rooms_b.js?v=1.4">
 <link rel="modulepreload" href="js/boss_acts.js?v=2.3">
 <link rel="modulepreload" href="../js/entities/dark_lord.js?v=12.2">
-<link rel="modulepreload" href="js/music_director.js?v=1.6">
+<link rel="modulepreload" href="js/music_director.js?v=1.7">
 <link rel="modulepreload" href="js/two_players.js?v=1.0">
 <link rel="modulepreload" href="js/room_shapes.js?v=1.4">
 <link rel="modulepreload" href="js/chef_rig3d.js?v=1.1">
@@ -89,6 +90,7 @@
 <link rel="modulepreload" href="js/room_tiles.js?v=1.2">
 <link rel="modulepreload" href="../2d/characters2d.js?v=2.6">
 <link rel="modulepreload" href="js/crowd_motion.js?v=3.4">
+<link rel="modulepreload" href="js/touch_controls.js?v=1.0">
 <link rel="modulepreload" href="js/new_foes.js?v=2.2">
 <link rel="modulepreload" href="js/creature_rigs.js?v=1.6">
 <link rel="modulepreload" href="js/characters3d.js?v=2.6">
@@ -97,8 +99,8 @@
 <link rel="modulepreload" href="js/two_players_ui.js?v=1.0">
 <link rel="modulepreload" href="js/progression.js?v=2.8">
 <link rel="modulepreload" href="js/place_looks.js?v=1.4">
-<link rel="modulepreload" href="js/menu_layout.js?v=1.9">
 <link rel="modulepreload" href="../js/engine/camera.js?v=12.2">
+<link rel="modulepreload" href="js/menu_layout.js?v=1.9">
 <link rel="modulepreload" href="js/mode_ends.js?v=1.1">
 <link rel="modulepreload" href="js/debug_overlay.js?v=1.0">
 <link rel="modulepreload" href="js/place_tiles.js?v=1.4">
@@ -110,6 +112,7 @@
 <link rel="modulepreload" href="js/score.js?v=1.1">
 <link rel="modulepreload" href="../js/engine/input.js?v=12.2">
 <link rel="modulepreload" href="js/room_gallery.js?v=1.3">
+<link rel="modulepreload" href="js/device_habits.js?v=1.0">
 <link rel="modulepreload" href="../2d/stage_creatures2d.js?v=1.1">
 <link rel="modulepreload" href="js/rig_feel3d.js?v=1.1">
 <link rel="modulepreload" href="js/room_shapes3d.js?v=1.4">
@@ -158,7 +161,7 @@
 <link rel="modulepreload" href="js/rig_kit3d.js?v=1.0">
 <link rel="modulepreload" href="js/character_acts.js?v=2.6">
 <link rel="modulepreload" href="js/cat_pose.js?v=1.2">
-<link rel="modulepreload" href="js/hud_space.js?v=1.1">
+<link rel="modulepreload" href="js/hud_space.js?v=1.2">
 <link rel="modulepreload" href="js/shape_art.js?v=1.0">
 <link rel="modulepreload" href="js/lost_picture.js?v=1.0">
 <link rel="modulepreload" href="../js/entities/weapons.js?v=12.2">
@@ -177,6 +180,8 @@
 <meta name="theme-color" content="#111629">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-title" content="Stick vs Zombies">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">

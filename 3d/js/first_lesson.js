@@ -30,7 +30,7 @@ const TEXT = Object.freeze({
   done: ['THAT’S ALL!', 'The rest, you draw.']
 });
 /** What lights up while a step is on the card: touch buttons and the skills of the HUD. */
-const LIT = Object.freeze({ walk: ['vbtn-left', 'vbtn-right'], jump: ['vbtn-jump'], hit: ['vbtn-attack', 'skill-punch'], roll: ['vbtn-roll', 'skill-roll'], done: [] });
+const LIT = Object.freeze({ walk: ['touch-stick', 'vbtn-left', 'vbtn-right'], jump: ['vbtn-jump'], hit: ['vbtn-attack', 'skill-punch'], roll: ['vbtn-roll', 'skill-roll'], done: [] });
 
 export class FirstLesson {
   constructor() {

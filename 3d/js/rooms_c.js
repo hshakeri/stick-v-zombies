@@ -11,7 +11,7 @@ import {
   drawSconce, drawSleeve, drawStolenFrame, drawThiefsDesk, drawTrolley, drawWaterCooler
 } from './room_props_d.js?v=1.0';
 import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.6';
-import { below, floorLine, stand } from './rooms_a.js?v=1.1';
+import { below, floorLine, stand } from './rooms_a.js?v=1.2';
 import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.3';
 
 const wide = (r) => r.x1 - r.x0;
@@ -62,7 +62,7 @@ const darkCore = {
     stand(c, r, 250, 80, () => drawSign(c, 'NO SWIMMING', 'IT STAINS'));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#2f5fc4');
+    rect(c, r.x0, 0, wide(r), 900, '#2f5fc4');
     waves(c, r, 92, '#4f7fdc', 5, 120, 12);
     waves(c, r, 150, '#3f6fd0', 5, 150, 12);
     below(c, r, 'in the ink', 74, (s) => {
@@ -127,7 +127,7 @@ const iceCaves = {
     c.fill();
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#7fc0e6');
+    rect(c, r.x0, 0, wide(r), 900, '#7fc0e6');
     rect(c, r.x0, 0, wide(r), 50, '#aee0f7');
     cells(r.x0, r.x1, 190, (x, i) => {
       line(c, [x + 20, 50, x + 62, 24, x + 54, 10], '#dff4ff', 3.4);
@@ -193,7 +193,7 @@ const desertPyramid = {
     for (const [x, color, band, s] of [[-656, '#c8703f', '#2f8f8a', 1], [-600, '#e0a050', '#8f3b2e', 0.76], [640, '#c8703f', '#2f8f8a', 1.05], [-1050, '#e0a050', '#2f8f8a', 1.1], [1060, '#c8703f', '#8f3b2e', 1]]) stand(c, r, x, 50, () => drawClayJar(c, color, band), 0, s);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#d9a862');
+    rect(c, r.x0, 0, wide(r), 900, '#d9a862');
     rect(c, r.x0, 0, wide(r), 54, '#f2d08e');
     waves(c, r, 20, '#dcb26a', 3.6, 130, 7);
     waves(c, r, 38, '#dcb26a', 3.6, 170, 8);
@@ -277,7 +277,7 @@ const theSift = {
     for (const [x, h, color] of [[-1040, 190, '#ff8fa8'], [-980, 140, '#ffb89a'], [-440, 170, '#ffb89a'], [-395, 120, '#ff8fa8'], [430, 180, '#ff8fa8'], [820, 200, '#ffb89a'], [880, 142, '#ff8fa8'], [1050, 170, '#ffb89a']]) stand(c, r, x, 60, () => drawFeatherReed(c, h, color, swing(r, 1.2 + h * 0.002, 12)));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#d9a678');
+    rect(c, r.x0, 0, wide(r), 900, '#d9a678');
     for (const [y, color] of [[0, '#ffe3bd'], [44, '#f2c79c'], [104, '#e0ac80'], [176, '#cc9468']]) {
       rect(c, r.x0, y, wide(r), 80, color);
       if (y) waves(c, r, y, color, 16, 150, 12);
@@ -352,7 +352,7 @@ const videoStudio = {
     });
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#5a3a6c');
+    rect(c, r.x0, 0, wide(r), 900, '#5a3a6c');
     rect(c, r.x0, 0, wide(r), 48, '#b04a68');
     cells(r.x0, r.x1, 92, (x) => {
       poly(c, [x + 46, 10, x + 66, 25, x + 46, 40, x + 26, 25], '#c8607c');
@@ -424,7 +424,7 @@ const browserCache = {
     stand(c, r, 690, 100, () => drawTrolley(c));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#3f5488');
+    rect(c, r.x0, 0, wide(r), 900, '#3f5488');
     rect(c, r.x0, 0, wide(r), 46, '#c8526a');
     for (const [x, , , , gap] of DOORS) if (r.sees(x, 160)) at(c, x, 0, () => drawDoorLight(c, gap));
     cells(r.x0, r.x1, 78, (x) => shape(c, `M${x + 10} 30 q29 -26 58 0`, null, 4, '#ffb89a'));
@@ -498,7 +498,7 @@ const musicPlayer = {
     stand(c, r, 950, 80, () => drawCassette(c, '#6fe0e8'));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#5a3a8c');
+    rect(c, r.x0, 0, wide(r), 900, '#5a3a8c');
     cells(r.x0, r.x1, 52, (x) => rect(c, x + 1, 0, 50, 58, '#fffdf6', 3.4, INK, 5));
     cells(r.x0, r.x1, 52, (x, i) => {
       if ([0, 1, 3, 4, 5].includes(((i % 7) + 7) % 7)) rect(c, x + 37, 0, 30, 33, '#3a2a5c', 3, INK, 4);
@@ -544,7 +544,7 @@ const slides = {
     }, -404 + (x % 3) * 9, 1, ((x % 5) - 2) * 0.03);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#9a86a8');
+    rect(c, r.x0, 0, wide(r), 900, '#9a86a8');
     cells(r.x0, r.x1, 120, (x, i) => {
       rect(c, x + 1, 2, 118, 48, i % 2 ? '#b9a6c4' : '#c9b8d2', 3, INK, 4);
       for (let k = 0; k < 3; k++) line(c, [x + 18 + k * 34, 17 + (k % 2) * 14, x + 32 + k * 34, 17 + (k % 2) * 14], '#a08cae', 4);
@@ -602,7 +602,7 @@ const rocketGates = {
     for (const [x, turn] of [[-560, -1.1], [180, -2.1]]) stand(c, r, x, 260, () => drawFloodlight(c, turn + swing(r, 0.5, 0.22)));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#6a5484');
+    rect(c, r.x0, 0, wide(r), 900, '#6a5484');
     rect(c, r.x0, 0, wide(r), 50, '#a890b4');
     cells(r.x0, r.x1, 56, (x) => poly(c, [x, 24, x + 26, 24, x + 14, 44, x - 12, 44], '#ffc62e'), 20);
     for (const y of [22, 45]) line(c, [r.x0, y, r.x1, y], INK, 3);
@@ -652,7 +652,7 @@ const rocketCorp = {
     stand(c, r, 930, 50, () => drawOrangeBox(c, 52), -30);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#8fa0b8');
+    rect(c, r.x0, 0, wide(r), 900, '#8fa0b8');
     cells(r.x0, r.x1, 130, (x, i) => {
       rect(c, x + 1, 2, 128, 44, i % 2 ? '#f6f9fd' : '#e6ecf5', 3, INK, 3);
       line(c, [x + 18, 14, x + 62, 12], '#ffffff', 5);
@@ -714,7 +714,7 @@ const zeroDay = {
   },
   ground(c, r) {
     // A cutting mat, with a ruler at its edge
-    rect(c, r.x0, 0, wide(r), 420, '#226a5e');
+    rect(c, r.x0, 0, wide(r), 900, '#226a5e');
     rect(c, r.x0, 0, wide(r), 30, '#ffe2a0', 3);
     cells(r.x0, r.x1, 12, (x, i) => line(c, [x, 2, x, i % 10 === 0 ? 20 : i % 5 === 0 ? 14 : 9], '#6a4a1e', i % 10 === 0 ? 3 : 2));
     cells(r.x0, r.x1, 120, (x, i) => word(c, String(Math.abs(i)), x + 9, 20, plain(12), '#6a4a1e'));

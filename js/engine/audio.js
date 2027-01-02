@@ -417,10 +417,19 @@ class SoundEngine {
     }
     return this.enabled;
   }
+  /** After a call or a lock Safari says 'interrupted' where others say 'suspended'. */
   resume() {
-    if (this.ctx?.state === 'suspended') {
-      try { this.ctx.resume(); } catch (e) {}
-    }
+    if (!this.ctx || this.asleep || this.ctx.state === 'running' || this.ctx.state === 'closed') return;
+    try { this.ctx.resume()?.catch?.(() => {}); } catch (e) {}
+  }
+  /** In the background: no sound, and no work for it. */
+  sleep() {
+    this.asleep = true;
+    try { this.ctx?.suspend?.()?.catch?.(() => {}); } catch (e) {}
+  }
+  wake() {
+    this.asleep = false;
+    this.resume();
   }
 
   /** How long the arena rings, in seconds: a desk is dry, a cave is long. */
@@ -562,7 +571,7 @@ class SoundEngine {
     this.bgmTempo = this.actBaseTempo + Math.floor(this.intensity * 18);
   }
   playBGMStep(step, when = null) {
-    if (!this.enabled || !this.ctx || this.ctx.state === 'suspended') return;
+    if (!this.enabled || !this.ctx || this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') return;
     const t = Number.isFinite(when) ? when : this.ctx.currentTime;
     if (this.whiteVoidMode) {
       if (step % 8 === 0) this.synthesizeDrum('kick', t, 0.3);

@@ -3,7 +3,7 @@
 // rooms of the stages (rooms_a.js): a wall, the things in front of it, and the ground.
 import { INK, at, cells, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
 import { TOP, comic, drawPottedPlant, plain, shine } from './room_props_a.js?v=1.1';
-import { below, floorLine, stand } from './rooms_a.js?v=1.1';
+import { below, floorLine, stand } from './rooms_a.js?v=1.2';
 import { drawLogo } from './stage_logos.js?v=1.8';
 import { drawFramed } from './last_frame.js?v=1.3';
 import { trophyRecord } from './trophies.js?v=1.3';

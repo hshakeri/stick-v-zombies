@@ -295,7 +295,7 @@ export class MusicDirector {
   // --------------------------------------------------------------------------
   playStep(step, when, coreStep) {
     const a = this.audio;
-    if (!a.enabled || !a.ctx || a.ctx.state === 'suspended') return;
+    if (!a.enabled || !a.ctx || a.ctx.state === 'suspended' || a.ctx.state === 'interrupted') return;
     if (a.whiteVoidMode) {
       coreStep(step, when);
       return;

@@ -162,9 +162,13 @@ test('display typography is self-contained: embedded subset plus safe fallbacks'
 });
 
 test('mobile safe-area calc operators keep required CSS whitespace', () => {
-  const css = readFileSync(fileURLToPath(new URL('../css/style.css', import.meta.url)), 'utf8');
-  assert.doesNotMatch(css, /calc\([^)]*\dpx[+-]env\(/);
-  assert.equal(css.match(/\d+px \+ env\(/g)?.length, 7);
+  let uses = 0;
+  for (const name of ['style', 'touch', 'phone', 'menus', 'options', 'route', 'two']) {
+    const css = readFileSync(fileURLToPath(new URL(`../css/${name}.css`, import.meta.url)), 'utf8');
+    assert.doesNotMatch(css, /px[+-]env\(|env\([^)]*\)[+-]\d/, name);
+    uses += css.match(/env\(safe-area-inset/g)?.length || 0;
+  }
+  assert.ok(uses >= 20, `${uses} places keep clear of notches and home bars`);
 });
 
 function createCanvasContextMock() {

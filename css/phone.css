@@ -13,20 +13,9 @@
     grid-template-rows: 46px auto;
     gap: 6px 8px;
   }
-  /* Health and Awakening: the words stand on the bars. */
-  .hud-player-stats { gap: 4px; padding: 5px 6px; height: 46px; justify-content: center; }
-  .bar-container { position: relative; display: block; }
-  .bar-label {
-    position: absolute; inset: 0; z-index: 1; padding: 0 7px; align-items: center; gap: 5px;
-    font-size: 10px; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap;
-  }
-  .hp-bar-bg { height: 17px; }
-  .super-bar-bg { height: 13px; }
-  .bar-container:nth-of-type(n+3) .bar-label { font-size: 8.5px; }
-  .hud-score-box { gap: 1px; padding: 4px 8px; height: 46px; justify-content: center; }
   /* The row under the stage name comes up between them. */
   .hud-center { display: contents; }
-  .hud-center > .wave-badge { grid-area: wave; justify-self: start; align-self: start; flex: none; max-width: calc(100% - 262px); }
+  .hud-center > .wave-badge { grid-area: wave; justify-self: start; align-self: start; flex: none; max-width: calc(100% - 336px); }
   .hud-center > #rule-chip, .hud-center > #first-lesson, .hud-center > #boss-health-box { grid-area: mid; justify-self: center; align-self: start; max-width: 100%; }
   .hud-center > #boss-health-box { width: 100%; max-width: 420px; }
   #rule-chip { padding: 4px 10px 5px; line-height: 1.2; }
@@ -57,3 +46,104 @@
   .wave-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .boss-health-container { flex: 0 1 auto; }
 }
+/* Every phone: health and awakening with the words on the bars. */
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px),
+  (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  /* Health and Awakening: the words stand on the bars. */
+  .hud-player-stats { gap: 4px; padding: 5px 6px; height: 46px; justify-content: center; }
+  .bar-container { position: relative; display: block; }
+  .bar-label {
+    position: absolute; inset: 0; z-index: 1; padding: 0 7px; align-items: center; gap: 5px;
+    font-size: 10px; letter-spacing: .3px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap;
+  }
+  .hp-bar-bg { height: 17px; }
+  .super-bar-bg { height: 13px; }
+  .bar-container:nth-of-type(n+3) .bar-label { font-size: 8.5px; }
+  .hud-score-box { gap: 1px; padding: 4px 8px; height: 46px; justify-content: center; }
+}
+/* Narrow and held sideways: the squad needs the row, so the stage keeps its number only. */
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) {
+  .hud-center { width: calc(100% - 332px); max-width: none; }
+}
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) and (min-width: 501px) and (max-width: 760px) {
+  #hud-stage-name { display: none; }
+  .hud-center > .wave-badge { max-width: calc(100% - 330px); flex-wrap: nowrap; }
+}
+/* Upright phones: health, score, upgrades and pause in one row, then the stage, then its rule. */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  #game-container { --hud-top: max(10px, env(safe-area-inset-top)); }
+  #hud-overlay { padding-top: var(--hud-top); padding-inline: 10px; }
+  .hud-top { grid-template-columns: minmax(0, 1fr) auto 100px; grid-template-areas: "player score menu" "wave wave wave"; grid-template-rows: 46px auto; gap: 7px 6px; }
+  .player-identity { display: none; }
+  .score-display { font-size: 14px; }
+  .wave-badge { flex-wrap: nowrap; }
+  #hud-stage-name.read { display: none; }
+  .touch-utility-controls { top: var(--hud-top); right: 10px; gap: 6px; }
+  #mission-strip { top: calc(var(--hud-top) + 92px); }
+  #game-container:has(#mission-strip.active) :is(#rule-chip, #first-lesson) { visibility: hidden; }
+  .hud-combo-container { top: calc(var(--hud-top) + 140px); transform-origin: left top; transform: scale(.8); }
+  .hud-combo-container.active { transform: scale(.8); }
+  [data-two] #hud-p2 { top: calc(var(--hud-top) + 92px); right: 10px; width: 150px; }
+}
+/* Tablets: read from further away than a phone, touched with the same fingers. */
+@media (hover: none) and (pointer: coarse) and (min-width: 601px) and (min-height: 600px) {
+  #game-container { --hud-top: max(14px, calc(env(safe-area-inset-top) + 4px)); }
+  #hud-overlay { padding-top: var(--hud-top); }
+  .hud-top { zoom: 1.18; padding-right: 108px; }
+  .wave-badge { flex-wrap: nowrap; max-width: 100%; }
+  .wave-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .zombies-left-text { flex: none; }
+  #hud-stage-name.read { display: none; }
+  .player-identity { display: none; }
+  #game-container:has(#mission-strip.active) :is(#rule-chip, #first-lesson) { visibility: hidden; }
+  .touch-utility-controls { top: var(--hud-top); gap: 10px; right: max(14px, env(safe-area-inset-right)); }
+  .touch-utility-btn { width: 54px; height: 54px; }
+  .touch-utility-btn .vbtn-sign { width: 28px; height: 28px; }
+  #mission-strip { top: calc(var(--hud-top) + 62px); width: min(620px, calc(100vw - 60px)); }
+  #mission-strip .mission-strip-lesson { font-size: 16px; }
+  #mission-strip strong { font-size: 18px; }
+  #rule-chip { font-size: 15px; }
+  .combo-hits { font-size: 40px; }
+  [data-two='coop'] #hud-p2 { top: calc(var(--hud-top) + 76px); right: 14px; zoom: 1.18; }
+}
+@media (hover: none) and (pointer: coarse) and (min-width: 601px) and (min-height: 600px) and (orientation: portrait) {
+  .hud-bottom { bottom: var(--squad-up, 360px); left: 0; right: 0; }
+  #mission-strip { top: calc(var(--hud-top) + 160px); }
+}
+/* A small tablet or an unfolded phone, sideways */
+@media (hover: none) and (pointer: coarse) and (min-width: 601px) and (min-height: 600px) and (orientation: landscape) {
+  [data-squad='small'] .ally-slot, [data-squad='top'] .ally-slot { width: 38px; height: 38px; font-size: 14px; }
+  [data-squad='small'] .hud-allies, [data-squad='top'] .hud-allies { gap: 6px; padding: 5px 8px; }
+  [data-squad='top'] .hud-bottom { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: auto; top: calc(var(--hud-top) + 120px); transition: transform .2s; }
+  [data-squad='top'] #game-container:has(#mission-strip.active) .hud-bottom { transform: translateY(92px); }
+}
+@media (hover: none) and (pointer: coarse) and (min-width: 601px) and (max-width: 1200px) and (min-height: 600px) and (orientation: landscape) {
+  #hud-stage-name { display: none; }
+  #mission-strip { top: calc(var(--hud-top) + 96px); }
+}
+/* The menus on a tablet are larger too; the two drawings beside the title keep their place. */
+@media (hover: none) and (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
+  #title-screen > .title-actions, .menu-page > .menu-paper, .modal-overlay > .modal-box, #route-map, #two-players { zoom: 1.16; }
+  #route-map, #two-players { max-width: calc(95vw / 1.16); }
+  #title-screen .title-art { zoom: .82; }
+}
+@media (hover: none) and (pointer: coarse) and (min-width: 1000px) and (min-height: 900px) {
+  #title-screen > .title-actions, .menu-page > .menu-paper, .modal-overlay > .modal-box, #route-map, #two-players { zoom: 1.34; }
+  #route-map, #two-players { max-width: calc(95vw / 1.34); }
+  #title-screen .title-art { zoom: .78; }
+}
+/* A finger on every link, and nothing over the edge. */
+@media (hover: none) and (pointer: coarse) {
+  #title-screen .menu-tools { flex-wrap: wrap; gap: 2px 8px; }
+  #title-screen .menu-tools .menu-link { white-space: nowrap; min-height: 44px; }
+  #route-map #map-chapters button { min-height: 36px; }
+  .perk-choice-key, .keys-only { display: none; }
+}
+@media (hover: none) and (pointer: coarse) and (max-width: 400px) {
+  #title-screen .menu-tools .menu-link { padding-inline: 7px; font-size: 14px; gap: 6px; }
+  .two-who { grid-template-columns: 38px 48px 1fr 38px; gap: 7px; }
+  .two-who canvas { width: 48px; height: 48px; }
+  .two-who b { font-size: 16px; }
+  .two-who small { min-height: 0; }
+}
+@media (max-width: 360px) { .settings-touch-row { grid-template-columns: 1fr; gap: 4px; margin: 8px 0; } }

@@ -1,6 +1,5 @@
 /* The pencil on the block button, on the pages it turns up on (3d/js/pencil.js). */
 .skill-slot.pencil-on { border-color: #ff9d2e; }
-.virtual-btn.pencil-on { border-color: #ff9d2e; position: relative; }
 .skill-slot.pencil-on::before, .virtual-btn.pencil-on::before {
   content: '';
   position: absolute;

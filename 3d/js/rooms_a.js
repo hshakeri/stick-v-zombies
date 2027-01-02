@@ -49,7 +49,7 @@ const desktop = {
     stand(c, r, 1000, 60, () => drawNote(c, '#b9f0a4', 'NO', 'ZOMBIES'), -226, 1, 0.05);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#24476e');
+    rect(c, r.x0, 0, wide(r), 900, '#24476e');
     rect(c, r.x0, 0, wide(r), 52, '#3f7fb5');
     rect(c, r.x0, 0, wide(r), 6, '#a9dcff');
     cells(r.x0, r.x1, 230, (x, i) => {
@@ -92,7 +92,7 @@ const animate = {
     }
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#5a4a6e');
+    rect(c, r.x0, 0, wide(r), 900, '#5a4a6e');
     rect(c, r.x0, 0, wide(r), 30, '#fff8e6');
     cells(r.x0, r.x1, 22, (x, i) => {
       line(c, [x, 0, x, i % 5 ? 9 : 17], '#7a6a8c', i % 5 ? 2 : 3);
@@ -153,7 +153,7 @@ const downloads = {
     }));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#1f4a54');
+    rect(c, r.x0, 0, wide(r), 900, '#1f4a54');
     rect(c, r.x0, 0, wide(r), 26, '#4d5a72');
     const run = r.calm ? 0 : (r.t * 40) % 60;
     cells(r.x0, r.x1, 60, (x) => poly(c, [x + run, 3, x + 16 + run, 3, x + 30 + run, 13, x + 16 + run, 23, x + run, 23, x + 14 + run, 13], '#7fdca0'), 60);
@@ -192,7 +192,7 @@ const firewall = {
     for (const x of [-900, -450, 0, 450, 900]) stand(c, r, x, 170, () => drawFurnace(c, r.calm ? 0 : r.t, x));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#5a3440');
+    rect(c, r.x0, 0, wide(r), 900, '#5a3440');
     cells(r.x0, r.x1, 128, (x, i) => {
       rect(c, x + 2, 3, 124, 34, i % 2 ? '#a9b0c0' : '#959db0', 3, INK, 4);
       if (i % 3 === 0) for (let k = 0; k < 6; k++) rect(c, x + 18 + k * 16, 10, 8, 20, '#3a2430', 0, INK, 3);
@@ -236,7 +236,7 @@ const blueScreen = {
     stand(c, r, 560, 270, () => drawPlug(c), -22);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#14309a');
+    rect(c, r.x0, 0, wide(r), 900, '#14309a');
     cells(r.x0, r.x1, 150, (x, i) => {
       poly(c, [x + 3, 3, x + 146, 3, x + 138 + (i & 1) * 8, 34, x + 74, 40, x + 6 + (Math.abs(i) % 3) * 5, 32], i & 1 ? '#e8f1ff' : '#cfe2ff', 3);
       if (i % 3 === 0) line(c, [x + 40, 4, x + 58, 18, x + 48, 34], '#8fb4f2', 3);
@@ -278,7 +278,7 @@ const recycle = {
     stand(c, r, 110, 60, () => drawFloppy(c), -34, 1, 0.16);
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#6fae95');
+    rect(c, r.x0, 0, wide(r), 900, '#6fae95');
     for (let k = 3; k >= 0; k--) {
       cells(r.x0, r.x1, 62, (x, i) => {
         const n = (((i + k) % 3) + 3) % 3;
@@ -378,7 +378,7 @@ const terminal = {
     stand(c, r, 0, 240, () => drawBigScreen(c));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#123b31');
+    rect(c, r.x0, 0, wide(r), 900, '#123b31');
     cells(r.x0, r.x1, 66, (x, i) => {
       const n = ((i % 26) + 26) % 26;
       rect(c, x + 3, 3, 60, 48, '#c9bd93', 3, INK, 8);
@@ -427,7 +427,7 @@ const virabot = {
     stand(c, r, 420, 80, () => drawFlasks(c, t));
   },
   ground(c, r) {
-    rect(c, r.x0, 0, wide(r), 420, '#6a3a68');
+    rect(c, r.x0, 0, wide(r), 900, '#6a3a68');
     cells(r.x0, r.x1, 84, (x, i) => {
       rect(c, x + 2, 3, 80, 34, i & 1 ? '#fbe9f3' : '#e7bfdb', 3, INK, 4);
     });

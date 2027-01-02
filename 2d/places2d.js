@@ -11,9 +11,9 @@ import {
 } from '../3d/js/place_props.js?v=1.3';
 import { haze } from '../3d/js/room_props_a.js?v=1.1';
 import { drawFace } from '../3d/js/room_props_b.js?v=1.2';
-import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.1';
+import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.2';
 import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.3';
-import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.3';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.4';
 import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.1';
 
 const TAU = Math.PI * 2;
@@ -61,7 +61,7 @@ function vault(c, r) {
   if (r.sees(360, 70)) at(c, 360, 0, () => drawCagedEraser(c, r.t));
   if (r.sees(800, 90)) at(c, 800, 0, drawBoxes);
 
-  rect(c, r.x0, 0, r.x1 - r.x0, 420, '#1b2934');
+  rect(c, r.x0, 0, r.x1 - r.x0, 900, '#1b2934');
   cells(r.x0, r.x1, 88, (x) => rect(c, x, 0, 84, 20, '#2f4353', 2, '#1b2934'));
   rect(c, r.x0, 20, r.x1 - r.x0, 4, '#162430');
   rect(c, r.x0, -3, r.x1 - r.x0, 5, '#c79a3d');
@@ -214,7 +214,7 @@ function city(c, r) {
   if (r.sees(740, 40)) at(c, 740, 0, () => drawHushSign(c, 'PSST'));
 
   cells(r.x0, r.x1, 930, (x) => stamp(c, 'quilt street', x, 0, 930, 124, 1.5, quiltStreet));
-  rect(c, r.x0, 124, r.x1 - r.x0, 320, '#0f2c3d');
+  rect(c, r.x0, 124, r.x1 - r.x0, 800, '#0f2c3d');
   cells(r.x0, r.x1, STAR_GAP, (x, i) => {
     const lit = placeLife.star(i);
     if (lit > 0.03) glow(c, x + 31, 31, 58, '#5ff0ff', lit * 0.9);
@@ -265,7 +265,7 @@ function garden(c, r) {
   }
   at(c, 0, 0, () => drawClockArch(c, r.calm ? 0 : r.t));
 
-  rect(c, r.x0, 0, r.x1 - r.x0, 420, '#4b3a30');
+  rect(c, r.x0, 0, r.x1 - r.x0, 900, '#4b3a30');
   c.beginPath();
   c.moveTo(r.x0 - 80, 0);
   c.lineTo(r.x1 + 80, 0);
@@ -338,7 +338,7 @@ function halfDrawn(c, r) {
       if (r.sees(x, 110)) at(c, x + (r.calm ? 0 : Math.sin(r.t * 0.3 + i) * 14), y, () => drawPaperCloud(c, '#cfe8f6'), s);
     }
     villageThings(c, r, true);
-    rect(c, r.x0, 0, r.x1 - r.x0, 420, '#7fcf5a');
+    rect(c, r.x0, 0, r.x1 - r.x0, 900, '#7fcf5a');
     c.beginPath();
     c.moveTo(r.x0 - 30, 0);
     cells(r.x0, r.x1, 22, (x, i) => {
@@ -443,7 +443,7 @@ function spill(c, r) {
     if (((i % 5) + 5) % 5 !== 2 && ((i % 13) + 13) % 13 !== 6) return;
     for (let a = 0; a < 15; a++) rect(c, x + 2 + (a % 5) * 13, 16 + Math.floor(a / 5) * 13, 13, 13, a % 2 ? '#8d83b8' : '#6b6196');
   });
-  rect(c, r.x0, 60, r.x1 - r.x0, 360, '#241a4c');
+  rect(c, r.x0, 60, r.x1 - r.x0, 840, '#241a4c');
   rect(c, r.x0, -3, r.x1 - r.x0, 5, '#ff9df2');
 }
 
