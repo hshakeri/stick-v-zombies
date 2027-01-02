@@ -25,11 +25,11 @@ import {
   listenToMusic,
   mountVibrationToggle,
   stepKick
-} from '../3d/js/combat_juice.js?v=3.6';
+} from '../3d/js/combat_juice.js?v=3.7';
 import { MusicDirector } from '../3d/js/music_director.js?v=1.7';
-import { audio } from '../js/engine/audio.js?v=12.4';
-import { Camera } from '../js/engine/camera.js?v=12.4';
-import { particles } from '../js/engine/particles.js?v=12.4';
+import { audio } from '../js/engine/audio.js?v=12.5';
+import { Camera } from '../js/engine/camera.js?v=12.5';
+import { particles } from '../js/engine/particles.js?v=12.5';
 import { drawFootwork, floorSound, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.6';
 import { fakeContext } from './support/fake-audio.mjs';
 

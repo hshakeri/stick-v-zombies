@@ -1,21 +1,23 @@
 // Every stage in 2D: the rooms (3d/js/rooms_a.js, rooms_b.js, rooms_c.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
-import { FILE_ICONS, drawIcon } from '../3d/js/icons.js?v=1.0';
+import { FILE_ICONS, drawIcon } from '../3d/js/icons.js?v=1.1';
+import { drawHouseSign } from '../3d/js/house_signs.js?v=1.0';
+import { missionNote } from '../3d/js/mission_note.js?v=1.0';
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
 import { drawStar } from '../3d/js/place_tiles.js?v=1.4';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=2.1';
-import {
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=2.2';
+import { drawNoticeWindow,
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
   drawPaperRolls, drawPaperSun, drawPile, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
-} from '../3d/js/place_props.js?v=1.3';
-import { haze } from '../3d/js/room_props_a.js?v=1.1';
-import { drawFace } from '../3d/js/room_props_b.js?v=1.4';
-import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.3';
-import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.5';
-import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.6';
-import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.3';
+} from '../3d/js/place_props.js?v=1.4';
+import { haze } from '../3d/js/room_props_a.js?v=1.2';
+import { drawFace } from '../3d/js/room_props_b.js?v=1.5';
+import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.4';
+import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.6';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.7';
+import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.4';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -464,39 +466,34 @@ const roomPlaces = Object.fromEntries(Object.entries(ROOMS).map(([theme, room]) 
 }]));
 const PLACES = Object.freeze({
   ...roomPlaces,
-  drawing_vault: { draw: vault, solid: true, sky: [0, '#111b27', 1, '#1d2d3a'], sign: 'ARCHIVE://THE_DRAWING_VAULT — NOTHING IS EVER REALLY DELETED', ink: '#8dffb5' },
-  back_cover: { draw: cover, solid: true, sky: [0, '#150b24', 0.6, '#2a1540', 1, '#3a1d4c'], sign: 'BOOK://THE_BACK_COVER — THERE ARE NO MORE PAGES', ink: '#f0c65a' },
-  updraft: { draw: updraft, sky: [0, '#5fb4e8', 0.55, '#a9dcf2', 1, '#fbe3c0'], sign: 'SKY://THE_UPDRAFT — PLEASE MIND THE STRINGS', ink: '#1f5a80' },
-  hushabye_city: { draw: city, sky: [0, '#070d20', 0.7, '#122a44', 1, '#17384f'], sign: 'CITY://HUSHABYE — QUIET HOURS: ALL OF THEM', ink: '#8fe3ee' },
-  thyme_garden: { draw: garden, sky: [0, '#2f3f3c', 0.55, '#5c7362', 1, '#a9a878'], sign: 'GARDEN://THYME — KEEP AN EYE ON THE CLOCK', ink: '#ffe9bd' },
-  pencil_village: { draw: halfDrawn, solid: true, sky: [0, '#8fd3f5', 0.6, '#d6eefa', 1, '#fff6e0'], sign: 'PAGE://HALF_DRAWN_VILLAGE — WET INK, MIND THE EDGE', ink: '#1f5a80' },
-  spillover: { draw: spill, sky: [0, '#150b38', 0.6, '#2b1560', 1, '#3b1a6e'], sign: 'SCREEN://THE_SPILLOVER — X: 9,999,999 + 1', ink: '#ff9df2' }
+  drawing_vault: { draw: vault, solid: true, sky: [0, '#111b27', 1, '#1d2d3a'] },
+  back_cover: { draw: cover, solid: true, sky: [0, '#150b24', 0.6, '#2a1540', 1, '#3a1d4c'] },
+  updraft: { draw: updraft, sky: [0, '#5fb4e8', 0.55, '#a9dcf2', 1, '#fbe3c0'] },
+  hushabye_city: { draw: city, sky: [0, '#070d20', 0.7, '#122a44', 1, '#17384f'] },
+  thyme_garden: { draw: garden, sky: [0, '#2f3f3c', 0.55, '#5c7362', 1, '#a9a878'] },
+  pencil_village: { draw: halfDrawn, solid: true, sky: [0, '#8fd3f5', 0.6, '#d6eefa', 1, '#fff6e0'] },
+  spillover: { draw: spill, sky: [0, '#150b38', 0.6, '#2b1560', 1, '#3b1a6e'] }
 });
 export const isPlace = (theme) => Object.hasOwn(PLACES, theme);
 const NO_POOLS = Object.freeze([]);
 const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, gaps: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
 
 let lastPlace = null;
-/** The mission, on a note pinned to the far wall: chapter, what to do, whom to beat, and the next trace. */
-function missionNote(c, stages, maxX, minY) {
-  const { mission, bossLabel, clue, act } = stages.campaignBeat;
-  const lines = [bossLabel && ['target', bossLabel], clue && ['eye', clue]].filter(Boolean);
-  const wide = Math.max(170, mission.length * 11.4 + 30, ...lines.map(([, text]) => text.length * 7.5 + 62));
-  const high = 58 + lines.length * 23;
-  const x = maxX - 34 - wide;
-  if (x > room.x1 || maxX < room.x0) return;
-  const y = minY + 262;
+let pinned = null;
+let pinnedBeat = null;
+/** The mission, on a note pinned to the far wall (mission_note.js). */
+function pinNote(c, stages, maxX, minY) {
+  if (stages.campaignBeat !== pinnedBeat) {
+    pinnedBeat = stages.campaignBeat;
+    pinned = missionNote(stages);
+  }
+  const x = maxX - 34 - (pinned?.w || 0);
+  if (!pinned || x > room.x1 || maxX < room.x0) return;
   c.save();
   c.lineJoin = c.lineCap = 'round';
-  rect(c, x + 4, y + 5, wide, high, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
-  rect(c, x, y, wide, high, '#fffaf0', 2.6, INK, 8);
-  disc(c, x + wide / 2, y, 6, '#ff5d5d', 2.4);
-  word(c, String(stages.route?.chapterName || act || ''), x + 15, y + 19, "bold 11px 'Trebuchet MS', sans-serif", '#8d7f9e', 'left');
-  word(c, mission, x + 15, y + 39, "400 15px 'Bungee', Impact, sans-serif", INK, 'left');
-  lines.forEach(([icon, text], i) => {
-    drawIcon(c, icon, x + 25, y + 63 + i * 23, 19);
-    word(c, text, x + 41, y + 63.5 + i * 23, "bold 12px 'Trebuchet MS', sans-serif", i || !bossLabel ? '#4b4563' : '#c0303f', 'left');
-  });
+  c.translate(x, minY + 262);
+  rect(c, 4, 5, pinned.w, pinned.h, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
+  pinned.draw(c);
   c.restore();
 }
 /** Draws the room of one of our own places. False for every other theme. */
@@ -520,14 +517,9 @@ export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   room.gaps = stages.gaps || NO_POOLS;
   if (room.x1 > room.x0) place.draw(c, room);
   c.restore();
-  if (stages.campaignBeat) missionNote(c, stages, maxX, minY);
-  c.save();
-  c.textAlign = 'left';
-  c.textBaseline = 'alphabetic';
-  c.fillStyle = place.ink;
-  c.font = 'bold 14px monospace';
-  c.fillText(typeof place.sign === 'function' ? place.sign(room) : place.sign, minX + 60, minY + 58);
-  c.restore();
+  pinNote(c, stages, maxX, minY);
+  const { x: doorX, y: doorY } = stages.entranceDoor;
+  if (room.sees(doorX + 130, 90)) drawHouseSign(c, stages.theme, doorX, groundY + (doorY || 0));
   return true;
 }
 
@@ -572,13 +564,8 @@ export function drawPlacePopups2D(c, theme, popups) {
   c.save();
   c.lineJoin = 'round';
   for (const { x, y, width: w, height: h, title, msg } of popups) {
-    const x0 = x - w / 2;
-    const y0 = y - h / 2;
-    rect(c, x0 + 4, y0 + 5, w, h, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
-    rect(c, x0, y0, w, h, '#fffaf0', 3, INK, 7);
-    rect(c, x0, y0, w, 19, '#ff6b6b', 3, INK, 7);
-    word(c, title, x0 + 8, y0 + 10.5, 'bold 10px sans-serif', '#ffffff', 'left');
-    word(c, msg, x, y + 9, 'bold 11px sans-serif', INK);
+    rect(c, x - w / 2 + 4, y - h / 2 + 5, w, h, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
+    drawNoticeWindow(c, x - w / 2, y - h / 2, w, h, title, msg);
   }
   c.restore();
   return true;

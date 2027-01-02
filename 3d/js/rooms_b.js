@@ -1,12 +1,12 @@
 // The rooms of stages 11 to 17. See rooms_a.js.
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { TAU, TOP, plain, shine } from './room_props_a.js?v=1.1';
+import { TAU, TOP, plain, shine } from './room_props_a.js?v=1.2';
 import {
   GATE_ROOTS, GIFTS, drawBackdrop, drawBackupLadder, drawBalloon, drawBookcase, drawCamera, drawCatWindow, drawClapper, drawCloudCabinet, drawCurtain, drawDirectorsChair, drawFishbowl, drawFossil,
   drawGift, drawGlobeLamp, drawGumballs, drawHallWindow, drawLantern, drawLoopBanner, drawMushroom, drawPillar, drawPuff, drawPuppetCross, drawRoot, drawRootGate, drawScratchPost, drawSpotlight,
   drawStall, drawTabHouse, drawThrone, drawWheelHub, drawWheelRim, drawYarn
-} from './room_props_b.js?v=1.4';
-import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.3';
+} from './room_props_b.js?v=1.5';
+import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.4';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);
@@ -356,11 +356,11 @@ const luckyOrb = {
 };
 
 export const ROOMS_B = Object.freeze({
-  command_realm: { ...commandRealm, roof: true, haze: ['#efe2ff', 0.5], sky: [0, '#4b2f78', 1, '#5a3f95'], sign: 'HALL://THE_KING — STUCK ON REPEAT', ink: '#ffe27a' },
-  browser_glitch: { ...browserGlitch, haze: ['#fff0fa', 0.5], sky: [0, '#4a2f8f', 0.5, '#c25a9c', 1, '#ffb38a'], sign: 'STREET://TABS — ONE OF THEM IS REAL', ink: '#ffe9ff' },
-  cloud_cache: { ...cloudCache, haze: ['#ffffff', 0.5], sky: [0, '#8fb0f5', 0.5, '#e4c6ee', 1, '#ffe3c8'], sign: 'CLOUD://CACHE — SAVED FOUR TIMES TO BE SAFE', ink: '#3a4590' },
-  root_gateway: { ...rootGateway, roof: true, haze: ['#f6e8c4', 0.45], sky: [0, '#7a553d', 1, '#694733'], sign: 'ROOT://GATE — THIS IS AS DEEP AS IT GOES', ink: '#d9ffb8' },
-  film_set: { ...filmSet, roof: true, haze: ['#dcebf0', 0.55], sky: [0, '#35596a', 1, '#457484'], sign: 'SET://SCENE_15 — QUIET PLEASE', ink: '#fff2b0' },
-  cat_archive: { ...catArchive, roof: true, haze: ['#fff3da', 0.6], sky: [0, '#f2cf9a', 1, '#b97c4e'], sign: 'HOME://CAT — SHOES OFF', ink: '#7a4a24' },
-  lucky_orb: { ...luckyOrb, haze: ['#ffe3f2', 0.52], sky: [0, '#3d2270', 0.6, '#7a3f9c', 1, '#d670a8'], sign: 'FAIR://LUCKY — EVERY TICKET WINS SOMETHING', ink: '#ffe9a8' }
+  command_realm: { ...commandRealm, roof: true, haze: ['#efe2ff', 0.5], sky: [0, '#4b2f78', 1, '#5a3f95'] },
+  browser_glitch: { ...browserGlitch, haze: ['#fff0fa', 0.5], sky: [0, '#4a2f8f', 0.5, '#c25a9c', 1, '#ffb38a'] },
+  cloud_cache: { ...cloudCache, haze: ['#ffffff', 0.5], sky: [0, '#8fb0f5', 0.5, '#e4c6ee', 1, '#ffe3c8'] },
+  root_gateway: { ...rootGateway, roof: true, haze: ['#f6e8c4', 0.45], sky: [0, '#7a553d', 1, '#694733'] },
+  film_set: { ...filmSet, roof: true, haze: ['#dcebf0', 0.55], sky: [0, '#35596a', 1, '#457484'] },
+  cat_archive: { ...catArchive, roof: true, haze: ['#fff3da', 0.6], sky: [0, '#f2cf9a', 1, '#b97c4e'] },
+  lucky_orb: { ...luckyOrb, haze: ['#ffe3f2', 0.52], sky: [0, '#3d2270', 0.6, '#7a3f9c', 1, '#d670a8'] }
 });

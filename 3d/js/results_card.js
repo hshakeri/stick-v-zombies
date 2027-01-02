@@ -6,9 +6,9 @@
 import { INK, PAPER, path } from './door_motif.js?v=1.1';
 import { drawLogo } from './stage_logos.js?v=2.0';
 import { CHAPTERS, ROUTE, entry, stars } from './route.js?v=1.9';
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.4';
-import { drawFramed } from './last_frame.js?v=1.5';
-import { perkOf } from './daily.js?v=2.4';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.5';
+import { drawFramed } from './last_frame.js?v=1.6';
+import { perkOf } from './daily.js?v=2.5';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;

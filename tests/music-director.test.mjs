@@ -24,7 +24,7 @@ import {
   tierForHeat
 } from '../3d/js/music_director.js?v=1.7';
 import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=12.4';
+import { audio } from '../js/engine/audio.js?v=12.5';
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 

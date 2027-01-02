@@ -1,10 +1,10 @@
 // The very end: everybody waits in front of the picture, they talk, somebody says "smile",
 // and the last frame is complete. Once; later visits find it on the wall, and a short hello.
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { save } from '../../js/systems/save.js?v=12.4';
-import { speech3d } from './speech3d.js?v=13.5';
-import { trophyRecord } from './trophies.js?v=1.5';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { save } from '../../js/systems/save.js?v=12.5';
+import { speech3d } from './speech3d.js?v=13.6';
+import { trophyRecord } from './trophies.js?v=1.6';
 
 export const LAST_STAGE = 34;
 const NEAR = 190;      // px from the middle: then they start to talk

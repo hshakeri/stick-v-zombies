@@ -1,6 +1,6 @@
 // The Titan (stage 5): the blue screen that got up and walked. What he does right now, as
 // the few numbers both editions draw him from (2d/cast2d.js, cast_rigs3d.js), and his face.
-import { LAST_BREATH } from './boss_acts.js?v=2.5';
+import { LAST_BREATH } from './boss_acts.js?v=2.6';
 import { INK, disc, line, poly, rect } from './pen.js?v=1.1';
 
 const out = { t: 0, walk: 0, raise: 0, slam: 0, crouch: 0, rise: 0, fall: 0, load: 0, act: 0, shout: 0, off: 0, dark: 0, dizzy: false, facing: 1, hurt: false, cold: false };

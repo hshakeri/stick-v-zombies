@@ -74,10 +74,10 @@ if (typeof globalThis.window === 'undefined') {
 }
 
 const THREE = await import('../3d/lib/three.module.min.js');
-const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=14.9');
-const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.8');
+const { Arena3DBuilder, WORLD_TO_3D } = await import('../3d/js/arena3d.js?v=15.0');
+const { extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.9');
 const { PLAYER_CLAMP_Z } = await import('../3d/js/physics3d.js?v=11.3');
-const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=3.5');
+const { SIFT_TIDES, SIFT_TIDE_LENGTH, getSiftTide } = await import('../3d/js/stage_toy_fx.js?v=3.6');
 
 // The arena is split across arena3d.js and its parts; read them as one source.
 const ARENA_SRC = ['arena3d.js', 'arena3d_shared.js']
@@ -570,23 +570,24 @@ test('Sift 3D tides: ichor glow, drifting notes and the bell follow the tide wit
   assert.equal(arena.tideIchorRateScale, 1);
 });
 
-test('3D wall: it is painted once for a stage, and again only when the mission changes', () => {
+test('3D wall: it is painted once for a stage, whatever happens in it', () => {
   const { arena, stageManager: sm, load } = createArenaHarness();
   load(27);
   let painted = 0;
-  const real = arena.monitorCtx.fillText;
-  arena.monitorCtx.fillText = (text) => { painted += String(text).includes('// STAGE 27'); };
+  const real = arena.monitorCtx.fillRect;
+  arena.monitorCtx.fillRect = () => { painted++; };
   try {
     for (let i = 0; i < 3000; i++) {
       sm.stageTime = 1 + i / 30; // more than four tides
       arena.update(1 / 30);
     }
-    assert.equal(painted, 0);
     sm.isObjectiveComplete = true;
     arena.update(1 / 30);
-    assert.equal(painted, 1);
+    assert.equal(painted, 0);
+    load(28);
+    assert.ok(painted > 0);
   } finally {
-    arena.monitorCtx.fillText = real;
+    arena.monitorCtx.fillRect = real;
   }
 });
 

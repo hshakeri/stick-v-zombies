@@ -16,14 +16,14 @@
 // frame_pipeline.js calls stepWorldPlay before the projectiles move; both
 // editions call noteBurn for their pools and withArena around their explosions.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.5';
 import { dropDoor } from './doorman.js?v=1.1';
-import { laserWarmup } from './hazard_ai.js?v=3.9';
-import { pencil } from './pencil.js?v=2.6';
-import { isAttacking, isStriking, payAnswer, stopLunge } from './fight_questions.js?v=2.7';
+import { laserWarmup } from './hazard_ai.js?v=4.0';
+import { pencil } from './pencil.js?v=2.7';
+import { isAttacking, isStriking, payAnswer, stopLunge } from './fight_questions.js?v=2.8';
 
 /** Share of an enemy's full health each thing takes. */
 export const ARENA_SHARE = Object.freeze({ laser: 0.75, acid: 0.2, burst: 0.6, bomb: 1, bonk: 0.25, lava: 0.45 });

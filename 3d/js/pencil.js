@@ -22,11 +22,11 @@
 // own physics (installPencil and installWorldPlay). pencil_art.js draws it.
 // ============================================================================
 import { signSVG } from './touch_controls.js?v=1.0';
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.4';
-import { input } from '../../js/engine/input.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { stopLunge } from './fight_questions.js?v=2.7';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.5';
+import { input } from '../../js/engine/input.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { stopLunge } from './fight_questions.js?v=2.8';
 
 /** The stages the pencil turns up on, and what each one teaches. */
 export const PAGES = Object.freeze({ 3: ['wall', 'loop'], 7: ['bridge'], 18: ['spring'], 34: [] });

@@ -8,9 +8,9 @@ import { PX, TAU, arch, archway, carve, cord, cutout, fuse, halo, plate, rounded
 import {
   CARGO, OOPS_HEAPS, comic, drawAppleCore, drawBreak, drawCabinetLamps, drawCabinetPanel, drawDeskLamp, drawEasel, drawFireBell, drawFlasks, drawFloppy, drawGauges, drawMicroscope,
   drawNote, drawOldDisc, drawOops, drawParachute, drawPencilStub, drawReel, drawRunner, drawTornSheet, drawWarning, drawWindowHouse
-} from './room_props_a.js?v=1.1';
-import { drawPaperCloud } from './place_props.js?v=1.3';
-import { TOWN } from './rooms_a.js?v=1.3';
+} from './room_props_a.js?v=1.2';
+import { drawPaperCloud } from './place_props.js?v=1.4';
+import { TOWN } from './rooms_a.js?v=1.4';
 
 const FAR = -12.6;
 const NEAR = -11.7;

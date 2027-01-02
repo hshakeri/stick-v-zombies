@@ -9,16 +9,16 @@
 //
 // They stand on the core's walker and lunge like the others (fight_questions.js).
 // ============================================================================
-import { drawIcon } from './icons.js?v=1.0';
-import { canRubOut } from './room_shapes.js?v=1.6';
-import { audio } from '../../js/engine/audio.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { Zombie } from '../../js/entities/zombies.js?v=12.4';
-import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.7';
-import { kindOf } from './choices.js?v=2.5';
-import { PLAYER_MOVES } from './rule_book.js?v=2.4';
-import { pencil } from './pencil.js?v=2.6';
+import { drawIcon } from './icons.js?v=1.1';
+import { canRubOut } from './room_shapes.js?v=1.7';
+import { audio } from '../../js/engine/audio.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { Zombie } from '../../js/entities/zombies.js?v=12.5';
+import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.8';
+import { kindOf } from './choices.js?v=2.6';
+import { PLAYER_MOVES } from './rule_book.js?v=2.5';
+import { pencil } from './pencil.js?v=2.7';
 
 /** hp, speed, damage, radius, height, colour, stroke, scale, ink, score */
 export const NEW_FOES = Object.freeze({

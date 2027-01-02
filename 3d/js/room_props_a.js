@@ -3,7 +3,7 @@
 // them out for the 3D arena. Like place_props.js, but for the first half of the campaign.
 // (0, 0) is where a thing stands or hangs unless it says otherwise; up is negative.
 import { INK, at, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { drawDial } from './place_props.js?v=1.3';
+import { drawDial } from './place_props.js?v=1.4';
 
 export const TAU = Math.PI * 2;
 export const TOP = -700; // what hangs, hangs from here

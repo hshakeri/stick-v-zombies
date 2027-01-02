@@ -1,28 +1,28 @@
 import test from 'node:test';
-import { drawSecond2D } from '../3d/js/two_players.js?v=1.2';
+import { drawSecond2D } from '../3d/js/two_players.js?v=1.3';
 import { isPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
 import assert from 'node:assert/strict';
 import { createCanvasMock as blankCanvas } from './support/stub-dom.mjs';
 import { existsSync, readFileSync } from 'node:fs';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.7';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.8';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=12.4';
-import { Camera } from '../js/engine/camera.js?v=12.4';
-import { input } from '../js/engine/input.js?v=12.4';
-import { particles } from '../js/engine/particles.js?v=12.4';
-import { audio } from '../js/engine/audio.js?v=12.4';
-import { speech as speech2d } from '../js/engine/speech.js?v=12.4';
-import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.4';
-import { projectiles } from '../js/entities/projectiles.js?v=12.4';
-import { allies } from '../js/entities/allies.js?v=12.4';
-import { weapons } from '../js/entities/weapons.js?v=12.4';
-import { StageManager } from '../js/systems/stages.js?v=12.4';
-import { waves } from '../js/systems/waves.js?v=12.4';
-import { combat } from '../js/systems/combat.js?v=12.4';
-import { shop } from '../js/systems/shop.js?v=12.4';
-import { save } from '../js/systems/save.js?v=12.4';
+import { Game } from '../js/main.js?v=12.5';
+import { Camera } from '../js/engine/camera.js?v=12.5';
+import { input } from '../js/engine/input.js?v=12.5';
+import { particles } from '../js/engine/particles.js?v=12.5';
+import { audio } from '../js/engine/audio.js?v=12.5';
+import { speech as speech2d } from '../js/engine/speech.js?v=12.5';
+import { MOVE_DEFINITIONS, Player } from '../js/entities/player.js?v=12.5';
+import { projectiles } from '../js/entities/projectiles.js?v=12.5';
+import { allies } from '../js/entities/allies.js?v=12.5';
+import { weapons } from '../js/entities/weapons.js?v=12.5';
+import { StageManager } from '../js/systems/stages.js?v=12.5';
+import { waves } from '../js/systems/waves.js?v=12.5';
+import { combat } from '../js/systems/combat.js?v=12.5';
+import { shop } from '../js/systems/shop.js?v=12.5';
+import { save } from '../js/systems/save.js?v=12.5';
 
 import {
   FoldwingBoss,
@@ -37,7 +37,7 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from '../3d/js/campaign3d.js?v=14.8';
+} from '../3d/js/campaign3d.js?v=14.9';
 import {
   ChefScorchBoss,
   chefState,
@@ -45,11 +45,11 @@ import {
   resetChefWorld,
   CHEF_CURED_LINE,
   CHEF_CURED_BUBBLE
-} from '../3d/js/chef_scorch.js?v=3.9';
+} from '../3d/js/chef_scorch.js?v=4.0';
 import { clipFor } from '../3d/js/voice_fx.js?v=2.2';
 import { CAST } from '../scripts/voice-lines.mjs';
-import { ACTS } from '../3d/js/boss_acts.js?v=2.5';
-import { speech3d } from '../3d/js/speech3d.js?v=13.5';
+import { ACTS } from '../3d/js/boss_acts.js?v=2.6';
+import { speech3d } from '../3d/js/speech3d.js?v=13.6';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -59,24 +59,24 @@ import {
   drawSketchBlocksVoxel2D,
   getCreativeBlockSprite2D,
   paintBlock2D
-} from '../2d/arenas2d.js?v=14.5';
-import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=2.2';
+} from '../2d/arenas2d.js?v=14.6';
+import { drawChefShots2D, drawCuredChefs2D } from '../2d/chef2d.js?v=2.3';
 import {
   DEPTH_PARALLAX,
   Depth2DRenderer,
   getDepthProfile2D
-} from '../2d/depth2d.js?v=12.9';
+} from '../2d/depth2d.js?v=13.0';
 import {
   STAGE_OPTIONS_2D,
   install2DExpansion
-} from '../2d/expansion2d.js?v=15.9';
+} from '../2d/expansion2d.js?v=16.0';
 import {
   PURPLE_ALLY_CONFIG
-} from '../3d/js/purple_ally.js?v=13.8';
+} from '../3d/js/purple_ally.js?v=13.9';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=14.4';
+} from '../3d/js/secret_bosses.js?v=14.5';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -86,10 +86,10 @@ import {
   TROPHY_MONUMENT_BOSSES,
   computeStageRank,
   isAttackThreat
-} from '../3d/js/gameplay_features.js?v=18.5';
+} from '../3d/js/gameplay_features.js?v=18.6';
 
-import { Zombie } from '../js/entities/zombies.js?v=12.4';
-import { DarkLord } from '../js/entities/dark_lord.js?v=12.4';
+import { Zombie } from '../js/entities/zombies.js?v=12.5';
+import { DarkLord } from '../js/entities/dark_lord.js?v=12.5';
 import {
   HITSTOP_TIME_SCALE,
   BOSS_PHASE_PAUSE,
@@ -103,7 +103,7 @@ import {
   isHitFlashing,
   syncLowHpVignette,
   applyLandingSquash
-} from '../3d/js/game_feel.js?v=4.6';
+} from '../3d/js/game_feel.js?v=4.7';
 import {
   QualityGovernor,
   QUALITY_DOWN_AFTER,
@@ -128,7 +128,7 @@ import {
   endComboCamFrame2D,
   mountComboCamToggle,
   syncComboLetterbox
-} from '../3d/js/combo_cam.js?v=3.7';
+} from '../3d/js/combo_cam.js?v=3.8';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -255,7 +255,7 @@ test('2D Expansion [1] Zero Three.js & Singleton Module Parity: 2D never loads T
 test('2D Expansion [2] Prominent Level Selector & Title UI: index.html + expansion2d expose Creative Mode, Stage Select, and Stages 18–34 pills', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /href="2d\/style2d\.css\?v=11\.7"/);
-  assert.match(html, /src="2d\/expansion2d\.js\?v=15\.9"/);
+  assert.match(html, /src="2d\/expansion2d\.js\?v=16\.0"/);
   assert.match(html, /id="btn-start-creative"/);
   assert.match(html, /id="title-stage-select"/);
   for (const stage of [19, 20, 21, 22, 33, 34]) {
@@ -971,7 +971,7 @@ test('2D Expansion [11] Stage 10 Showdown Lake: the ink lake, its platforms, its
   assert.equal(calls.save, calls.restore, 'ctx.save and ctx.restore must stay balanced on Stage 10 Showdown Lake');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 10 Showdown Lake must render with zero 2D layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('LAKE://SHOWDOWN')),
+    calls.fillText.some((t) => t.includes('OVER THE INK')),
     'Stage 10 2D arena must paint the Showdown Lake banner'
   );
   assert.ok(
@@ -1095,7 +1095,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Aja
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 16,
-      uiSnippet: 'LONELYVISION://'
+      uiSnippet: '99 SEATS LEFT'
     },
     {
       stage: 29,
@@ -1105,7 +1105,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Aja
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 16,
-      uiSnippet: 'AJAR://'
+      uiSnippet: 'DOOR. ANY DOOR'
     },
     {
       stage: 30,
@@ -1115,7 +1115,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Aja
       movingCount: 2,
       movingAxis: 'y',
       waveTotal: 16,
-      uiSnippet: 'HUMDINGER://'
+      uiSnippet: 'ONE SONG'
     },
     {
       stage: 31,
@@ -1125,7 +1125,7 @@ test('2D Expansion [13] Dedicated App Levels (Stages 28–31): Lonelyvision, Aja
       movingCount: 1,
       movingAxis: 'x',
       waveTotal: 17,
-      uiSnippet: 'WOBBLY_EASEL://'
+      uiSnippet: 'BEEN A LETTER'
     }
   ];
 
@@ -1245,7 +1245,7 @@ test('2D Expansion [14] Stage 25 Half-Drawn Village Level: Sunny Grasslands, pla
   assert.equal(calls.save, calls.restore, 'Stage 25 Half-Drawn Village must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 25 Half-Drawn Village must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('PAGE://HALF_DRAWN_VILLAGE')),
+    calls.fillText.some((t) => t.includes('WET INK')),
     'Stage 25 Half-Drawn Village must paint its header'
   );
   assert.ok(
@@ -1643,7 +1643,7 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   assert.equal(calls.save, calls.restore, 'Stage 18 Drawing Vault must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 18 Drawing Vault must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('ARCHIVE://THE_DRAWING_VAULT')),
+    calls.fillText.some((t) => t.includes('REALLY DELETED')),
     'Stage 18 Drawing Vault must sign its room'
   );
   assert.ok(
@@ -1689,8 +1689,8 @@ test('2D Expansion [18] Stage 18 The Drawing Vault (before The Back Cover) & Sta
   assert.equal(calls.save, calls.restore, 'Stage 28 Outside Rocket Corp must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 28 Outside Rocket Corp must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('GATE://ROCKET_CORP')),
-    'Stage 28 Outside Rocket Corp must paint the GATE://ROCKET_CORP banner'
+    calls.fillText.some((t) => t.includes('THE STAIRS')),
+    'Stage 28 Outside Rocket Corp must paint the sign'
   );
   assert.ok(
     calls.fillText.some((t) => t === 'ROCKET CORP'),
@@ -2298,7 +2298,7 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   game.render();
   assert.equal(calls.save, calls.restore, 'Stage 23 Ice Caves must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 23 Ice Caves must render with zero layer errors');
-  assert.ok(calls.fillText.some((t) => t.includes('CAVE://THIN_ICE')), 'Stage 23 must paint CAVE://THIN_ICE header');
+  assert.ok(calls.fillText.some((t) => t.includes('QUIETLY')), 'Stage 23 must paint its sign');
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 23 Ice Caves must suppress Windows taskbar');
 
   // 3. Stage 24: Desert Pyramid Interior — sand_brick platforms, counterweight, pre-placed Pyramid fireworks trap blocks, rendering & ground craters
@@ -2336,8 +2336,8 @@ test('2D Expansion [25] Stage 23 Ice Caves & Stage 24 Desert Pyramid Interior (2
   assert.equal(calls.save, calls.restore, 'Stage 24 Desert Pyramid Interior must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 24 Desert Pyramid Interior must render with zero layer errors');
   assert.ok(
-    calls.fillText.some((t) => t.includes('TOMB://FRAME_ONE')),
-    'Stage 24 must paint TOMB://FRAME_ONE header'
+    calls.fillText.some((t) => t.includes('THE OLDEST')),
+    'Stage 24 must paint its sign'
   );
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 24 Desert Pyramid Interior must suppress Windows taskbar');
 
@@ -2428,8 +2428,8 @@ test('2D Expansion [26] Stage 26 The Spillover: the torn counter, stuck windows 
   game.render();
   assert.equal(calls.save, calls.restore, 'Stage 26 The Spillover must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 26 The Spillover must render with zero layer errors');
-  assert.ok(calls.fillText.some((t) => t.includes('SCREEN://THE_SPILLOVER')), 'Stage 26 must sign its room');
-  assert.ok(calls.fillText.some((t) => t.includes('9,999,999')), 'Stage 26 must show the last number');
+  assert.ok(calls.fillText.some((t) => t.includes('ONE MORE')), 'Stage 26 must sign its room');
+  assert.ok(calls.fillText.filter((t) => t === '9').length >= 7 && calls.fillText.includes('+1'), 'Stage 26 must show the last number, and one more');
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 26 The Spillover must suppress Windows taskbar');
 
   resetGlobalSystems();
@@ -2504,7 +2504,7 @@ test('2D Expansion [27] Stage 27 The Sift (Fourth Dimension): Glowing Ichor Pool
   game.render();
   assert.equal(calls.save, calls.restore, 'Stage 27 The Sift must balance ctx.save and ctx.restore');
   assert.equal(game.reportedLayerErrors.size, 0, 'Stage 27 The Sift must render with zero layer errors');
-  assert.ok(calls.fillText.some((t) => t.includes('BEACH://THE_SIFT')), 'Stage 27 must paint BEACH://THE_SIFT header');
+  assert.ok(calls.fillText.some((t) => t.includes('EVERYTHING BACK')), 'Stage 27 must paint its sign');
   assert.ok(!calls.fillText.some((t) => t.includes('🪟 START')), 'Stage 27 The Sift must suppress Windows taskbar');
 
   // 4. Stepping into glowing Ichor pool at low HP attributes Sift Ichor cause of death

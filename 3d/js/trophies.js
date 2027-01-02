@@ -6,12 +6,12 @@
 // sheet, with a riddle on the plate. Each of the three has something to find in a stage.
 // Until somebody finds it, the menus only say "???".
 // ============================================================================
-import { save } from '../../js/systems/save.js?v=12.4';
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
+import { save } from '../../js/systems/save.js?v=12.5';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
 import { SECRET_BOSSES, getBossRow } from './boss_registry.js?v=2.5';
-import { speech3d } from './speech3d.js?v=13.5';
-import { stageRules } from './stage_rules.js?v=2.4';
+import { speech3d } from './speech3d.js?v=13.6';
+import { stageRules } from './stage_rules.js?v=2.5';
 
 /** Where each of them hides. `quiet`: nothing happens there while somebody is still standing. */
 export const SECRETS = Object.freeze({

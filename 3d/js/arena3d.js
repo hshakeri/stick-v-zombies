@@ -5,18 +5,17 @@
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.1';
-import { StickRig3D } from './models3d.js?v=13.9';
-import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.1';
-import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.3';
+import { StickRig3D } from './models3d.js?v=14.0';
+import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.2';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.4';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.5';
-import { laserWarmup } from './hazard_ai.js?v=3.9';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.6';
+import { laserWarmup } from './hazard_ai.js?v=4.0';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
-  EMPTY_MONITOR_BEAT,
   SIFT_TIDE_ARENA_FX,
   SIFT_TIDE_ARENA_FX_BY_INDEX,
   SIFT_FLOW_ICHOR_PULSE,
@@ -32,15 +31,15 @@ import {
   to3DX,
   to3DY,
   to3DZ,
-  disposeHierarchy,
-  makeTextSignTexture
-} from './arena3d_shared.js?v=3.5';
-import { PLACE_BUILDERS } from './places3d.js?v=2.0';
-import { buildStatues } from './gallery3d.js?v=1.5';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.6';
+  disposeHierarchy
+} from './arena3d_shared.js?v=3.6';
+import { PLACE_BUILDERS } from './places3d.js?v=2.1';
+import { buildStatues } from './gallery3d.js?v=1.6';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.7';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
-import { placeLife } from './place_life.js?v=2.1';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.2';
+import { placeLife } from './place_life.js?v=2.2';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.3';
+import { FloorNotes3D } from './floor_note3d.js?v=1.0';
 import { drawWallBand } from './stage_logos.js?v=2.0';
 import { buildDoor3D, buildDoorWord } from './doors3d.js?v=1.1';
 
@@ -56,7 +55,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=3.5';
+} from './arena3d_shared.js?v=3.6';
 
 const SIGN_Y = 5.1; // over the lantern and the crown
 /** What is written over the doors, where it is not START and EXIT. */
@@ -167,6 +166,7 @@ export class Arena3DBuilder {
   setGroundHoles(groundHoles = []) {
     this.groundHoles = Array.isArray(groundHoles) ? groundHoles.slice() : [];
     this.rebuildFloorMeshes();
+    this.floorNotes?.setHoles(this.groundHoles);
   }
 
   rebuildFloorMeshes() {
@@ -441,6 +441,9 @@ export class Arena3DBuilder {
     this.buildPortal(to3DX(sm.entranceDoor.x), -2.2, false, startLabel);
     this.buildPortal(to3DX(sm.exitDoor.x), -2.2, true, exitLabel, to3DY(sm.exitDoor.y || 0));
 
+    this.floorNotes = new FloorNotes3D(this.group, sm); // the mission, by both doors
+    this.buildHouseSign(this.group, theme, to3DX(sm.entranceDoor.x), to3DY(sm.entranceDoor.y || 0));
+
     // 4. Static Platforms (3D Voxel Slabs)
     sm.platforms.forEach((p, idx) => {
       const zOffset = this.getPlatformZ(idx, sm.platforms.length);
@@ -494,7 +497,7 @@ export class Arena3DBuilder {
       buildStatues(this.group, (label) => this.createBossMiniature(label));
     } else {
       sm.desktopIcons.forEach((icon, idx) => {
-        const totem = this.createDesktopIconTotem(icon, accentHex);
+        const totem = this.createDesktopIconTotem(icon);
         totem.position.set(to3DX(icon.x), to3DY(icon.y) * 0.65 + 1.2, -10.8 + (idx % 2) * 1.4);
         this.group.add(totem);
         this.floatingProps.push(totem);
@@ -766,27 +769,15 @@ export class Arena3DBuilder {
   }
 
   createErrorPopupMesh(pop) {
-    const w = pop.width * WORLD_TO_3D;
-    const h = pop.height * WORLD_TO_3D;
-    const tex = PLACE_LOOKS[this.currentTheme]
-      ? makeTextSignTexture(pop.title, pop.msg, '#fffaf0', '#e2574c', '#1a1c2e')
-      : makeTextSignTexture(pop.title, pop.msg, '#ece9d8', '#0055ea', '#111827');
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 });
-    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.45), mat);
-    box.castShadow = true;
-    return box;
+    const notice = new THREE.Group();
+    this.buildNotice(notice, pop);
+    return notice;
   }
 
-  createDesktopIconTotem(icon, accentHex) {
-    const group = new THREE.Group();
-    if (this.buildPlaceCard(group, icon)) return group;
-    const tex = makeTextSignTexture(icon.icon || '▣', icon.label, '#0f172a', '#38bdf8', icon.color || '#ffffff');
-    const cube = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1, 1.8, 0.5),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 })
-    );
-    group.add(cube);
-    return group;
+  createDesktopIconTotem(icon) {
+    const card = new THREE.Group();
+    this.buildPlaceCard(card, icon);
+    return card;
   }
 
   /** The small model of a boss for the hall at the end, in a pose. */
@@ -823,9 +814,6 @@ export class Arena3DBuilder {
 
   redrawMonitorScreen(force = false) {
     const sm = this.stageManager;
-    const beat = sm.campaignBeat || EMPTY_MONITOR_BEAT;
-    const clearedThrough = sm.currentStage - (sm.isObjectiveComplete ? 0 : 1);
-    const keyPieces = sm.isTrophyRoom ? 3 : (clearedThrough < 5 ? 0 : (clearedThrough < 10 ? 1 : (clearedThrough < 11 ? 2 : 3)));
     const whiteVoid = sm.whiteVoidProgress > 0.5;
     // In the village the wall follows the paint.
     const painted = sm.theme === 'pencil_village' ? Math.round(placeLife.paint * 12) : -1;
@@ -836,32 +824,18 @@ export class Arena3DBuilder {
       this._monTheme === sm.theme &&
       this._monStage === sm.currentStage &&
       this._monStageName === sm.stageName &&
-      this._monObjective === sm.isObjectiveComplete &&
       this._monTrophy === sm.isTrophyRoom &&
       this._monWhiteVoid === whiteVoid &&
-      this._monBeat === beat &&
-      this._monAct === beat.act &&
-      this._monMission === beat.mission &&
-      this._monBoss === beat.bossLabel &&
-      this._monClue === beat.clue &&
-      this._monKeyPieces === keyPieces &&
       this._monPainted === painted) {
       return;
     }
     this._monTheme = sm.theme;
     this._monStage = sm.currentStage;
     this._monStageName = sm.stageName;
-    this._monObjective = sm.isObjectiveComplete;
     this._monTrophy = sm.isTrophyRoom;
     this._monWhiteVoid = whiteVoid;
-    this._monBeat = beat;
-    this._monAct = beat.act;
-    this._monMission = beat.mission;
-    this._monBoss = beat.bossLabel;
-    this._monClue = beat.clue;
-    this._monKeyPieces = keyPieces;
     this._monPainted = painted;
-    this.lastMonitorStateKey = `${sm.theme}|${sm.currentStage}|${sm.stageName}|${sm.isObjectiveComplete}|${sm.isTrophyRoom}|${whiteVoid}|${beat.act || ''}|${beat.mission || ''}|${beat.bossLabel || ''}|${beat.clue || ''}|${keyPieces}|${painted}`;
+    this.lastMonitorStateKey = `${sm.theme}|${sm.currentStage}|${sm.stageName}|${sm.isTrophyRoom}|${whiteVoid}|${painted}`;
     this.lastMonitorRedraw = sm.stageTime;
 
     const ctx = this.monitorCtx;
@@ -872,13 +846,8 @@ export class Arena3DBuilder {
     if (sm.whiteVoidProgress > 0.5) {
       ctx.fillStyle = '#f2efe8';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#1e293b';
-      ctx.font = 'bold 26px monospace';
-      ctx.fillText('untitled.fla — 100% — WHITE VOID OVERRIDE', 48, 72);
-      ctx.fillStyle = '#00f5ff';
-      ctx.fillRect(48, 100, w - 96, 6);
     } else {
-      drawStoryMonitor(ctx, w, h, sm, keyPieces);
+      drawStoryMonitor(ctx, w, h, sm);
     }
     if (!whiteVoid && !sm.isTrophyRoom) drawWallBand(ctx, w, h, sm.currentStage, PLACE_LOOKS[sm.theme]?.skirt);
 

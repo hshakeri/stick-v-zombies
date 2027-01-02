@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { cutout, plate } from './place_kit3d.js?v=1.3';
 import { disc } from './pen.js?v=1.1';
-import { drawIcon } from './icons.js?v=1.0';
+import { drawIcon } from './icons.js?v=1.1';
 
 const SIDE = 46; // the picture's side, in units of the drawings
 

@@ -1,7 +1,7 @@
 // The Lucky Orb (stage 17): a golden capsule toy that gambles. What it does right now, as
 // the few numbers both editions draw it from (2d/cast2d.js, orb_rig3d.js), and its eyes:
 // two reels that spin and then stop on its next move.
-import { LAST_BREATH } from './boss_acts.js?v=2.5';
+import { LAST_BREATH } from './boss_acts.js?v=2.6';
 import { INK, disc, line, poly, rect } from './pen.js?v=1.1';
 
 const TAU = Math.PI * 2;

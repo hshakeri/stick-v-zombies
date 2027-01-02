@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=12.4';
-import { audio } from '../engine/audio.js?v=12.4';
-import { projectiles } from '../entities/projectiles.js?v=12.4';
-import { speech } from '../engine/speech.js?v=12.4';
-import { combat } from './combat.js?v=12.4';
-import { save } from './save.js?v=12.4';
+import { particles } from '../engine/particles.js?v=12.5';
+import { audio } from '../engine/audio.js?v=12.5';
+import { projectiles } from '../entities/projectiles.js?v=12.5';
+import { speech } from '../engine/speech.js?v=12.5';
+import { combat } from './combat.js?v=12.5';
+import { save } from './save.js?v=12.5';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -180,9 +180,9 @@ enterTrophyRoom() {
 	this.errorPopups = [];
 	this.campaignBeat = TROPHY_ROOM_BEAT;
 	this.platforms = [
-		{ x: -560, y: -185, width: 280, height: 22, title: 'BOSS ARCHIVE // I', appType: 'trophy' },
-		{ x: 0, y: -305, width: 380, height: 24, title: 'RESTORE.KEY // 3/3', appType: 'trophy' },
-		{ x: 560, y: -185, width: 280, height: 22, title: 'BOSS ARCHIVE // II', appType: 'trophy' }
+		{ x: -560, y: -185, width: 280, height: 22, title: 'BOSS ARCHIVE I', appType: 'trophy' },
+		{ x: 0, y: -305, width: 380, height: 24, title: 'RESTORE.KEY 3/3', appType: 'trophy' },
+		{ x: 560, y: -185, width: 280, height: 22, title: 'BOSS ARCHIVE II', appType: 'trophy' }
 	];
 	this.desktopIcons = [
 		{ x: -780, y: -105, label: 'TITAN', icon: 'T', color: '#8cff66' },
@@ -701,7 +701,7 @@ update(dt, player, wavesDirector, onStageExit, camera = null) {
 		if (!this.route?.active) {
 			particles.addTextBanner(clearX, clearY, `★ ${clearText} ★`, '#ffee00');
 			if (this.campaignBeat?.clue) {
-				particles.addTextBanner(clearX, clearY, `TRACE // ${this.campaignBeat.clue}`, '#67e8f9');
+				particles.addTextBanner(clearX, clearY, this.campaignBeat.clue, '#67e8f9');
 			}
 		}
 		const reaction = this.campaignBeat?.allyReaction;
@@ -785,13 +785,6 @@ drawWhiteVoid(ctx, groundY, blend) {
 	ctx.moveTo(minX, groundY + 2);
 	ctx.lineTo(maxX, groundY + 2);
 	ctx.stroke();
-	if (blend > 0.8) {
-		ctx.globalAlpha = (blend - 0.8) * 3;
-		ctx.fillStyle = '#9a958a';
-		ctx.font = '12px monospace';
-		ctx.textAlign = 'left';
-		ctx.fillText('untitled.fla — 100% — no layers', this.bounds.minX + 40, this.bounds.minY + 60);
-	}
 	if (this.whiteVoidGlitch > 0) {
 		const bars = 7;
 		for (let i = 0; i < bars; i++) {
@@ -827,15 +820,6 @@ if (this.theme === 'trophy') {
 paintBackdrop('#031a3b');
 ctx.strokeStyle = 'rgba(255,213,74,.15)'; ctx.lineWidth = 1;
 strokeGridPath(ctx, minX, maxX, minY, maxY, 72);
-ctx.fillStyle = '#ffd54a'; ctx.font = "900 20px 'Bungee',Impact,sans-serif";
-ctx.fillText('VICTORY ARCHIVE // SYSTEM RESTORED', minX + 60, minY + 120);
-ctx.fillStyle = 'rgba(103,232,249,.55)'; ctx.font = 'bold 12px monospace';
-ctx.fillText('RESTORE.KEY VERIFIED • BAD REPLAYS REMOVED', minX + 60, minY + 144);
-ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 8; ctx.textAlign = 'center';
-ctx.beginPath(); ctx.arc(0, -380, 22, 0, Math.PI * 2); ctx.moveTo(22, -380); ctx.lineTo(88, -380);
-ctx.lineTo(88, -362); ctx.moveTo(67, -380); ctx.lineTo(67, -365); ctx.stroke();
-ctx.fillStyle = '#fff1a8'; ctx.font = "900 13px 'Bungee',Impact,sans-serif";
-ctx.fillText('RESTORE.KEY // 3/3', 0, -335);
 } else {
 paintBackdrop('#070a12');
 ctx.fillStyle = 'rgba(102, 232, 255, 0.08)';
@@ -856,16 +840,11 @@ ctx.fillRect(x - 4, y - 4, 8, 8);
 ctx.fillRect(x + width - 4, y + height - 4, 8, 8);
 }
 ctx.setLineDash([]);
-ctx.fillStyle = '#67e8f9';
-ctx.font = 'bold 14px monospace';
-ctx.fillText('ROOT ACCESS GRANTED TO: H4C3R', minX + 60, minY + 58);
-ctx.fillText('FREE_TRANSFORM.sys ACTIVE', minX + 60, minY + 84);
 }
 ctx.globalAlpha = 1;
 ctx.shadowBlur = 0;
 ctx.setLineDash([]);
 this.drawEnvironmentMotifs(ctx, 0);
-this.drawCampaignSignal(ctx, minX, minY);
 this.drawEnvironmentMotifs(ctx, 1);
 ctx.strokeStyle = '#ffffff';
 ctx.lineWidth = 6;
@@ -908,29 +887,6 @@ drawEnvironmentMotifs(ctx, layer) {
 		}
 	}
 	ctx.stroke();
-	ctx.restore();
-}
-drawCampaignSignal(ctx, minX, minY) {
-	const beat = this.campaignBeat;
-	if (!beat) return;
-	// Low enough to clear the score box that covers this corner of the screen.
-	const x = this.bounds.maxX - 48;
-	ctx.save();
-	ctx.textAlign = 'right';
-	ctx.textBaseline = 'alphabetic';
-	ctx.font = 'bold 12px monospace';
-	ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-	ctx.fillText(this.route?.chapterName || beat.act, x, minY + 284);
-	ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-	ctx.fillText(`MISSION // ${beat.mission}`, x, minY + 305);
-	if (beat.bossLabel) {
-		ctx.fillStyle = (this.theme === 'zero_day' ? '#67e8f9' : '#ffc857');
-		ctx.fillText(`TARGET // ${beat.bossLabel}`, x, minY + 326);
-	}
-	if (beat.clue) {
-		ctx.fillStyle = '#67e8f9';
-		ctx.fillText(`TRACE // ${beat.clue}`, x, minY + (beat.bossLabel ? 347 : 326));
-	}
 	ctx.restore();
 }
 drawDesktopIcons(ctx) {

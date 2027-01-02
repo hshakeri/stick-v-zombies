@@ -1,10 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=12.4';
-import { particles } from '../engine/particles.js?v=12.4';
-import { audio } from '../engine/audio.js?v=12.4';
-import { projectiles } from './projectiles.js?v=12.4';
-import { combat } from '../systems/combat.js?v=12.4';
-import { speech } from '../engine/speech.js?v=12.4';
-import { stages } from '../systems/stages.js?v=12.4';
+import { label } from '../systems/looks.js?v=12.5';
+import { StickFigureRenderer } from './stickman.js?v=12.5';
+import { particles } from '../engine/particles.js?v=12.5';
+import { audio } from '../engine/audio.js?v=12.5';
+import { projectiles } from './projectiles.js?v=12.5';
+import { combat } from '../systems/combat.js?v=12.5';
+import { speech } from '../engine/speech.js?v=12.5';
+import { stages } from '../systems/stages.js?v=12.5';
 const ARENA_MIN_X = -980;
 const ARENA_MAX_X = 980;
 const CYAN = '#00f5ff';
@@ -538,10 +539,7 @@ export class H4C3R {
 	ctx.ellipse(this.x, this.groundY, 48 + progress * 12, 9, 0, 0, Math.PI * 2);
 	ctx.stroke();
 	ctx.setLineDash([]);
-	ctx.font = '800 12px monospace';
-	ctx.textAlign = 'center';
-	ctx.textBaseline = 'middle';
-	ctx.fillText('PUNISH_', this.x, this.y - 114);
+	label(ctx, 'OPEN!', this.x, this.y - 110, '#dfffc2');
 	ctx.restore();
   }
   drawPacketTelegraph(ctx) {
@@ -577,10 +575,7 @@ export class H4C3R {
 	this.drawBracket(ctx, leftEdge, top, bottom, -1);
 	this.drawBracket(ctx, rightEdge, top, bottom, 1);
 	ctx.fillStyle = LIME;
-	ctx.font = '700 18px monospace';
-	ctx.textAlign = 'center';
-	ctx.textBaseline = 'middle';
-	ctx.fillText('SAFE', this.safeGapX, top + 42);
+	label(ctx, 'SAFE', this.safeGapX, top + 48, LIME, 18);
 	ctx.strokeStyle = LIME;
 	ctx.lineWidth = 2;
 	ctx.setLineDash([7, 7]);

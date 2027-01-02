@@ -1,18 +1,18 @@
 // The rooms of stage 10 and of the last chapters: 23, 24 and 27 to 34. See rooms_a.js.
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { TAU, TOP, comic, drawCrumple, drawFloppy, drawPencilMug, drawPottedPlant, drawReel, plain, shine } from './room_props_a.js?v=1.1';
+import { TAU, TOP, comic, drawCrumple, drawFloppy, drawPencilMug, drawPottedPlant, drawReel, plain, shine } from './room_props_a.js?v=1.2';
 import {
   drawBellGate, drawBrushReeds, drawCinemaScreen, drawClayJar, drawCrystal, drawFeatherReed, drawFoam, drawGlyph, drawIceBlock, drawIceOrgan, drawInkBottle, drawInkFall, drawMural, drawMusicNote, drawNoteMark, drawPaperBoat,
   drawPaperCliff, drawPopcorn, drawPoster, drawRingLamp, drawSeat, drawShack, drawShellHorn, drawSign, drawSkyHole, drawSnowman, drawStoneCat, drawTapeReel, drawTorch
-} from './room_props_c.js?v=1.2';
+} from './room_props_c.js?v=1.3';
 import {
   drawBillboard, drawBoard, drawCableRun, drawCassette, drawChamber, drawConveyor, drawCopy, drawCrayonBar, drawDoorLight, drawEmployee, drawEraserPile, drawFloodlight, drawGantry, drawGuardBooth,
   drawHotelDoor, drawHotelSign, drawHumSpeaker, drawJukeSign, drawKeyRack, drawLabPoster, drawMugTower, drawOfficeChair, drawOfficeTower, drawOfficeWindow, drawOrangeBox, drawPie, drawRecord, drawRocket, drawRocketBadge,
   drawSconce, drawSleeve, drawStolenFrame, drawThiefsDesk, drawTrolley, drawWaterCooler
-} from './room_props_d.js?v=1.2';
+} from './room_props_d.js?v=1.3';
 import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.8';
-import { below, floorLine, stand } from './rooms_a.js?v=1.3';
-import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.5';
+import { below, floorLine, stand } from './rooms_a.js?v=1.4';
+import { getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.6';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);
@@ -213,7 +213,6 @@ const desertPyramid = {
 
 // --- 27 The Sift: a beach that plays everything back ----------------------------------------------------------
 const TIDE_TINT = Object.freeze({ thrive: ['#ff8f8f', 0.24], endure: ['#1f4a7a', 0.34] });
-const TIDE_SIGNS = Object.freeze(SIFT_TIDES.map((tide) => `BEACH://THE_SIFT — IT PLAYS EVERYTHING BACK · ${tide.label}`));
 const DUNES = Object.freeze([[-980, 420, 118], [-420, 380, 84], [140, 460, 100], [700, 420, 126], [1120, 300, 90]]);
 const theSift = {
   back(c, r) {
@@ -730,15 +729,15 @@ const zeroDay = {
 };
 
 export const ROOMS_C = Object.freeze({
-  dark_core: { ...darkCore, haze: ['#f4f7ff', 0.5], sky: [0, '#7fa9e0', 0.55, '#c9d8f2', 1, '#ffe6c8'], sign: 'LAKE://SHOWDOWN — SOMEBODY KNOCKED OVER THE INK', ink: '#1f3f8f' },
-  ice_caves: { ...iceCaves, roof: true, haze: ['#ffffff', 0.5], sky: [0, '#8fc9e8', 1, '#c9ecfa'], sign: 'CAVE://THIN_ICE — SING QUIETLY', ink: '#2f6f9f' },
-  desert_pyramid: { ...desertPyramid, roof: true, haze: ['#fff3d4', 0.5], sky: [0, '#cf9f5e', 1, '#e8c284'], sign: 'TOMB://FRAME_ONE — THE OLDEST ANIMATION', ink: '#6b3f1c' },
-  the_sift: { ...theSift, haze: ['#fff6ea', 0.5], sky: [0, '#5fc0c4', 0.5, '#b6e6dc', 1, '#ffd9d0'], sign: (r) => { const tide = getSiftTide(r.t); return TIDE_SIGNS[tide.blend < 0.5 ? tide.index : tide.next]; }, ink: '#1f6a70' },
-  video_studio: { ...videoStudio, roof: true, haze: ['#f4ecff', 0.45], sky: [0, '#7460b4', 1, '#8a74c8'], sign: 'LONELYVISION://CINEMA — 99 SEATS LEFT', ink: '#fff0c8' },
-  browser_cache: { ...browserCache, roof: true, haze: ['#eef4ff', 0.48], sky: [0, '#5f82c0', 1, '#6f92cf'], sign: 'AJAR://HOTEL — PLEASE CLOSE THE DOOR. ANY DOOR', ink: '#fff6dc' },
-  music_player: { ...musicPlayer, roof: true, haze: ['#fff4ff', 0.45], sky: [0, '#7a4fb0', 1, '#a078d0'], sign: 'HUMDINGER://JUKEBOX — IT KNOWS ONE SONG', ink: '#fff0c8' },
-  slides: { ...slides, roof: true, haze: ['#fffdf6', 0.55], sky: [0, '#f6e9cf', 1, '#dcc39a'], sign: 'WOBBLY_EASEL://MEETING — THIS COULD HAVE BEEN A LETTER', ink: '#6b5a3c' },
-  rocket_corp_exterior: { ...rocketGates, haze: ['#fff0e2', 0.45], sky: [0, '#6a5aa8', 0.5, '#d9869c', 1, '#ffcf9a'], sign: 'GATE://ROCKET_CORP — TAKE THE STAIRS', ink: '#fff0d8' },
-  rocket_corp: { ...rocketCorp, roof: true, haze: ['#ffffff', 0.5], sky: [0, '#dfe7f2', 1, '#c9d6e6'], sign: 'LAB://THE_BOX — THINK INSIDE', ink: '#4a5a78' },
-  zero_day: { ...zeroDay, roof: true, haze: ['#e6fffa', 0.48], sky: [0, '#2f7a82', 1, '#3a8a92'], sign: 'ROOT://ZERO_DAY — 34 COPIES, NONE OF THEM RIGHT', ink: '#effffb' }
+  dark_core: { ...darkCore, haze: ['#f4f7ff', 0.5], sky: [0, '#7fa9e0', 0.55, '#c9d8f2', 1, '#ffe6c8'] },
+  ice_caves: { ...iceCaves, roof: true, haze: ['#ffffff', 0.5], sky: [0, '#8fc9e8', 1, '#c9ecfa'] },
+  desert_pyramid: { ...desertPyramid, roof: true, haze: ['#fff3d4', 0.5], sky: [0, '#cf9f5e', 1, '#e8c284'] },
+  the_sift: { ...theSift, haze: ['#fff6ea', 0.5], sky: [0, '#5fc0c4', 0.5, '#b6e6dc', 1, '#ffd9d0'] },
+  video_studio: { ...videoStudio, roof: true, haze: ['#f4ecff', 0.45], sky: [0, '#7460b4', 1, '#8a74c8'] },
+  browser_cache: { ...browserCache, roof: true, haze: ['#eef4ff', 0.48], sky: [0, '#5f82c0', 1, '#6f92cf'] },
+  music_player: { ...musicPlayer, roof: true, haze: ['#fff4ff', 0.45], sky: [0, '#7a4fb0', 1, '#a078d0'] },
+  slides: { ...slides, roof: true, haze: ['#fffdf6', 0.55], sky: [0, '#f6e9cf', 1, '#dcc39a'] },
+  rocket_corp_exterior: { ...rocketGates, haze: ['#fff0e2', 0.45], sky: [0, '#6a5aa8', 0.5, '#d9869c', 1, '#ffcf9a'] },
+  rocket_corp: { ...rocketCorp, roof: true, haze: ['#ffffff', 0.5], sky: [0, '#dfe7f2', 1, '#c9d6e6'] },
+  zero_day: { ...zeroDay, roof: true, haze: ['#e6fffa', 0.48], sky: [0, '#2f7a82', 1, '#3a8a92'] }
 });

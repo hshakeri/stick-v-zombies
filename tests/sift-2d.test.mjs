@@ -9,28 +9,27 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Game } from '../js/main.js?v=12.4';
-import { Camera } from '../js/engine/camera.js?v=12.4';
-import { input } from '../js/engine/input.js?v=12.4';
-import { particles } from '../js/engine/particles.js?v=12.4';
-import { Player } from '../js/entities/player.js?v=12.4';
-import { projectiles } from '../js/entities/projectiles.js?v=12.4';
-import { Zombie } from '../js/entities/zombies.js?v=12.4';
-import { StageManager } from '../js/systems/stages.js?v=12.4';
-import { waves } from '../js/systems/waves.js?v=12.4';
+import { Game } from '../js/main.js?v=12.5';
+import { Camera } from '../js/engine/camera.js?v=12.5';
+import { input } from '../js/engine/input.js?v=12.5';
+import { particles } from '../js/engine/particles.js?v=12.5';
+import { Player } from '../js/entities/player.js?v=12.5';
+import { projectiles } from '../js/entities/projectiles.js?v=12.5';
+import { Zombie } from '../js/entities/zombies.js?v=12.5';
+import { StageManager } from '../js/systems/stages.js?v=12.5';
+import { waves } from '../js/systems/waves.js?v=12.5';
 
-import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.8';
+import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.9';
 import {
   getHazardBurnTopY,
   isInHazardFootprint
 } from '../3d/js/physics3d.js?v=11.3';
 import { clampShadowBlur } from '../3d/js/quality.js?v=1.1';
-import { SIFT_TIDES } from '../3d/js/stage_toy_fx.js?v=3.5';
 import {
   drawCustomStagePlatforms2D,
   drawExpandedStageBackground2D
-} from '../2d/arenas2d.js?v=14.5';
-import { Depth2DRenderer } from '../2d/depth2d.js?v=12.9';
+} from '../2d/arenas2d.js?v=14.6';
+import { Depth2DRenderer } from '../2d/depth2d.js?v=13.0';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TURF = '#ffe3bd'; // the sand
@@ -390,24 +389,17 @@ function tintRects(rec, sm) {
     op.wx <= minX && op.ww >= maxX - minX && op.wy <= minY + 0.5 && op.wh >= -minY - 0.5);
 }
 
-test('Sift 2D: the Tides header and sky tint follow the cycle (Flow at 0 s, Thrive at 23 s, Endure at 45 s)', () => {
+test('Sift 2D: the sky tint follows the cycle (Flow at 0 s, Thrive at 23 s, Endure at 45 s)', () => {
   const sm = makeStage(27);
   const frame = (time) => {
     sm.stageTime = time;
     const rec = createRecordingCtx();
     drawSiftBackground(sm, rec);
-    const header = rec.ops.find((op) => op.op === 'fillText' && op.text.includes('BEACH://THE_SIFT'));
-    assert.ok(header, `header must be painted at ${time}s`);
-    return { rec, header: header.text, tints: tintRects(rec, sm) };
+    return { rec, tints: tintRects(rec, sm) };
   };
   const flow = frame(0);
   const thrive = frame(23);
   const endure = frame(45);
-  assert.match(flow.header, /TIDES: FLOW/);
-  assert.match(thrive.header, /TIDES: THRIVE/);
-  assert.match(endure.header, /TIDES: ENDURE/);
-  assert.equal(flow.header, `BEACH://THE_SIFT — IT PLAYS EVERYTHING BACK · ${SIFT_TIDES[0].label}`);
-
   assert.equal(flow.tints.length, 0, 'Flow is the base look: no tint');
   assert.equal(thrive.tints.length, 1);
   assert.equal(endure.tints.length, 1);
@@ -423,10 +415,6 @@ test('Sift 2D: the Tides header and sky tint follow the cycle (Flow at 0 s, Thri
     assert.ok(f.tints.length <= 2, `at most 2 tint rects at ${time}s`);
     assert.ok(f.tints.every((op) => op.globalAlpha > 0 && op.globalAlpha < 0.5));
   }
-  // Header switches half-way through the blend (Flow -> Thrive blend is 18..22 s)
-  assert.match(frame(19).header, /TIDES: FLOW/);
-  assert.match(frame(21.5).header, /TIDES: THRIVE/);
-
   // Endure makes the pools stand out more than Flow: brighter meniscus and denser column
   const poolCue = (rec) => {
     const h = sm.lavaHazards[0];
@@ -512,7 +500,7 @@ test('Sift 2D: depth planes bake once per stage (no per-frame key) and rebake wh
 // 10. Full 2D frame: governor tier 1 + 8 enemies through game.render()
 // ----------------------------------------------------------------------------
 test('Sift 2D: a full 2D frame at governor tier 1 with 8 enemies keeps the Ichor cues and draws no blur', async () => {
-  const { install2DExpansion } = await import('../2d/expansion2d.js?v=15.9');
+  const { install2DExpansion } = await import('../2d/expansion2d.js?v=16.0');
   input.resetHeldInputs();
   waves.stopWave();
   waves.zombies.length = 0;

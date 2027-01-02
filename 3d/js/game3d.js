@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=3.4';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=3.5';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=12.4';
-import { input } from '../../js/engine/input.js?v=12.4';
-import { Camera } from '../../js/engine/camera.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { Player } from '../../js/entities/player.js?v=12.4';
-import { waves } from '../../js/systems/waves.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { shop } from '../../js/systems/shop.js?v=12.4';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=12.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
-import { allies } from '../../js/entities/allies.js?v=12.4';
-import { speech3d as speech } from './speech3d.js?v=13.5';
-import { save } from '../../js/systems/save.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.5';
+import { input } from '../../js/engine/input.js?v=12.5';
+import { Camera } from '../../js/engine/camera.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { Player } from '../../js/entities/player.js?v=12.5';
+import { waves } from '../../js/systems/waves.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { shop } from '../../js/systems/shop.js?v=12.5';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=12.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.5';
+import { allies } from '../../js/entities/allies.js?v=12.5';
+import { speech3d as speech } from './speech3d.js?v=13.6';
+import { save } from '../../js/systems/save.js?v=12.5';
 
 import {
   Arena3DBuilder,
@@ -21,10 +21,10 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=14.9';
-import { getStoryMonitor } from './story_monitors.js?v=2.2';
+} from './arena3d.js?v=15.0';
+import { getStoryMonitor } from './story_monitors.js?v=2.3';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=3.0';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=3.1';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -51,27 +51,27 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=3.9';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=2.7';
-import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=2.5';
-import { bossActs } from './boss_acts.js?v=2.5';
-import { GAP_FALL, installRoomShapes } from './room_shapes.js?v=1.6';
-import { installStageRules, stageRules } from './stage_rules.js?v=2.4';
-import { installDaily } from './daily_ui.js?v=2.4';
-import { installModeEnds } from './mode_ends.js?v=1.3';
-import { drawHelpRing, drawTag } from './two_players.js?v=1.2';
-import { installTwoPlayers } from './two_players_ui.js?v=1.2';
-import { shareInput } from './second_player.js?v=1.2';
-import { outline } from './outline.js?v=2.4';
-import { drawCopied, installNewFoes } from './new_foes.js?v=2.4';
-import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.4';
-import { StageRules3D } from './stage_rules3d.js?v=2.4';
-import { forkTime, installForks } from './choices.js?v=2.5';
-import { drawBossSign, drawDrops } from './boss_acts_art.js?v=2.5';
-import { installPencil, installPencilTouch, pencil } from './pencil.js?v=2.6';
-import { drawPencilFront } from './pencil_art.js?v=2.6';
-import { Pencil3D } from './pencil3d.js?v=2.6';
-import { noteBurn, withArena } from './world_play.js?v=2.7';
+} from './hazard_ai.js?v=4.0';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=2.8';
+import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=2.6';
+import { bossActs } from './boss_acts.js?v=2.6';
+import { GAP_FALL, installRoomShapes } from './room_shapes.js?v=1.7';
+import { installStageRules, stageRules } from './stage_rules.js?v=2.5';
+import { installDaily } from './daily_ui.js?v=2.5';
+import { installModeEnds } from './mode_ends.js?v=1.4';
+import { drawHelpRing, drawTag } from './two_players.js?v=1.3';
+import { installTwoPlayers } from './two_players_ui.js?v=1.3';
+import { shareInput } from './second_player.js?v=1.3';
+import { outline } from './outline.js?v=2.5';
+import { drawCopied, installNewFoes } from './new_foes.js?v=2.5';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.5';
+import { StageRules3D } from './stage_rules3d.js?v=2.5';
+import { forkTime, installForks } from './choices.js?v=2.6';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=2.6';
+import { installPencil, installPencilTouch, pencil } from './pencil.js?v=2.7';
+import { drawPencilFront } from './pencil_art.js?v=2.7';
+import { Pencil3D } from './pencil3d.js?v=2.7';
+import { noteBurn, withArena } from './world_play.js?v=2.8';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -79,25 +79,25 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=3.5';
-import { installMenuInput } from './menu_input.js?v=2.2';
+} from './stage_toy_fx.js?v=3.6';
+import { installMenuInput } from './menu_input.js?v=2.3';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import { installDeviceHabits } from './device_habits.js?v=1.0';
 import { PACKS } from './voice_lines.js?v=1.8';
-import { dressPage, setIcon } from './page_icons.js?v=1.0';
-import { createLootCoin3D, rockLootCoin3D } from './loot3d.js?v=1.0';
+import { dressPage, setIcon } from './page_icons.js?v=1.1';
+import { createLootCoin3D, rockLootCoin3D } from './loot3d.js?v=1.1';
 import { installTouchControls } from './touch_controls.js?v=1.0';
 import {
   StickRig3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=13.9';
-import { catPose } from './cat_pose.js?v=1.4';
-import { titanPose } from './titan_pose.js?v=1.1';
-import { orbPose } from './orb_pose.js?v=1.1';
-import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.1';
-import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.3';
+} from './models3d.js?v=14.0';
+import { catPose } from './cat_pose.js?v=1.5';
+import { titanPose } from './titan_pose.js?v=1.2';
+import { orbPose } from './orb_pose.js?v=1.2';
+import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.2';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.4';
 import { getVoxelTexture } from './textures3d.js?v=12.1';
 import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.6';
 import {
@@ -109,17 +109,17 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=14.8';
+} from './campaign3d.js?v=14.9';
 import {
   chefState,
   updateChefWorld,
   resetChefWorld
-} from './chef_scorch.js?v=3.9';
+} from './chef_scorch.js?v=4.0';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.1';
 import {
   installPurpleAllySystem,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=13.8';
+} from './purple_ally.js?v=13.9';
 import {
   BOSS_WEAPON_CATALOG,
   LOOT,
@@ -135,7 +135,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=18.5';
+} from './gameplay_features.js?v=18.6';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -153,33 +153,33 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=4.6';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=3.6';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=4.0';
+} from './game_feel.js?v=4.7';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=3.7';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=4.1';
 import { resolveBossType, secretBossStage } from './boss_registry.js?v=2.5';
 import { installMusicDirector } from './music_director.js?v=1.7';
 import { installVoices } from './voice_fx.js?v=2.2';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
 import { createCast } from './story_cast.js?v=2.2';
 import { createHudSpace } from './hud_space.js?v=1.2';
-import { dressRig } from './characters3d.js?v=2.8';
-import { FightTalk, nextLine } from './fight_talk.js?v=3.0';
+import { dressRig } from './characters3d.js?v=2.9';
+import { FightTalk, nextLine } from './fight_talk.js?v=3.1';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=3.6';
+} from './combat_juice.js?v=3.7';
 import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.8';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=3.6';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=3.7';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.6';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
 import { lastPage } from './last_page.js?v=1.0';
 import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.4';
 import { DOOR_LIES } from './doorman.js?v=1.1';
-import { finale } from './finale.js?v=1.5';
-import { dressVictory } from './ending.js?v=1.5';
+import { finale } from './finale.js?v=1.6';
+import { dressVictory } from './ending.js?v=1.6';
 import { guardPicture } from './lost_picture.js?v=1.0';
 import { DoorSign } from './stage_logos.js?v=2.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
@@ -213,7 +213,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=3.7';
+} from './combo_cam.js?v=3.8';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -249,6 +249,8 @@ const _camDesiredPos = new THREE.Vector3();
 const _camFinalPos = new THREE.Vector3();
 const _camFinalLook = new THREE.Vector3();
 const CAMERA_BASE_FOV = 48;
+/** Where each camera rests: how far from the hero and how high over the floor. */
+const CAMERA_RESTS = Object.freeze({ CHASE_3D: [14.8, 3.95], SIDE_25D: [15.5, 2.25], ISOMETRIC_3D: [17.5, 8.35] });
 const SEEN_ASIDE = 5; // at least this far to each side of the hero (3D units)
 const _comboOccluders = [];
 const _occlusionTargets = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
@@ -1347,7 +1349,10 @@ export class Game3D {
     this.syncContinueButton();
     this.arena3D.rebuildForStage();
     this.spawnStageVoxelProps3D();
-    document.fonts?.load?.('900 18px Bungee').then?.(() => this.arena3D.redrawMonitorScreen(true)).catch?.(() => {}); // the name on the wall
+    document.fonts?.load?.('900 18px Bungee').then?.(() => { // the name on the wall, the note on the floor
+      this.arena3D.redrawMonitorScreen(true);
+      this.arena3D.floorNotes?.repaint();
+    }).catch?.(() => {});
     requestAnimationFrame((t) => {
       this.lastTime = t;
       this.gameLoop(t);
@@ -5633,14 +5638,17 @@ export class Game3D {
     const depth = motion?.depth || 0;
     const speed = motion?.speed || 0;
     const punch = motion?.punch || 0;
-    let camDistZ = (mode === 'ISOMETRIC_3D' ? 17.5 : (mode === 'SIDE_25D' ? 15.5 : 14.8)) *
+    let camDistZ = (CAMERA_RESTS[mode] || CAMERA_RESTS.CHASE_3D)[0] *
       (1 - zoomPunch * 1.5 + speed * 0.075 - punch * 0.065);
     const halfFovRad = (CAMERA_BASE_FOV * Math.PI) / 360;
     // Two players, one screen: stand between them, and step back until both are in it.
     const mate = this.mega?.p2?.active ? this.mega.p2 : null;
     const mateX = mate ? to3DX(mate.x) : px;
     if (mate) camDistZ = Math.max(camDistZ, (Math.abs(mateX - px) * 0.5 + 3.4) / (Math.tan(halfFovRad) * (this.camera3D.aspect || 1.6)));
-    camDistZ = Math.max(camDistZ, SEEN_ASIDE / (Math.tan(halfFovRad) * (this.camera3D.aspect || 1.6))); // upright screens
+    const upright = SEEN_ASIDE / (Math.tan(halfFovRad) * (this.camera3D.aspect || 1.6)); // upright screens
+    camDistZ = Math.max(camDistZ, upright);
+    const [restDist, restHeight] = CAMERA_RESTS[mode] || CAMERA_RESTS.CHASE_3D;
+    this.arena3D?.floorNotes?.fit(Math.max(restDist, upright), restHeight, this.camera3D.aspect < 1);
     const halfHeight = camDistZ * Math.tan(halfFovRad);
     const halfWidth = halfHeight * (this.camera3D.aspect || 1.6);
 
@@ -5968,18 +5976,7 @@ export class Game3D {
       const m = this.mega.nearbyTrophyBoss;
       const scr = this.projectWorldToOverlay(m.x, this.groundY + m.y - 145, 0);
       if (scr.visible) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2;
-        const wide = (this.mega.nearbyTrophyPrompt || TROPHY_PROMPT_FALLBACK).length * 7.3 + 26;
-        ctx.fillRect(scr.x - wide / 2, scr.y - 16, wide, 30);
-        ctx.strokeRect(scr.x - wide / 2, scr.y - 16, wide, 30);
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(this.mega.nearbyTrophyPrompt || TROPHY_PROMPT_FALLBACK, scr.x, scr.y + 3);
-        ctx.restore();
+        drawLesson(ctx, scr.x, scr.y + 14, this.mega.nearbyTrophyPrompt || TROPHY_PROMPT_FALLBACK, 1.2, this.viewportWidth || Infinity);
       }
     }
     if (this.mega?.p2?.active) {

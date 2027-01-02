@@ -3,16 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFightSim, resetGlobalSystems, runStageToClear, withSeededRandom } from './support/fight-sim.mjs';
-import { Zombie } from '../js/entities/zombies.js?v=12.4';
-import { allies } from '../js/entities/allies.js?v=12.4';
-import { waves } from '../js/systems/waves.js?v=12.4';
-import { LATE_RECIPES } from '../3d/js/campaign3d.js?v=14.8';
-import { DRAUGHT_SPEED, GAP_FALL, HEAVY, SHAPED_STAGES, STEP_UP, besideGap, canRubOut, stoneUnder, topOf } from '../3d/js/room_shapes.js?v=1.6';
+import { Zombie } from '../js/entities/zombies.js?v=12.5';
+import { allies } from '../js/entities/allies.js?v=12.5';
+import { waves } from '../js/systems/waves.js?v=12.5';
+import { LATE_RECIPES } from '../3d/js/campaign3d.js?v=14.9';
+import { DRAUGHT_SPEED, GAP_FALL, HEAVY, SHAPED_STAGES, STEP_UP, besideGap, canRubOut, stoneUnder, topOf } from '../3d/js/room_shapes.js?v=1.7';
 import { TIDE_LEVEL, inTide, tideHeight } from '../3d/js/shape_art.js?v=1.0';
-import { stageRules as R } from '../3d/js/stage_rules.js?v=2.4';
+import { stageRules as R } from '../3d/js/stage_rules.js?v=2.5';
 import { STORY_BEATS } from '../3d/js/story.js?v=2.2';
 import { ROUTE } from '../3d/js/route.js?v=1.9';
-import { drawStoneStep, drawShapeBack, drawShapeWalls, drawTide } from '../2d/shapes2d.js?v=1.6';
+import { drawStoneStep, drawShapeBack, drawShapeWalls, drawTide } from '../2d/shapes2d.js?v=1.7';
 import { createCanvasMock } from './support/stub-dom.mjs';
 
 const sim = createFightSim({ dom: true });

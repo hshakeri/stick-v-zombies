@@ -3,7 +3,7 @@
 // same painted reels. The rig faces +Z and stands on y = 0.
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
-import { REEL_H, REEL_W, paintDie, paintReel, reelKey } from './orb_pose.js?v=1.1';
+import { REEL_H, REEL_W, paintDie, paintReel, reelKey } from './orb_pose.js?v=1.2';
 
 const R = 1.5;
 const INK = 0x1a1c2e;

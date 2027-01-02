@@ -2,7 +2,7 @@
 // (2d/cast2d.js) and the 3D model (cast_rigs3d.js) share it, so both tell the same story:
 // half asleep at first, puffed up in the second act, wide awake and cross in the last,
 // and once it is beaten it pulls the sleep mask down and goes back to bed.
-import { LAST_BREATH } from './boss_acts.js?v=2.5';
+import { LAST_BREATH } from './boss_acts.js?v=2.6';
 
 const AWAKE = [0.38, 0.8, 1];
 const CROSS = [0, 0.55, 1];

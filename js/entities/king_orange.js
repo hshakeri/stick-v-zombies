@@ -1,10 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=12.4';
-import { particles } from '../engine/particles.js?v=12.4';
-import { audio } from '../engine/audio.js?v=12.4';
-import { projectiles } from './projectiles.js?v=12.4';
-import { combat } from '../systems/combat.js?v=12.4';
-import { speech } from '../engine/speech.js?v=12.4';
-import { allies } from './allies.js?v=12.4';
+import { label } from '../systems/looks.js?v=12.5';
+import { StickFigureRenderer } from './stickman.js?v=12.5';
+import { particles } from '../engine/particles.js?v=12.5';
+import { audio } from '../engine/audio.js?v=12.5';
+import { projectiles } from './projectiles.js?v=12.5';
+import { combat } from '../systems/combat.js?v=12.5';
+import { speech } from '../engine/speech.js?v=12.5';
+import { allies } from './allies.js?v=12.5';
 const ARENA_LEFT = -980;
 const ARENA_RIGHT = 980;
 function clamp(value, min, max) {
@@ -21,7 +22,7 @@ export class KingOrange {
 	this.vx = 0;
 	this.vy = 0;
 	this.type = 'king_orange';
-	this.name = 'KING ORANGE // REPLAY';
+	this.name = 'KING ORANGE · REPLAY';
 	this.isBoss = true;
 	this.isCorruptedReplay = true;
 	this.projectileOwner = 'king_orange';
@@ -545,9 +546,7 @@ export class KingOrange {
 	  ctx.ellipse(this.x, this.y, 46 + progress * 12, 9, 0, 0, Math.PI * 2);
 	  ctx.stroke();
 	  ctx.setLineDash([]);
-	  ctx.font = '800 12px monospace';
-	  ctx.textAlign = 'center';
-	  ctx.fillText('OPEN!', this.x, this.y - 112);
+	  label(ctx, 'OPEN!', this.x, this.y - 112, '#d9ffe7');
 	}
 	ctx.restore();
   }

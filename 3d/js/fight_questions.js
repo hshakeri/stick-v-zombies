@@ -17,11 +17,11 @@
 // ============================================================================
 import { drawDoorman, dropDoor } from './doorman.js?v=1.1';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { audio } from '../../js/engine/audio.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { getStepCrowd } from './crowd_motion.js?v=3.6';
+import { audio } from '../../js/engine/audio.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { getStepCrowd } from './crowd_motion.js?v=3.7';
 import { difficulty, tellTime } from './difficulty.js?v=1.1';
 
 /** The new lunges: how far out they start (px), the warning, the dash, and how much harder than a bite they hit. */
@@ -631,7 +631,7 @@ export function drawLesson(ctx, x, y, text, scale = 1, width = Infinity, hud = n
   ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + 18 * scale;
   const h = 22 * scale;
-  x = Math.max(w / 2 + 6, Math.min(width - w / 2 - 6, x));
+  if (Number.isFinite(width)) x = Math.max(w / 2 + 6, Math.min(width - w / 2 - 6, x)); // no width: a place in the room
   for (let i = 0; i < (hud?.length || 0); i++) {
     const r = hud[i];
     if (!(r.left < x + w / 2 && r.right > x - w / 2 && r.top < y && r.bottom > y - h)) continue;

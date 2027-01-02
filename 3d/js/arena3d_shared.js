@@ -3,10 +3,8 @@
 // public ones, so importers keep importing from arena3d.js.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { SIFT_TIDES } from './stage_toy_fx.js?v=3.5';
+import { SIFT_TIDES } from './stage_toy_fx.js?v=3.6';
 
-// Shared fallback so redrawMonitorScreen never allocates an empty beat per frame.
-export const EMPTY_MONITOR_BEAT = Object.freeze({});
 
 // The Sift Tides, arena side. Flow is the authored baseline (the values the
 // arena had before the tides existed); the other tides shift the backdrop.
@@ -81,36 +79,4 @@ export function disposeHierarchy(root, keepShared = true) {
       }
     }
   });
-}
-
-export function makeTextSignTexture(title, subtitle = '', bg = '#1e293b', border = '#38bdf8', textCol = '#ffffff') {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 256, 96);
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 250, 90);
-  ctx.fillStyle = border;
-  ctx.fillRect(0, 0, 256, 22);
-  ctx.fillStyle = '#ff5f56';
-  ctx.fillRect(210, 6, 10, 10);
-  ctx.fillStyle = '#ffbd2e';
-  ctx.fillRect(224, 6, 10, 10);
-  ctx.fillStyle = '#27c93f';
-  ctx.fillRect(238, 6, 10, 10);
-  ctx.fillStyle = textCol;
-  ctx.font = 'bold 20px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(String(title).slice(0, 22), 128, 54);
-  if (subtitle) {
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 15px monospace';
-    ctx.fillText(String(subtitle).slice(0, 26), 128, 78);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }

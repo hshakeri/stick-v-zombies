@@ -1,11 +1,11 @@
 // The last frame: the picture somebody took before stage 1. It hangs in the hall at the end
 // with everybody who has joined in colour, the others in outline, and one empty spot. The
 // photo after the finale fills that spot, and the picture is the one on the results.
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.4';
-import { dress } from '../../2d/characters2d.js?v=2.8';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.5';
+import { dress } from '../../2d/characters2d.js?v=2.9';
 import { INK, at, disc, line, rect, shape, word } from './pen.js?v=1.1';
-import { drawPaperCloud } from './place_props.js?v=1.3';
-import { drawWindowHouse, plain } from './room_props_a.js?v=1.1';
+import { drawPaperCloud } from './place_props.js?v=1.4';
+import { drawWindowHouse, plain } from './room_props_a.js?v=1.2';
 import { FRIEND_JOINS } from './story.js?v=2.2';
 
 export const FRAME_W = 440;

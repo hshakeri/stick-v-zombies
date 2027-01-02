@@ -1,7 +1,7 @@
 // Puts the pictures of icons.js on the page: every element with data-icon gets one, every
 // element with data-sign the same sign as its button for thumbs (touch_controls.js).
-import { looks } from '../../js/systems/looks.js?v=12.4';
-import { iconSVG } from './icons.js?v=1.0';
+import { looks } from '../../js/systems/looks.js?v=12.5';
+import { iconSVG } from './icons.js?v=1.1';
 import { signSVG } from './touch_controls.js?v=1.0';
 
 export function setIcon(el, name) {

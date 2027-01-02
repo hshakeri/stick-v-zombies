@@ -45,7 +45,7 @@ export function drawCagedEraser(c, t = 0) {
     shape(c, 'M5 8 Q11 4 17 8', null, 2.5);
   }, 1, Math.sin(t * 0.8) * -0.1);
   for (let x = -50; x <= 50; x += 20) line(c, [x, -112, x, -6], '#8aa0b0', 4.5);
-  word(c, 'NEVER AGAIN', 0, -130, 'bold 11px monospace', '#ffb8c6');
+  word(c, 'NEVER AGAIN', 0, -130, "400 11px 'Bungee', Impact, sans-serif", '#ffb8c6');
 }
 const FOLDERS = Object.freeze([['#8a3b3b', -46, 84], ['#3b6a8a', -28, 98], ['#8a7a3b', -8, 76], ['#4a8a5b', 12, 92], ['#7a4a8a', 34, 80]]);
 export function drawFolders(c) {
@@ -70,7 +70,7 @@ export function drawBoxes(c) {
   for (const [x, y, w, label] of [[-62, -46, 76, 'UNFINISHED'], [16, -46, 68, 'SKETCHES'], [-32, -92, 72, 'LOST']]) {
     rect(c, x, y, w, 46, '#b98a5c', 3);
     rect(c, x - 3, y - 2, w + 6, 12, '#cfa277', 2.5);
-    word(c, label, x + w / 2, y + 28, 'bold 10px monospace', INK);
+    word(c, label, x + w / 2, y + 28, "bold 11px 'Trebuchet MS', sans-serif", INK);
   }
 }
 
@@ -89,9 +89,9 @@ export function drawNeedle(c) {
 export function drawLibraryCard(c) {
   rect(c, -62, -96, 124, 96, '#c9a56a', 3, INK, 4);
   rect(c, -46, -128, 92, 70, PAPER, 3);
-  word(c, 'DUE BACK', 0, -114, 'bold 12px monospace', '#7a4a5a');
-  word(c, 'NEVER', 0, -96, 'bold 17px monospace', '#d6334a');
-  word(c, 'H4C3R', 0, -78, 'bold 12px monospace', '#2b5e7a');
+  word(c, 'DUE BACK', 0, -114, "bold 12px 'Trebuchet MS', sans-serif", '#7a4a5a');
+  word(c, 'NEVER', 0, -96, "400 17px 'Bungee', Impact, sans-serif", '#d6334a');
+  word(c, 'H4C3R', 0, -78, "bold 12px 'Trebuchet MS', sans-serif", '#2b5e7a');
   shape(c, 'M-62 -66 L0 -42 L62 -66 L62 -4 Q62 0 58 0 L-58 0 Q-62 0 -62 -4 Z', '#dcb97c', 3);
 }
 const MARBLE = Object.freeze(['#5a2b6e', '#3f2360', '#74406f', '#2c4a6b', '#4b2a66']);
@@ -555,7 +555,7 @@ const PLATFORMS = Object.freeze({
     slab(c, x, y, w, h, '#4a6678');
     rect(c, x + 2, y + 2, w - 4, 5, '#7fa0b3');
     rect(c, p.x - 40, y + 8, 80, 12, '#f3e6c0', 1.8);
-    word(c, p.x < -200 ? 'A - F' : (p.x > 200 ? 'S - Z' : 'LAST FRAMES'), p.x, y + 14.5, 'bold 9px monospace', INK);
+    word(c, p.x < -200 ? 'A - F' : (p.x > 200 ? 'S - Z' : 'LAST FRAMES'), p.x, y + 14.5, "bold 10px 'Trebuchet MS', sans-serif", INK);
     for (const k of [-1, 1]) rect(c, p.x + k * (w / 2 - 34) - 14, y + 10, 28, 6, '#e2b24a', 2, INK, 3);
   },
   back_cover(c, x, y, w, h, p) {
@@ -637,4 +637,12 @@ const PLATFORMS = Object.freeze({
 /** The front of a platform, its top left corner at (x, y). */
 export function drawPlatformFace(c, theme, x, y, w, h, p, t = 0) {
   PLATFORMS[theme](c, x, y, w, h, p, t);
+}
+
+/** A window that popped up on a wall: red bar, title, one line. */
+export function drawNoticeWindow(c, x, y, w, h, title, msg) {
+  rect(c, x, y, w, h, '#fffaf0', 3, INK, 7);
+  rect(c, x, y, w, 20, '#ff6b6b', 3, INK, 7);
+  word(c, title, x + 9, y + 11, "400 10.5px 'Bungee', Impact, sans-serif", '#ffffff', 'left');
+  word(c, msg, x + w / 2, y + 10 + h / 2, "bold 12px 'Trebuchet MS', sans-serif", INK);
 }

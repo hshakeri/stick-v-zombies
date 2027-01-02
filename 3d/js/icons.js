@@ -213,7 +213,7 @@ export const FILE_ICONS = Object.freeze({
   X_9999999: 'digits', One_Too_Many: 'warning', Lost_Cursor: 'cursor', Edge_of_Screen: 'edge', Sonorous_Portal: 'swirl', Siftite_Ore: 'gem', Ichor_Tide: 'wave', Blub_Grove: 'bubbles',
   Empty_Seat: 'seat', Viewer_No_1: 'eye', Quiet_Chat: 'chat', Skip_In_5s: 'skip', Still_Waiting: 'hourglass', Bookmarks: 'star', Spare_Keys: 'keys', One_More_Tab: 'tab',
   Shuffle_Mode: 'shuffle', Stick_Beats_FM: 'radio', Audio_Spectrum: 'bars', Loop_Track: 'loop', Short_Leg: 'ruler', Marker_Pen: 'marker', Shape_Insert: 'shapes', Pointer_Stick: 'pointer',
-  Checkpoint_01: 'barrier', Rocket_Tower: 'tower', Searchlight: 'searchlight', Mercenary_Van: 'van', 'AGENT // UI': 'glasses', 'BALLISTA // 8BIT': 'gamepad', 'PRIMAL // SPEAR': 'spear', 'HAZARD // SIGN': 'voltage'
+  Checkpoint_01: 'barrier', Rocket_Tower: 'tower', Searchlight: 'searchlight', Mercenary_Van: 'van', 'Agent.ui': 'glasses', 'Ballista.8bit': 'gamepad', 'Primal.spear': 'spear', 'Hazard.sign': 'voltage'
 });
 
 const has = (name) => Object.hasOwn(ICONS, name);

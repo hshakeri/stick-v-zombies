@@ -3,7 +3,7 @@
 // rooms3d_c.js cuts them out for the 3D arena. See room_props_a.js.
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 import { drawWordmark } from './our_apps.js?v=1.8';
-import { TAU, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.1';
+import { TAU, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.2';
 
 // --- 10 Showdown Lake: somebody knocked over the ink ----------------------------------------------
 /** A cliff made of a stack of paper, its top edge at -h. */

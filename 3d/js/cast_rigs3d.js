@@ -3,7 +3,7 @@
 // in 2d/cast2d.js. A rig faces +Z, stands on y = 0 and is moved by update(state) alone.
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, paintedMat, put, rod, tube } from './rig_kit3d.js?v=1.0';
-import { SCREEN_H, SCREEN_W, paintScreen, screenKey } from './titan_pose.js?v=1.1';
+import { SCREEN_H, SCREEN_W, paintScreen, screenKey } from './titan_pose.js?v=1.2';
 
 const INK = 0x1a1c2e;
 const PAPER = 0xfff6dc;
@@ -59,7 +59,7 @@ export class DirectorKaboomRig3D {
       c.fillStyle = '#23263a';
       c.fillRect(0, 0, w, h);
       c.fillStyle = '#ffffff';
-      c.font = 'bold 24px monospace';
+      c.font = "400 23px 'Bungee', Impact, sans-serif";
       c.textAlign = 'center';
       c.fillText('TAKE 2', w / 2, 33);
     });
@@ -1122,7 +1122,7 @@ export class LongErrorRig3D {
       c.fillStyle = '#d23bd8';
       c.fillRect(0, 0, w, hh);
       c.fillStyle = '#ffffff';
-      c.font = 'bold 18px monospace';
+      c.font = "bold 19px 'Trebuchet MS', sans-serif";
       c.textAlign = 'left';
       c.fillText('Error', 6, 18);
       c.fillRect(w - 20, 6, 13, 12);

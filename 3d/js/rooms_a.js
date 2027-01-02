@@ -3,15 +3,15 @@
 // arena paints the back walls on its big screen (place_walls.js, r.deep) and builds the
 // things as models (rooms3d_a.js).
 // Coordinates are those of the stage: the ground is at 0, up is negative.
-import { drawIcon } from './icons.js?v=1.0';
+import { drawIcon } from './icons.js?v=1.1';
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { drawPaperCloud } from './place_props.js?v=1.3';
+import { drawPaperCloud } from './place_props.js?v=1.4';
 import {
   CARGO, OOPS_HEAPS, TOP, drawAnvil, drawAppleCore, drawBigScreen, drawBreak, drawBricks, drawCabinetLamps, drawCabinetPanel, drawCargoShip, drawChip, drawCrane, drawCrumple, drawDeskLamp,
   drawEasel, drawFilmFrame, drawFireBell, drawFireHose, drawFlasks, drawFloppy, drawFurnace, drawGauges, drawJar, drawLavaFall, drawLightTable, drawMicroscope, drawMother, drawNote, drawOldDisc,
   drawOops, drawPaintShelf, drawParachute, drawParcel, drawPencilMug, drawPencilStub, drawPinnedSheet, drawPlug, drawPottedPlant, drawReel, drawShard, drawSunClock, drawTornSheet, drawWarning,
   drawWindowHouse, plain, shine
-} from './room_props_a.js?v=1.1';
+} from './room_props_a.js?v=1.2';
 
 export const ISLAND = 980; // half the width of the ground on 7, 13, 17, 19 and 20
 const wide = (r) => r.x1 - r.x0;
@@ -441,13 +441,13 @@ const virabot = {
 };
 
 export const ROOMS_A = Object.freeze({
-  desktop: { ...desktop, haze: ['#fffaf0', 0.5], sky: [0, '#7cc8f2', 0.6, '#c9e8f8', 1, '#fff0d0'], sign: 'DESKTOP://MORNING — SOMEBODY LEFT IT ON ALL NIGHT', ink: '#1f5a80' },
-  animate: { ...animate, roof: true, haze: ['#fffaf0', 0.45], sky: [0, '#f3e4c2', 1, '#e2c99a'], sign: 'FILM://TIMELINE — FRAME 1 OF 34 IS MISSING', ink: '#7a5a2a' },
-  downloads: { ...downloads, haze: ['#eafff4', 0.62], sky: [0, '#1f6f7a', 0.55, '#5fb8a8', 1, '#ffe0b0'], sign: 'PORT://DOWNLOADS — PLEASE SIGN HERE', ink: '#e9fbf2' },
-  firewall: { ...firewall, roof: true, haze: ['#ffe6cc', 0.55], sky: [0, '#8a4a44', 1, '#d99a74'], sign: 'WALL://FURNACES — DO NOT POKE', ink: '#ffe0b0' },
-  bsod: { ...blueScreen, haze: ['#dce9ff', 0.55], sky: [0, '#1b3fc4', 1, '#3f74f0'], sign: 'SCREEN://BLUE — SOMETHING BIG CAME THROUGH', ink: '#dbe8ff' },
-  recycle: { ...recycle, roof: true, haze: ['#ffffff', 0.42], sky: [0, '#c5ecdc', 1, '#94cfb6'], sign: 'BIN://INSIDE — NOTHING HERE IS REALLY GONE', ink: '#2c6b54' },
-  lava_core: { ...lavaCore, roof: true, haze: ['#ffd3a8', 0.52], sky: [0, '#54202e', 1, '#6b2b38'], sign: 'CORE://FORGE — IT BREATHES', ink: '#ffc98a' },
-  terminal: { ...terminal, roof: true, haze: ['#d9f7e8', 0.58], sky: [0, '#2f7a66', 1, '#3f9079'], sign: 'ROOM://BEHIND_THE_PROMPT — TWO CURSORS, ONE KEYBOARD', ink: '#d5ffe8' },
-  virabot: { ...virabot, roof: true, haze: ['#fff4fb', 0.55], sky: [0, '#b98ab8', 1, '#dcb3d6'], sign: 'LAB://VIRABOTS — DO NOT TAP THE GLASS', ink: '#5a1f4a' }
+  desktop: { ...desktop, haze: ['#fffaf0', 0.5], sky: [0, '#7cc8f2', 0.6, '#c9e8f8', 1, '#fff0d0'] },
+  animate: { ...animate, roof: true, haze: ['#fffaf0', 0.45], sky: [0, '#f3e4c2', 1, '#e2c99a'] },
+  downloads: { ...downloads, haze: ['#eafff4', 0.62], sky: [0, '#1f6f7a', 0.55, '#5fb8a8', 1, '#ffe0b0'] },
+  firewall: { ...firewall, roof: true, haze: ['#ffe6cc', 0.55], sky: [0, '#8a4a44', 1, '#d99a74'] },
+  bsod: { ...blueScreen, haze: ['#dce9ff', 0.55], sky: [0, '#1b3fc4', 1, '#3f74f0'] },
+  recycle: { ...recycle, roof: true, haze: ['#ffffff', 0.42], sky: [0, '#c5ecdc', 1, '#94cfb6'] },
+  lava_core: { ...lavaCore, roof: true, haze: ['#ffd3a8', 0.52], sky: [0, '#54202e', 1, '#6b2b38'] },
+  terminal: { ...terminal, roof: true, haze: ['#d9f7e8', 0.58], sky: [0, '#2f7a66', 1, '#3f9079'] },
+  virabot: { ...virabot, roof: true, haze: ['#fff4fb', 0.55], sky: [0, '#b98ab8', 1, '#dcb3d6'] }
 });

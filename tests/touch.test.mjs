@@ -4,11 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { Camera } from '../js/engine/camera.js?v=12.4';
-import { installCameraFeel2D } from '../3d/js/game_feel.js?v=4.6';
+import { Camera } from '../js/engine/camera.js?v=12.5';
+import { installCameraFeel2D } from '../3d/js/game_feel.js?v=4.7';
 import { DEAD_ZONE, MOVE_SETTING, SIDE_SETTING, TOUCH_CHOICES, installTouchControls, nearestSpot, signSVG, squadFit, stickTo } from '../3d/js/touch_controls.js?v=1.0';
 import { keepAwake, keepOnDevice, keepSoundAlive, wholeScreenWay } from '../3d/js/device_habits.js?v=1.0';
-import { handsOf } from '../3d/js/two_players_ui.js?v=1.2';
+import { handsOf } from '../3d/js/two_players_ui.js?v=1.3';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const ways = (o) => Object.entries(o).filter(([, on]) => on).map(([k]) => k).sort().join('+');
@@ -172,7 +172,7 @@ test('Sound: quiet in the background, and back after a call', () => {
 });
 
 test('Sound: the engine wakes from every state a phone leaves it in, and never while asleep', async () => {
-  const { audio } = await import('../js/engine/audio.js?v=12.4');
+  const { audio } = await import('../js/engine/audio.js?v=12.5');
   const before = audio.ctx;
   let resumed = 0;
   for (const [state, want] of [['suspended', 1], ['interrupted', 1], ['running', 0], ['closed', 0]]) {

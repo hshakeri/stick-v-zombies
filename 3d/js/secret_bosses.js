@@ -3,12 +3,12 @@
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { audio } from '../../js/engine/audio.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
-import { speech3d as speech } from './speech3d.js?v=13.5';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.6';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { audio } from '../../js/engine/audio.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.5';
+import { speech3d as speech } from './speech3d.js?v=13.6';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.7';
 import {
   dampVx,
   stridePulse,
@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   GLITCH_STEP_CLEARANCE
-} from './boss_motion.js?v=4.0';
+} from './boss_motion.js?v=4.1';
 
 const LEFT = -950;
 const RIGHT = 950;

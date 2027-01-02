@@ -2,9 +2,9 @@
 // rising draughts, stairs that are not there yet, shelves that slide, and what fills a
 // room from below (a tide of lava, blank paper).
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp } from '../3d/js/pen.js?v=1.1';
-import { shine } from '../3d/js/room_props_a.js?v=1.1';
+import { shine } from '../3d/js/room_props_a.js?v=1.2';
 import { FILLS, TIDE_LEVEL, drawers, inTide, tideHeight } from '../3d/js/shape_art.js?v=1.0';
-import { stageRules } from '../3d/js/stage_rules.js?v=2.4';
+import { stageRules } from '../3d/js/stage_rules.js?v=2.5';
 
 /** Paper strips that ride up a draught. */
 function draught(c, d, t, reduced) {

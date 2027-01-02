@@ -4,23 +4,25 @@
 // with the 2D drawings (place_props.js), so both editions show the same things.
 //
 // Fighters reach z = -10.6: everything below head height stands behind -10.84.
-import { FILE_ICONS, drawIcon } from './icons.js?v=1.0';
+import { FILE_ICONS, drawIcon } from './icons.js?v=1.1';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, painted, put, rod, tube } from './rig_kit3d.js?v=1.0';
 import { INK, at, chance, rect, word } from './pen.js?v=1.1';
 import { BACK, PX, TAU, cutout, fuse, halo, plate, tiled, triangles } from './place_kit3d.js?v=1.3';
+import { BESIDE, POST, drawBoard, houseSign } from './house_signs.js?v=1.0';
 import { isPlace3D } from './place_looks.js?v=1.4';
-import { drawFace } from './room_props_b.js?v=1.4';
-import { buildGallery } from './gallery3d.js?v=1.5';
-import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.5';
-import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.7';
-import { BUILD_C, STEP_C } from './rooms3d_c.js?v=1.3';
-import { STAR_GAP, placeLife } from './place_life.js?v=2.1';
+import { drawFace } from './room_props_b.js?v=1.5';
+import { buildGallery } from './gallery3d.js?v=1.6';
+import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.6';
+import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.8';
+import { BUILD_C, STEP_C } from './rooms3d_c.js?v=1.4';
+import { STAR_GAP, placeLife } from './place_life.js?v=2.2';
 import { drawStar } from './place_tiles.js?v=1.4';
 import {
+  drawNoticeWindow,
   drawCounter, drawCrayonSun, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,
   drawPaperCloud, drawPaperSun, drawSeed, village
-} from './place_props.js?v=1.3';
+} from './place_props.js?v=1.4';
 
 const BUILD = {
   trophy: buildGallery,
@@ -88,14 +90,14 @@ const BUILD = {
     box(eraser, matte(0xff9fb4), 1.2, 1, 0.7, 0.3, 0, 0);
     box(eraser, matte(0x5b8dff), 0.62, 1.02, 0.72, -0.6, 0, 0);
     for (const x of [0.12, 0.54]) ball(eraser, matte(0x1a1c2e), 0.08, x, 0.12, 0.35);
-    cutout(cage, 110, 20, (c) => word(c, 'NEVER AGAIN', 55, 11, 'bold 14px monospace', '#ffb8c6'), 0, 3.85, 0.7, 2, true);
+    cutout(cage, 110, 20, (c) => word(c, 'NEVER AGAIN', 55, 11, "400 14px 'Bungee', Impact, sans-serif", '#ffb8c6'), 0, 3.85, 0.7, 2, true);
     // Folders, rolls, boxes
     [[0x8a3b3b, 2.5], [0x3b6a8a, 2.9], [0x8a7a3b, 2.2], [0x4a8a5b, 2.7], [0x7a4a8a, 2.35]].forEach(([color, h], i) => box(root, matte(color), 0.52, h, 0.9, -11.6 + i * 0.57, h / 2, -11.5));
     for (let i = 0; i < 4; i++) rod(root, matte(0xe8dcb8), 0.24, -18 + i * 0.4, 0.4, -11.5, -18.4 + i * 0.7, 3.6 + (i % 2) * 0.5, -11.7);
     tube(root, matte(0x7a5a3c), 1.15, 0.95, 1.9, -17.5, 0.95, -11.9);
     [['UNFINISHED', 17, 0.7, 2.3], ['SKETCHES', 19.2, 0.7, 2], ['LOST', 18, 2.05, 2.1]].forEach(([label, x, y, w]) => {
       box(root, matte(0xb98a5c, 0.9), w, 1.35, 0.9, x, y, -11.6);
-      cutout(root, 78, 20, (c) => { rect(c, 1, 1, 76, 18, '#f3e6c0', 2); word(c, label, 39, 11, 'bold 11px monospace', '#1a1c2e'); }, x, y, -11.13);
+      cutout(root, 78, 20, (c) => { rect(c, 1, 1, 76, 18, '#f3e6c0', 2); word(c, label, 39, 11, "bold 11px 'Trebuchet MS', sans-serif", '#1a1c2e'); }, x, y, -11.13);
     });
     return { door, bolts, locks, open, shut, light, eraser };
   },
@@ -647,6 +649,21 @@ export const PLACE_BUILDERS = {
       word(c, icon.label, 40, 55, `bold ${Math.min(11, 118 / icon.label.length)}px 'Trebuchet MS', sans-serif`, INK);
     }, 0, 0, 0.17, 3);
     return true;
+  },
+  /** A window that popped up, in card. */
+  buildNotice(root, { width: w, height: h, title, msg }) {
+    box(root, matte(0xe6dcc4, 0.9), w * PX, h * PX, 0.3, 0, 0, 0);
+    cutout(root, w + 6, h + 6, (c) => drawNoticeWindow(c, 3, 3, w, h, title, msg), 0, 0, 0.17, 3);
+  },
+  /** What the house would like you to know, on a post by the door (house_signs.js). */
+  buildHouseSign(root, theme, doorX, doorY) {
+    const sign = houseSign(theme);
+    if (!sign) return;
+    const post = group(root, doorX + (BESIDE + 8 + sign.w / 2) * PX, doorY, -2.5); // as deep in the room as the door
+    tube(post, matte(0xa9774a, 0.85), 0.11, 0.13, POST * PX + 0.3, 0, (POST * PX + 0.3) / 2, 0);
+    const board = group(post, 0, (POST + sign.h / 2) * PX, 0.12);
+    box(board, matte(0xd8c49a, 0.9), (sign.w - 4) * PX, (sign.h - 4) * PX, 0.16, 0, 0, 0);
+    cutout(board, sign.w + 4, sign.h + 4, (c) => { c.translate(2, 2); drawBoard(c, sign); }, 0, 0, 0.1, 4);
   },
   /** The front of a platform, drawn as it is in 2D. */
   dressPlatform(mesh, p, theme, d) {

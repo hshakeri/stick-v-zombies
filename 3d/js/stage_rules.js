@@ -18,17 +18,17 @@
 // frame_pipeline.js steps this with the world. stage_rules_art.js draws it, and
 // stage_rules3d.js stands the props up in the 3D arena.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.4';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { waves } from '../../js/systems/waves.js?v=12.4';
-import { allies } from '../../js/entities/allies.js?v=12.4';
-import { Zombie } from '../../js/entities/zombies.js?v=12.4';
-import { speech3d } from './speech3d.js?v=13.5';
-import { hasLearned } from './fight_questions.js?v=2.7';
-import { hurtByArena } from './world_play.js?v=2.7';
-import { kindOf } from './choices.js?v=2.5';
-import { RULES, clamp } from './rule_book.js?v=2.4';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { waves } from '../../js/systems/waves.js?v=12.5';
+import { allies } from '../../js/entities/allies.js?v=12.5';
+import { Zombie } from '../../js/entities/zombies.js?v=12.5';
+import { speech3d } from './speech3d.js?v=13.6';
+import { hasLearned } from './fight_questions.js?v=2.8';
+import { hurtByArena } from './world_play.js?v=2.8';
+import { kindOf } from './choices.js?v=2.6';
+import { RULES, clamp } from './rule_book.js?v=2.5';
 
 export const ZONE_HEIGHT = 26;     // px: a player this high above the floor is out of it
 export const ZONE_DEPTH = 210;     // 3D: half depth of a zone, as for the beams

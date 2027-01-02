@@ -2,7 +2,7 @@
 // of their platforms. See room_props_c.js.
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 import { drawAjar, drawWordmark } from './our_apps.js?v=1.8';
-import { TAU, TOP, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.1';
+import { TAU, TOP, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.2';
 
 // --- 29 Browser Cache: a hotel where no door quite closes ----------------------------------------------
 /** One of its doors, 128 x 250. `gap` 0 to 1 is how far it stands open; `eyes` look out of it. */

@@ -1,9 +1,10 @@
-import { StickFigureRenderer } from './stickman.js?v=12.4';
-import { particles } from '../engine/particles.js?v=12.4';
-import { audio } from '../engine/audio.js?v=12.4';
-import { projectiles } from './projectiles.js?v=12.4';
-import { combat } from '../systems/combat.js?v=12.4';
-import { speech } from '../engine/speech.js?v=12.4';
+import { label } from '../systems/looks.js?v=12.5';
+import { StickFigureRenderer } from './stickman.js?v=12.5';
+import { particles } from '../engine/particles.js?v=12.5';
+import { audio } from '../engine/audio.js?v=12.5';
+import { projectiles } from './projectiles.js?v=12.5';
+import { combat } from '../systems/combat.js?v=12.5';
+import { speech } from '../engine/speech.js?v=12.5';
 export class DarkLord {
   constructor(x, y) {
 	this.x = x;
@@ -597,9 +598,7 @@ export class DarkLord {
 	  ctx.stroke();
 	  ctx.setLineDash([]);
 	  ctx.fillStyle = '#ffd7df';
-	  ctx.font = '800 12px monospace';
-	  ctx.textAlign = 'center';
-	  ctx.fillText('OPEN!', this.x, this.y - 108);
+	  label(ctx, 'OPEN!', this.x, this.y - 108, '#ffd7df');
 	}
 	ctx.restore();
   }

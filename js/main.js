@@ -1,18 +1,18 @@
-import { audio } from './engine/audio.js?v=12.4';
-import { input } from './engine/input.js?v=12.4';
-import { Camera } from './engine/camera.js?v=12.4';
-import { particles } from './engine/particles.js?v=12.4';
-import { Player } from './entities/player.js?v=12.4';
-import { waves } from './systems/waves.js?v=12.4';
-import { combat } from './systems/combat.js?v=12.4';
-import { shop } from './systems/shop.js?v=12.4';
-import { looks } from './systems/looks.js?v=12.4';
+import { audio } from './engine/audio.js?v=12.5';
+import { input } from './engine/input.js?v=12.5';
+import { Camera } from './engine/camera.js?v=12.5';
+import { particles } from './engine/particles.js?v=12.5';
+import { Player } from './entities/player.js?v=12.5';
+import { waves } from './systems/waves.js?v=12.5';
+import { combat } from './systems/combat.js?v=12.5';
+import { shop } from './systems/shop.js?v=12.5';
+import { looks } from './systems/looks.js?v=12.5';
 
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=12.4';
-import { projectiles } from './entities/projectiles.js?v=12.4';
-import { allies } from './entities/allies.js?v=12.4';
-import { speech } from './engine/speech.js?v=12.4';
-import { save } from './systems/save.js?v=12.4';
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=12.5';
+import { projectiles } from './entities/projectiles.js?v=12.5';
+import { allies } from './entities/allies.js?v=12.5';
+import { speech } from './engine/speech.js?v=12.5';
+import { save } from './systems/save.js?v=12.5';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -413,7 +413,7 @@ export class Game {
 	const clue = document.getElementById('mission-clue');
 	if (clue) {
   const previousClue = this.stageManager.isTrophyRoom ? beat.clue : (stage > 1 ? CAMPAIGN_BEATS[stage - 1]?.clue : null);
-	  clue.textContent = previousClue ? `TRACE // ${previousClue}` : '';
+	  clue.textContent = previousClue ? `The trail: ${previousClue}` : '';
 	}
 if (lesson) lesson.textContent = this.stageManager.isTrophyRoom ? 'EXPLORE · ENTER THE RESULTS DOOR' : this.getStageLesson(stage);
 	strip.classList.add('active');

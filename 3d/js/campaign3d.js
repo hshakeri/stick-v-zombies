@@ -1,16 +1,16 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=12.4';
-import { audio } from '../../js/engine/audio.js?v=12.4';
-import { speech3d as speech } from './speech3d.js?v=13.5';
+import { particles } from '../../js/engine/particles.js?v=12.5';
+import { audio } from '../../js/engine/audio.js?v=12.5';
+import { speech3d as speech } from './speech3d.js?v=13.6';
 import { STORY_BEATS } from './story.js?v=2.2';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { combat } from '../../js/systems/combat.js?v=12.4';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=12.4';
-import { layoutRoom } from './room_shapes.js?v=1.6';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.5';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.5';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=12.5';
+import { layoutRoom } from './room_shapes.js?v=1.7';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=12.5';
 import { paceEncounter } from './encounters.js?v=1.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.6';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.7';
 import { bossDeathMessage } from './boss_registry.js?v=2.5';
 import {
   dampVx,
@@ -24,7 +24,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=4.0';
+} from './boss_motion.js?v=4.1';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -531,7 +531,7 @@ export class MercenaryBoss {
       vy: 0,
       groundY: y,
       type,
-      name: `${profile.name} // ROCKET CORP`,
+      name: `${profile.name} · ROCKET CORP`,
       shortName: profile.name,
       color: profile.color,
       scale: profile.scale,
@@ -1040,7 +1040,7 @@ export class LightSleeperBoss {
       audio.playAwakening?.();
       camera?.addShake?.(0.6);
       particles.addShockwave(this.x, this.y - 68, 280, '#06b6d4', 12);
-      particles.addTextBanner(this.x, this.y - 145, 'WIDE AWAKE // VOLUME MAX!', '#22d3ee');
+      particles.addTextBanner(this.x, this.y - 145, 'WIDE AWAKE!', '#22d3ee');
       speech.triggerNamedBanter('boss_light_sleeper_phase', { anchor: this });
     }
 
@@ -1549,7 +1549,7 @@ export class OldTockBoss {
       audio.playAwakening?.();
       camera?.addShake?.(0.58);
       particles.addShockwave(this.x, this.y - 68, 270, '#f97316', 12);
-      particles.addTextBanner(this.x, this.y - 145, 'OLD TOCK // OVERTIME!', '#fb923c');
+      particles.addTextBanner(this.x, this.y - 145, 'OVERTIME!', '#fb923c');
       speech.triggerNamedBanter('boss_old_tock_phase', { anchor: this });
     }
 
@@ -2068,7 +2068,7 @@ export class LongErrorBoss {
       camera?.addShake?.(0.62);
       particles.addShockwave(this.x, this.y - 84, 290, '#e879f9', 12);
       particles.addShockwave(this.x, this.y - 84, 210, '#22d3ee', 8);
-      particles.addTextBanner(this.x, this.y - 178, 'THE LONG ERROR // GLITCH OVERDRIVE!', '#f0abfc');
+      particles.addTextBanner(this.x, this.y - 178, 'ONE ERROR TOO MANY!', '#f0abfc');
       speech.triggerNamedBanter('boss_long_error_phase', { anchor: this });
     }
 
@@ -3345,10 +3345,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: -180, y: -38, width: 360, height: 10, timer: 0, cycleDuration: 3.0, activeDuration: 1.5, damage: 22 }
       ];
       stageManager.desktopIcons = [
-        { x: -820, y: -130, label: 'AGENT // UI', color: '#94a3b8' },
-        { x: -340, y: -340, label: 'BALLISTA // 8BIT', color: '#f87171' },
-        { x: 340, y: -340, label: 'PRIMAL // SPEAR', color: '#fbbf24' },
-        { x: 820, y: -130, label: 'HAZARD // SIGN', color: '#facc15' }
+        { x: -820, y: -130, label: 'Agent.ui', color: '#94a3b8' },
+        { x: -340, y: -340, label: 'Ballista.8bit', color: '#f87171' },
+        { x: 340, y: -340, label: 'Primal.spear', color: '#fbbf24' },
+        { x: 820, y: -130, label: 'Hazard.sign', color: '#facc15' }
       ];
     }
   };
@@ -3405,7 +3405,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.85);
       particles.addShockwave(spawnX, groundY - 40, 260, '#d946ef', 12);
-      particles.addTextBanner(spawnX, groundY - 125, 'FOLDWING // THE BACK COVER', '#e879f9');
+      particles.addTextBanner(spawnX, groundY - 125, 'FOLDWING', '#e879f9');
       speech.triggerNamedBanter('boss_foldwing_intro', { anchor: boss });
       return;
     }
@@ -3418,7 +3418,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.92);
       particles.addShockwave(spawnX, groundY - 35, 275, '#06b6d4', 12);
-      particles.addTextBanner(spawnX, groundY - 130, 'THE LIGHT SLEEPER // HUSHABYE CITY', '#22d3ee');
+      particles.addTextBanner(spawnX, groundY - 130, 'THE LIGHT SLEEPER', '#22d3ee');
       speech.triggerNamedBanter('boss_light_sleeper_intro', { anchor: boss });
       return;
     }
@@ -3431,7 +3431,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.86);
       particles.addShockwave(spawnX, groundY - 35, 265, '#f97316', 12);
-      particles.addTextBanner(spawnX, groundY - 130, 'OLD TOCK // THYME GARDEN', '#fb923c');
+      particles.addTextBanner(spawnX, groundY - 130, 'OLD TOCK', '#fb923c');
       speech.triggerNamedBanter('boss_old_tock_intro', { anchor: boss });
       return;
     }
@@ -3445,7 +3445,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.94);
       particles.addShockwave(spawnX, groundY - 64, 290, '#e879f9', 12);
       particles.addShockwave(spawnX, groundY - 64, 200, '#22d3ee', 8);
-      particles.addTextBanner(spawnX, groundY - 156, 'THE LONG ERROR // THE SPILLOVER', '#f0abfc');
+      particles.addTextBanner(spawnX, groundY - 156, 'THE LONG ERROR', '#f0abfc');
       speech.triggerNamedBanter('boss_long_error_intro', { anchor: boss });
       return;
     }
@@ -3464,7 +3464,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.45);
       particles.addShockwave(spawnX, groundY - 25, 160, '#ff6b00', 8);
       if (idx === 0) {
-        particles.addTextBanner(0, groundY - 135, '▲ ROCKET CORP // THE MERCENARIES ▲', '#ff6b00');
+        particles.addTextBanner(0, groundY - 135, '▲ THE MERCENARIES ▲', '#ff6b00');
       }
       // Once all four are in place they report in, each from where they stand.
       const placedByHand = Number.isFinite(waveDirector._creativeSpawnX);

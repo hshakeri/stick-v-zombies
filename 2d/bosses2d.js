@@ -7,26 +7,27 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.4';
-import { installArsenal } from '../3d/js/arsenal.js?v=2.5';
+import { label } from '../js/systems/looks.js?v=12.5';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.5';
+import { installArsenal } from '../3d/js/arsenal.js?v=2.6';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=14.8';
+} from '../3d/js/campaign3d.js?v=14.9';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=3.9';
-import { catPose } from '../3d/js/cat_pose.js?v=1.4';
-import { titanPose } from '../3d/js/titan_pose.js?v=1.1';
-import { orbPose, paintPrize } from '../3d/js/orb_pose.js?v=1.1';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.4';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.4';
-import { Zombie } from '../js/entities/zombies.js?v=12.4';
-import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from './cast2d.js?v=1.4';
-import { drawChefScorch2D } from './chef2d.js?v=2.2';
+} from '../3d/js/chef_scorch.js?v=4.0';
+import { catPose } from '../3d/js/cat_pose.js?v=1.5';
+import { titanPose } from '../3d/js/titan_pose.js?v=1.2';
+import { orbPose, paintPrize } from '../3d/js/orb_pose.js?v=1.2';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.5';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.5';
+import { Zombie } from '../js/entities/zombies.js?v=12.5';
+import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from './cast2d.js?v=1.5';
+import { drawChefScorch2D } from './chef2d.js?v=2.3';
 
 function drawCatInWorld(z, ctx) {
   ctx.save();
@@ -375,10 +376,7 @@ export function install2DBossAndWeaponRenderers() {
 
     // Somebody is looking
     if (isStatue) {
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('STOPPED', 0, -196);
+      label(ctx, 'STOPPED', 0, -196, '#cbd5e1', 11);
     }
 
     ctx.restore();

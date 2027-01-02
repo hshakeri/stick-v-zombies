@@ -2,12 +2,12 @@
 // beaten, the stages in small frames above, and the last frame in the middle. Made like the
 // rooms of the stages (rooms_a.js): a wall, the things in front of it, and the ground.
 import { INK, at, cells, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
-import { TOP, comic, drawPottedPlant, plain, shine } from './room_props_a.js?v=1.1';
-import { below, floorLine, stand } from './rooms_a.js?v=1.3';
+import { TOP, comic, drawPottedPlant, plain, shine } from './room_props_a.js?v=1.2';
+import { below, floorLine, stand } from './rooms_a.js?v=1.4';
 import { drawLogo } from './stage_logos.js?v=2.0';
-import { drawFramed } from './last_frame.js?v=1.5';
-import { trophyRecord } from './trophies.js?v=1.5';
-import { save } from '../../js/systems/save.js?v=12.4';
+import { drawFramed } from './last_frame.js?v=1.6';
+import { trophyRecord } from './trophies.js?v=1.6';
+import { save } from '../../js/systems/save.js?v=12.5';
 
 const wide = (r) => r.x1 - r.x0;
 const cleared = () => save.data?.highestStageCleared || 0;
@@ -41,8 +41,6 @@ export const ROOM_GALLERY = Object.freeze({
   roof: true,
   haze: ['#fff6e2', 0.3],
   sky: [0, '#cfe4ee', 0.3, '#eadcc0', 1, '#e4d4b4'],
-  sign: 'HALL://THE_LAST_FRAME — EVERYBODY WHO WAS EVER IN THE WAY',
-  ink: '#7a5632',
   back(c, r) {
     cells(r.x0, r.x1, 160, (x) => stamp(c, 'gallery paper', x, -624, 161, 520, 1, paper));
     // A glass roof lets the day in

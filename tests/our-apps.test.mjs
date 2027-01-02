@@ -7,12 +7,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawBoard, drawHotelSign, drawJukeSign } from '../3d/js/room_props_d.js?v=1.2';
-import { drawCinemaScreen } from '../3d/js/room_props_c.js?v=1.2';
-import { drawPlaceRoom2D } from '../2d/places2d.js?v=2.0';
+import { drawBoard, drawHotelSign, drawJukeSign } from '../3d/js/room_props_d.js?v=1.3';
+import { drawCinemaScreen } from '../3d/js/room_props_c.js?v=1.3';
+import { drawPlaceRoom2D } from '../2d/places2d.js?v=2.1';
 import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.8';
 import { ROUTE } from '../3d/js/route.js?v=1.9';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.9';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=16.0';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOMS = [[28, 'video_studio', drawCinemaScreen], [29, 'browser_cache', drawHotelSign], [30, 'music_player', drawJukeSign], [31, 'slides', drawBoard]];
@@ -47,7 +47,7 @@ test('Our apps: each room signs itself in both editions, in colours of its own',
   const theirs = ['#ff0033', '#ff0000', '#1db954', '#4285f4', '#ea4335', '#fbbc05', '#fbbc04', '#34a853', '#202124'];
   for (const [stage, theme, drawSign] of ROOMS) {
     for (const draw of [
-      (ctx) => assert.equal(drawPlaceRoom2D(ctx, { theme, stageTime: 1.7, bounds: { minX: -1100, maxX: 1100, minY: -700 } }, 0, (sky) => { ctx.fillStyle = sky[1]; ctx.fillRect(); }), true),
+      (ctx) => assert.equal(drawPlaceRoom2D(ctx, { theme, stageTime: 1.7, bounds: { minX: -1100, maxX: 1100, minY: -700 }, entranceDoor: { x: -900 } }, 0, (sky) => { ctx.fillStyle = sky[1]; ctx.fillRect(); }), true),
       (ctx) => drawSign(ctx) // the same sign hangs in the 3D room (rooms3d_c.js)
     ]) {
       const { ctx, seen } = notebook();

@@ -2,8 +2,8 @@
 // The Light Sleeper (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). Each function draws
 // one figure facing right, feet at (0, 0), from a small pose. What a boss does in the
 // world around it (rings, beams, roots, afterimages) stays with its fight.
-import { paintDie, paintReel } from '../3d/js/orb_pose.js?v=1.1';
-import { paintScreen } from '../3d/js/titan_pose.js?v=1.1';
+import { paintDie, paintReel } from '../3d/js/orb_pose.js?v=1.2';
+import { paintScreen } from '../3d/js/titan_pose.js?v=1.2';
 
 const INK = '#1a1c2e';
 const PAPER = '#fff6dc';
@@ -316,7 +316,7 @@ export function drawKaboom(c, { t = 0, walk = 0, fuse = 0, shout = 0, swell = 0,
   c.translate(-22, -43);
   rect(c, 0, 0, 62, 22, '#23263a');
   slate(c, 62, 8);
-  words(c, `TAKE ${take}`, 31, 15, 'bold 9px monospace', '#ffffff', facing);
+  words(c, `TAKE ${take}`, 31, 15, "400 9.5px 'Bungee', Impact, sans-serif", '#ffffff', facing);
   c.translate(0, -9);
   c.rotate(-0.12 - shout * 0.42 - Math.max(0, Math.sin(t * 2.3)) * 0.05);
   slate(c, 62, 9);
@@ -1041,7 +1041,7 @@ export function drawLongError(c, { t = 0, walk = 0, jaw = 0, glitch = 0.3, reach
     c.fillRect(-22, -150, 44, 8 + gape * 0.8);
   }
   windowBox(c, -31, -186 - gape * 0.5, 62, 38, 1, '#1d1233');
-  words(c, 'Error', -14, -179 - gape * 0.5, 'bold 7px monospace', '#ffffff', facing);
+  words(c, 'Error', -14, -179 - gape * 0.5, "bold 7.5px 'Trebuchet MS', sans-serif", '#ffffff', facing);
   for (const x of [-20, 7]) {
     halo(c, x + 7, -164 - gape * 0.5, 8, '#ff5df0', 0.2);
     c.fillStyle = K('#ff8df5');

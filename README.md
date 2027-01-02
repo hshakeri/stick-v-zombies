@@ -329,6 +329,12 @@ The files on the walls, the perks, the upgrades, the weapons, what falls to the 
 
 A new file on a wall needs a line in `FILE_ICONS`. [icons.test.mjs](tests/icons.test.mjs) fails when something has no picture, when a picture is used nowhere, and when an emoji finds its way back to the screen.
 
+### What is written in the rooms
+
+The mission is a sheet of paper: the chapter, what to do, whom to beat and the next trace, drawn by [mission_note.js](3d/js/mission_note.js). In 2D it is pinned to the far wall. In 3D it is taped to the floor in front of both doors ([floor_note3d.js](3d/js/floor_note3d.js)), where there is always room and the camera always looks; it is stretched away from the camera as letters on a road are, so it reads on a phone held upright too.
+
+By the door you come in through stands a sign with what the house would like you to know: SHOES OFF, DO NOT POKE, PLEASE CLOSE THE DOOR. ANY DOOR ([house_signs.js](3d/js/house_signs.js)). Typewriter letters belong to computers only: the terminal, the counters, and the window H4C3R types in. [signs.test.mjs](tests/signs.test.mjs) keeps it that way.
+
 ### Seven places of our own
 
 | Stage | Place | What it is |
