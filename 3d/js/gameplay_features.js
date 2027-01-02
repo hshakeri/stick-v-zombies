@@ -86,7 +86,8 @@ const SLIDE_WIPE_PUNCH_GAP = 0.06;
 export const VIDEO_PAUSE_WARN_TIME = 0.6;  // the Pause console blinks for the last 0.6 s
 const VIDEO_PAUSE_THAW = 1.0;              // short post-pause slow (was a hidden 3.5 s)
 const TOY_FACING_SLACK = 24;               // px behind the fighter that still counts as "facing"
-const LOOT_ICONS_2D = Object.freeze({
+/** What falls to the floor: its picture and the colour of its rim, in both editions. */
+export const LOOT = Object.freeze({
   golden_pear: Object.freeze({ icon: 'pear', color: '#facc15' }),
   firework_rocket: Object.freeze({ icon: 'rocket', color: '#f43f5e' }),
   lucky_dice: Object.freeze({ icon: 'die', color: '#c084fc' }),
@@ -1683,16 +1684,19 @@ export class MegaFeaturesController {
     const drops = this.lootDrops;
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i];
-      const meta = LOOT_ICONS_2D[d.kind] || LOOT_ICONS_2D.golden_pear;
+      const meta = LOOT[d.kind] || LOOT.golden_pear;
       const bob = Math.sin(d.bobPhase) * 5;
       ctx.save();
       ctx.translate(d.x, d.y + bob);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.strokeStyle = meta.color;
-      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(0, 0, 19, 0, Math.PI * 2);
+      ctx.fillStyle = '#fffaf0';
       ctx.fill();
+      ctx.strokeStyle = '#1a1c2e';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = meta.color;
+      ctx.lineWidth = 3.4;
       ctx.stroke();
       drawIcon(ctx, meta.icon, 0, 0, 25);
       ctx.restore();

@@ -323,6 +323,12 @@ Every stage begins and ends at a door, and each chapter has its own: a window as
 
 Both editions build the same seven from the same outlines and pictures: [doors.js](3d/js/doors.js), stood in the room by [doors2d.js](2d/doors2d.js) and [doors3d.js](3d/js/doors3d.js).
 
+### The little pictures
+
+The files on the walls, the perks, the upgrades, the weapons, what falls to the floor and the move a Copycat holds all have a picture of their own, in the same ink as the rooms. There are about 130, and they look the same on every device. [icons.js](3d/js/icons.js) holds each one as a short list of shapes in a box of 100 by 100; `drawIcon` paints it on a canvas and `iconSVG` gives it to the page, where `data-icon="cart"` is enough ([page_icons.js](3d/js/page_icons.js)). In 3D, what a boss drops is a paper coin with the picture on both sides ([loot3d.js](3d/js/loot3d.js)).
+
+A new file on a wall needs a line in `FILE_ICONS`. [icons.test.mjs](tests/icons.test.mjs) fails when something has no picture, when a picture is used nowhere, and when an emoji finds its way back to the screen.
+
 ### Seven places of our own
 
 | Stage | Place | What it is |

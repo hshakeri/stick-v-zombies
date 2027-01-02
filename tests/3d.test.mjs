@@ -6474,7 +6474,7 @@ test('Mega Features 3D [2]: 3D Playable Character Rig Switching, 3D Stage Toys, 
   const firstLoot = [...fakeGame3D.lootDropMeshes3D.values()][0];
   const prevLootRot = firstLoot.rotation.y;
   Game3D.prototype.syncMega3DEntities.call(fakeGame3D, 0.1);
-  assert.notEqual(firstLoot.rotation.y, prevLootRot, '3D loot drops must spin smoothly');
+  assert.notEqual(firstLoot.rotation.y, prevLootRot, '3D loot drops must rock so they catch the eye');
 
   mega.stopP2Mode();
   mega.stageToys.length = 0;

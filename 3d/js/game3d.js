@@ -85,6 +85,7 @@ import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import { installDeviceHabits } from './device_habits.js?v=1.0';
 import { PACKS } from './voice_lines.js?v=1.8';
 import { dressPage, setIcon } from './page_icons.js?v=1.0';
+import { createLootCoin3D, rockLootCoin3D } from './loot3d.js?v=1.0';
 import { installTouchControls } from './touch_controls.js?v=1.0';
 import {
   StickRig3D,
@@ -121,6 +122,7 @@ import {
 } from './purple_ally.js?v=13.8';
 import {
   BOSS_WEAPON_CATALOG,
+  LOOT,
   PLAYABLE_CHARACTERS,
   getCharacterDef,
   BOSS_RUSH_ROSTER,
@@ -457,12 +459,6 @@ function isEntityOnAnyPlatform(entity, list) {
 // Stage toys in 3D: built once per toy, then driven by the toy's scalar state
 // (press, cooldown, ready pulse) without per-frame allocation.
 // ---------------------------------------------------------------------------
-const LOOT_COLORS_3D = Object.freeze({
-  golden_pear: 0xfacc15,
-  firework_rocket: 0xf43f5e,
-  lucky_dice: 0xc084fc,
-  glitch_bomb: 0x38bdf8
-});
 const TOY_ACCENT_3D = Object.freeze({
   app_pause_btn: 0xef4444,
   app_skip_btn: 0x8f63ff,
@@ -4936,27 +4932,17 @@ export class Game3D {
     // 3. 3D Rare Loot Drops (Golden Pear, Firework Rocket, Lucky Dice, Glitch Bomb)
     const drops = this.mega.lootDrops || [];
     pruneStaleEntityMeshes(this, this.lootDropMeshes3D, drops);
-    const lootColors = LOOT_COLORS_3D;
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i];
       let mesh = this.lootDropMeshes3D.get(d);
       if (!mesh) {
-        const col = lootColors[d.kind] || 0xfacc15;
-        const geo = d.kind === 'lucky_dice' ? new THREE.BoxGeometry(0.68, 0.68, 0.68) : new THREE.OctahedronGeometry(0.48, 0);
-        const mat = new THREE.MeshStandardMaterial({
-          color: col,
-          emissive: col,
-          emissiveIntensity: 0.75,
-          roughness: 0.25,
-          metalness: 0.3
-        });
-        mesh = new THREE.Mesh(geo, mat);
+        mesh = createLootCoin3D(LOOT[d.kind] || LOOT.golden_pear);
         this.dynamicGroup.add(mesh);
         this.lootDropMeshes3D.set(d, mesh);
       }
       const bob = Math.sin(d.bobPhase || 0) * 0.2;
-      mesh.position.set(to3DX(d.x), Math.max(0.55, to3DY(d.y)) + bob, to3DZ(this.player?.z || 0));
-      mesh.rotation.y += dt * 2.8;
+      mesh.position.set(to3DX(d.x), Math.max(0.8, to3DY(d.y)) + bob, to3DZ(this.player?.z || 0));
+      rockLootCoin3D(mesh, dt);
     }
   }
 

@@ -9,7 +9,7 @@ import { shop } from '../js/systems/shop.js?v=12.4';
 import { looks } from '../js/systems/looks.js?v=12.4';
 import { FILE_ICONS, ICONS, drawIcon, iconSVG } from '../3d/js/icons.js?v=1.0';
 import { dressPage, setIcon } from '../3d/js/page_icons.js?v=1.0';
-import { BOSS_WEAPON_CATALOG, ENDLESS_MUTATORS, ROGUELIKE_PERKS } from '../3d/js/gameplay_features.js?v=18.5';
+import { BOSS_WEAPON_CATALOG, ENDLESS_MUTATORS, LOOT, ROGUELIKE_PERKS } from '../3d/js/gameplay_features.js?v=18.5';
 import { MOVE_ICONS } from '../3d/js/new_foes.js?v=2.4';
 import { extendCampaignFor3D } from '../3d/js/campaign3d.js?v=14.8';
 
@@ -64,6 +64,7 @@ test('Every perk, upgrade, weapon, rule of the endless mode and move has a pictu
     for (const { id, icon } of list) assert.ok(ICONS[icon], `${what} ${id}: ${icon}`);
   }
   for (const icon of Object.values(MOVE_ICONS)) assert.ok(ICONS[icon], icon);
+  for (const [kind, { icon, color }] of Object.entries(LOOT)) assert.ok(ICONS[icon] && color, kind);
   for (const list of [ROGUELIKE_PERKS, shop.upgrades, BOSS_WEAPON_CATALOG]) assert.equal(new Set(list.map((p) => p.icon)).size, list.length);
 });
 
