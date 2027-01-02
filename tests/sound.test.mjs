@@ -5,9 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CROWDED, SOUNDS, audio } from '../js/engine/audio.js?v=12.1';
-import { installJuiceSounds } from '../3d/js/combat_juice.js?v=3.3';
-import { PlayerSettings } from '../3d/js/player_settings.js?v=1.6';
+import { CROWDED, SOUNDS, audio } from '../js/engine/audio.js?v=12.2';
+import { installJuiceSounds } from '../3d/js/combat_juice.js?v=3.4';
+import { PlayerSettings } from '../3d/js/player_settings.js?v=1.7';
 import { PHRASE_STEPS, playScoreStep, scoreForStage } from '../3d/js/score.js?v=1.1';
 import { fakeContext } from './support/fake-audio.mjs';
 

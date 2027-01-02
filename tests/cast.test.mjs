@@ -4,11 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawScreenChunk, drawSleeper, drawTock } from '../2d/cast2d.js?v=1.2';
-import { FoldwingBoss } from '../3d/js/campaign3d.js?v=14.5';
-import { catPose } from '../3d/js/cat_pose.js?v=1.1';
-import { LAST_BREATH } from '../3d/js/boss_acts.js?v=2.2';
+import { FoldwingBoss } from '../3d/js/campaign3d.js?v=14.6';
+import { catPose } from '../3d/js/cat_pose.js?v=1.2';
+import { LAST_BREATH } from '../3d/js/boss_acts.js?v=2.3';
 import { GiantCatRig3D } from '../3d/js/cast_rigs3d.js?v=1.1';
-import { Zombie } from '../js/entities/zombies.js?v=12.1';
+import { Zombie } from '../js/entities/zombies.js?v=12.2';
 import { LastPage, lastPage } from '../3d/js/last_page.js?v=1.0';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.6';
 

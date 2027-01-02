@@ -2,7 +2,7 @@
 // Player settings (3d/js/player_settings.js, 3d/js/telegraph_palette.js):
 // volume, key remapping, the Settings panel and the colour-blind palette.
 // ============================================================================
-import { DIFFICULTY_SETTING, difficulty, setDifficulty } from '../3d/js/difficulty.js?v=1.0';
+import { DIFFICULTY_SETTING, difficulty, setDifficulty } from '../3d/js/difficulty.js?v=1.1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -18,7 +18,7 @@ import {
   keyLabel,
   mountSettingsPanel, mountStoryOffer,
   organizeSettings
-} from '../3d/js/player_settings.js?v=1.6';
+} from '../3d/js/player_settings.js?v=1.7';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
@@ -26,8 +26,8 @@ import {
   setTelegraphPalette,
   telegraphPalette
 } from '../3d/js/telegraph_palette.js?v=1.1';
-import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=14.2';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=4.3';
+import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=14.3';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=4.4';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {

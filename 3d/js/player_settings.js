@@ -14,7 +14,7 @@
 //   new action. Gamepad and mouse buttons are not remapped.
 // - Palette: see telegraph_palette.js.
 // ============================================================================
-import { DIFFICULTIES, DIFFICULTY_SETTING, StoryOffer, difficulty, setDifficulty } from './difficulty.js?v=1.0';
+import { DIFFICULTIES, DIFFICULTY_SETTING, StoryOffer, difficulty, setDifficulty } from './difficulty.js?v=1.1';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,

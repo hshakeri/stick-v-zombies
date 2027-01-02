@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 import { CAST, readAloud, voiceLines } from '../scripts/voice-lines.mjs';
-import { audio } from '../js/engine/audio.js?v=12.1';
+import { audio } from '../js/engine/audio.js?v=12.2';
 import { MusicDirector } from '../3d/js/music_director.js?v=1.6';
 import { CLIPS, ENV_HZ, PACKS } from '../3d/js/voice_lines.js?v=1.8';
 import { DUCK, LATE, VOICES, Voices, clipFor, clipKey, mouthAt, planSpeech, typedAt } from '../3d/js/voice_fx.js?v=2.2';

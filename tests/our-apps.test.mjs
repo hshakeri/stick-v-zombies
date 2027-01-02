@@ -9,10 +9,10 @@ import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { drawBoard, drawHotelSign, drawJukeSign } from '../3d/js/room_props_d.js?v=1.0';
 import { drawCinemaScreen } from '../3d/js/room_props_c.js?v=1.0';
-import { drawPlaceRoom2D } from '../2d/places2d.js?v=1.7';
+import { drawPlaceRoom2D } from '../2d/places2d.js?v=1.8';
 import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.6';
 import { ROUTE } from '../3d/js/route.js?v=1.8';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.6';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.7';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOMS = [[28, 'video_studio', drawCinemaScreen], [29, 'browser_cache', drawHotelSign], [30, 'music_player', drawJukeSign], [31, 'slides', drawBoard]];

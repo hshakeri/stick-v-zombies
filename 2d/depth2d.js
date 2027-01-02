@@ -12,7 +12,7 @@
 // ============================================================================
 
 import { isOpenEdgeTheme } from '../3d/js/physics3d.js?v=11.3';
-import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.7';
+import { PLACE_DISTANCES, drawPlaceDistance, placeMotes } from './places2d.js?v=1.8';
 
 export const DEPTH_PARALLAX = Object.freeze({
   FAR: 0.28,

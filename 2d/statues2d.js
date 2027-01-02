@@ -1,18 +1,18 @@
 // Everybody who was ever in the way, as statues for the hall at the end: each is drawn once,
 // by its own art, and kept. Whoever is still to come is the outline of theirs, in pencil.
-import { Zombie } from '../js/entities/zombies.js?v=12.1';
-import { DarkLord } from '../js/entities/dark_lord.js?v=12.1';
-import { KingOrange } from '../js/entities/king_orange.js?v=12.1';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.1';
-import { H4C3R } from '../js/entities/h4c3r.js?v=12.1';
-import { FoldwingBoss, LightSleeperBoss, LongErrorBoss, MercenaryBoss, OldTockBoss } from '../3d/js/campaign3d.js?v=14.5';
-import { NobodyBoss, VictimBoss } from '../3d/js/secret_bosses.js?v=14.1';
-import { ChefScorchBoss } from '../3d/js/chef_scorch.js?v=3.6';
+import { Zombie } from '../js/entities/zombies.js?v=12.2';
+import { DarkLord } from '../js/entities/dark_lord.js?v=12.2';
+import { KingOrange } from '../js/entities/king_orange.js?v=12.2';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.2';
+import { H4C3R } from '../js/entities/h4c3r.js?v=12.2';
+import { FoldwingBoss, LightSleeperBoss, LongErrorBoss, MercenaryBoss, OldTockBoss } from '../3d/js/campaign3d.js?v=14.6';
+import { NobodyBoss, VictimBoss } from '../3d/js/secret_bosses.js?v=14.2';
+import { ChefScorchBoss } from '../3d/js/chef_scorch.js?v=3.7';
 import { TROPHY_MONUMENT_ROWS, getBossRow } from '../3d/js/boss_registry.js?v=2.4';
-import { standing } from '../3d/js/trophies.js?v=1.2';
-import { PLINTH_H, drawPlate, drawPlinth, drawSheet, plateLines } from '../3d/js/room_gallery.js?v=1.2';
+import { standing } from '../3d/js/trophies.js?v=1.3';
+import { PLINTH_H, drawPlate, drawPlinth, drawSheet, plateLines } from '../3d/js/room_gallery.js?v=1.3';
 import { at, stamp } from '../3d/js/pen.js?v=1.1';
-import { dressCast2D } from './characters2d.js?v=2.5';
+import { dressCast2D } from './characters2d.js?v=2.6';
 
 const MAKE = {
   titan_boss: () => [new Zombie(0, 0, 'titan_boss', 5)],

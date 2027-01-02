@@ -7,20 +7,26 @@
 //   Duel    best of three, with every move of the game. A row of hits gets
 //           weaker and ends in a knockdown, so nobody is locked in a corner.
 // ============================================================================
-import { audio } from '../../js/engine/audio.js?v=12.1';
-import { particles } from '../../js/engine/particles.js?v=12.1';
-import { allies } from '../../js/entities/allies.js?v=12.1';
-import { combat } from '../../js/systems/combat.js?v=12.1';
-import { markHitFlash } from './game_feel.js?v=4.3';
+import { audio } from '../../js/engine/audio.js?v=12.2';
+import { particles } from '../../js/engine/particles.js?v=12.2';
+import { allies } from '../../js/entities/allies.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.2';
+import { difficulty } from './difficulty.js?v=1.1';
+import { markHitFlash } from './game_feel.js?v=4.4';
 
 export const HELP_TIME = 1.4;      // s beside a friend to get them up
 export const HELP_REACH = 84;
 export const ALONE_TIME = 10;      // s until somebody gets up without help
 export const HELPED_SHARE = 0.6;   // of their health
 export const ALONE_SHARE = 0.35;
-export const DUEL_SHARE = 0.34;    // of what the same blow does to a zombie
+export const BOSS_FOR_TWO = 1.6;   // times the health of a boss with two against them
+const PREY_TIME = 1.6;              // s an enemy stays after the same one
+export const DUEL_SHARE = 0.24;    // of what the same blow does to a zombie
 export const DUEL_ROW = [1, 0.9, 0.8, 0.65, 0.5, 0.4]; // every further hit of a row
 export const DUEL_HOLD = 1.1;      // s before a round begins
+/** In a duel the characters differ in how they move. Of their extra health and strength this much counts. */
+export const DUEL_EDGE = 0.25;
+const STAFF_SHARE = 0.8; // it reaches further
 const NEXT_ROUND = 2.2;
 const CORNERS = 320;
 const IDLE = Object.freeze({ actions: Object.freeze({}), z: 0 });
@@ -48,11 +54,38 @@ export class TwoPlayers {
   lead(player) { return this.coop && player?.isDead && !this.p2.isDead ? this.p2 : player; }
   /** Player 2 when they stand beside player 1, for everything that also goes for friends. */
   guest(player) { return this.coop && !this.p2.isDead && !player?.isDead ? this.p2 : null; }
-  /** Whom this enemy walks towards in depth (3D): the nearer one. */
+  /** Whom this enemy is after: the nearer one, and the same one for a while. */
   prey(enemy, player) {
     const mate = this.guest(player);
     if (!mate) return this.lead(player);
-    return Math.abs(mate.x - enemy.x) + Math.abs((mate.z || 0) - (enemy.z || 0)) < Math.abs(player.x - enemy.x) + Math.abs((player.z || 0) - (enemy.z || 0)) ? mate : player;
+    const now = this.mega.stageElapsed;
+    const mine = enemy._prey;
+    if ((mine !== player && mine !== mate) || mine.isDead || !(now < enemy._preyUntil) || now < enemy._preyUntil - PREY_TIME) {
+      const far = (h) => Math.abs(h.x - enemy.x) + Math.abs(h.y - enemy.y) * 0.5 + Math.abs((h.z || 0) - (enemy.z || 0));
+      enemy._prey = far(mate) < far(player) ? mate : player;
+      enemy._preyUntil = now + PREY_TIME;
+    }
+    return enemy._prey;
+  }
+  /**
+   * For one step of one enemy: the hero it is after in player 1's place, and the other among the
+   * friends. Null when that changes nothing. Every boss goes for both this way, also those who
+   * only ever knew one player.
+   */
+  aim(enemy, player, friends) {
+    const mate = this.guest(player);
+    if (!mate) return null;
+    const hero = this.prey(enemy, player);
+    const other = hero === mate ? player : mate;
+    return { hero, other, hp: hero.hp, otherHp: other.hp, friends: hero === mate ? (friends || []).map((f) => (f === mate ? player : f)) : friends };
+  }
+  /** A boss who hits one of them hits both if they stand together. */
+  echo(enemy, aim) {
+    if (!aim || !enemy.isBoss) return;
+    const { hero, other } = aim;
+    const lost = aim.hp - hero.hp;
+    if (lost <= 0 || other.isDead || other.hp < aim.otherHp || Math.abs(hero.x - other.x) > 78 || Math.abs(hero.y - other.y) > 70 || Math.abs((hero.z || 0) - (other.z || 0)) > 90) return;
+    other.takeDamage(lost / difficulty().damage, Math.sign(other.x - enemy.x) || 1, 380);
   }
   /** Is this the end? One player: when they are down. Two: when both are. */
   lost(player) {
@@ -60,6 +93,8 @@ export class TwoPlayers {
     if (this.duel) return false;
     return down(player) && (!this.coop || down(this.p2));
   }
+  /** In a duel they take turns at moving first, so that two blows at once are a fair draw. */
+  get secondFirst() { return this.duel && (this.turn = !this.turn); }
   /** What a hero may do this frame: nothing before the bell or while dazed. */
   controls(hero, controls) {
     if (!this.duel) return controls;
@@ -109,6 +144,12 @@ export class TwoPlayers {
   stepCoop(dt, player, { zombies = [], queue = 0, groundY = 0 }) {
     const { p2 } = this;
     this.match(player);
+    for (const z of zombies) {
+      if (!z?.isBoss || z._forTwo || !(z.maxHp > 0)) continue;
+      z._forTwo = true;
+      z.maxHp = Math.round(z.maxHp * BOSS_FOR_TWO);
+      z.hp = Math.round(z.hp * BOSS_FOR_TWO);
+    }
     const quiet = !queue && !zombies.some((z) => z && !z.isDead);
     for (const [hero, friend] of [[player, p2], [p2, player]]) {
       if (!hero.isDead || hero.deathTimer > 0) continue;
@@ -144,8 +185,9 @@ export class TwoPlayers {
     this.hold = DUEL_HOLD;
     [[player, -1], [this.p2, 1]].forEach(([h, side]) => {
       if (!h) return;
+      const power = h.superMeter; // earned power is kept
       h.resetStageCombat?.(true);
-      Object.assign(h, { x: side * CORNERS, y: groundY, z: 0, vz: 0, vx: 0, vy: 0, facing: -side, isGrounded: true, hitRow: 0, rowLeft: 0, dazed: 0, dazeRest: 0, pull: null });
+      Object.assign(h, { superMeter: this.mega.versusRound > 1 ? power : 0, x: side * CORNERS, y: groundY, z: 0, vz: 0, vx: 0, vy: 0, facing: -side, isGrounded: true, hitRow: 0, rowLeft: 0, dazed: 0, dazeRest: 0, pull: null });
       h.hp = h.maxHp;
     });
     combat.combo = 0;
@@ -156,6 +198,8 @@ export class TwoPlayers {
     if (hero.duelFoe) { hero.duelFoe = foe; return; }
     hero.duelFoe = foe;
     hero._calmTakeDamage = hero.takeDamage;
+    hero._calmMaxHp = hero.maxHp;
+    hero.maxHp = Math.round(100 + own(hero._appliedCharHpBonus, 0) * DUEL_EDGE);
     hero.hookClass = 'pullable';
     hero.grabWord = 'GOT YOU!';
     hero.takeDamage = (amount, dir = 0, power = 300, crit = false) => this.blow(hero, amount, dir, power, crit);
@@ -166,13 +210,14 @@ export class TwoPlayers {
   disarm(hero) {
     if (!hero?.duelFoe) return;
     hero.takeDamage = hero._calmTakeDamage;
-    for (const key of ['duelFoe', '_calmTakeDamage', 'hookClass', 'grabWord', 'applyHookPull', 'applyStun', 'applyFreeze', 'pull', 'dazed']) delete hero[key];
+    hero.maxHp = hero._calmMaxHp;
+    for (const key of ['duelFoe', '_calmTakeDamage', '_calmMaxHp', 'hookClass', 'grabWord', 'applyHookPull', 'applyStun', 'applyFreeze', 'pull', 'dazed']) delete hero[key];
   }
 
   daze(hero, seconds) {
     if (hero.dazeRest > 0 || hero.isDead) return false;
-    hero.dazed = Math.min(0.5, seconds);
-    hero.dazeRest = 4;
+    hero.dazed = Math.min(0.35, seconds);
+    hero.dazeRest = 5;
     particles.addComicPopup(hero.x, hero.y - 78, 'DAZED!', '#facc15', '#0f172a');
     return true;
   }
@@ -182,7 +227,9 @@ export class TwoPlayers {
     const foe = hero.duelFoe;
     const row = hero.rowLeft > 0 ? hero.hitRow : 0;
     const beam = foe?.isFiringLaser && !foe.activeMove;
-    const dealt = Math.max(1, Math.round(amount * DUEL_SHARE * DUEL_ROW[Math.min(row, DUEL_ROW.length - 1)] * (beam ? 0.5 : 1) * (hero.isAwakened ? 0.5 : 1)));
+    const edge = own(foe?._appliedCharDmgMult, 1);
+    const even = ((1 + (edge - 1) * DUEL_EDGE) / edge) * (foe?.weaponTimer > 0 && foe.weaponType === 'staff' ? STAFF_SHARE : 1);
+    const dealt = Math.max(1, Math.round(amount * even * DUEL_SHARE * DUEL_ROW[Math.min(row, DUEL_ROW.length - 1)] * (beam ? 0.5 : 1) * (hero.isAwakened ? 0.5 : 1)));
     const grab = foe?.activeMove?.action === 'grab';
     const down = grab || (crit && power >= 560) || row + 1 >= DUEL_ROW.length;
     if (combat.striker !== foe) { combat.combo = 0; combat.striker = foe; } // a combo belongs to one of them

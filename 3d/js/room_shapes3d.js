@@ -4,9 +4,9 @@
 // what fills a room from below.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { WORLD_TO_3D, to3DX, to3DY } from './arena3d_shared.js?v=3.2';
+import { WORLD_TO_3D, to3DX, to3DY } from './arena3d_shared.js?v=3.3';
 import { getVoxelTexture } from './textures3d.js?v=12.1';
-import { stageRules } from './stage_rules.js?v=2.1';
+import { stageRules } from './stage_rules.js?v=2.2';
 import { DRAWER, TIDE_LEVEL, drawers, inTide, tideHeight } from './shape_art.js?v=1.0';
 
 const FLOOR = 62;                 // the arena's floor, in 3D units

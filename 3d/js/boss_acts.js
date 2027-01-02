@@ -14,14 +14,14 @@
 // frame_pipeline.js steps this with the world and boss_acts_art.js draws it.
 // The bosses' own code is untouched: this wraps the boss that is on stage.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.1';
-import { particles } from '../../js/engine/particles.js?v=12.1';
-import { combat } from '../../js/systems/combat.js?v=12.1';
-import { arenaCounts } from './world_play.js?v=2.4';
-import { currentStrike } from './fight_questions.js?v=2.4';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.2';
+import { particles } from '../../js/engine/particles.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.2';
+import { arenaCounts } from './world_play.js?v=2.5';
+import { currentStrike } from './fight_questions.js?v=2.5';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { difficulty } from './difficulty.js?v=1.0';
-import { speech3d } from './speech3d.js?v=13.2';
+import { difficulty } from './difficulty.js?v=1.1';
+import { speech3d } from './speech3d.js?v=13.3';
 import { speakerKey } from './story_cast.js?v=2.2';
 
 export const OPEN_BONUS = 1.6;              // damage taken while dizzy

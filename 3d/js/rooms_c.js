@@ -12,7 +12,7 @@ import {
 } from './room_props_d.js?v=1.0';
 import { drawEye, drawHourglass, lidAt } from './our_apps.js?v=1.6';
 import { below, floorLine, stand } from './rooms_a.js?v=1.1';
-import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.2';
+import { SIFT_TIDES, getSiftTide, mixTideValue } from './stage_toy_fx.js?v=3.3';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);

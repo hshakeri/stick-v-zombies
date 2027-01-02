@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=12.1';
-import { particles } from '../engine/particles.js?v=12.1';
-import { audio } from '../engine/audio.js?v=12.1';
-import { projectiles } from './projectiles.js?v=12.1';
-import { weapons } from './weapons.js?v=12.1';
-import { allies } from './allies.js?v=12.1';
-import { combat } from '../systems/combat.js?v=12.1';
-import { speech } from '../engine/speech.js?v=12.1';
+import { StickFigureRenderer } from './stickman.js?v=12.2';
+import { particles } from '../engine/particles.js?v=12.2';
+import { audio } from '../engine/audio.js?v=12.2';
+import { projectiles } from './projectiles.js?v=12.2';
+import { weapons } from './weapons.js?v=12.2';
+import { allies } from './allies.js?v=12.2';
+import { combat } from '../systems/combat.js?v=12.2';
+import { speech } from '../engine/speech.js?v=12.2';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -648,7 +648,7 @@ audio.playGrabThrow();
 return this.beginMove(MOVE_DEFINITIONS.grab, zombies, camera, { action: 'grab', target });
  }
  isGrabExecutePrimed(target) {
-if (!target || target.isBoss) return false;
+if (!target || target.isBoss || target.duelFoe) return false;
 if (Number.isFinite(target.maxHp) && target.hp <= target.maxHp * 0.5) return true;
 if ((target.stunTimer || 0) > 0 || (target.freezeTimer || 0) > 0) return true;
 if (target.isGrounded === false) return true;
@@ -663,7 +663,7 @@ if (target.isBoss || !this.isGrabExecutePrimed(target)) {
   const applied = target.takeDamage(requested, this.facing, 420, true) ?? requested;
   combat.registerHit(applied, true, 'grab');
   particles.emitImpact?.('heavy', target.x, target.y - 30, { color: '#ff7700', direction: this.facing });
-  particles.addComicPopup(target.x, target.y - 60, target.isBoss ? 'PROCESS BREAK!' : 'LOOSENED!', '#ff6600', '#ffffff');
+  particles.addComicPopup(target.x, target.y - 60, target.grabWord || (target.isBoss ? 'PROCESS BREAK!' : 'LOOSENED!'), '#ff6600', '#ffffff');
   if (camera) {
 	camera.addShake(0.34);
 	camera.addHitstop(0.05);

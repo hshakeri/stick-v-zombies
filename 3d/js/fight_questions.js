@@ -17,12 +17,12 @@
 // ============================================================================
 import { drawDoorman, dropDoor } from './doorman.js?v=1.1';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { audio } from '../../js/engine/audio.js?v=12.1';
-import { particles } from '../../js/engine/particles.js?v=12.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.1';
-import { combat } from '../../js/systems/combat.js?v=12.1';
-import { getStepCrowd } from './crowd_motion.js?v=3.3';
-import { difficulty, tellTime } from './difficulty.js?v=1.0';
+import { audio } from '../../js/engine/audio.js?v=12.2';
+import { particles } from '../../js/engine/particles.js?v=12.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.2';
+import { getStepCrowd } from './crowd_motion.js?v=3.4';
+import { difficulty, tellTime } from './difficulty.js?v=1.1';
 
 /** The new lunges: how far out they start (px), the warning, the dash, and how much harder than a bite they hit. */
 export const LUNGES = Object.freeze({

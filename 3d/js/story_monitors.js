@@ -7,7 +7,7 @@
 // arena3d.js repaints this only when the stage or the mission changes.
 // ============================================================================
 
-import { paintPlaceWall } from './place_walls.js?v=1.6';
+import { paintPlaceWall } from './place_walls.js?v=1.7';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
 
 const HEADER_H = 128;

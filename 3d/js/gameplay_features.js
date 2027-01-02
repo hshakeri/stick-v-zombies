@@ -10,29 +10,30 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.1';
-import { audio } from '../../js/engine/audio.js?v=12.1';
-import { combat } from '../../js/systems/combat.js?v=12.1';
-import { save } from '../../js/systems/save.js?v=12.1';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.1';
-import { speech3d } from './speech3d.js?v=13.2';
+import { particles } from '../../js/engine/particles.js?v=12.2';
+import { audio } from '../../js/engine/audio.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.2';
+import { save } from '../../js/systems/save.js?v=12.2';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.2';
+import { speech3d } from './speech3d.js?v=13.3';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=13.5';
-import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.2';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.1';
-import { ARSENAL } from './arsenal.js?v=2.2';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=13.6';
+import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.3';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.2';
+import { ARSENAL } from './arsenal.js?v=2.3';
 import { drawConsole, drawJelly, drawWagon } from './place_props.js?v=1.3';
 import { P2_KEY_CODES, SecondInput, SecondPlayer } from './second_player.js?v=1.0';
 import { TwoPlayers } from './two_players.js?v=1.0';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.2';
+import { setCompany } from './difficulty.js?v=1.1';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.3';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=3.6';
-import { getComboCam } from './combo_cam.js?v=3.4';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.7';
+import { getComboCam } from './combo_cam.js?v=3.5';
 import { assignCreature } from './stage_creatures.js?v=1.1';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.4';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.3';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.5';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.4';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.7';
+import { SquadArrivals } from './progression.js?v=2.8';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -55,7 +56,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=3.2';
+} from './stage_toy_fx.js?v=3.3';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -697,7 +698,7 @@ export class MegaFeaturesController {
 
     // Blue: Gentle Alchemist HP regen
     if (def.id === 'blue' && player.hp > 0 && player.hp < player.maxHp) {
-      player.hp = Math.min(player.maxHp, player.hp + 2.5 * dt);
+      player.hp = Math.min(player.maxHp, player.hp + (player.duelFoe ? 0.25 : 2.5) * dt);
     }
 
     // Yellow: Faster Sketch Block/Anvil cooldown
@@ -784,7 +785,7 @@ export class MegaFeaturesController {
     // Yellow passive: electric zap spark
     if (def.id === 'yellow') {
       const target = (zombies || []).find((z) => z && !z.isDead && Math.abs(z.x - player.x) < 185);
-      if (target) {
+      if (target && !(target.duelFoe && player.comboStep !== 5)) {
         target.takeDamage?.(14, player.facing, 180, false);
         particles.createHitSparks(target.x, target.y - 34, 5, '#facc15');
       }
@@ -1746,6 +1747,7 @@ export class MegaFeaturesController {
     p2.z = player1?.z || 0;
     this.p2Input.clear();
     this.onSecondJoins?.(p2); // each edition dresses them like player 1
+    setCompany(mode === 'coop');
     if (mode === 'versus') {
       this.mode = 'versus';
       this.ends?.begin();
@@ -1763,6 +1765,7 @@ export class MegaFeaturesController {
     this.team.disarm(this.p2.duelFoe);
     this.team.disarm(this.p2);
     this.p2.active = false;
+    setCompany(false);
     if (this.mode === 'versus') this.mode = 'campaign';
   }
 

@@ -4,7 +4,7 @@
 // ============================================================================
 import { drawPortrait } from './bubble_art.js?v=1.6';
 import { P2_KEYS, SecondInput } from './second_player.js?v=1.0';
-import { keyLabel } from './player_settings.js?v=1.6';
+import { keyLabel } from './player_settings.js?v=1.7';
 
 const WORDS = { jump: 'Jump', attack: 'Hit', weapon: 'Slash', roll: 'Roll', grab: 'Grab', hook: 'Hook', block: 'Block', super: 'Power' };
 const ORDER = ['jump', 'attack', 'weapon', 'roll', 'grab', 'hook', 'block', 'super'];

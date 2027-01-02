@@ -25,9 +25,16 @@ export const DIFFICULTIES = Object.freeze({
 });
 
 let current = DIFFICULTIES.normal;
+/** The same settings with a friend there: one more may attack at a time, so nobody stands about. */
+const WITH_A_FRIEND = Object.freeze(Object.fromEntries(Object.entries(DIFFICULTIES).map(([id, d]) => [id, Object.freeze({ ...d, attackers: d.attackers + 1 })])));
+let friend = false;
 
 export function difficulty() {
-  return current;
+  return friend ? WITH_A_FRIEND[current.id] : current;
+}
+
+export function setCompany(on) {
+  friend = on === true;
 }
 
 /** Turns the dial; anything unknown means Normal. */

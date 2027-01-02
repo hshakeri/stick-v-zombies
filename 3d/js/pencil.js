@@ -21,11 +21,11 @@
 // world; world_play.js calls meet() for every enemy; carry() runs inside everyone's
 // own physics (installPencil and installWorldPlay). pencil_art.js draws it.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.1';
-import { input } from '../../js/engine/input.js?v=12.1';
-import { particles } from '../../js/engine/particles.js?v=12.1';
-import { combat } from '../../js/systems/combat.js?v=12.1';
-import { stopLunge } from './fight_questions.js?v=2.4';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.2';
+import { input } from '../../js/engine/input.js?v=12.2';
+import { particles } from '../../js/engine/particles.js?v=12.2';
+import { combat } from '../../js/systems/combat.js?v=12.2';
+import { stopLunge } from './fight_questions.js?v=2.5';
 
 /** The stages the pencil turns up on, and what each one teaches. */
 export const PAGES = Object.freeze({ 3: ['wall', 'loop'], 7: ['bridge'], 18: ['spring'], 34: [] });

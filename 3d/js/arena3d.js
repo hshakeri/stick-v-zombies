@@ -8,14 +8,14 @@ import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.1
 import {
   StickRig3D,
   LuckyOrbRig3D
-} from './models3d.js?v=13.6';
+} from './models3d.js?v=13.7';
 import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from './cast_rigs3d.js?v=1.1';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.2';
-import { laserWarmup } from './hazard_ai.js?v=3.6';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.3';
+import { laserWarmup } from './hazard_ai.js?v=3.7';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -36,13 +36,13 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=3.2';
-import { PLACE_BUILDERS } from './places3d.js?v=1.7';
-import { buildStatues } from './gallery3d.js?v=1.2';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.3';
+} from './arena3d_shared.js?v=3.3';
+import { PLACE_BUILDERS } from './places3d.js?v=1.8';
+import { buildStatues } from './gallery3d.js?v=1.3';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.4';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
-import { placeLife } from './place_life.js?v=1.8';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=1.9';
+import { placeLife } from './place_life.js?v=1.9';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.0';
 import { drawWallBand } from './stage_logos.js?v=1.8';
 
 export {
@@ -57,7 +57,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=3.2';
+} from './arena3d_shared.js?v=3.3';
 
 /** What is written over the doors, where it is not START and EXIT. */
 const DOOR_SIGNS = Object.freeze({
