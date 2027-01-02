@@ -1648,6 +1648,11 @@ export class Game3D {
     this.twoStage = stage || this.twoStage || 1;
     const duel = mode === 'versus';
     this.mega.stopP2Mode();
+    if (this.twoStage === 'rush' || this.twoStage === 'endless') {
+      this.mega[this.twoStage === 'rush' ? 'beginBossRush' : 'beginEndlessHorde']((st, opts) => this.jumpToStage(st, opts), waves, () => this.player, this.groundY, this.camera2D);
+      this.mega.startP2Mode('coop', this.player, this.groundY);
+      return;
+    }
     this.startGame({ stage: this.twoStage, suppressModeReset: duel });
     if (duel) {
       this.route?.enterSideMode();
@@ -2208,7 +2213,7 @@ export class Game3D {
       start: (mode, stage) => this.startTwo(mode, stage)
     });
     shareInput(input, this.mega, () => this.state === 'PLAYING');
-    const again = (id) => () => document.getElementById(id)?.click();
+    const again = (id) => () => (this.mega.p2.active ? this.startTwo('coop') : document.getElementById(id)?.click()); // with whoever was there
     installModeEnds({
       game: this, mega: this.mega, save, charOf: getCharacterDef, camera: () => this.camera2D,
       jump: (st, opts) => this.jumpToStage(st, opts),

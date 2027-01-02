@@ -44,6 +44,8 @@ export class SecondInput {
     for (const name of MOVES) this.actions[name] = this.actions[`${name}Pressed`] = false;
     Object.assign(this.actions, { left: false, right: false, up: false, down: false });
     this.struck.clear();
+    this.buttons = [];
+    this.fresh = true; // what is held from the menu counts once it was let go
   }
 
   /** The controller player 2 holds: the second one, or the only one while player 1 is on the keys. */
@@ -54,8 +56,10 @@ export class SecondInput {
   /** Once per frame, before the game reads any input. True when player 2 pressed Start. */
   poll() {
     const pad = this.pad = SecondInput.padOf(padsNow(), this.device);
-    const before = this.buttons;
-    this.buttons = pad ? pad.buttons.map((b) => Boolean(b?.pressed)) : [];
+    const now = pad ? pad.buttons.map((b) => Boolean(b?.pressed)) : [];
+    const before = this.fresh ? now : this.buttons;
+    this.fresh = false;
+    this.buttons = now;
     for (const [i, name] of PAD_BUTTONS) if (this.buttons[i] && !before[i]) this.struck.add(name);
     return Boolean(this.buttons[9] && !before[9]);
   }
@@ -108,7 +112,9 @@ export function shareInput(input, mega, playing) {
   input.update = () => {
     if (playing()) mega.isolateP1InputsForCoop(input);
     update();
-    if (!active() || !second.poll() || !playing()) return;
+    const start = active() && second.poll();
+    if (!playing()) second.struck.clear(); // a press in a menu is for the menu
+    if (!start || !playing()) return;
     // Through the menus' own door, which knows that the button is still held next frame
     if (input.menuPad) input.menuPad(second.pad);
     else input.actions.pause = true;

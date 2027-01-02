@@ -227,10 +227,23 @@ This is in [daily.js](3d/js/daily.js), [outline.js](3d/js/outline.js) and [resul
 
 - **Boss Rush** is all 15 bosses in a row against the clock. If one of them gets you, try the same boss again with the clock still running, or start from the front.
 - **Endless** never stops. Every three waves you choose a perk and the room changes. The page at the end has a stroke for every wave you reached.
-- **Co-op** is two players on one keyboard. Player 1 has WASD and the letter keys, player 2 the arrow keys with the number pad or `,` `.` `/`. The zombies go for both of you. Player 2 is back five seconds after a fall.
-- **Versus** is a duel, best of three, in the stage you pick.
+- **Side by side** works for the campaign, Boss Rush and Endless. The zombies and the bosses go for both of you, a boss has more health, and upgrades and perks count for both. Stand beside a friend who is down for a moment and they get up; alone it takes ten seconds. The stage is lost when you are both down.
+- **Against each other** is a duel, best of three, in the stage you pick. Every move works. A row of hits gets weaker and ends in a knockdown, and the fighters differ in how they move more than in how strong they are.
 
-With two players the camera steps back until both are in the picture. Each mode ends on a page you can save ([mode_ends.js](3d/js/mode_ends.js)).
+Both start from one page under **More modes**: choose the two fighters, the keys or a controller, and where. Two controllers are one each. With one, player 2 has it and player 1 keeps the keyboard.
+
+| Player 2 | Keys | Controller |
+| --- | --- | --- |
+| Move | arrows (up jumps in 2D and walks in 3D) | stick |
+| Jump | right Shift or Num 0 | A |
+| Hit, slash | `/` `.` or Num 1, 2 | X, Y |
+| Roll | `,` or Num 3 | B |
+| Grab, hook | `;` `'` or Num 4, 5 | LB, LT |
+| Block | `[` or Num 6 | RB |
+| Power | Enter or Num 9 | RT |
+| Next weapon | `]` or Num 7 | |
+
+The camera steps back until both are in the picture. Player 2 is the same fighter as player 1, with hands of their own ([second_player.js](3d/js/second_player.js)); [two_players.js](3d/js/two_players.js) has the rules. Each mode ends on a page you can save ([mode_ends.js](3d/js/mode_ends.js)).
 
 ### Bosses in three acts
 

@@ -2554,6 +2554,11 @@ export function install2DExpansion(game) {
       twoStage = stage || twoStage;
       const duel = mode === 'versus';
       mega.stopP2Mode();
+      if (twoStage === 'rush' || twoStage === 'endless') {
+        mega[twoStage === 'rush' ? 'beginBossRush' : 'beginEndlessHorde'](jumpToStage, waves, () => game.player, game.groundY, game.camera);
+        mega.startP2Mode('coop', game.player, game.groundY);
+        return;
+      }
       jumpToStage(twoStage, { freshStart: true, creative: false, suppressModeReset: duel });
       if (duel) {
         waves.spawnQueue.length = 0;
@@ -2600,7 +2605,7 @@ export function install2DExpansion(game) {
       pick: (id) => document.querySelector(`.char-pick-btn[data-char-id="${id}"]`)?.click(),
       start: startTwo
     });
-    const again = (id) => () => document.getElementById(id)?.click();
+    const again = (id) => () => (mega.p2.active ? startTwo('coop') : document.getElementById(id)?.click()); // with whoever was there
     installModeEnds({
       game, mega, save, charOf: getCharacterDef, jump: jumpToStage, camera: () => game.camera,
       again: { rush: again('btn-boss-rush'), endless: again('btn-endless-mode'), versus: () => startTwo('versus', twoStage) }

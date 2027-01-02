@@ -9,7 +9,8 @@ const ENTRY = {
   'victory-modal': 'btn-victory-replay',
   'settings-modal': 'settings-music',
   'shop-modal': 'btn-close-shop',
-  'route-map': 'map-play'
+  'route-map': 'map-play',
+  'two-players': 'two-start'
 };
 const RETURN = {
   'settings-modal': 'btn-settings',
@@ -110,6 +111,7 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     for (const menu of doc.querySelectorAll('.modal-overlay, dialog')) {
       observer.observe(menu, { attributes: true, attributeFilter: ['class', 'open'] });
     }
+    observer.observe(doc.body, { childList: true }); // windows that are made when they are needed: results, two players
     // A purchase rebuilds the cards. Keep the same item selected while
     // affordable, otherwise focus the exit so a repeat cannot buy another item.
     by('upgrades-container')?.addEventListener('click', e => {
@@ -128,6 +130,8 @@ export function installMenuInput(game, input, doc = globalThis.document) {
     }
     switch (active?.id) {
       case 'route-map': active.close(); break;
+      case 'two-players': active.querySelector('.two-close').click(); break;
+      case 'results-card': active.querySelector('.card-actions button:last-child').click(); break;
       case 'settings-modal': by('settings-done').click(); break;
       case 'shop-modal': game.closeShop(); break;
       case 'pause-modal': game.resumeGame(); break;

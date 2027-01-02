@@ -13,7 +13,7 @@
 #hud-p2 .p2-rest i::after { content: ''; display: block; height: 100%; width: calc(var(--on, 1) * 100%); background: #58d9ff; border-radius: 2px; }
 /* A duel has no zombies to count, no squad to call and no score. */
 [data-two='versus'] :is(#hud-zombies-count, .hud-allies, .hud-score-box, #btn-open-shop, .boss-health-container) { display: none !important; }
-[data-two='versus'] #hud-p2 { position: static; }
+[data-two='versus'] #hud-p2 { position: static; grid-area: score; justify-self: end; }
 
 #two-players {
   margin: auto; width: min(95vw, 920px); max-height: 96vh; padding: 16px 18px 18px; border: 2px solid #c084fc; border-radius: 18px;
@@ -54,13 +54,24 @@
   .two-who { grid-template-columns: 40px 64px 1fr 40px; }
   .two-who canvas { width: 64px; height: 64px; }
 }
+@media (max-width: 900px) {
+  .two-keys { gap: 3px 10px; }
+  .two-keys dd { white-space: normal; text-align: right; }
+  .two-keys kbd { min-width: 18px; padding: 1px 4px; font-size: 11px; margin-left: 2px; }
+  .two-hands button { padding: 4px 6px; font-size: 13px; }
+}
 @media (max-height: 500px) {
-  #two-players { padding: 10px 12px; }
+  #two-players { padding: 10px 12px 0; }
+  .two-head { margin-bottom: 8px; }
+  .two-head button { min-height: 34px; }
+  #two-players h2 { font-size: 20px; }
+  .two-foot { position: sticky; bottom: 0; padding: 8px 0 10px; background: #14172a; flex-wrap: nowrap; }
+  .two-foot p { display: none; }
+  .two-foot select { flex: 1 1 auto; }
   .two-who canvas { width: 60px; height: 60px; }
   .two-who { grid-template-columns: 40px 60px 1fr 40px; }
   .two-hands { margin: 6px 0 4px; }
   .two-keys div { min-height: 23px; }
-  .two-foot { margin-top: 8px; }
 }
 @media (hover: none) and (pointer: coarse) and (max-height: 500px) {
   [data-two] #hud-p2 { top: calc(var(--hud-top, 6px) + 84px); right: 14px; width: var(--life-width, 150px); }

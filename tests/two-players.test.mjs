@@ -132,6 +132,12 @@ test('The controller: the second one is player 2’s, a lone one as well, and pl
     assert.ok(game.player.x < x1 - 10, 'with player 2 on the controller the arrows are player 1’s again');
     input.keys.ArrowLeft = false;
     a.axes[0] = 0;
+    mega.p2Input.clear();
+    a.buttons[2].pressed = true;
+    step();
+    assert.equal(p2.activeMove, null, 'a button still held from the menu does nothing');
+    a.buttons[2].pressed = false;
+    step();
     a.buttons[2].pressed = true;
     step();
     assert.ok(p2.activeMove);

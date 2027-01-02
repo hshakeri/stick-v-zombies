@@ -128,8 +128,8 @@ export function organizeMenus(doc) {
   };
   pick('btn-boss-rush', 'Boss rush', 'Fight the bosses in a row');
   pick('btn-endless-mode', 'Endless', 'Survive wave after wave');
-  pick('btn-coop-2p', 'Co-op', 'Two players, one team');
-  pick('btn-versus-1v1', 'Versus', 'Local duel, best of three');
+  pick('btn-coop-2p', 'Co-op', 'Two players, side by side');
+  pick('btn-versus-1v1', 'Versus', 'Two players, best of three');
   pick('btn-start-creative', 'Creative', 'Build your own arena');
   const select = by('title-stage-select');
   const level = make('mode-choice', 'label');

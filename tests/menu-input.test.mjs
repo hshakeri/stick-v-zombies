@@ -52,7 +52,7 @@ function menuFixture(saved = false) {
   const win = Object.assign(new EventTarget(), {
     queueMicrotask: fn => fn(),
     performance: { now: () => 0 },
-    MutationObserver: class { constructor(sync) { win.sync = sync; } }
+    MutationObserver: class { constructor(sync) { win.sync = sync; win.watched = []; } observe(node, what) { win.watched.push([node, what]); } }
   });
   const elements = {};
   let active;
@@ -100,8 +100,20 @@ function menuFixture(saved = false) {
   const key = (code, shiftKey = false) =>
     win.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, shiftKey }));
   const press = index => { input.menuPad(pad(index)); input.menuPad(pad()); };
-  return { input, game, key, press, focus: () => doc.activeElement?.id };
+  return { input, game, key, press, show, menu, watched: win.watched, focus: () => doc.activeElement?.id };
 }
+
+test('Windows that are made later, for two players and for results, answer to a controller as well', () => {
+  const { watched, show, menu, press, focus } = menuFixture();
+  assert.ok(watched.some(([, what]) => what.childList), 'the page is watched for new windows');
+  let closed = 0;
+  const two = menu('two-players', 'back', 'two-start');
+  two.querySelector = (selector) => (selector === '.two-close' ? { click() { closed++; } } : null);
+  show(two);
+  assert.equal(focus(), 'two-start');
+  press(1);
+  assert.equal(closed, 1, 'B goes back');
+});
 
 test('the title restores focus after Settings or More modes and Start uses Continue', () => {
   const { press, focus, game, key } = menuFixture(true);

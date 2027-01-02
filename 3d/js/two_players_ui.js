@@ -30,7 +30,8 @@ export const COOP_RULES = 'Stand beside a friend who is down and they get up. Yo
 export const DUEL_ROOMS = Object.freeze([1, 2, 3, 6, 9, 11, 12, 15, 17, 21, 22, 23, 25, 28, 29, 30, 31, 34]);
 
 /**
- * own: { mega, characters, edition, stages(): [[value, label]], start(mode, stage), player() }
+ * own: { mega, characters, edition, stages(): [[value, label]], stageNow(), pick(id), start(mode, where) }
+ *   `where` is a stage, or for two side by side 'rush' or 'endless'
  */
 export function installTwoPlayers(own, doc = globalThis.document) {
   const { mega, characters, edition } = own;
@@ -63,13 +64,13 @@ export function installTwoPlayers(own, doc = globalThis.document) {
     doc.body.insertAdjacentHTML('beforeend', `<dialog id="two-players" aria-labelledby="two-title">
       <div class="two-head"><h2 id="two-title">Two players</h2><div class="two-tabs"><button type="button" data-mode="coop">Side by side</button><button type="button" data-mode="versus">Against each other</button></div></div>
       <div class="two-sides">${side(false)}${side(true)}</div>
-      <div class="two-foot"><p></p><select aria-label="Where"></select><button type="button" class="two-close">Back</button><button type="button" class="two-start">Start</button></div></dialog>`);
+      <div class="two-foot"><p></p><select aria-label="Where"></select><button type="button" class="two-close">Back</button><button type="button" class="two-start" id="two-start">Start</button></div></dialog>`);
     dialog = doc.getElementById('two-players');
     dialog.addEventListener('click', onClick);
     dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
     paint();
     dialog.showModal();
-    dialog.querySelector('.two-start').focus();
+    dialog.querySelector('.two-start').focus({ preventScroll: true });
     watch = setInterval(() => { if (dialog) hands(); }, 600); // a controller that is switched on now
     return dialog;
   }
@@ -98,7 +99,7 @@ export function installTwoPlayers(own, doc = globalThis.document) {
     else if (b.classList.contains('two-close')) return close();
     else if (b.classList.contains('two-start')) {
       const value = dialog.querySelector('select').value;
-      const stage = value === 'any' ? DUEL_ROOMS[Math.floor(Math.random() * DUEL_ROOMS.length)] : Number(value);
+      const stage = value === 'any' ? DUEL_ROOMS[Math.floor(Math.random() * DUEL_ROOMS.length)] : Number(value) || value;
       close();
       return own.start(mode, stage);
     }
@@ -110,7 +111,7 @@ export function installTwoPlayers(own, doc = globalThis.document) {
     dialog.querySelector('.two-foot p').textContent = mode === 'coop' ? COOP_RULES : DUEL_RULES;
     const select = dialog.querySelector('select');
     const was = select.value;
-    select.replaceChildren(...[...(mode === 'versus' ? [['any', 'Surprise us']] : []), ...own.stages()].map(([value, label]) => {
+    select.replaceChildren(...[...(mode === 'versus' ? [['any', 'Surprise us']] : [['rush', 'Boss Rush'], ['endless', 'Endless']]), ...own.stages()].map(([value, label]) => {
       const o = doc.createElement('option');
       o.value = String(value);
       o.textContent = label;
