@@ -1,7 +1,7 @@
 // The two editions create their controls in different orders. Move the real
 // buttons once, after initialization, so their game and save handlers stay put.
-import { syncSecretMenus } from './trophies.js?v=1.4';
-import { organizeSettings } from './player_settings.js?v=1.7';
+import { syncSecretMenus } from './trophies.js?v=1.5';
+import { organizeSettings } from './player_settings.js?v=1.8';
 
 const lineArt = {
   map: 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17',

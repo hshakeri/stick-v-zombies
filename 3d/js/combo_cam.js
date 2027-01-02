@@ -16,8 +16,8 @@
 // multiplies its simulation step by `timeScale` and blends its normal camera
 // toward the pose from getComboCamPose3D / getComboCamFrame2D by `blend`.
 // ============================================================================
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { waves } from '../../js/systems/waves.js?v=12.3';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { waves } from '../../js/systems/waves.js?v=12.4';
 import { STRIKE_LIFETIME } from './strike_art.js?v=1.0';
 
 export const COMBO_CAM_MIN_CHAIN = 4;       // hit counter needed when the finisher lands (launcher + meteor dive = 4)
@@ -795,7 +795,7 @@ export function mountComboCamToggle(cam, save, doc = globalThis.document) {
   if (!doc?.getElementById || !doc.createElement) return null;
   let btn = doc.getElementById('btn-combo-cam-toggle');
   const sync = () => {
-    btn.textContent = `🎬 Combo Cam: ${cam.enabled ? 'ON' : 'OFF'}`;
+    btn.textContent = `Combo Cam: ${cam.enabled ? 'ON' : 'OFF'}`;
     btn.setAttribute('aria-pressed', String(cam.enabled));
   };
   if (!btn) {

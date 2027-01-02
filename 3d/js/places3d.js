@@ -4,17 +4,18 @@
 // with the 2D drawings (place_props.js), so both editions show the same things.
 //
 // Fighters reach z = -10.6: everything below head height stands behind -10.84.
+import { FILE_ICONS, drawIcon } from './icons.js?v=1.0';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, painted, put, rod, tube } from './rig_kit3d.js?v=1.0';
 import { INK, at, chance, rect, word } from './pen.js?v=1.1';
 import { BACK, PX, TAU, cutout, fuse, halo, plate, tiled, triangles } from './place_kit3d.js?v=1.3';
 import { isPlace3D } from './place_looks.js?v=1.4';
-import { drawFace } from './room_props_b.js?v=1.3';
-import { buildGallery } from './gallery3d.js?v=1.4';
-import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.4';
-import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.6';
-import { BUILD_C, STEP_C } from './rooms3d_c.js?v=1.2';
-import { STAR_GAP, placeLife } from './place_life.js?v=2.0';
+import { drawFace } from './room_props_b.js?v=1.4';
+import { buildGallery } from './gallery3d.js?v=1.5';
+import { BUILD_A, STEP_A } from './rooms3d_a.js?v=1.5';
+import { BUILD_B, STEP_B } from './rooms3d_b.js?v=1.7';
+import { BUILD_C, STEP_C } from './rooms3d_c.js?v=1.3';
+import { STAR_GAP, placeLife } from './place_life.js?v=2.1';
 import { drawStar } from './place_tiles.js?v=1.4';
 import {
   drawCounter, drawCrayonSun, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawHouse, drawHushSign, drawKeyhole, drawLibraryCard,
@@ -642,8 +643,8 @@ export const PLACE_BUILDERS = {
     box(root, matte(0xe6dcc4, 0.9), 2.24, 1.86, 0.3, 0, 0, 0);
     cutout(root, 80, 67, (c) => {
       rect(c, 1.5, 1.5, 77, 64, '#fffaf0', 3, INK, 6);
-      word(c, icon.icon || '▣', 40, 27, '26px sans-serif', INK);
-      word(c, icon.label, 40, 53, `bold ${Math.min(11, 118 / icon.label.length)}px 'Trebuchet MS', sans-serif`, INK);
+      drawIcon(c, FILE_ICONS[icon.label], 40, 26, 39);
+      word(c, icon.label, 40, 55, `bold ${Math.min(11, 118 / icon.label.length)}px 'Trebuchet MS', sans-serif`, INK);
     }, 0, 0, 0.17, 3);
     return true;
   },

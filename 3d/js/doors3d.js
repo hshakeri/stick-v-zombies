@@ -4,7 +4,7 @@
 // behind it lies the light of the next room.
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
-import { DOOR_H, DOOR_W, doorLight, doorLook, doorMarks, doorOutline, POST, paintBeyond, paintLeaf, paintLock } from './doors.js?v=1.0';
+import { DOOR_H, DOOR_W, doorLight, doorLook, doorMarks, doorOutline, POST, paintBeyond, paintLeaf, paintLock } from './doors.js?v=1.1';
 import { INK, PAPER, rect, word } from './pen.js?v=1.1';
 
 export const DOOR_SCALE = 3.5 / DOOR_H; // world units for each unit of the drawing

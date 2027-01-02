@@ -7,26 +7,26 @@
 //   - 2D StickFigureRenderer weapon visuals (their numbers: 3d/js/arsenal.js)
 // ============================================================================
 
-import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.3';
-import { installArsenal } from '../3d/js/arsenal.js?v=2.4';
+import { StickFigureRenderer } from '../js/entities/stickman.js?v=12.4';
+import { installArsenal } from '../3d/js/arsenal.js?v=2.5';
 import {
   FoldwingBoss,
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss,
   MercenaryBoss
-} from '../3d/js/campaign3d.js?v=14.7';
+} from '../3d/js/campaign3d.js?v=14.8';
 import {
   ChefScorchBoss
-} from '../3d/js/chef_scorch.js?v=3.8';
-import { catPose } from '../3d/js/cat_pose.js?v=1.3';
-import { titanPose } from '../3d/js/titan_pose.js?v=1.0';
-import { orbPose, paintPrize } from '../3d/js/orb_pose.js?v=1.0';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.3';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.3';
-import { Zombie } from '../js/entities/zombies.js?v=12.3';
-import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from './cast2d.js?v=1.3';
-import { drawChefScorch2D } from './chef2d.js?v=2.1';
+} from '../3d/js/chef_scorch.js?v=3.9';
+import { catPose } from '../3d/js/cat_pose.js?v=1.4';
+import { titanPose } from '../3d/js/titan_pose.js?v=1.1';
+import { orbPose, paintPrize } from '../3d/js/orb_pose.js?v=1.1';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.4';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.4';
+import { Zombie } from '../js/entities/zombies.js?v=12.4';
+import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from './cast2d.js?v=1.4';
+import { drawChefScorch2D } from './chef2d.js?v=2.2';
 
 function drawCatInWorld(z, ctx) {
   ctx.save();
@@ -378,7 +378,7 @@ export function install2DBossAndWeaponRenderers() {
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('👁 STOPPED', 0, -196);
+      ctx.fillText('STOPPED', 0, -196);
     }
 
     ctx.restore();

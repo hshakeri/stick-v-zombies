@@ -6,7 +6,7 @@
 // constants. The burn footprint itself lives in physics3d.js
 // (isInHazardFootprint / getHazardBurnTopY) so the two cannot drift apart.
 // =============================================================================
-import { particles } from '../../js/engine/particles.js?v=12.3';
+import { particles } from '../../js/engine/particles.js?v=12.4';
 import {
   getHazardBurnBottomY,
   getHazardBurnTopY,

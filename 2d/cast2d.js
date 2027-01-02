@@ -2,8 +2,8 @@
 // The Light Sleeper (21), Old Tock (22), The Long Error (26) and Nobody (25, secret). Each function draws
 // one figure facing right, feet at (0, 0), from a small pose. What a boss does in the
 // world around it (rings, beams, roots, afterimages) stays with its fight.
-import { paintDie, paintReel } from '../3d/js/orb_pose.js?v=1.0';
-import { paintScreen } from '../3d/js/titan_pose.js?v=1.0';
+import { paintDie, paintReel } from '../3d/js/orb_pose.js?v=1.1';
+import { paintScreen } from '../3d/js/titan_pose.js?v=1.1';
 
 const INK = '#1a1c2e';
 const PAPER = '#fff6dc';

@@ -1,17 +1,17 @@
 import { lastPage } from './last_page.js?v=1.0';
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { speech3d as speech } from './speech3d.js?v=13.4';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { speech3d as speech } from './speech3d.js?v=13.5';
 import { STORY_BEATS } from './story.js?v=2.2';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.3';
-import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=12.3';
-import { layoutRoom } from './room_shapes.js?v=1.5';
-import { WAVE_RECIPES } from '../../js/systems/waves.js?v=12.3';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
+import { CAMPAIGN_BEATS } from '../../js/systems/stages.js?v=12.4';
+import { layoutRoom } from './room_shapes.js?v=1.6';
+import { WAVE_RECIPES } from '../../js/systems/waves.js?v=12.4';
 import { paceEncounter } from './encounters.js?v=1.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.5';
-import { bossDeathMessage } from './boss_registry.js?v=2.4';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.6';
+import { bossDeathMessage } from './boss_registry.js?v=2.5';
 import {
   dampVx,
   stridePulse,
@@ -24,7 +24,7 @@ import {
   STARE_DWELL,
   STARE_RANGE,
   STARE_COOLDOWN
-} from './boss_motion.js?v=3.9';
+} from './boss_motion.js?v=4.0';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -1040,7 +1040,7 @@ export class LightSleeperBoss {
       audio.playAwakening?.();
       camera?.addShake?.(0.6);
       particles.addShockwave(this.x, this.y - 68, 280, '#06b6d4', 12);
-      particles.addTextBanner(this.x, this.y - 145, '🔊 WIDE AWAKE // VOLUME MAX! 🔊', '#22d3ee');
+      particles.addTextBanner(this.x, this.y - 145, 'WIDE AWAKE // VOLUME MAX!', '#22d3ee');
       speech.triggerNamedBanter('boss_light_sleeper_phase', { anchor: this });
     }
 
@@ -1549,7 +1549,7 @@ export class OldTockBoss {
       audio.playAwakening?.();
       camera?.addShake?.(0.58);
       particles.addShockwave(this.x, this.y - 68, 270, '#f97316', 12);
-      particles.addTextBanner(this.x, this.y - 145, '🔶 OLD TOCK // OVERTIME! 🔶', '#fb923c');
+      particles.addTextBanner(this.x, this.y - 145, 'OLD TOCK // OVERTIME!', '#fb923c');
       speech.triggerNamedBanter('boss_old_tock_phase', { anchor: this });
     }
 
@@ -2068,7 +2068,7 @@ export class LongErrorBoss {
       camera?.addShake?.(0.62);
       particles.addShockwave(this.x, this.y - 84, 290, '#e879f9', 12);
       particles.addShockwave(this.x, this.y - 84, 210, '#22d3ee', 8);
-      particles.addTextBanner(this.x, this.y - 178, '👾 THE LONG ERROR // GLITCH OVERDRIVE! 👾', '#f0abfc');
+      particles.addTextBanner(this.x, this.y - 178, 'THE LONG ERROR // GLITCH OVERDRIVE!', '#f0abfc');
       speech.triggerNamedBanter('boss_long_error_phase', { anchor: this });
     }
 
@@ -2882,10 +2882,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 0, y: 0, z: 0, width: 165, height: 10, depth3d: 185, damage: 20, hazardKind: 'wax' }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Twelve_Locks', icon: '🔒', color: '#ffc83d' },
-        { x: -320, y: -340, label: 'Lost_Doodles', icon: '✏', color: '#ff9d5c' },
-        { x: 320, y: -340, label: 'Caged_Eraser', icon: '⛓', color: '#ff9fb4' },
-        { x: 800, y: -125, label: 'Round_Door', icon: '◎', color: '#e2b24a' }
+        { x: -800, y: -125, label: 'Twelve_Locks', color: '#ffc83d' },
+        { x: -320, y: -340, label: 'Lost_Doodles', color: '#ff9d5c' },
+        { x: 320, y: -340, label: 'Caged_Eraser', color: '#ff9fb4' },
+        { x: 800, y: -125, label: 'Round_Door', color: '#e2b24a' }
       ];
     } else if (stage === 19) {
       // STAGE 19: THE BACK COVER (Foldwing)
@@ -2897,10 +2897,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 620, y: -170, width: 240, height: 22, title: 'Volume_Two', appType: 'lava_core' }
       ];
       stageManager.desktopIcons = [
-        { x: -780, y: -130, label: 'Thread_Spool', icon: '🧵', color: '#ff7f50' },
-        { x: -280, y: -330, label: 'Bookmark', icon: '🔖', color: '#f0c65a' },
-        { x: 280, y: -330, label: 'Library_Card', icon: '📇', color: '#5bc6ff' },
-        { x: 780, y: -130, label: 'Last_Page', icon: '📄', color: '#7ee08a' }
+        { x: -780, y: -130, label: 'Thread_Spool', color: '#ff7f50' },
+        { x: -280, y: -330, label: 'Bookmark', color: '#f0c65a' },
+        { x: 280, y: -330, label: 'Library_Card', color: '#5bc6ff' },
+        { x: 780, y: -130, label: 'Last_Page', color: '#7ee08a' }
       ];
     } else if (stage === 20) {
       // STAGE 20: THE UPDRAFT (a paper sky on strings)
@@ -2928,10 +2928,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -120, label: 'Paper_Sun', icon: '☀', color: '#ffc93c' },
-        { x: -320, y: -360, label: 'Pinwheel', icon: '✣', color: '#ff7a59' },
-        { x: 320, y: -360, label: 'Paper_Plane', icon: '✈', color: '#3fa7d6' },
-        { x: 800, y: -120, label: 'Windsock', icon: '🎏', color: '#7dd3fc' }
+        { x: -800, y: -120, label: 'Paper_Sun', color: '#ffc93c' },
+        { x: -320, y: -360, label: 'Pinwheel', color: '#ff7a59' },
+        { x: 320, y: -360, label: 'Paper_Plane', color: '#3fa7d6' },
+        { x: 800, y: -120, label: 'Windsock', color: '#7dd3fc' }
       ];
     } else if (stage === 21) {
       // STAGE 21: HUSHABYE CITY (The Light Sleeper)
@@ -2958,10 +2958,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -130, label: 'Alarm_Clock', icon: '⏰', color: '#22d3ee' },
-        { x: -310, y: -340, label: 'Lullaby', icon: '♪', color: '#67e8f9' },
-        { x: 310, y: -340, label: 'Earmuffs', icon: '🎧', color: '#e67a9b' },
-        { x: 800, y: -130, label: 'Night_Light', icon: '💡', color: '#ffe2a0' }
+        { x: -800, y: -130, label: 'Alarm_Clock', color: '#22d3ee' },
+        { x: -310, y: -340, label: 'Lullaby', color: '#67e8f9' },
+        { x: 310, y: -340, label: 'Earmuffs', color: '#e67a9b' },
+        { x: 800, y: -130, label: 'Night_Light', color: '#ffe2a0' }
       ];
     } else if (stage === 22) {
       // STAGE 22: THYME GARDEN (Old Tock)
@@ -2988,10 +2988,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -130, label: 'Clock_Heart', icon: '🧡', color: '#f97316' },
-        { x: -310, y: -340, label: 'Dandelion_Clock', icon: '❋', color: '#fff2d0' },
-        { x: 310, y: -340, label: 'Pocket_Watch', icon: '⌚', color: '#facc15' },
-        { x: 800, y: -130, label: 'Wild_Thyme', icon: '🌿', color: '#c79be0' }
+        { x: -800, y: -130, label: 'Clock_Heart', color: '#f97316' },
+        { x: -310, y: -340, label: 'Dandelion_Clock', color: '#fff2d0' },
+        { x: 310, y: -340, label: 'Pocket_Watch', color: '#facc15' },
+        { x: 800, y: -130, label: 'Wild_Thyme', color: '#c79be0' }
       ];
     } else if (stage === 23) {
       // STAGE 23: ICE CAVES (Subterranean Glacial Cavern, Ice Archways & Drifting Ice Floe!)
@@ -3018,10 +3018,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Blue_Ice_Core', icon: '🧊', color: '#38bdf8' },
-        { x: -320, y: -340, label: 'Frost_Crystal', icon: '❄️', color: '#7dd3fc' },
-        { x: 320, y: -340, label: 'Frozen_Lantern', icon: '💎', color: '#22d3ee' },
-        { x: 800, y: -125, label: 'Icicle_Vault', icon: '🏔️', color: '#bae6fd' }
+        { x: -800, y: -125, label: 'Blue_Ice_Core', color: '#38bdf8' },
+        { x: -320, y: -340, label: 'Frost_Crystal', color: '#7dd3fc' },
+        { x: 320, y: -340, label: 'Frozen_Lantern', color: '#22d3ee' },
+        { x: 800, y: -125, label: 'Icicle_Vault', color: '#bae6fd' }
       ];
     } else if (stage === 24) {
       // STAGE 24: DESERT PYRAMID INTERIOR (Ancient sand-brick Temple, clay and blue tile Mosaic & Firework Vault!)
@@ -3048,10 +3048,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Hieroglyph_Seal', icon: '🏛️', color: '#f59e0b' },
-        { x: -320, y: -340, label: 'Blue_Tile', icon: '🔷', color: '#3b82f6' },
-        { x: 320, y: -340, label: 'Firework_Trap', icon: '🧨', color: '#ef4444' },
-        { x: 800, y: -125, label: 'Pharaoh_Chest', icon: '💰', color: '#facc15' }
+        { x: -800, y: -125, label: 'Hieroglyph_Seal', color: '#f59e0b' },
+        { x: -320, y: -340, label: 'Blue_Tile', color: '#3b82f6' },
+        { x: 320, y: -340, label: 'Firework_Trap', color: '#ef4444' },
+        { x: 800, y: -125, label: 'Pharaoh_Chest', color: '#facc15' }
       ];
     } else if (stage === 25) {
       // STAGE 25: THE HALF-DRAWN VILLAGE (paint spreads as the houses are drawn back)
@@ -3078,10 +3078,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Fresh_Paint', icon: '🎨', color: '#74c04f' },
-        { x: -320, y: -340, label: 'Drawing_Desk', icon: '✏', color: '#ffb02e' },
-        { x: 320, y: -340, label: 'Firework_Box', icon: '🧨', color: '#ff5a5f' },
-        { x: 800, y: -125, label: 'Crayon', icon: '🖍', color: '#3fa7d6' }
+        { x: -800, y: -125, label: 'Fresh_Paint', color: '#74c04f' },
+        { x: -320, y: -340, label: 'Drawing_Desk', color: '#ffb02e' },
+        { x: 320, y: -340, label: 'Firework_Box', color: '#ff5a5f' },
+        { x: 800, y: -125, label: 'Crayon', color: '#3fa7d6' }
       ];
     } else if (stage === 26) {
       // STAGE 26: THE SPILLOVER (the counter ran out of room; the Long Error)
@@ -3121,10 +3121,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'X_9999999', icon: '🔢', color: '#e879f9' },
-        { x: -330, y: -345, label: 'One_Too_Many', icon: '⚠️', color: '#22d3ee' },
-        { x: 330, y: -345, label: 'Lost_Cursor', icon: '🖱', color: '#ffc95a' },
-        { x: 810, y: -125, label: 'Edge_of_Screen', icon: '▦', color: '#c084fc' }
+        { x: -810, y: -125, label: 'X_9999999', color: '#e879f9' },
+        { x: -330, y: -345, label: 'One_Too_Many', color: '#22d3ee' },
+        { x: 330, y: -345, label: 'Lost_Cursor', color: '#ffc95a' },
+        { x: 810, y: -125, label: 'Edge_of_Screen', color: '#c084fc' }
       ];
     } else if (stage === 27) {
       // STAGE 27: THE SIFT (The Surreal Fourth Dimension — Teal Tides Sky, Pink/Coral Singer's Meadow, White Trees & Glowing Ichor Pools!)
@@ -3155,10 +3155,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 500, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' }
       ];
       stageManager.desktopIcons = [
-        { x: -805, y: -125, label: 'Sonorous_Portal', icon: '🌀', color: '#2dd4bf' },
-        { x: -325, y: -345, label: 'Siftite_Ore', icon: '💎', color: '#f472b6' },
-        { x: 325, y: -345, label: 'Ichor_Tide', icon: '✨', color: '#fb923c' },
-        { x: 805, y: -125, label: 'Blub_Grove', icon: '🫧', color: '#f9a8d4' }
+        { x: -805, y: -125, label: 'Sonorous_Portal', color: '#2dd4bf' },
+        { x: -325, y: -345, label: 'Siftite_Ore', color: '#f472b6' },
+        { x: 325, y: -345, label: 'Ichor_Tide', color: '#fb923c' },
+        { x: 805, y: -125, label: 'Blub_Grove', color: '#f9a8d4' }
       ];
     } else if (stage === 28) {
       // STAGE 28: VIDEO STUDIO (Lonelyvision, the video site with one viewer)
@@ -3188,10 +3188,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: -190, y: -36, width: 380, height: 10, timer: 0, cycleDuration: 3.4, activeDuration: 1.35, damage: 18 }
       ];
       stageManager.desktopIcons = [
-        { x: -800, y: -125, label: 'Empty_Seat', icon: '🪑', color: '#ff3b5e' },
-        { x: -320, y: -340, label: 'Viewer_No_1', icon: '👁', color: '#b9a5ff' },
-        { x: 320, y: -340, label: 'Quiet_Chat', icon: '💬', color: '#f8fafc' },
-        { x: 800, y: -125, label: 'Skip_In_5s', icon: '⏭', color: '#facc15' }
+        { x: -800, y: -125, label: 'Empty_Seat', color: '#ff3b5e' },
+        { x: -320, y: -340, label: 'Viewer_No_1', color: '#b9a5ff' },
+        { x: 320, y: -340, label: 'Quiet_Chat', color: '#f8fafc' },
+        { x: 800, y: -125, label: 'Skip_In_5s', color: '#facc15' }
       ];
     } else if (stage === 29) {
       // STAGE 29: BROWSER CACHE (Ajar, the browser that never quite closes a tab)
@@ -3220,10 +3220,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Still_Waiting', icon: '⏳', color: '#dcebff' },
-        { x: -330, y: -345, label: 'Bookmarks', icon: '★', color: '#ffc24a' },
-        { x: 330, y: -345, label: 'Spare_Keys', icon: '🔑', color: '#9b7bff' },
-        { x: 810, y: -125, label: 'One_More_Tab', icon: '🚪', color: '#4a86ff' }
+        { x: -810, y: -125, label: 'Still_Waiting', color: '#dcebff' },
+        { x: -330, y: -345, label: 'Bookmarks', color: '#ffc24a' },
+        { x: 330, y: -345, label: 'Spare_Keys', color: '#9b7bff' },
+        { x: 810, y: -125, label: 'One_More_Tab', color: '#4a86ff' }
       ];
     } else if (stage === 30) {
       // STAGE 30: MUSIC PLAYER (Humdinger: equalizer lifts and a turntable)
@@ -3263,10 +3263,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Shuffle_Mode', icon: '🔀', color: '#8f63ff' },
-        { x: -330, y: -350, label: 'Stick_Beats_FM', icon: '🎧', color: '#ffd166' },
-        { x: 330, y: -350, label: 'Audio_Spectrum', icon: 'ılı', color: '#8f63ff' },
-        { x: 810, y: -125, label: 'Loop_Track', icon: '🔁', color: '#d9ccff' }
+        { x: -810, y: -125, label: 'Shuffle_Mode', color: '#8f63ff' },
+        { x: -330, y: -350, label: 'Stick_Beats_FM', color: '#ffd166' },
+        { x: 330, y: -350, label: 'Audio_Spectrum', color: '#8f63ff' },
+        { x: 810, y: -125, label: 'Loop_Track', color: '#d9ccff' }
       ];
     } else if (stage === 31) {
       // STAGE 31: SLIDE DECK (Wobbly Easel, where the last slide shows a tower)
@@ -3294,10 +3294,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Short_Leg', icon: '📐', color: '#c98a4a' },
-        { x: -330, y: -345, label: 'Marker_Pen', icon: '🖍', color: '#ff5d8f' },
-        { x: 330, y: -345, label: 'Shape_Insert', icon: '◇', color: '#4a86ff' },
-        { x: 810, y: -125, label: 'Pointer_Stick', icon: '✦', color: '#9b7bff' }
+        { x: -810, y: -125, label: 'Short_Leg', color: '#c98a4a' },
+        { x: -330, y: -345, label: 'Marker_Pen', color: '#ff5d8f' },
+        { x: 330, y: -345, label: 'Shape_Insert', color: '#4a86ff' },
+        { x: 810, y: -125, label: 'Pointer_Stick', color: '#9b7bff' }
       ];
     } else if (stage === 32) {
       // STAGE 32: OUTSIDE ROCKET CORP (Outernet Perimeter Plaza & Towering Rocket Corp HQ Exterior!)
@@ -3327,10 +3327,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: 180, y: -38, width: 300, height: 10, timer: 0, cycleDuration: 3.2, activeDuration: 1.4, damage: 20 }
       ];
       stageManager.desktopIcons = [
-        { x: -810, y: -125, label: 'Checkpoint_01', icon: '🚧', color: '#facc15' },
-        { x: -330, y: -345, label: 'Rocket_Tower', icon: '🏢', color: '#ff6b00' },
-        { x: 330, y: -345, label: 'Searchlight', icon: '🔦', color: '#38bdf8' },
-        { x: 810, y: -125, label: 'Mercenary_Van', icon: '🚐', color: '#94a3b8' }
+        { x: -810, y: -125, label: 'Checkpoint_01', color: '#facc15' },
+        { x: -330, y: -345, label: 'Rocket_Tower', color: '#ff6b00' },
+        { x: 330, y: -345, label: 'Searchlight', color: '#38bdf8' },
+        { x: 810, y: -125, label: 'Mercenary_Van', color: '#94a3b8' }
       ];
     } else if (stage === 33) {
       // STAGE 33: ROCKET CORP HQ (Mercenaries Boss Squad: Agent, Ballista, Primal, Hazard)
@@ -3345,10 +3345,10 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
         { x: -180, y: -38, width: 360, height: 10, timer: 0, cycleDuration: 3.0, activeDuration: 1.5, damage: 22 }
       ];
       stageManager.desktopIcons = [
-        { x: -820, y: -130, label: 'AGENT // UI', icon: '🕶', color: '#94a3b8' },
-        { x: -340, y: -340, label: 'BALLISTA // 8BIT', icon: '🎮', color: '#f87171' },
-        { x: 340, y: -340, label: 'PRIMAL // SPEAR', icon: '🦴', color: '#fbbf24' },
-        { x: 820, y: -130, label: 'HAZARD // SIGN', icon: '⚠', color: '#facc15' }
+        { x: -820, y: -130, label: 'AGENT // UI', color: '#94a3b8' },
+        { x: -340, y: -340, label: 'BALLISTA // 8BIT', color: '#f87171' },
+        { x: 340, y: -340, label: 'PRIMAL // SPEAR', color: '#fbbf24' },
+        { x: 820, y: -130, label: 'HAZARD // SIGN', color: '#facc15' }
       ];
     }
   };
@@ -3405,7 +3405,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.85);
       particles.addShockwave(spawnX, groundY - 40, 260, '#d946ef', 12);
-      particles.addTextBanner(spawnX, groundY - 125, '🐉 FOLDWING // THE BACK COVER 🐉', '#e879f9');
+      particles.addTextBanner(spawnX, groundY - 125, 'FOLDWING // THE BACK COVER', '#e879f9');
       speech.triggerNamedBanter('boss_foldwing_intro', { anchor: boss });
       return;
     }
@@ -3418,7 +3418,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.92);
       particles.addShockwave(spawnX, groundY - 35, 275, '#06b6d4', 12);
-      particles.addTextBanner(spawnX, groundY - 130, '😴 THE LIGHT SLEEPER // HUSHABYE CITY 😴', '#22d3ee');
+      particles.addTextBanner(spawnX, groundY - 130, 'THE LIGHT SLEEPER // HUSHABYE CITY', '#22d3ee');
       speech.triggerNamedBanter('boss_light_sleeper_intro', { anchor: boss });
       return;
     }
@@ -3431,7 +3431,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       audio.playBossRoar?.();
       camera?.addShake?.(0.86);
       particles.addShockwave(spawnX, groundY - 35, 265, '#f97316', 12);
-      particles.addTextBanner(spawnX, groundY - 130, '🕰 OLD TOCK // THYME GARDEN 🕰', '#fb923c');
+      particles.addTextBanner(spawnX, groundY - 130, 'OLD TOCK // THYME GARDEN', '#fb923c');
       speech.triggerNamedBanter('boss_old_tock_intro', { anchor: boss });
       return;
     }
@@ -3445,7 +3445,7 @@ export function extendCampaignFor3D(stageManager, waveDirector) {
       camera?.addShake?.(0.94);
       particles.addShockwave(spawnX, groundY - 64, 290, '#e879f9', 12);
       particles.addShockwave(spawnX, groundY - 64, 200, '#22d3ee', 8);
-      particles.addTextBanner(spawnX, groundY - 156, '👾 THE LONG ERROR // THE SPILLOVER 👾', '#f0abfc');
+      particles.addTextBanner(spawnX, groundY - 156, 'THE LONG ERROR // THE SPILLOVER', '#f0abfc');
       speech.triggerNamedBanter('boss_long_error_intro', { anchor: boss });
       return;
     }

@@ -1,20 +1,21 @@
 // Every stage in 2D: the rooms (3d/js/rooms_a.js, rooms_b.js, rooms_c.js), The Drawing Vault (18), The Back Cover (19), The Updraft (20),
 // Hushabye City (21), Thyme Garden (22), the Half-Drawn Village (25) and The Spillover (26). Each has a room that runs
 // as far as the camera sees, platforms, a blurred distance and the inside of its craters.
+import { FILE_ICONS, drawIcon } from '../3d/js/icons.js?v=1.0';
 import { INK, at, cells, chance, disc, forgetSheets, glow, line, poly, rect, shape, stamp, word } from '../3d/js/pen.js?v=1.1';
 import { drawStar } from '../3d/js/place_tiles.js?v=1.4';
-import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=2.0';
+import { STAR_GAP, placeLife } from '../3d/js/place_life.js?v=2.1';
 import {
   drawBigPencil, drawBoxes, drawCagedEraser, drawClockArch, drawClockTree, drawCounter, drawCrayonSun, drawCrayonTree, drawDandelionHead, drawDial, drawDigits, drawEmptyBed, drawFolders,
   PATCHES, STRING, drawGlassHedge, drawHoop, drawHouse, drawHushSign, drawLamp, drawLibraryCard, drawMarble, drawMoon, drawNeedle, drawPaperCloud, drawPaperPlane,
   drawPaperRolls, drawPaperSun, drawPile, drawSails, drawSeed, drawSpool, drawStreetLamp, drawVaultDoor, drawWaiting, drawWorkshop, edgeAt, village
 } from '../3d/js/place_props.js?v=1.3';
 import { haze } from '../3d/js/room_props_a.js?v=1.1';
-import { drawFace } from '../3d/js/room_props_b.js?v=1.3';
-import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.2';
-import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.4';
-import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.5';
-import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.2';
+import { drawFace } from '../3d/js/room_props_b.js?v=1.4';
+import { ISLAND, ROOMS_A } from '../3d/js/rooms_a.js?v=1.3';
+import { ROOM_GALLERY } from '../3d/js/room_gallery.js?v=1.5';
+import { ROOMS_B } from '../3d/js/rooms_b.js?v=1.6';
+import { ROOMS_C } from '../3d/js/rooms_c.js?v=1.3';
 
 const TAU = Math.PI * 2;
 const TOP = -700;
@@ -476,15 +477,26 @@ const NO_POOLS = Object.freeze([]);
 const room = { t: 0, x0: 0, x1: 0, tier: 0, calm: false, pools: NO_POOLS, gaps: NO_POOLS, sees(x, half) { return x + half > this.x0 && x - half < this.x1; } };
 
 let lastPlace = null;
-/** The paper under the mission (stages.drawCampaignSignal writes on it), so it reads on any wall. */
-function missionCard(c, stages, maxX, minY) {
-  const { mission, bossLabel, clue } = stages.campaignBeat;
-  const long = Math.max(mission.length + 11, bossLabel ? bossLabel.length + 10 : 0, clue ? clue.length + 9 : 0) * 7.25 + 26;
-  const high = 50 + (bossLabel ? 21 : 0) + (clue ? 21 : 0);
-  stages.signInk = INK;
+/** The mission, on a note pinned to the far wall: chapter, what to do, whom to beat, and the next trace. */
+function missionNote(c, stages, maxX, minY) {
+  const { mission, bossLabel, clue, act } = stages.campaignBeat;
+  const lines = [bossLabel && ['target', bossLabel], clue && ['eye', clue]].filter(Boolean);
+  const wide = Math.max(170, mission.length * 11.4 + 30, ...lines.map(([, text]) => text.length * 7.5 + 62));
+  const high = 58 + lines.length * 23;
+  const x = maxX - 34 - wide;
+  if (x > room.x1 || maxX < room.x0) return;
+  const y = minY + 262;
   c.save();
-  rect(c, maxX - 34 - long + 4, minY + 269, long, high, 'rgba(16, 18, 34, 0.2)', 0, INK, 7);
-  rect(c, maxX - 34 - long, minY + 265, long, high, 'rgba(255, 250, 240, 0.88)', 2.4, INK, 7);
+  c.lineJoin = c.lineCap = 'round';
+  rect(c, x + 4, y + 5, wide, high, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
+  rect(c, x, y, wide, high, '#fffaf0', 2.6, INK, 8);
+  disc(c, x + wide / 2, y, 6, '#ff5d5d', 2.4);
+  word(c, String(stages.route?.chapterName || act || ''), x + 15, y + 19, "bold 11px 'Trebuchet MS', sans-serif", '#8d7f9e', 'left');
+  word(c, mission, x + 15, y + 39, "400 15px 'Bungee', Impact, sans-serif", INK, 'left');
+  lines.forEach(([icon, text], i) => {
+    drawIcon(c, icon, x + 25, y + 63 + i * 23, 19);
+    word(c, text, x + 41, y + 63.5 + i * 23, "bold 12px 'Trebuchet MS', sans-serif", i || !bossLabel ? '#4b4563' : '#c0303f', 'left');
+  });
   c.restore();
 }
 /** Draws the room of one of our own places. False for every other theme. */
@@ -508,7 +520,7 @@ export function drawPlaceRoom2D(c, stages, groundY, fillSky, skyPainted) {
   room.gaps = stages.gaps || NO_POOLS;
   if (room.x1 > room.x0) place.draw(c, room);
   c.restore();
-  if (stages.campaignBeat) missionCard(c, stages, maxX, minY);
+  if (stages.campaignBeat) missionNote(c, stages, maxX, minY);
   c.save();
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
@@ -543,10 +555,12 @@ export function drawPlaceIcons2D(c, theme, icons) {
     if (outside) for (let k = 0; k < i; k++) if (icons[k].x === icon.x) x -= Math.sign(x) * 92;
     const w = Math.max(60, icon.label.length * 5.8 + 14);
     const y = outside ? -250 : icon.y;
-    rect(c, x - w / 2 + 3, y - 38, w, 70, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
-    rect(c, x - w / 2, y - 42, w, 70, '#fffaf0', 2.6, INK, 8);
-    word(c, icon.icon, x, y - 14, '24px sans-serif', INK);
-    word(c, icon.label, x, y + 16, "bold 10px 'Trebuchet MS', sans-serif", INK);
+    stamp(c, `file ${icon.label}`, x - w / 2 - 3, y - 45, w + 9, 80, 2, (s) => { // painted once
+      rect(s, 6, 7, w, 70, 'rgba(16, 18, 34, 0.2)', 0, INK, 8);
+      rect(s, 3, 3, w, 70, '#fffaf0', 2.6, INK, 8);
+      drawIcon(s, FILE_ICONS[icon.label], w / 2 + 3, 30, 38);
+      word(s, icon.label, w / 2 + 3, 63, "bold 10px 'Trebuchet MS', sans-serif", INK);
+    });
   }
   c.restore();
   return true;

@@ -1,8 +1,8 @@
 // What moves in our own places because of the fight: the locks of the vault, the wind over
 // the paper sky, the stars of the quilt, the paint in the village. Both editions step it with the stage and read it.
-import { waves } from '../../js/systems/waves.js?v=12.3';
+import { waves } from '../../js/systems/waves.js?v=12.4';
 import { village } from './place_props.js?v=1.3';
-import { stageRules } from './stage_rules.js?v=2.3';
+import { stageRules } from './stage_rules.js?v=2.4';
 
 export const STAR_GAP = 186;   // px between two stars of the quilt
 const STARS = 12;              // to each side of the middle one

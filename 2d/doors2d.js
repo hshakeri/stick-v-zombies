@@ -3,7 +3,7 @@
 // out has a padlock until the stage is done. Then the lock drops, the door opens, and the
 // light of the next room falls on the floor. How they look is in 3d/js/doors.js.
 // ============================================================================
-import { DOOR_H, DOOR_W, INK, PAPER, doorLight, doorLook, doorMarks, doorPath, paintBeyond, paintFrame, paintKey, paintLeaf, paintLock } from '../3d/js/doors.js?v=1.0';
+import { DOOR_H, DOOR_W, INK, PAPER, doorLight, doorLook, doorMarks, doorPath, paintBeyond, paintFrame, paintKey, paintLeaf, paintLock } from '../3d/js/doors.js?v=1.1';
 import { at, poly, rect, stamp, word } from '../3d/js/pen.js?v=1.1';
 
 const OPENS = 0.55;  // s from shut to open

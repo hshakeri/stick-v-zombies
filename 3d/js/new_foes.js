@@ -9,15 +9,16 @@
 //
 // They stand on the core's walker and lunge like the others (fight_questions.js).
 // ============================================================================
-import { canRubOut } from './room_shapes.js?v=1.5';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { Zombie } from '../../js/entities/zombies.js?v=12.3';
-import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.6';
-import { kindOf } from './choices.js?v=2.4';
-import { PLAYER_MOVES } from './rule_book.js?v=2.3';
-import { pencil } from './pencil.js?v=2.5';
+import { drawIcon } from './icons.js?v=1.0';
+import { canRubOut } from './room_shapes.js?v=1.6';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { Zombie } from '../../js/entities/zombies.js?v=12.4';
+import { asks, currentStrike, isAttacking } from './fight_questions.js?v=2.7';
+import { kindOf } from './choices.js?v=2.5';
+import { PLAYER_MOVES } from './rule_book.js?v=2.4';
+import { pencil } from './pencil.js?v=2.6';
 
 /** hp, speed, damage, radius, height, colour, stroke, scale, ink, score */
 export const NEW_FOES = Object.freeze({
@@ -42,7 +43,7 @@ const COPIES = Object.freeze({
   dive: { reach: 260, tell: 0.55, speed: 740, hit: 2, rest: 1.4, pose: 'dive_kick' },
   air: { reach: 240, tell: 0.5, speed: 700, hit: 1.8, rest: 1.3, pose: 'attack_kick' }
 });
-export const MOVE_ICONS = Object.freeze({ punch: '👊', weapon: '✏️', uppercut: '⬆️', slide: '💨', grab: '🤼', dive: '⬇️', air: '🌀' });
+export const MOVE_ICONS = Object.freeze({ punch: 'fist', weapon: 'pencil', uppercut: 'up', slide: 'shoe', grab: 'hand', dive: 'down', air: 'swirl' });
 
 let last = 'punch'; // the kind of the player's last blow that landed
 
@@ -213,11 +214,7 @@ export function drawCopied(ctx, zombies, at = (x, y) => ({ x, y, scale: 1 })) {
     else ctx.rect(-16, -15, 32, 28);
     ctx.fill();
     ctx.stroke();
-    ctx.font = "17px 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif";
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(MOVE_ICONS[has], 0, 0);
+    drawIcon(ctx, MOVE_ICONS[has], 0, -1, 23);
     ctx.restore();
   }
 }

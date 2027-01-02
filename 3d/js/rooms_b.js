@@ -5,8 +5,8 @@ import {
   GATE_ROOTS, GIFTS, drawBackdrop, drawBackupLadder, drawBalloon, drawBookcase, drawCamera, drawCatWindow, drawClapper, drawCloudCabinet, drawCurtain, drawDirectorsChair, drawFishbowl, drawFossil,
   drawGift, drawGlobeLamp, drawGumballs, drawHallWindow, drawLantern, drawLoopBanner, drawMushroom, drawPillar, drawPuff, drawPuppetCross, drawRoot, drawRootGate, drawScratchPost, drawSpotlight,
   drawStall, drawTabHouse, drawThrone, drawWheelHub, drawWheelRim, drawYarn
-} from './room_props_b.js?v=1.3';
-import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.2';
+} from './room_props_b.js?v=1.4';
+import { ISLAND, below, floorLine, stand } from './rooms_a.js?v=1.3';
 
 const wide = (r) => r.x1 - r.x0;
 const swing = (r, speed, far) => (r.calm ? 0 : Math.sin(r.t * speed) * far);

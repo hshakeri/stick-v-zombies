@@ -1,15 +1,16 @@
-import { combat } from './combat.js?v=12.3';
-import { audio } from '../engine/audio.js?v=12.3';
-import { allies } from '../entities/allies.js?v=12.3';
-import { weapons } from '../entities/weapons.js?v=12.3';
-import { particles } from '../engine/particles.js?v=12.3';
+import { looks } from './looks.js?v=12.4';
+import { combat } from './combat.js?v=12.4';
+import { audio } from '../engine/audio.js?v=12.4';
+import { allies } from '../entities/allies.js?v=12.4';
+import { weapons } from '../entities/weapons.js?v=12.4';
+import { particles } from '../engine/particles.js?v=12.4';
 export class ShopSystem {
   constructor() {
 	this.upgrades = [
 	  {
 		id: 'max_hp',
 		name: 'Max Health',
-		icon: '❤️',
+		icon: 'heart',
 		desc: '+25 maximum HP and a full heal.',
 		level: 0,
 		maxLevel: 5,
@@ -23,7 +24,7 @@ export class ShopSystem {
 	  {
 		id: 'damage',
 		name: 'Martial Power',
-		icon: '⚔️',
+		icon: 'swords',
 		desc: '+20% attack damage.',
 		level: 0,
 		maxLevel: 5,
@@ -36,7 +37,7 @@ export class ShopSystem {
 	  {
 		id: 'speed',
 		name: 'Agility & Speed',
-		icon: '👟',
+		icon: 'shoe',
 		desc: '+40 sprint speed and +35 jump force.',
 		level: 0,
 		maxLevel: 4,
@@ -50,7 +51,7 @@ export class ShopSystem {
 	  {
 		id: 'super_charge',
 		name: 'Awakening Affinity',
-		icon: '⚡',
+		icon: 'bolt',
 		desc: 'Gain 25% more charge per hit.',
 		level: 0,
 		maxLevel: 4,
@@ -63,7 +64,7 @@ export class ShopSystem {
 	  {
 		id: 'lifesteal',
 		name: 'Ink Recharge',
-		icon: '✒️',
+		icon: 'ink',
 		desc: 'Heal for 6% of strike damage.',
 		level: 0,
 		maxLevel: 3,
@@ -76,7 +77,7 @@ export class ShopSystem {
 	  {
 		id: 'anvil_power',
 		name: 'Heavy Iron Anvil',
-		icon: '🔨',
+		icon: 'anvil',
 		desc: '+75 damage per anvil.',
 		level: 0,
 		maxLevel: 3,
@@ -89,7 +90,7 @@ export class ShopSystem {
 	  {
 		id: 'grab_mastery',
 		name: "Executioner's Rhythm",
-		icon: '🤼',
+		icon: 'hand',
 		desc: 'Grab again 0.75 seconds sooner.',
 		level: 0,
 		maxLevel: 3,
@@ -102,7 +103,7 @@ export class ShopSystem {
 	  {
 		id: 'ink_battery',
 		name: 'Ink Battery',
-		icon: '🔋',
+		icon: 'battery',
 		desc: 'Gain 35% Awakening charge now.',
 		level: 0,
 		maxLevel: 99,
@@ -115,7 +116,7 @@ export class ShopSystem {
 	  {
 		id: 'ally_synergy',
 		name: 'Stick Squad Synergy',
-		icon: '👥',
+		icon: 'team',
 		desc: 'Shorten the stick squad’s cooldowns by 25%.',
 		level: 0,
 		maxLevel: 3,
@@ -167,7 +168,7 @@ export class ShopSystem {
 	  card.innerHTML = `
 		<div>
 		  <div class="upgrade-card-header">
-			<div class="upgrade-icon">${up.icon}</div>
+			<div class="upgrade-icon">${looks.icon(up.icon)}</div>
 			<div class="upgrade-name" id="name-${up.id}">${up.name}</div>
 		  </div>
 		  <div class="upgrade-desc">${up.desc}</div>

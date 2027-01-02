@@ -1,6 +1,6 @@
 // The tag in the floor beside the way out: pieces of the key, and the time of the run.
 // The ground itself comes with each room (places2d.js).
-import { drawKeyTag } from './doors2d.js?v=1.0';
+import { drawKeyTag } from './doors2d.js?v=1.1';
 
 /** [viewX0, viewX1] is the visible world span; leave it out to paint it in any case. */
 export function drawStageFloor2D(manager, ctx, groundY, viewX0 = -Infinity, viewX1 = Infinity) {

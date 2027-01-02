@@ -1,16 +1,18 @@
-import { audio } from './engine/audio.js?v=12.3';
-import { input } from './engine/input.js?v=12.3';
-import { Camera } from './engine/camera.js?v=12.3';
-import { particles } from './engine/particles.js?v=12.3';
-import { Player } from './entities/player.js?v=12.3';
-import { waves } from './systems/waves.js?v=12.3';
-import { combat } from './systems/combat.js?v=12.3';
-import { shop } from './systems/shop.js?v=12.3';
-import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=12.3';
-import { projectiles } from './entities/projectiles.js?v=12.3';
-import { allies } from './entities/allies.js?v=12.3';
-import { speech } from './engine/speech.js?v=12.3';
-import { save } from './systems/save.js?v=12.3';
+import { audio } from './engine/audio.js?v=12.4';
+import { input } from './engine/input.js?v=12.4';
+import { Camera } from './engine/camera.js?v=12.4';
+import { particles } from './engine/particles.js?v=12.4';
+import { Player } from './entities/player.js?v=12.4';
+import { waves } from './systems/waves.js?v=12.4';
+import { combat } from './systems/combat.js?v=12.4';
+import { shop } from './systems/shop.js?v=12.4';
+import { looks } from './systems/looks.js?v=12.4';
+
+import { CAMPAIGN_BEATS, stages } from './systems/stages.js?v=12.4';
+import { projectiles } from './entities/projectiles.js?v=12.4';
+import { allies } from './entities/allies.js?v=12.4';
+import { speech } from './engine/speech.js?v=12.4';
+import { save } from './systems/save.js?v=12.4';
 export class Game {
   constructor() {
 	this.canvas = document.getElementById('gameCanvas');
@@ -78,7 +80,7 @@ export class Game {
 	  const enabled = audio.enabled !== false;
 	  const icon = btnAudio.querySelector('.hud-btn-icon');
 	  const label = btnAudio.querySelector('.hud-btn-label');
-	  if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+	  if (icon) icon.innerHTML = looks.icon(enabled ? 'speaker' : 'muted');
 	  if (label) label.textContent = enabled ? 'Audio: ON' : 'Audio: OFF';
 	}
   }
@@ -172,7 +174,7 @@ export class Game {
 	const btnPauseAudio = document.getElementById('btn-pause-audio');
 	if (btnPauseAudio) {
 	  const syncPauseAudioLabel = (enabled) => {
-		btnPauseAudio.textContent = enabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+		btnPauseAudio.textContent = enabled ? 'Audio: ON' : 'Audio: OFF';
 		btnPauseAudio.setAttribute('aria-pressed', String(enabled));
 	  };
 	  syncPauseAudioLabel(audio.enabled !== false);
@@ -187,7 +189,7 @@ export class Game {
 	const btnEffectsToggle = document.getElementById('btn-effects-toggle');
 	if (btnEffectsToggle) {
 	  const syncEffectsLabel = (reduced) => {
-		btnEffectsToggle.textContent = reduced ? '✨ Effects: REDUCED' : '✨ Effects: FULL';
+		btnEffectsToggle.textContent = reduced ? 'Effects: REDUCED' : 'Effects: FULL';
 		btnEffectsToggle.setAttribute('aria-pressed', String(reduced));
 	  };
 	  syncEffectsLabel(particles.reducedEffects === true);
@@ -201,7 +203,7 @@ export class Game {
 	const btnSplatterToggle = document.getElementById('btn-splatter-toggle');
 	if (btnSplatterToggle) {
 	  const syncSplatterLabel = (enabled) => {
-		btnSplatterToggle.textContent = `🩸 Comic Splatter: ${enabled ? 'ON' : 'OFF'}`;
+		btnSplatterToggle.textContent = `Comic Splatter: ${enabled ? 'ON' : 'OFF'}`;
 		btnSplatterToggle.setAttribute('aria-pressed', String(enabled));
 	  };
 	  syncSplatterLabel(particles.splatterEnabled !== false);
@@ -218,7 +220,7 @@ export class Game {
 		const enabled = audio.toggleAudio();
 		const icon = btnAudio.querySelector('.hud-btn-icon');
 		const label = btnAudio.querySelector('.hud-btn-label');
-		if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+		if (icon) icon.innerHTML = looks.icon(enabled ? 'speaker' : 'muted');
 		if (label) label.textContent = enabled ? 'Audio: ON' : 'Audio: OFF';
 		btnAudio.setAttribute('aria-label', enabled ? 'Mute sound and music' : 'Enable sound and music');
 		save.setSetting('audio', enabled);
@@ -706,7 +708,7 @@ particles.addTextBanner(this.player.x + 90, this.player.y - 90, '★ TROPHY ROOM
 	if (superFill && superText) {
 	  const pct = Math.min(100, (this.player.superMeter / this.player.maxSuper) * 100);
 	  superFill.style.width = `${pct}%`;
-	  superText.innerText = this.player.isAwakened ? '⚡ ACTIVE!' : `${Math.floor(pct)}%`;
+	  superText.innerText = this.player.isAwakened ? 'ACTIVE!' : `${Math.floor(pct)}%`;
 	  if (pct >= 100 || this.player.isAwakened) {
 		superFill.classList.add('super-ready');
 		if (superSlot) superSlot.classList.add('ready');

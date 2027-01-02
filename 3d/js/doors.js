@@ -7,7 +7,7 @@
 // leaf. 2d/doors2d.js stands them in the rooms of the 2D edition, doors3d.js in the 3D one.
 // ============================================================================
 import { CHAPTERS, ROUTE } from './route.js?v=1.9';
-import { drawLogo } from './stage_logos.js?v=1.9';
+import { drawLogo } from './stage_logos.js?v=2.0';
 import { INK, PAPER, disc, line, poly, rect, shape } from './pen.js?v=1.1';
 
 export const DOOR_W = 84;

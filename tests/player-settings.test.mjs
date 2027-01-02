@@ -18,7 +18,7 @@ import {
   keyLabel,
   mountSettingsPanel, mountStoryOffer,
   organizeSettings
-} from '../3d/js/player_settings.js?v=1.7';
+} from '../3d/js/player_settings.js?v=1.8';
 import {
   TELEGRAPH_PALETTES,
   TELEGRAPH_PALETTE_SETTING,
@@ -26,8 +26,8 @@ import {
   setTelegraphPalette,
   telegraphPalette
 } from '../3d/js/telegraph_palette.js?v=1.1';
-import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=14.4';
-import { drawWindupAlert } from '../3d/js/game_feel.js?v=4.5';
+import { drawBossFloorTelegraphs2D, drawLaserColorblind2D, drawLaserWarmups2D } from '../2d/arenas2d.js?v=14.5';
+import { drawWindupAlert } from '../3d/js/game_feel.js?v=4.6';
 import { createFightSim, runStageSmoke } from './support/fight-sim.mjs';
 
 function fakeSave(settings = {}) {

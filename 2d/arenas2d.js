@@ -3,12 +3,13 @@
 // telegraphs. The rooms themselves are drawn in places2d.js.
 // ============================================================================
 
+import { drawIcon } from '../3d/js/icons.js?v=1.0';
 import { getHazardBurnTopY } from '../3d/js/physics3d.js?v=11.3';
-import { getSiftTide, mixTideValue } from '../3d/js/stage_toy_fx.js?v=3.4';
-import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.8';
-import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=1.9';
+import { getSiftTide, mixTideValue } from '../3d/js/stage_toy_fx.js?v=3.5';
+import { laserWarmup } from '../3d/js/hazard_ai.js?v=3.9';
+import { PLACE_CRATERS, drawPlacePlatform2D, drawPlaceRoom2D, isPlace } from './places2d.js?v=2.0';
 import { PLACE_PALETTES, bursts, drawLooseFile, isLooseFile, isPlaceTile, paintPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
-import { drawStoneStep } from './shapes2d.js?v=1.5';
+import { drawStoneStep } from './shapes2d.js?v=1.6';
 import { strokeTelegraph, telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
 export const CREATIVE_BLOCK_TYPES_2D = Object.freeze([
@@ -530,10 +531,7 @@ export function drawBossFloorTelegraphs2D(ctx, zombies, groundY, stageTime = 0) 
       ctx.beginPath();
       ctx.ellipse(z.rollTargetX, groundY - 4, 74, 14, 0, 0, Math.PI * 2);
       strokeTelegraph(ctx, pal.caution, 3, pal);
-      ctx.font = "900 14px 'Bungee', Impact, sans-serif";
-      ctx.fillStyle = pal.caution;
-      ctx.textAlign = 'center';
-      ctx.fillText('⚠', z.rollTargetX, groundY - 22);
+      drawIcon(ctx, 'warning', z.rollTargetX, groundY - 30, 26);
       ctx.restore();
     }
   }

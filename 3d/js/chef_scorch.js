@@ -16,18 +16,18 @@
 // waves his ladle and offers everyone soup.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { speech3d as speech } from './speech3d.js?v=13.4';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { FACING_DEADZONE } from './crowd_motion.js?v=3.5';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { speech3d as speech } from './speech3d.js?v=13.5';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { FACING_DEADZONE } from './crowd_motion.js?v=3.6';
 import {
   dampVx,
   stridePulse,
   pickBossAttack,
   triggerBossFlinch,
   stepBossFlinch
-} from './boss_motion.js?v=3.9';
+} from './boss_motion.js?v=4.0';
 
 const LEFT = -960;
 const RIGHT = 960;
@@ -523,7 +523,7 @@ export class ChefScorchBoss {
       camera?.addShake?.(0.62);
       particles.addShockwave(this.x, groundY - 68, 285, '#ef4444', 12);
       particles.addShockwave(this.x, groundY - 68, 200, '#facc15', 8);
-      particles.addTextBanner(this.x, groundY - 168, '🔥 CHEF SCORCH // KITCHEN FIRE! 🔥', '#fbbf24');
+      particles.addTextBanner(this.x, groundY - 168, 'CHEF SCORCH // KITCHEN FIRE!', '#fbbf24');
       speech.triggerNamedBanter('boss_chef_scorch_phase', { anchor: this });
     }
 
@@ -988,7 +988,7 @@ export class ChefScorchBoss {
 
     particles.addShockwave(this.x, this.groundY - 64, 240, '#facc15', 11);
     particles.addShockwave(this.x, this.groundY - 64, 170, '#7fd6c8', 7);
-    particles.addTextBanner(this.x, this.groundY - 168, '🥣 FIRE OUT! THE CHEF IS BACK! 🥣', '#fde047');
+    particles.addTextBanner(this.x, this.groundY - 168, 'FIRE OUT! THE CHEF IS BACK!', '#fde047');
     particles.emitBossExplosion({
       x: this.x,
       y: this.groundY - 68,

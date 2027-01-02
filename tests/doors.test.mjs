@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvasMock } from './support/stub-dom.mjs';
 import { CHAPTERS, ROUTE } from '../3d/js/route.js?v=1.9';
-import { DOOR_H, DOOR_LOOKS, DOOR_W, POST, doorLight, doorLook, doorMarks, doorOutline, doorPath, paintFrame, paintLeaf } from '../3d/js/doors.js?v=1.0';
-import { drawDoor2D, drawKeyTag, installDoors2D } from '../2d/doors2d.js?v=1.0';
-import { DOOR_SCALE, buildDoor3D, buildDoorWord } from '../3d/js/doors3d.js?v=1.0';
+import { DOOR_H, DOOR_LOOKS, DOOR_W, POST, doorLight, doorLook, doorMarks, doorOutline, doorPath, paintFrame, paintLeaf } from '../3d/js/doors.js?v=1.1';
+import { drawDoor2D, drawKeyTag, installDoors2D } from '../2d/doors2d.js?v=1.1';
+import { DOOR_SCALE, buildDoor3D, buildDoorWord } from '../3d/js/doors3d.js?v=1.1';
 
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
 

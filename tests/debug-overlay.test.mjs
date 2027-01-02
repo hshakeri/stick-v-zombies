@@ -12,7 +12,7 @@ import {
   describeDevice,
   installDebugOverlay
 } from '../3d/js/debug_overlay.js?v=1.0';
-import { PlayerSettings, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.7';
+import { PlayerSettings, mountSettingsPanel } from '../3d/js/player_settings.js?v=1.8';
 
 function fakeSave(settings = {}) {
   return { settings: { ...settings }, getSetting(k, f) { return this.settings[k] ?? f; }, setSetting(k, v) { this.settings[k] = v; } };
@@ -134,10 +134,10 @@ test('Debug: Settings > Device turns it on and off on touch devices with no F3',
   const panel = mountSettingsPanel(new PlayerSettings({ save: fakeSave() }), doc, { debugOverlay: overlay });
   const btn = doc.getElementById('settings-debug-overlay');
   assert.ok(panel && btn);
-  assert.equal(btn.textContent, '🛠️ Debug overlay: OFF');
+  assert.equal(btn.textContent, 'Debug overlay: OFF');
   btn.fire('click');
   assert.equal(overlay.enabled, true);
-  assert.equal(btn.textContent, '🛠️ Debug overlay: ON');
+  assert.equal(btn.textContent, 'Debug overlay: ON');
   assert.equal(btn.getAttribute('aria-pressed'), 'true');
 });
 

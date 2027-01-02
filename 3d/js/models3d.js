@@ -1,4 +1,4 @@
-import { strikeTime } from '../../js/entities/stickman.js?v=12.3';
+import { strikeTime } from '../../js/entities/stickman.js?v=12.4';
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, matte, paintedMat, put, tube } from './rig_kit3d.js?v=1.0';
 import { drawDoor } from './doorman.js?v=1.1';

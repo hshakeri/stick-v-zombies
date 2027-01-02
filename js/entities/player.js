@@ -1,11 +1,11 @@
-import { StickFigureRenderer } from './stickman.js?v=12.3';
-import { particles } from '../engine/particles.js?v=12.3';
-import { audio } from '../engine/audio.js?v=12.3';
-import { projectiles } from './projectiles.js?v=12.3';
-import { weapons } from './weapons.js?v=12.3';
-import { allies } from './allies.js?v=12.3';
-import { combat } from '../systems/combat.js?v=12.3';
-import { speech } from '../engine/speech.js?v=12.3';
+import { StickFigureRenderer } from './stickman.js?v=12.4';
+import { particles } from '../engine/particles.js?v=12.4';
+import { audio } from '../engine/audio.js?v=12.4';
+import { projectiles } from './projectiles.js?v=12.4';
+import { weapons } from './weapons.js?v=12.4';
+import { allies } from './allies.js?v=12.4';
+import { combat } from '../systems/combat.js?v=12.4';
+import { speech } from '../engine/speech.js?v=12.4';
 const defineMove = (move) => Object.freeze(move);
 export const MOVE_DEFINITIONS = Object.freeze({
  combo: Object.freeze([
@@ -699,7 +699,7 @@ if (this.activeMove || this.isDead || this.isHurt) return false;
 if (this.superMeter < JAVELIN_METER_COST) {
   if (this.javelinHintTimer <= 0) {
 	this.javelinHintTimer = 1.2;
-	particles.addDamageText(this.x, this.y - 72, 'EX NEEDS ⚡ METER', false, '#ffb347');
+	particles.addDamageText(this.x, this.y - 72, 'EX NEEDS METER', false, '#ffb347');
   }
   return this.executeWeaponAttack(zombies, camera);
 }
@@ -947,7 +947,7 @@ particles.triggerSpeedlines({
   boss: true,
   seed: ((this.x * 31) ^ (this.y * 17) ^ 0xa11e) | 0
 });
-particles.addTextBanner(this.x, this.y - 80, '⚡ GOD MODE AWAKENED! ⚡', '#ffee00');
+particles.addTextBanner(this.x, this.y - 80, 'GOD MODE AWAKENED!', '#ffee00');
 speech.shout(this.x, this.y, 'playerAwakened', null, 2.4, { anchor: this, priority: 3 });
  }
  deactivateAwakening() {
@@ -1190,7 +1190,7 @@ this.vx = -this.facing * 140;
 audio.playZombieDeath();
 particles.createHitSparks(this.x, this.y - 30, 25, '#ff7700');
 particles.addShockwave(this.x, this.y - 20, 100, '#ff7700', 8);
-particles.addTextBanner(this.x, this.y - 60, '💀 DEFEATED! 💀', '#ff2244');
+particles.addTextBanner(this.x, this.y - 60, 'DEFEATED!', '#ff2244');
  }
  get contactPhase() {
 const def = this.activeMove?.definition;

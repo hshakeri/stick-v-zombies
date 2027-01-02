@@ -1,9 +1,9 @@
-import { StickFigureRenderer } from './stickman.js?v=12.3';
-import { particles } from '../engine/particles.js?v=12.3';
-import { audio } from '../engine/audio.js?v=12.3';
-import { projectiles } from './projectiles.js?v=12.3';
-import { combat } from '../systems/combat.js?v=12.3';
-import { speech } from '../engine/speech.js?v=12.3';
+import { StickFigureRenderer } from './stickman.js?v=12.4';
+import { particles } from '../engine/particles.js?v=12.4';
+import { audio } from '../engine/audio.js?v=12.4';
+import { projectiles } from './projectiles.js?v=12.4';
+import { combat } from '../systems/combat.js?v=12.4';
+import { speech } from '../engine/speech.js?v=12.4';
 export class DarkLord {
   constructor(x, y) {
 	this.x = x;
@@ -75,7 +75,7 @@ export class DarkLord {
 	  audio.setIntensity(1.0);
 	  if (camera) camera.addShake(0.8);
 	  particles.addShockwave(this.x, this.y - 30, 260, '#ff0033', 14);
-	  particles.addTextBanner(this.x, this.y - 80, '⚠️ VIRABOT OVERCHARGE! ⚠️', '#ff0033');
+	  particles.addTextBanner(this.x, this.y - 80, 'VIRABOT OVERCHARGE!', '#ff0033');
 	  speech.shoutBoss(this.x, this.y, 'darkLord', 'phase', 1.55, {
 		anchor: this,
 		speakerKey: 'darkLord:phase',
@@ -391,7 +391,7 @@ export class DarkLord {
 	this.y -= 35;
 	this.vy = 0;
 	audio.playDoomLaserCharge();
-	particles.addTextBanner(this.x, this.y - 70, '⚡ DOOM LASER! ⚡', '#ff0033');
+	particles.addTextBanner(this.x, this.y - 70, 'DOOM LASER!', '#ff0033');
 	this.sayEvent('JUMP. NOW.', 'doom');
   }
   startMeteorPlunge(player) {

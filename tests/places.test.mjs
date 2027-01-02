@@ -9,19 +9,19 @@ import { createCanvasMock, installStubDom } from './support/stub-dom.mjs';
 installStubDom();
 globalThis.Path2D ??= class { constructor(d) { this.d = d; } };
 const THREE = await import('../3d/lib/three.module.min.js');
-const { drawPlaceIcons2D, drawPlacePlatform2D, drawPlacePopups2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS, placeMotes } = await import('../2d/places2d.js?v=1.9');
-const { getDepthProfile2D } = await import('../2d/depth2d.js?v=12.8');
+const { drawPlaceIcons2D, drawPlacePlatform2D, drawPlacePopups2D, drawPlaceRoom2D, isPlace, PLACE_CRATERS, placeMotes } = await import('../2d/places2d.js?v=2.0');
+const { getDepthProfile2D } = await import('../2d/depth2d.js?v=12.9');
 const { bursts, isLooseFile, isPlaceTile, opens, paintPlaceTile, PLACE_PALETTES } = await import('../3d/js/place_tiles.js?v=1.4');
-const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=2.0');
+const { STAR_GAP, placeLife } = await import('../3d/js/place_life.js?v=2.1');
 const { PLACE_LOOKS } = await import('../3d/js/place_looks.js?v=1.4');
-const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.8');
-const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=2.1');
-const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.7');
+const { Arena3DBuilder } = await import('../3d/js/arena3d.js?v=14.9');
+const { getStoryMonitor } = await import('../3d/js/story_monitors.js?v=2.2');
+const { SPILLOVER_BLOCKS, extendCampaignFor3D } = await import('../3d/js/campaign3d.js?v=14.8');
 const { village } = await import('../3d/js/place_props.js?v=1.3');
-const { stageRules } = await import('../3d/js/stage_rules.js?v=2.3');
+const { stageRules } = await import('../3d/js/stage_rules.js?v=2.4');
 const { ROUTE } = await import('../3d/js/route.js?v=1.9');
-const { waves } = await import('../js/systems/waves.js?v=12.3');
-const { StageManager } = await import('../js/systems/stages.js?v=12.3');
+const { waves } = await import('../js/systems/waves.js?v=12.4');
+const { StageManager } = await import('../js/systems/stages.js?v=12.4');
 
 const ROOMS = [[1, 'desktop'], [2, 'animate'], [3, 'downloads'], [4, 'firewall'], [5, 'bsod'], [6, 'recycle'], [7, 'lava_core'], [8, 'terminal'], [9, 'virabot'],
   [11, 'command_realm'], [12, 'browser_glitch'], [13, 'cloud_cache'], [14, 'root_gateway'], [15, 'film_set'], [16, 'cat_archive'], [17, 'lucky_orb']];
@@ -115,9 +115,9 @@ test('Places: cards and windows on the wall are ink on paper, and the cards stay
     sm.loadStage(stage);
     const { ctx, seen } = notebook();
     const boxes = [];
-    ctx.roundRect = (...box) => boxes.push(box);
+    ctx.drawImage = (card, ...box) => boxes.push(box); // each card is painted once, then stamped
     assert.equal(drawPlaceIcons2D(ctx, theme, sm.desktopIcons), true);
-    assert.equal(boxes.length, sm.desktopIcons.length * 2);
+    assert.equal(boxes.length, sm.desktopIcons.length);
     for (const [x, y, w, h] of boxes) if (Math.abs(x + w / 2) > 760) assert.ok(y + h < -190, `stage ${stage}: a card hangs in the door`);
     assert.equal(drawPlacePopups2D(ctx, theme, sm.errorPopups), true);
     assert.equal(seen.depth, 0);

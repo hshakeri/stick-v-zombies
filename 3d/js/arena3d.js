@@ -5,15 +5,15 @@
 // ============================================================================
 import * as THREE from '../lib/three.module.min.js';
 import { getVoxelTexture, getThemeFloorTextureKey } from './textures3d.js?v=12.1';
-import { StickRig3D } from './models3d.js?v=13.8';
-import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.0';
-import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.2';
+import { StickRig3D } from './models3d.js?v=13.9';
+import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.1';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.3';
 import { ChefScorchRig3D } from './chef_rig3d.js?v=1.1';
 // getSiftTide gives the shared tide clock (index / next / blend). The arena lerps the
 // tide fields by name itself rather than calling mixTideValue every frame: that
 // helper's dynamic-key lookups box their doubles in V8 (~40-60 B/frame measured).
-import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.4';
-import { laserWarmup } from './hazard_ai.js?v=3.8';
+import { getSiftTide, SIFT_TIDES } from './stage_toy_fx.js?v=3.5';
+import { laserWarmup } from './hazard_ai.js?v=3.9';
 import { telegraphPalette } from './telegraph_palette.js?v=1.1';
 import {
   EMPTY_MONITOR_BEAT,
@@ -34,15 +34,15 @@ import {
   to3DZ,
   disposeHierarchy,
   makeTextSignTexture
-} from './arena3d_shared.js?v=3.4';
-import { PLACE_BUILDERS } from './places3d.js?v=1.9';
-import { buildStatues } from './gallery3d.js?v=1.4';
-import { RoomShapes3D } from './room_shapes3d.js?v=1.5';
+} from './arena3d_shared.js?v=3.5';
+import { PLACE_BUILDERS } from './places3d.js?v=2.0';
+import { buildStatues } from './gallery3d.js?v=1.5';
+import { RoomShapes3D } from './room_shapes3d.js?v=1.6';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
-import { placeLife } from './place_life.js?v=2.0';
-import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.1';
-import { drawWallBand } from './stage_logos.js?v=1.9';
-import { buildDoor3D, buildDoorWord } from './doors3d.js?v=1.0';
+import { placeLife } from './place_life.js?v=2.1';
+import { drawStoryMonitor, getStoryMonitor } from './story_monitors.js?v=2.2';
+import { drawWallBand } from './stage_logos.js?v=2.0';
+import { buildDoor3D, buildDoorWord } from './doors3d.js?v=1.1';
 
 export {
   WORLD_TO_3D,
@@ -56,7 +56,7 @@ export {
   to3DY,
   to3DZ,
   disposeHierarchy
-} from './arena3d_shared.js?v=3.4';
+} from './arena3d_shared.js?v=3.5';
 
 const SIGN_Y = 5.1; // over the lantern and the crown
 /** What is written over the doors, where it is not START and EXIT. */

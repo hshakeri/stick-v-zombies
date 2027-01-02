@@ -9,13 +9,13 @@
 //
 // frame_pipeline.js steps this with the world.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { resetArsenal } from './arsenal.js?v=2.4';
-import { bossActs } from './boss_acts.js?v=2.4';
-import { ANSWERS, answerCounts } from './fight_questions.js?v=2.6';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { resetArsenal } from './arsenal.js?v=2.5';
+import { bossActs } from './boss_acts.js?v=2.5';
+import { ANSWERS, answerCounts } from './fight_questions.js?v=2.7';
 import { hasPair, hasPerk } from './perk_state.js?v=1.0';
-import { arenaCounts } from './world_play.js?v=2.6';
+import { arenaCounts } from './world_play.js?v=2.7';
 
 const FORK_SETTING = 'upgradeForks';
 
@@ -101,14 +101,14 @@ export function installForks(shop, { save = null, between = () => true, doc = ()
 
 /** Added to ROGUELIKE_PERKS. `pair` names the other half, `both` what the two do together. */
 export const NEW_PERKS = Object.freeze([
-  { id: 'wet_ink', icon: '🖍️', name: 'Wet Ink', desc: 'Every weapon leaves a line that keeps hurting, and lines last longer.' },
-  { id: 'return_policy', icon: '📦', name: 'Return Policy', desc: 'Acid you hit back and zombies you throw do double damage.' },
-  { id: 'encore_call', icon: '📣', name: 'Encore Call', desc: 'Calling a friend heals 10 HP, and a right answer brings them back 2 seconds sooner.' },
-  { id: 'clean_answers', icon: '✅', name: 'Clean Answers', desc: 'Right answers and perfect dodges heal 7 HP and add 6% Awakening.' },
-  { id: 'bright_idea', icon: '💡', name: 'Bright Idea', desc: 'Hitting a dizzy boss or a winded enemy charges the Awakening twice as fast.' },
-  { id: 'collector', icon: '🖋️', name: 'Collector', desc: 'Every 100 ink in your pocket adds 2% damage, up to 20%.' },
-  { id: 'long_opening', icon: '⏳', name: 'Slow Clap', desc: 'Dizzy bosses and winded enemies take 40% longer to recover.' },
-  { id: 'critic', icon: '🎯', name: 'Sharp Critic', desc: 'Dizzy bosses and winded enemies take 35% more damage.' }
+  { id: 'wet_ink', icon: 'wetink', name: 'Wet Ink', desc: 'Every weapon leaves a line that keeps hurting, and lines last longer.' },
+  { id: 'return_policy', icon: 'box', name: 'Return Policy', desc: 'Acid you hit back and zombies you throw do double damage.' },
+  { id: 'encore_call', icon: 'megaphone', name: 'Encore Call', desc: 'Calling a friend heals 10 HP, and a right answer brings them back 2 seconds sooner.' },
+  { id: 'clean_answers', icon: 'tick', name: 'Clean Answers', desc: 'Right answers and perfect dodges heal 7 HP and add 6% Awakening.' },
+  { id: 'bright_idea', icon: 'bulb', name: 'Bright Idea', desc: 'Hitting a dizzy boss or a winded enemy charges the Awakening twice as fast.' },
+  { id: 'collector', icon: 'purse', name: 'Collector', desc: 'Every 100 ink in your pocket adds 2% damage, up to 20%.' },
+  { id: 'long_opening', icon: 'hourglass', name: 'Slow Clap', desc: 'Dizzy bosses and winded enemies take 40% longer to recover.' },
+  { id: 'critic', icon: 'target', name: 'Sharp Critic', desc: 'Dizzy bosses and winded enemies take 35% more damage.' }
 ]);
 export const PERK_PAIRS = Object.freeze([
   ['explosive_dive', 'slime_boots', 'The blast throws you back up.'],

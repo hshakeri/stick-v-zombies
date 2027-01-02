@@ -10,30 +10,32 @@
 //   7. Secret Boss Integration (Nobody & Victim) + Local 2P Co-op & 1v1 Versus
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { save } from '../../js/systems/save.js?v=12.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.3';
-import { speech3d } from './speech3d.js?v=13.4';
+import { drawIcon, iconSVG } from './icons.js?v=1.0';
+import { setIcon } from './page_icons.js?v=1.0';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { save } from '../../js/systems/save.js?v=12.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
+import { speech3d } from './speech3d.js?v=13.5';
 import { speakerKey } from './story_cast.js?v=2.2';
-import { drawPurplePaperWings2D } from './purple_ally.js?v=13.7';
-import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.4';
-import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.3';
-import { ARSENAL } from './arsenal.js?v=2.4';
+import { drawPurplePaperWings2D } from './purple_ally.js?v=13.8';
+import { SECRETS, markFound, markWon, onTrophy, standing, syncSecretMenus } from './trophies.js?v=1.5';
+import { NobodyBoss, VictimBoss } from './secret_bosses.js?v=14.4';
+import { ARSENAL } from './arsenal.js?v=2.5';
 import { drawConsole, drawJelly, drawWagon } from './place_props.js?v=1.3';
-import { P2_KEY_CODES, SecondInput, SecondPlayer } from './second_player.js?v=1.1';
-import { TwoPlayers } from './two_players.js?v=1.1';
+import { P2_KEY_CODES, SecondInput, SecondPlayer } from './second_player.js?v=1.2';
+import { TwoPlayers } from './two_players.js?v=1.2';
 import { setCompany } from './difficulty.js?v=1.1';
-import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.4';
+import { NEW_PERKS, offerPerks, partnerOf } from './choices.js?v=2.5';
 import { hasPair, ownedPerks } from './perk_state.js?v=1.0';
-import { ChefScorchBoss } from './chef_scorch.js?v=3.8';
-import { getComboCam } from './combo_cam.js?v=3.6';
+import { ChefScorchBoss } from './chef_scorch.js?v=3.9';
+import { getComboCam } from './combo_cam.js?v=3.7';
 import { assignCreature } from './stage_creatures.js?v=1.1';
-import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.6';
-import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.5';
+import { isStriking, onPerfectDodge } from './fight_questions.js?v=2.7';
+import { filterTargetsByDepth, isOutOfDepthLane } from './game_feel.js?v=4.6';
 import { titleArt } from './title_art.js?v=1.0';
-import { SquadArrivals } from './progression.js?v=2.9';
+import { SquadArrivals } from './progression.js?v=3.0';
 import {
   BOSS_RUSH_ROWS,
   TROPHY_MONUMENT_ROWS,
@@ -41,7 +43,7 @@ import {
   SECRET_BOSSES,
   getBossRow,
   secretBossPillLabel
-} from './boss_registry.js?v=2.4';
+} from './boss_registry.js?v=2.5';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -56,7 +58,7 @@ import {
   TOY_READY_PULSE_TIME,
   TOY_FLASH_TIME,
   PAD_BOUNCE_KICK
-} from './stage_toy_fx.js?v=3.4';
+} from './stage_toy_fx.js?v=3.5';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ARENA_BOUND = 960;
@@ -85,10 +87,10 @@ export const VIDEO_PAUSE_WARN_TIME = 0.6;  // the Pause console blinks for the l
 const VIDEO_PAUSE_THAW = 1.0;              // short post-pause slow (was a hidden 3.5 s)
 const TOY_FACING_SLACK = 24;               // px behind the fighter that still counts as "facing"
 const LOOT_ICONS_2D = Object.freeze({
-  golden_pear: Object.freeze({ icon: '🍐', color: '#facc15' }),
-  firework_rocket: Object.freeze({ icon: '🎆', color: '#f43f5e' }),
-  lucky_dice: Object.freeze({ icon: '🎲', color: '#c084fc' }),
-  glitch_bomb: Object.freeze({ icon: '⚡', color: '#38bdf8' })
+  golden_pear: Object.freeze({ icon: 'pear', color: '#facc15' }),
+  firework_rocket: Object.freeze({ icon: 'rocket', color: '#f43f5e' }),
+  lucky_dice: Object.freeze({ icon: 'die', color: '#c084fc' }),
+  glitch_bomb: Object.freeze({ icon: 'bolt', color: '#38bdf8' })
 });
 const TOY_ACCENT_2D = Object.freeze({
   app_pause_btn: '#ef4444',
@@ -101,14 +103,14 @@ const TOY_ACCENT_2D = Object.freeze({
 // 1. UNLOCKABLE BOSS WEAPONS & HOT-SWAP ARSENAL
 // ============================================================================
 export const BOSS_WEAPON_CATALOG = Object.freeze([
-  { id: 'pencil', name: 'Giant Pencil', icon: '✏️', source: 'Starter', color: '#ff9800' },
-  { id: 'vira_blades', name: 'Dual Vira-Blades', icon: '🗡️', source: 'The Dark Lord', color: '#ff1744' },
-  { id: 'staff', name: 'Command Staff', icon: '🟧', source: 'King Orange', color: '#f97316' },
-  { id: 'eraser', name: 'Giant Pink Eraser', icon: '🧽', source: 'Lucky Orb / Slides', color: '#f472b6' },
-  { id: 'toolbar_staff', name: 'UI Toolbar Staff', icon: '🕶️', source: 'Agent (Mercenaries)', color: '#38bdf8' },
-  { id: 'pixel_bazooka', name: '8-Bit Bazooka', icon: '🚀', source: 'Ballista (Mercenaries)', color: '#ef4444' },
-  { id: 'stone_spear', name: 'Stone Spear', icon: '🦴', source: 'Primal (Mercenaries)', color: '#d97706' },
-  { id: 'hazard_sign', name: 'High-Voltage Sign', icon: '⚠️', source: 'Hazard (Mercenaries)', color: '#facc15' }
+  { id: 'pencil', name: 'Giant Pencil', icon: 'pencil', source: 'Starter', color: '#ff9800' },
+  { id: 'vira_blades', name: 'Dual Vira-Blades', icon: 'blades', source: 'The Dark Lord', color: '#ff1744' },
+  { id: 'staff', name: 'Command Staff', icon: 'staff', source: 'King Orange', color: '#f97316' },
+  { id: 'eraser', name: 'Giant Pink Eraser', icon: 'eraser', source: 'Lucky Orb / Slides', color: '#f472b6' },
+  { id: 'toolbar_staff', name: 'UI Toolbar Staff', icon: 'toolbar', source: 'Agent (Mercenaries)', color: '#38bdf8' },
+  { id: 'pixel_bazooka', name: '8-Bit Bazooka', icon: 'bazooka', source: 'Ballista (Mercenaries)', color: '#ef4444' },
+  { id: 'stone_spear', name: 'Stone Spear', icon: 'spear', source: 'Primal (Mercenaries)', color: '#d97706' },
+  { id: 'hazard_sign', name: 'High-Voltage Sign', icon: 'voltage', source: 'Hazard (Mercenaries)', color: '#facc15' }
 ]);
 
 const BOSS_TO_WEAPONS = BOSS_WEAPON_DROPS;
@@ -120,7 +122,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'orange',
     name: 'Orange (TSC)',
-    badge: '🟠',
     color: '#ff7700',
     isHollowHead: true,
     hasCrown: false,
@@ -135,7 +136,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'purple',
     name: 'Purple (Paper Wings)',
-    badge: '🟣',
     color: '#9333ea',
     isHollowHead: false,
     hasCrown: false,
@@ -150,7 +150,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'chosen',
     name: 'The Chosen One',
-    badge: '⚫',
     color: '#111111',
     isHollowHead: true,
     hasCrown: false,
@@ -165,7 +164,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'red',
     name: 'Red (Brawler)',
-    badge: '🔴',
     color: '#ff3344',
     isHollowHead: false,
     hasCrown: false,
@@ -180,7 +178,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'blue',
     name: 'Blue (Alchemist)',
-    badge: '🔵',
     color: '#2299ff',
     isHollowHead: false,
     hasCrown: false,
@@ -195,7 +192,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'yellow',
     name: 'Yellow (Engineer)',
-    badge: '🟡',
     color: '#ffcc00',
     isHollowHead: false,
     hasCrown: false,
@@ -210,7 +206,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'green',
     name: 'Green (Virtuoso)',
-    badge: '🟢',
     color: '#33dd66',
     isHollowHead: false,
     hasCrown: false,
@@ -225,7 +220,6 @@ export const PLAYABLE_CHARACTERS = Object.freeze([
   {
     id: 'king',
     name: 'King Orange',
-    badge: '👑',
     color: '#cc6600',
     isHollowHead: false,
     hasCrown: true,
@@ -260,25 +254,25 @@ export function getCharacterDef(id) {
 export const BOSS_RUSH_ROSTER = BOSS_RUSH_ROWS;
 
 export const ENDLESS_MUTATORS = Object.freeze([
-  { id: 'standard', name: 'STANDARD HORDE', icon: '🧟', desc: 'Classic escalating zombie waves.' },
-  { id: 'low_gravity', name: 'LOW GRAVITY', icon: '🌙', desc: 'Floaty moon jumps & huge air juggles!' },
-  { id: 'turbo_horde', name: 'TURBO HORDE', icon: '⚡', desc: 'Enemies rush faster • +50% Bonus Score!' },
-  { id: 'firework_rain', name: 'FIREWORK RAIN', icon: '🧨', desc: 'Firework boxes drop into the arena!' },
-  { id: 'heavy_squad', name: 'HEAVY BRIGADE', icon: '🛡️', desc: 'Armored Brutes, Shields & Doormen!' },
-  { id: 'ink_jackpot', name: 'INK JACKPOT', icon: '✒️', desc: '2× Ink drops & extra rare power-ups!' }
+  { id: 'standard', name: 'STANDARD HORDE', icon: 'zombie', desc: 'Classic escalating zombie waves.' },
+  { id: 'low_gravity', name: 'LOW GRAVITY', icon: 'moon', desc: 'Floaty moon jumps & huge air juggles!' },
+  { id: 'turbo_horde', name: 'TURBO HORDE', icon: 'bolt', desc: 'Enemies rush faster • +50% Bonus Score!' },
+  { id: 'firework_rain', name: 'FIREWORK RAIN', icon: 'cracker', desc: 'Firework boxes drop into the arena!' },
+  { id: 'heavy_squad', name: 'HEAVY BRIGADE', icon: 'shield', desc: 'Armored Brutes, Shields & Doormen!' },
+  { id: 'ink_jackpot', name: 'INK JACKPOT', icon: 'ink', desc: '2× Ink drops & extra rare power-ups!' }
 ]);
 
 export const ENDLESS_ARENA_ROTATION = Object.freeze([1, 7, 10, 18, 20, 23, 24, 25, 26, 27, 28, 30, 32, 33]);
 
 export const ROGUELIKE_PERKS = Object.freeze([
-  { id: 'explosive_dive', icon: '💥', name: 'Explosive Dive Kick', desc: 'Dive kicks & heavy landings erupt in a fiery 110-damage shockwave!' },
-  { id: 'chain_lightning', icon: '⚡', name: 'Chain-Lightning Strikes', desc: 'Weapon attacks arc lightning bolts to 2 nearby enemies (+38 dmg)!' },
-  { id: 'firework_grab', icon: '🧨', name: 'Firework Throws', desc: 'Grabbed zombies detonate in a massive blast hitting the whole crowd!' },
-  { id: 'double_ally', icon: '🤝', name: 'Squad Overdrive', desc: 'Cuts ALL ally cooldowns by 35% & boosts summon shockwaves!' },
-  { id: 'vampiric_combo', icon: '🩸', name: 'Vampiric Combos', desc: 'Every 5 combo hits restores +8 HP and +6% Awakening!' },
-  { id: 'mega_awakening', icon: '🌟', name: 'Overclocked Awakening', desc: 'Awakening fills 35% faster and lasts +3.5 seconds longer!' },
-  { id: 'slime_boots', icon: '🟩', name: 'Slime Bounce Boots', desc: '+110 Jump Force & bouncing landings shock nearby zombies!' },
-  { id: 'golden_magnet', icon: '🧲', name: 'Jackpot Magnet', desc: 'Doubles rare Power-Up drop rate & awards +50% bonus Ink!' },
+  { id: 'explosive_dive', icon: 'boom', name: 'Explosive Dive Kick', desc: 'Dive kicks & heavy landings erupt in a fiery 110-damage shockwave!' },
+  { id: 'chain_lightning', icon: 'bolt', name: 'Chain-Lightning Strikes', desc: 'Weapon attacks arc lightning bolts to 2 nearby enemies (+38 dmg)!' },
+  { id: 'firework_grab', icon: 'cracker', name: 'Firework Throws', desc: 'Grabbed zombies detonate in a massive blast hitting the whole crowd!' },
+  { id: 'double_ally', icon: 'team', name: 'Squad Overdrive', desc: 'Cuts ALL ally cooldowns by 35% & boosts summon shockwaves!' },
+  { id: 'vampiric_combo', icon: 'blood', name: 'Vampiric Combos', desc: 'Every 5 combo hits restores +8 HP and +6% Awakening!' },
+  { id: 'mega_awakening', icon: 'nova', name: 'Overclocked Awakening', desc: 'Awakening fills 35% faster and lasts +3.5 seconds longer!' },
+  { id: 'slime_boots', icon: 'boots', name: 'Slime Bounce Boots', desc: '+110 Jump Force & bouncing landings shock nearby zombies!' },
+  { id: 'golden_magnet', icon: 'magnet', name: 'Jackpot Magnet', desc: 'Doubles rare Power-Up drop rate & awards +50% bonus Ink!' },
   ...NEW_PERKS
 ]);
 
@@ -536,7 +530,7 @@ export class MegaFeaturesController {
       particles.addTextBanner(
         announcePos.x || 0,
         (announcePos.y || 0) - 115,
-        `🔓 WEAPON UNLOCKED: ${meta.icon} ${meta.name.toUpperCase()}! [PRESS T]`,
+        `WEAPON UNLOCKED: ${meta.name.toUpperCase()}! [PRESS T]`,
         meta.color
       );
     }
@@ -567,7 +561,7 @@ export class MegaFeaturesController {
     player.temporaryWeaponTimer = 0;
     const meta = BOSS_WEAPON_CATALOG.find((w) => w.id === nextId) || BOSS_WEAPON_CATALOG[0];
     audio.playMouseClick?.();
-    particles.addDamageText(player.x, player.y - 96, `${meta.icon} ${meta.name.toUpperCase()}`, false, meta.color);
+    particles.addDamageText(player.x, player.y - 96, `${meta.name.toUpperCase()}`, false, meta.color);
     if (ARSENAL[nextId]) particles.addDamageText(player.x, player.y - 72, ARSENAL[nextId].note.toUpperCase(), false, '#ffffff');
     return nextId;
   }
@@ -730,7 +724,7 @@ export class MegaFeaturesController {
       if (tier > this.prevComboForVamp) {
         this.prevComboForVamp = tier;
         for (const hero of this.team.heroes(player)) if (!hero.isDead) { hero.heal?.(8); hero.addSuper?.(6); }
-        particles.addDamageText(player.x, player.y - 54, '+8 HP 🩸', false, '#f43f5e');
+        particles.addDamageText(player.x, player.y - 54, '+8 HP', false, '#f43f5e');
       } else if (tier < this.prevComboForVamp) {
         this.prevComboForVamp = tier;
       }
@@ -883,7 +877,7 @@ export class MegaFeaturesController {
       camera?.addShake?.(0.55);
       audio.playAwakening?.();
       particles.addShockwave(purple.x, groundY - 24, 300, '#f59e0b', 13);
-      particles.addTextBanner(purple.x, groundY - 105, '⚡ TAG-TEAM: SKY COMMAND DIVE! ⚡', '#fde047');
+      particles.addTextBanner(purple.x, groundY - 105, 'TAG-TEAM: SKY COMMAND DIVE!', '#fde047');
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
         if (Math.abs(z.x - purple.x) <= 320) {
@@ -903,7 +897,7 @@ export class MegaFeaturesController {
         t.duration = Math.max(t.duration, 10.0);
         particles.addShockwave(t.x, t.y - 24, 150, '#38bdf8', 9);
       }
-      particles.addTextBanner(blue.x, groundY - 96, '❄️ TAG-TEAM: FROST TURRET! ❄️', '#38bdf8');
+      particles.addTextBanner(blue.x, groundY - 96, 'TAG-TEAM: FROST TURRET!', '#38bdf8');
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
         z.applyFreeze?.(4.5);
@@ -919,7 +913,7 @@ export class MegaFeaturesController {
       camera?.addShake?.(0.65);
       audio.playFinisherImpact?.();
       particles.addShockwave(red.x, groundY - 18, 290, '#33dd66', 12);
-      particles.addTextBanner(red.x, groundY - 102, '🎵 TAG-TEAM: BASS METEOR DUNK! 🎵', '#4ade80');
+      particles.addTextBanner(red.x, groundY - 102, 'TAG-TEAM: BASS METEOR DUNK!', '#4ade80');
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
         if (Math.abs(z.x - red.x) <= 310) {
@@ -937,7 +931,7 @@ export class MegaFeaturesController {
       camera?.addShake?.(0.75);
       audio.playAwakening?.();
       particles.addShockwave(player.x + player.facing * 240, player.y - 36, 420, '#ff3344', 15);
-      particles.addTextBanner(player.x, player.y - 115, '🔥 TAG-TEAM: TWIN HOLLOW BEAM! 🔥', '#ffea00');
+      particles.addTextBanner(player.x, player.y - 115, 'TAG-TEAM: TWIN HOLLOW BEAM!', '#ffea00');
       for (const z of zombies || []) {
         if (!z || z.isDead) continue;
         if ((z.x - player.x) * player.facing >= -60 && Math.abs(z.x - player.x) <= 680) {
@@ -982,11 +976,11 @@ export class MegaFeaturesController {
       );
     } else if (theme === 'the_sift') {
       // 100 wide so the 'TIDE CHIME' label clears the 3 px frame.
-      this.stageToys.push(createAppConsoleToy('sift_chime', 'app_sift_chime', groundY, 100, '🎵 TIDE CHIME'));
+      this.stageToys.push(createAppConsoleToy('sift_chime', 'app_sift_chime', groundY, 100, 'TIDE CHIME'));
     } else if (theme === 'video_studio') {
-      this.stageToys.push(createAppConsoleToy('app_pause', 'app_pause_btn', groundY, 78, '⏸️ PAUSE'));
+      this.stageToys.push(createAppConsoleToy('app_pause', 'app_pause_btn', groundY, 78, 'PAUSE'));
     } else if (theme === 'music_player') {
-      this.stageToys.push(createAppConsoleToy('app_skip', 'app_skip_btn', groundY, 78, '⏭️ SKIP'));
+      this.stageToys.push(createAppConsoleToy('app_skip', 'app_skip_btn', groundY, 78, 'SKIP'));
     } else if (theme === 'slides') {
       this.stageToys.push(createAppConsoleToy('app_present', 'app_present_btn', groundY, 96, '▶ PRESENT'));
     }
@@ -1025,7 +1019,7 @@ export class MegaFeaturesController {
       this._videoPauseToy = toy;
       playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.28);
-      particles.addTextBanner(toy.x, groundY - 120, '⏸️ VIDEO PAUSED!', '#ef4444');
+      particles.addTextBanner(toy.x, groundY - 120, 'VIDEO PAUSED!', '#ef4444');
       // The pause itself halts the wave director; this is only the brief thaw after it.
       for (let i = 0; i < list.length; i++) {
         const z = list[i];
@@ -1043,7 +1037,7 @@ export class MegaFeaturesController {
       camera?.addShake?.(0.5);
       particles.addShockwave(toy.x, groundY - 30, TOY_PULSE_FULL_R, '#22c55e', 14);
       this.addWideToyRing(toy.x, groundY - 30, '#4ade80');
-      particles.addTextBanner(toy.x, groundY - 120, '⏭️ BASS DROP!', '#4ade80');
+      particles.addTextBanner(toy.x, groundY - 120, 'BASS DROP!', '#4ade80');
       return true;
     }
 
@@ -1057,7 +1051,7 @@ export class MegaFeaturesController {
       particles.addShockwave(toy.x, groundY - 34, TOY_PULSE_FULL_R, '#2dd4bf', 14);
       particles.addShockwave(toy.x, groundY - 34, 340, '#f472b6', 10);
       this.addWideToyRing(toy.x, groundY - 34, '#5eead4');
-      particles.addTextBanner(toy.x, groundY - 120, '🎵 TIDE CHIME!', '#5eead4');
+      particles.addTextBanner(toy.x, groundY - 120, 'TIDE CHIME!', '#5eead4');
       return true;
     }
 
@@ -1072,7 +1066,7 @@ export class MegaFeaturesController {
       this._slideWipePunchCd = 0;
       playToyTriggerSfx(toy.kind);
       camera?.addShake?.(0.45);
-      particles.addTextBanner(toy.x, groundY - 120, '📊 SLIDE WIPE!', '#facc15');
+      particles.addTextBanner(toy.x, groundY - 120, 'SLIDE WIPE!', '#facc15');
       return true;
     }
     return false;
@@ -1647,12 +1641,12 @@ export class MegaFeaturesController {
     if (drop.kind === 'golden_pear') {
       player.heal?.(40);
       this.goldenShieldTimer = 3.5;
-      particles.addTextBanner(player.x, player.y - 84, '🍐 GOLDEN PEAR! +40 HP + SHIELD', '#facc15');
+      particles.addTextBanner(player.x, player.y - 84, 'GOLDEN PEAR! +40 HP + SHIELD', '#facc15');
     } else if (drop.kind === 'firework_rocket') {
       this.fireworkBoostTimer = 3.5;
       player.vx = (player.facing || 1) * 650;
       particles.addShockwave(player.x, player.y - 28, 220, '#f43f5e', 11);
-      particles.addTextBanner(player.x, player.y - 84, '🎆 FIREWORK BOOST! 🎆', '#fb7185');
+      particles.addTextBanner(player.x, player.y - 84, 'FIREWORK BOOST!', '#fb7185');
       for (const z of zombies || []) {
         if (z && !z.isDead && Math.abs(z.x - player.x) <= 230) {
           z.takeDamage?.(120, player.facing || 1, 680, true);
@@ -1662,20 +1656,20 @@ export class MegaFeaturesController {
       const roll = Math.floor(Math.random() * 3);
       if (roll === 0) {
         combat.ink += 120;
-        particles.addTextBanner(player.x, player.y - 84, '🎲 LUCKY DICE: +120 INK!', '#facc15');
+        particles.addTextBanner(player.x, player.y - 84, 'LUCKY DICE: +120 INK!', '#facc15');
       } else if (roll === 1) {
         player.superMeter = player.maxSuper;
-        particles.addTextBanner(player.x, player.y - 84, '🎲 LUCKY DICE: FULL AWAKENING!', '#38bdf8');
+        particles.addTextBanner(player.x, player.y - 84, 'LUCKY DICE: FULL AWAKENING!', '#38bdf8');
       } else {
         const allyPick = ['red', 'purple', 'chosen'][Math.floor(Math.random() * 3)];
         if (allies?.cooldowns) allies.cooldowns[allyPick] = 0;
         allies?.summonAlly?.(allyPick, player.x, groundY, player.facing, zombies);
-        particles.addTextBanner(player.x, player.y - 84, `🎲 LUCKY DICE: FREE ${allyPick.toUpperCase()}!`, '#c084fc');
+        particles.addTextBanner(player.x, player.y - 84, `LUCKY DICE: FREE ${allyPick.toUpperCase()}!`, '#c084fc');
       }
     } else if (drop.kind === 'glitch_bomb') {
       camera?.addShake?.(0.45);
       particles.addShockwave(drop.x, groundY - 24, 290, '#38bdf8', 12);
-      particles.addTextBanner(drop.x, groundY - 88, '⚡ GLITCH BOMB DETONATED! ⚡', '#38bdf8');
+      particles.addTextBanner(drop.x, groundY - 88, 'GLITCH BOMB DETONATED!', '#38bdf8');
       for (const z of zombies || []) {
         if (z && !z.isDead && Math.abs(z.x - drop.x) <= 300) {
           z.takeDamage?.(95, z.x >= drop.x ? 1 : -1, 520, true);
@@ -1700,10 +1694,7 @@ export class MegaFeaturesController {
       ctx.arc(0, 0, 18, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.font = '18px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(meta.icon, 0, 1);
+      drawIcon(ctx, meta.icon, 0, 0, 25);
       ctx.restore();
     }
   }
@@ -1729,7 +1720,7 @@ export class MegaFeaturesController {
     }
     audio.playUpgradeBuy?.();
     if (player) {
-      particles.addTextBanner(player.x, player.y - 96, `✨ PERK: ${perk.icon} ${perk.name.toUpperCase()}!`, '#facc15');
+      particles.addTextBanner(player.x, player.y - 96, `PERK: ${perk.name.toUpperCase()}!`, '#facc15');
     }
     return true;
   }
@@ -1858,7 +1849,7 @@ export class MegaFeaturesController {
     particles.addTextBanner(
       player?.x || 0,
       groundY - 125,
-      `🔥 BOSS RUSH ${index + 1}/${BOSS_RUSH_ROSTER.length}: ${entry.label} 🔥`,
+      `BOSS RUSH ${index + 1}/${BOSS_RUSH_ROSTER.length}: ${entry.label}`,
       '#f97316'
     );
     return true;
@@ -1911,7 +1902,7 @@ export class MegaFeaturesController {
     particles.addTextBanner(
       player?.x || 0,
       groundY - 115,
-      `♾️ ENDLESS WAVE ${waveNum} — ${this.endlessMutator.icon} ${this.endlessMutator.name}`,
+      `ENDLESS WAVE ${waveNum} — ${this.endlessMutator.name}`,
       '#38bdf8'
     );
   }
@@ -2026,7 +2017,7 @@ export class MegaFeaturesController {
           particles.addTextBanner(
             player?.x || 0,
             groundY - 140,
-            `🏆 BOSS RUSH CLEARED IN ${this.bossRushTimer.toFixed(1)}s! 🏆`,
+            `BOSS RUSH CLEARED IN ${this.bossRushTimer.toFixed(1)}s!`,
             '#facc15'
           );
           callbacks.onBossRushComplete?.(this.bossRushTimer);
@@ -2096,10 +2087,10 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
   if (titleActions && !document.getElementById('btn-boss-rush')) {
     titleActions.insertAdjacentHTML?.('beforeend', titleArt);
     const modeButtons = [
-      { id: 'btn-boss-rush', label: `🔥 BOSS RUSH (${BOSS_RUSH_ROSTER.length} BOSSES)`, cls: 'secondary-btn mega-mode-btn boss-rush-btn' },
-      { id: 'btn-endless-mode', label: '♾️ ENDLESS HORDE', cls: 'secondary-btn mega-mode-btn endless-btn' },
-      { id: 'btn-coop-2p', label: '👥 2P CO-OP', cls: 'secondary-btn mega-mode-btn coop-btn' },
-      { id: 'btn-versus-1v1', label: '⚔️ 1V1 VERSUS', cls: 'secondary-btn mega-mode-btn versus-btn' }
+      { id: 'btn-boss-rush', label: `BOSS RUSH (${BOSS_RUSH_ROSTER.length} BOSSES)`, cls: 'secondary-btn mega-mode-btn boss-rush-btn' },
+      { id: 'btn-endless-mode', label: 'ENDLESS HORDE', cls: 'secondary-btn mega-mode-btn endless-btn' },
+      { id: 'btn-coop-2p', label: '2P CO-OP', cls: 'secondary-btn mega-mode-btn coop-btn' },
+      { id: 'btn-versus-1v1', label: '1V1 VERSUS', cls: 'secondary-btn mega-mode-btn versus-btn' }
     ];
     for (const mb of modeButtons) {
       const btn = document.createElement('button');
@@ -2140,8 +2131,8 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     const currentDef = getCharacterDef(controller.selectedCharacter);
     banner.innerHTML = `
       <div class="char-select-header">
-        <span class="char-select-title">🎭 CHOOSE YOUR FIGHTER:</span>
-        <span id="char-passive-desc" class="char-passive-desc">${currentDef.badge} ${currentDef.passive}</span>
+        <span class="char-select-title">CHOOSE YOUR FIGHTER:</span>
+        <span id="char-passive-desc" class="char-passive-desc">${currentDef.passive}</span>
       </div>
       <div class="char-pick-grid">${pillsHtml}</div>
     `;
@@ -2159,7 +2150,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     chip.id = 'hud-weapon-chip';
     chip.className = 'skill-slot ready weapon-swap-slot';
     chip.title = 'Cycle Unlocked Boss Weapons (Press T)';
-    chip.innerHTML = '<div class="skill-icon" id="hud-weapon-icon">✏️</div><div class="skill-key">T</div>';
+    chip.innerHTML = '<div class="skill-icon" id="hud-weapon-icon"></div><div class="skill-key">T</div>';
     hudSkills.appendChild(chip);
   }
 
@@ -2180,7 +2171,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     modal.className = 'modal-overlay';
     modal.innerHTML = `
       <div class="modal-box perk-modal-box">
-        <div class="modal-title" style="color:#facc15;">✨ BOSS DEFEATED — CHOOSE A POWER PERK!</div>
+        <div class="modal-title" style="color:#facc15;">BOSS DEFEATED — CHOOSE A POWER PERK!</div>
         <p style="color:#cbd5e1;font-size:13px;margin:6px 0 14px;">Pick 1 upgrade for the rest of your run<span class="keys-only"> (or press 1 / 2 / 3)</span>:</p>
         <div id="perk-cards-grid" class="perk-cards-grid"></div>
       </div>
@@ -2195,7 +2186,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       b.classList.toggle('active', b.getAttribute('data-char-id') === def.id);
     });
     const desc = document.getElementById('char-passive-desc');
-    if (desc) desc.textContent = `${def.badge} ${def.passive}`;
+    if (desc) desc.textContent = def.passive;
   };
 
   document.querySelectorAll('.char-pick-btn[data-char-id]').forEach((btn) => {
@@ -2243,7 +2234,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
       card.className = 'perk-choice-card';
       card.innerHTML = `
         <div class="perk-choice-key">[${i + 1}]</div>
-        <div class="perk-choice-icon">${p.icon}</div>
+        <div class="perk-choice-icon">${iconSVG(p.icon)}</div>
         <div class="perk-choice-name">${p.name}</div>
         <div class="perk-choice-desc">${p.desc}</div>
         ${pairNote(p.id, controller.activePerks)}
@@ -2263,7 +2254,7 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     const wChip = document.getElementById('hud-weapon-chip');
     if (wIcon && player) {
       const meta = BOSS_WEAPON_CATALOG.find((w) => w.id === player.weaponType) || BOSS_WEAPON_CATALOG[0];
-      if (wIcon.textContent !== meta.icon) wIcon.textContent = meta.icon;
+      if (wIcon.dataset?.icon !== meta.icon) setIcon(wIcon, meta.icon);
       const unlockedCount = controller.getUnlockedWeaponList(isCreative).length;
       if (wChip) wChip.title = `Weapon: ${meta.name}. ${ARSENAL[meta.id]?.note || ''} (${unlockedCount}/8 Unlocked — Press T to Swap)`;
     }
@@ -2272,20 +2263,29 @@ export function mountMegaFeaturesUI(controller, hooks = {}) {
     const modeBadge = document.getElementById('hud-mode-badge');
     if (modeBadge) {
       let text = '';
+      let icon = '';
       if (controller.mode === 'boss_rush') {
-        text = `🔥 BOSS RUSH ${controller.bossRushIndex + 1}/${BOSS_RUSH_ROSTER.length} • ⏱️ ${controller.bossRushTimer.toFixed(1)}s`;
+        icon = 'fire';
+        text = `BOSS RUSH ${controller.bossRushIndex + 1}/${BOSS_RUSH_ROSTER.length} • ${controller.bossRushTimer.toFixed(1)}s`;
       } else if (controller.mode === 'endless') {
-        text = `♾️ ENDLESS WAVE ${controller.endlessWave} • ${controller.endlessMutator.icon} ${controller.endlessMutator.name}`;
+        icon = controller.endlessMutator.icon;
+        text = `ENDLESS WAVE ${controller.endlessWave} • ${controller.endlessMutator.name}`;
       } else if (controller.mode === 'daily' && controller.daily?.run) {
-        text = `📄 TODAY’S PAGE ${Math.min(5, controller.daily.run.at + 1)}/5 • ⏱️ ${((controller.daily.run.ms + (controller.daily.cleared ? 0 : controller.daily.clock * 1000)) / 1000).toFixed(1)}s`;
+        icon = 'page';
+        text = `TODAY’S PAGE ${Math.min(5, controller.daily.run.at + 1)}/5 • ${((controller.daily.run.ms + (controller.daily.cleared ? 0 : controller.daily.clock * 1000)) / 1000).toFixed(1)}s`;
       } else if (controller.mode === 'versus') {
-        text = `⚔️ 1V1 VERSUS • P1 ${controller.versusP1Wins} - ${controller.versusP2Wins} P2 (ROUND ${controller.versusRound})`;
+        icon = 'swords';
+        text = `1V1 VERSUS • P1 ${controller.versusP1Wins} - ${controller.versusP2Wins} P2 (ROUND ${controller.versusRound})`;
       } else if (controller.p2.active) {
-        text = '👥 2P CO-OP';
+        icon = 'team';
+        text = '2P CO-OP';
       }
       if (text) {
         modeBadge.style.display = '';
-        if (modeBadge.textContent !== text) modeBadge.textContent = text;
+        if (modeBadge.textContent !== text) {
+          modeBadge.textContent = text;
+          modeBadge.insertAdjacentHTML?.('afterbegin', iconSVG(icon));
+        }
       } else if (modeBadge.style.display !== 'none') {
         modeBadge.style.display = 'none';
       }

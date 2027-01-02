@@ -6,14 +6,14 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { save } from '../js/systems/save.js?v=12.3';
+import { save } from '../js/systems/save.js?v=12.4';
 import { readFileSync } from 'node:fs';
 
-import { audio } from '../js/engine/audio.js?v=12.3';
-import { particles } from '../js/engine/particles.js?v=12.3';
-import { Player } from '../js/entities/player.js?v=12.3';
-import { Zombie } from '../js/entities/zombies.js?v=12.3';
-import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.3';
+import { audio } from '../js/engine/audio.js?v=12.4';
+import { particles } from '../js/engine/particles.js?v=12.4';
+import { Player } from '../js/entities/player.js?v=12.4';
+import { Zombie } from '../js/entities/zombies.js?v=12.4';
+import { NobodyBoss } from '../3d/js/secret_bosses.js?v=14.4';
 import {
   MegaFeaturesController,
   TROPHY_MONUMENT_BOSSES,
@@ -22,7 +22,7 @@ import {
   TOY_PULSE_SPEED,
   TOY_PULSE_MAX_R,
   CART_CLACK_SPACING
-} from '../3d/js/gameplay_features.js?v=15.0';
+} from '../3d/js/gameplay_features.js?v=18.5';
 import {
   toySfx,
   playToyTriggerSfx,
@@ -37,7 +37,7 @@ import {
   SIFT_TIDES,
   TOY_SFX_NODE_BUDGET,
   TOY_READY_PULSE_TIME
-} from '../3d/js/stage_toy_fx.js?v=3.4';
+} from '../3d/js/stage_toy_fx.js?v=3.5';
 
 const DT = 1 / 60;
 const GF_SRC = readFileSync(new URL('../3d/js/gameplay_features.js', import.meta.url), 'utf8');
@@ -666,7 +666,7 @@ test('Stage toys [T11]: toy banners fit a phone (<= 22 characters)', () => {
     mega.triggerStageToy(toyOf(mega, kind), idlePlayer(-60), [], makeCamera(), 0);
   }
   const banners = particles.damageTexts.filter((t) => t.isBanner).map((t) => t.text);
-  assert.deepEqual(banners, ['⏸️ VIDEO PAUSED!', '⏭️ BASS DROP!', '📊 SLIDE WIPE!', '🎵 TIDE CHIME!']);
+  assert.deepEqual(banners, ['VIDEO PAUSED!', 'BASS DROP!', 'SLIDE WIPE!', 'TIDE CHIME!']);
   for (const b of banners) assert.ok([...b].length <= 22, `${b} is short enough`);
 });
 
@@ -714,7 +714,7 @@ test('Stage toys [T9]: per-frame toy code has no template strings, iterators, cl
 
 test('Stage toys: stage_toy_fx stays Three.js-free and gameplay_features imports it at ?v=1.0', () => {
   assert.doesNotMatch(FX_SRC, /three\.module|from\s+['"][^'"]*three/i);
-  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=3\.4'/);
+  assert.match(GF_SRC, /from '\.\/stage_toy_fx\.js\?v=3\.5'/);
   assert.match(FX_SRC, /Call once per frame AFTER the toy's\s*\n\s*\* cooldown has been decremented/, 'tickToyFeel documents the call order its edge needs');
 });
 

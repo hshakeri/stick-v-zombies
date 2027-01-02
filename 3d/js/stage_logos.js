@@ -334,14 +334,14 @@ export function drawWallBand(ctx, w, h, stage, skirt = INK) {
   ctx.fillRect(0, top, w, 68);
   ctx.fillStyle = CHAPTERS[chapterOf(stage) - 1].color;
   ctx.fillRect(0, top, w, 5);
-  ctx.font = 'bold 27px monospace';
+  ctx.font = "400 26px 'Bungee', Impact, sans-serif";
   ctx.textAlign = 'left';
-  const text = Math.ceil(ctx.measureText?.(name)?.width || name.length * 16.2);
+  const text = Math.ceil(ctx.measureText?.(name)?.width || name.length * 20);
   const step = w / Math.max(1, Math.floor(w / (text + 92)));
   for (let x = (step - text - 56) / 2; x < w - 10; x += step) {
     drawLogo(ctx, stage, x + 22, top + 38, 44);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(name, x + 56, top + 47);
+    ctx.fillText(name, x + 56, top + 48);
   }
   return true;
 }

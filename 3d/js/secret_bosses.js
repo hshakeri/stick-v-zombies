@@ -3,12 +3,12 @@
 // Zero Three.js — Shared by 2D Canvas & 3D Voxel Editions!
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.3';
-import { speech3d as speech } from './speech3d.js?v=13.4';
-import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.5';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
+import { speech3d as speech } from './speech3d.js?v=13.5';
+import { easeToward, FACING_DEADZONE } from './crowd_motion.js?v=3.6';
 import {
   dampVx,
   stridePulse,
@@ -17,7 +17,7 @@ import {
   stepBossFlinch,
   clampGlitchStepTarget,
   GLITCH_STEP_CLEARANCE
-} from './boss_motion.js?v=3.9';
+} from './boss_motion.js?v=4.0';
 
 const LEFT = -950;
 const RIGHT = 950;
@@ -136,7 +136,7 @@ export class NobodyBoss {
       camera?.addShake?.(0.65);
       particles.addShockwave(this.x, this.y - 45, 260, '#ffffff', 12);
       particles.addShockwave(this.x, this.y - 45, 190, '#c084fc', 10);
-      particles.addTextBanner(this.x, this.y - 135, '🎩 NOBODY IS HERE! 🎩', '#ffffff');
+      particles.addTextBanner(this.x, this.y - 135, 'NOBODY IS HERE!', '#ffffff');
       speech.triggerNamedBanter('boss_nobody_phase', { anchor: this });
     }
 
@@ -457,7 +457,7 @@ export class NobodyBoss {
     if (!silent) {
       audio.playFinisherImpact?.();
       particles.addShockwave(this.x, this.y - 45, 290, '#ffffff', 14);
-      particles.addTextBanner(this.x, this.y - 135, '🎩 NOBODY LEFT! 🎩', '#e9d5ff');
+      particles.addTextBanner(this.x, this.y - 135, 'NOBODY LEFT!', '#e9d5ff');
       speech.triggerNamedBanter('boss_nobody_defeat', { anchor: this });
     }
   }
@@ -634,7 +634,7 @@ export class VictimBoss {
       audio.playAwakening?.();
       camera?.addShake?.(0.65);
       particles.addShockwave(this.x, this.y - 45, 270, '#38bdf8', 12);
-      particles.addTextBanner(this.x, this.y - 135, '🕶️ WELCOME TO THE BOX! 🕶️', '#94a3b8');
+      particles.addTextBanner(this.x, this.y - 135, 'WELCOME TO THE BOX!', '#94a3b8');
       speech.triggerNamedBanter('boss_victim_phase', { anchor: this });
     }
 
@@ -755,7 +755,7 @@ export class VictimBoss {
           if (canHitTarget(player) && Math.abs(player.x - this.lassoTargetX) < 82 && Math.abs(player.y - this.groundY) < 95) {
             player._pendingDamageCause = 'The Second Coming was trapped in Victim\'s UI Pause Box';
             player.takeDamage(this.phase === 2 ? 22 : 16, player.x >= this.x ? 1 : -1, 420);
-            particles.addComicPopup(player.x, player.y - 68, '⏸️ PAUSED!', '#38bdf8', '#ffffff');
+            particles.addComicPopup(player.x, player.y - 68, 'PAUSED!', '#38bdf8', '#ffffff');
           }
           particles.addShockwave(this.lassoTargetX, this.groundY - 30, 120, '#38bdf8', 9);
           audio.playMouseClick?.();
@@ -884,7 +884,7 @@ export class VictimBoss {
     if (!silent) {
       audio.playFinisherImpact?.();
       particles.addShockwave(this.x, this.y - 45, 290, '#38bdf8', 14);
-      particles.addTextBanner(this.x, this.y - 135, '🕵️ VICTIM DEFEATED — THE BOX FALLS! 🕵️', '#38bdf8');
+      particles.addTextBanner(this.x, this.y - 135, 'VICTIM DEFEATED — THE BOX FALLS!', '#38bdf8');
       speech.triggerNamedBanter('boss_victim_defeat', { anchor: this });
     }
   }

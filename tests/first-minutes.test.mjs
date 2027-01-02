@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createFightSim, resetGlobalSystems } from './support/fight-sim.mjs';
-import { Camera } from '../js/engine/camera.js?v=12.3';
-import { waves } from '../js/systems/waves.js?v=12.3';
-import { combat } from '../js/systems/combat.js?v=12.3';
-import { CARD_AFTER, FirstLesson, LESSON_SETTING, STEPS, firstLesson } from '../3d/js/first_lesson.js?v=1.7';
-import { lessonControls } from '../3d/js/route_ui.js?v=3.3';
-import { stageRules } from '../3d/js/stage_rules.js?v=2.3';
+import { Camera } from '../js/engine/camera.js?v=12.4';
+import { waves } from '../js/systems/waves.js?v=12.4';
+import { combat } from '../js/systems/combat.js?v=12.4';
+import { CARD_AFTER, FirstLesson, LESSON_SETTING, STEPS, firstLesson } from '../3d/js/first_lesson.js?v=1.8';
+import { lessonControls } from '../3d/js/route_ui.js?v=3.4';
+import { stageRules } from '../3d/js/stage_rules.js?v=2.4';
 import { guardPicture } from '../3d/js/lost_picture.js?v=1.0';
 
 createFightSim({ dom: true });
@@ -139,7 +139,7 @@ test('First lesson: the card names what is on the device in hand', () => {
   assert.deepEqual(lessonControls(settings('touch'), false).jump, ['Jump']);
   assert.deepEqual(lessonControls(settings('touch'), false).walk, ['Stick']);
   const arrows = { ...settings('touch'), save: { getSetting: (key, usual) => (key === 'touchMove' ? 'arrows' : usual) } };
-  assert.deepEqual(lessonControls(arrows, false).walk, ['⬅', '➡'], 'with the arrows switched on');
+  assert.deepEqual(lessonControls(arrows, false).walk, ['←', '→'], 'with the arrows switched on');
   assert.deepEqual(lessonControls(settings('gamepad'), true).walk, ['Left stick']);
   assert.deepEqual(lessonControls(settings('keyboard', { attack: 'KeyP' }), false).hit, ['P'], 'their own key');
   for (const device of ['keyboard', 'touch', 'gamepad']) for (const step of STEPS) assert.ok(lessonControls(settings(device), false)[step].length);

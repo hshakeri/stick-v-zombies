@@ -3,11 +3,11 @@
 // rooms of the stages (rooms_a.js): a wall, the things in front of it, and the ground.
 import { INK, at, cells, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
 import { TOP, comic, drawPottedPlant, plain, shine } from './room_props_a.js?v=1.1';
-import { below, floorLine, stand } from './rooms_a.js?v=1.2';
-import { drawLogo } from './stage_logos.js?v=1.9';
-import { drawFramed } from './last_frame.js?v=1.4';
-import { trophyRecord } from './trophies.js?v=1.4';
-import { save } from '../../js/systems/save.js?v=12.3';
+import { below, floorLine, stand } from './rooms_a.js?v=1.3';
+import { drawLogo } from './stage_logos.js?v=2.0';
+import { drawFramed } from './last_frame.js?v=1.5';
+import { trophyRecord } from './trophies.js?v=1.5';
+import { save } from '../../js/systems/save.js?v=12.4';
 
 const wide = (r) => r.x1 - r.x0;
 const cleared = () => save.data?.highestStageCleared || 0;

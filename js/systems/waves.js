@@ -1,18 +1,18 @@
-import { Zombie } from '../entities/zombies.js?v=12.3';
-import { DarkLord } from '../entities/dark_lord.js?v=12.3';
-import { KingOrange } from '../entities/king_orange.js?v=12.3';
-import { H4C3R } from '../entities/h4c3r.js?v=12.3';
-import { LuckyOrb } from '../entities/lucky_orb.js?v=12.3';
-import { audio } from '../engine/audio.js?v=12.3';
-import { particles } from '../engine/particles.js?v=12.3';
-import { speech } from '../engine/speech.js?v=12.3';
+import { Zombie } from '../entities/zombies.js?v=12.4';
+import { DarkLord } from '../entities/dark_lord.js?v=12.4';
+import { KingOrange } from '../entities/king_orange.js?v=12.4';
+import { H4C3R } from '../entities/h4c3r.js?v=12.4';
+import { LuckyOrb } from '../entities/lucky_orb.js?v=12.4';
+import { audio } from '../engine/audio.js?v=12.4';
+import { particles } from '../engine/particles.js?v=12.4';
+import { speech } from '../engine/speech.js?v=12.4';
 const BOSS_WAVES = new Set([5, 10, 11, 15, 16, 17, 18]);
 const BOSS_SPAWNS = Object.freeze({
-titan_boss: [null, '#ff2244', '💀 TITAN UNDEAD 💀', 'titan', 105],
-dark_lord: [DarkLord, '#ff0033', '⚔️ DARK LORD // BACKUP ⚔️', 'darkLord', 90],
+titan_boss: [null, '#ff2244', 'TITAN UNDEAD', 'titan', 105],
+dark_lord: [DarkLord, '#ff0033', 'DARK LORD // BACKUP', 'darkLord', 90],
 king_orange: [KingOrange, '#ff8a00', '♛ KING ORANGE // REPLAY ♛', 'kingOrange', 90],
-director_kaboom: [null, '#ff8a6b', '🎬 DIRECTOR KABOOM // REPLAY 🎬', 'directorKaboom', 118],
-giant_cat: [null, '#ff9b3d', '🐾 GIANT CAT // REPLAY 🐾', 'giantCat', 96],
+director_kaboom: [null, '#ff8a6b', 'DIRECTOR KABOOM // REPLAY', 'directorKaboom', 118],
+giant_cat: [null, '#ff9b3d', 'GIANT CAT // REPLAY', 'giantCat', 96],
 lucky_orb: [LuckyOrb, '#ffd43b', '✦ THE LUCKY ORB ✦', 'luckyOrb', 90],
 h4c3r: [H4C3R, '#67e8f9', '⌁ H4C3R HAS ROOT ACCESS ⌁', 'h4c3r', 90]
 });

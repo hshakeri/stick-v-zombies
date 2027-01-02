@@ -1,18 +1,18 @@
-import { CampaignRoute, showBriefing } from './route_ui.js?v=3.3';
+import { CampaignRoute, showBriefing } from './route_ui.js?v=3.4';
 import * as THREE from '../lib/three.module.min.js';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { input } from '../../js/engine/input.js?v=12.3';
-import { Camera } from '../../js/engine/camera.js?v=12.3';
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { Player } from '../../js/entities/player.js?v=12.3';
-import { waves } from '../../js/systems/waves.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { shop } from '../../js/systems/shop.js?v=12.3';
-import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=12.3';
-import { projectiles } from '../../js/entities/projectiles.js?v=12.3';
-import { allies } from '../../js/entities/allies.js?v=12.3';
-import { speech3d as speech } from './speech3d.js?v=13.4';
-import { save } from '../../js/systems/save.js?v=12.3';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { input } from '../../js/engine/input.js?v=12.4';
+import { Camera } from '../../js/engine/camera.js?v=12.4';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { Player } from '../../js/entities/player.js?v=12.4';
+import { waves } from '../../js/systems/waves.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { shop } from '../../js/systems/shop.js?v=12.4';
+import { CAMPAIGN_BEATS, stages } from '../../js/systems/stages.js?v=12.4';
+import { projectiles } from '../../js/entities/projectiles.js?v=12.4';
+import { allies } from '../../js/entities/allies.js?v=12.4';
+import { speech3d as speech } from './speech3d.js?v=13.5';
+import { save } from '../../js/systems/save.js?v=12.4';
 
 import {
   Arena3DBuilder,
@@ -21,10 +21,10 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from './arena3d.js?v=14.8';
-import { getStoryMonitor } from './story_monitors.js?v=2.1';
+} from './arena3d.js?v=14.9';
+import { getStoryMonitor } from './story_monitors.js?v=2.2';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=2.9';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from './progression.js?v=3.0';
 import {
   filterPlatformsForEntity,
   isEntityInsidePlatformXZ,
@@ -51,27 +51,27 @@ import {
   applyHazardDepthAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from './hazard_ai.js?v=3.8';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=2.6';
-import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=2.4';
-import { bossActs } from './boss_acts.js?v=2.4';
-import { GAP_FALL, installRoomShapes } from './room_shapes.js?v=1.5';
-import { installStageRules, stageRules } from './stage_rules.js?v=2.3';
-import { installDaily } from './daily_ui.js?v=2.3';
-import { installModeEnds } from './mode_ends.js?v=1.2';
-import { drawHelpRing, drawTag } from './two_players.js?v=1.1';
-import { installTwoPlayers } from './two_players_ui.js?v=1.1';
-import { shareInput } from './second_player.js?v=1.1';
-import { outline } from './outline.js?v=2.3';
-import { drawCopied, installNewFoes } from './new_foes.js?v=2.3';
-import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.3';
-import { StageRules3D } from './stage_rules3d.js?v=2.3';
-import { forkTime, installForks } from './choices.js?v=2.4';
-import { drawBossSign, drawDrops } from './boss_acts_art.js?v=2.4';
-import { installPencil, installPencilTouch, pencil } from './pencil.js?v=2.5';
-import { drawPencilFront } from './pencil_art.js?v=2.5';
-import { Pencil3D } from './pencil3d.js?v=2.5';
-import { noteBurn, withArena } from './world_play.js?v=2.6';
+} from './hazard_ai.js?v=3.9';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from './fight_questions.js?v=2.7';
+import { drawInkLines, installArsenal, onWeaponSwing } from './arsenal.js?v=2.5';
+import { bossActs } from './boss_acts.js?v=2.5';
+import { GAP_FALL, installRoomShapes } from './room_shapes.js?v=1.6';
+import { installStageRules, stageRules } from './stage_rules.js?v=2.4';
+import { installDaily } from './daily_ui.js?v=2.4';
+import { installModeEnds } from './mode_ends.js?v=1.3';
+import { drawHelpRing, drawTag } from './two_players.js?v=1.2';
+import { installTwoPlayers } from './two_players_ui.js?v=1.2';
+import { shareInput } from './second_player.js?v=1.2';
+import { outline } from './outline.js?v=2.4';
+import { drawCopied, installNewFoes } from './new_foes.js?v=2.4';
+import { drawFloor, drawSigns, drawWiped, drawWish } from './stage_rules_art.js?v=2.4';
+import { StageRules3D } from './stage_rules3d.js?v=2.4';
+import { forkTime, installForks } from './choices.js?v=2.5';
+import { drawBossSign, drawDrops } from './boss_acts_art.js?v=2.5';
+import { installPencil, installPencilTouch, pencil } from './pencil.js?v=2.6';
+import { drawPencilFront } from './pencil_art.js?v=2.6';
+import { Pencil3D } from './pencil3d.js?v=2.6';
+import { noteBurn, withArena } from './world_play.js?v=2.7';
 import {
   getCooldownLabel,
   getSiftTide,
@@ -79,23 +79,24 @@ import {
   getToyPressScale,
   getToyReadyGlow,
   TOY_READY_PULSE_TIME
-} from './stage_toy_fx.js?v=3.4';
-import { installMenuInput } from './menu_input.js?v=2.1';
+} from './stage_toy_fx.js?v=3.5';
+import { installMenuInput } from './menu_input.js?v=2.2';
 import { installTouchDpadSlide } from './touch_dpad.js?v=1.1';
 import { installDeviceHabits } from './device_habits.js?v=1.0';
 import { PACKS } from './voice_lines.js?v=1.8';
+import { dressPage, setIcon } from './page_icons.js?v=1.0';
 import { installTouchControls } from './touch_controls.js?v=1.0';
 import {
   StickRig3D,
   buildVoxelWeaponMesh,
   createTurretMesh3D,
   createViraBotMesh3D
-} from './models3d.js?v=13.8';
-import { catPose } from './cat_pose.js?v=1.3';
-import { titanPose } from './titan_pose.js?v=1.0';
-import { orbPose } from './orb_pose.js?v=1.0';
-import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.0';
-import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.2';
+} from './models3d.js?v=13.9';
+import { catPose } from './cat_pose.js?v=1.4';
+import { titanPose } from './titan_pose.js?v=1.1';
+import { orbPose } from './orb_pose.js?v=1.1';
+import { LuckyOrbRig3D } from './orb_rig3d.js?v=1.1';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D, TitanRig3D } from './cast_rigs3d.js?v=1.3';
 import { getVoxelTexture } from './textures3d.js?v=12.1';
 import { createCreatureRig, CreatureRig3D } from './creature_rigs.js?v=1.6';
 import {
@@ -107,17 +108,17 @@ import {
   formatAttackerDeathMessage,
   formatProjectileDeathMessage,
   resolvePlayerDeathCause
-} from './campaign3d.js?v=14.7';
+} from './campaign3d.js?v=14.8';
 import {
   chefState,
   updateChefWorld,
   resetChefWorld
-} from './chef_scorch.js?v=3.8';
+} from './chef_scorch.js?v=3.9';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from './chef_rig3d.js?v=1.1';
 import {
   installPurpleAllySystem,
   isKingOrangeWithPlayer
-} from './purple_ally.js?v=13.7';
+} from './purple_ally.js?v=13.8';
 import {
   BOSS_WEAPON_CATALOG,
   PLAYABLE_CHARACTERS,
@@ -132,7 +133,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from './gameplay_features.js?v=15.0';
+} from './gameplay_features.js?v=18.5';
 import {
   HITSTOP_TIME_SCALE,
   installGameFeel,
@@ -150,35 +151,35 @@ import {
   syncLowHpVignette,
   drawWindupAlert,
   markHitFlash
-} from './game_feel.js?v=4.5';
-import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=3.5';
-import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=3.9';
-import { resolveBossType, secretBossStage } from './boss_registry.js?v=2.4';
+} from './game_feel.js?v=4.6';
+import { CROWD_MAX_PUSH, WALK_EASE_RATE, easeToward } from './crowd_motion.js?v=3.6';
+import { BOSS_WEIGHT_TURN_RATES } from './boss_motion.js?v=4.0';
+import { resolveBossType, secretBossStage } from './boss_registry.js?v=2.5';
 import { installMusicDirector } from './music_director.js?v=1.7';
 import { installVoices } from './voice_fx.js?v=2.2';
 import { loadSpeechFonts } from './speech_fonts.js?v=1.0';
 import { createCast } from './story_cast.js?v=2.2';
 import { createHudSpace } from './hud_space.js?v=1.2';
-import { dressRig } from './characters3d.js?v=2.7';
-import { FightTalk, nextLine } from './fight_talk.js?v=2.9';
+import { dressRig } from './characters3d.js?v=2.8';
+import { FightTalk, nextLine } from './fight_talk.js?v=3.0';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from './combat_juice.js?v=3.5';
-import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.7';
-import { beginFrame, updateWorld } from './frame_pipeline.js?v=3.5';
+} from './combat_juice.js?v=3.6';
+import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from './player_settings.js?v=1.8';
+import { beginFrame, updateWorld } from './frame_pipeline.js?v=3.6';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from './footwork.js?v=1.6';
 import { drawStrikeArt } from './strike_art.js?v=1.0';
 import { DoorMotif } from './door_motif.js?v=1.1';
 import { lastPage } from './last_page.js?v=1.0';
 import { PLACE_PALETTES, bursts, opens } from './place_tiles.js?v=1.4';
 import { DOOR_LIES } from './doorman.js?v=1.1';
-import { finale } from './finale.js?v=1.4';
-import { dressVictory } from './ending.js?v=1.4';
+import { finale } from './finale.js?v=1.5';
+import { dressVictory } from './ending.js?v=1.5';
 import { guardPicture } from './lost_picture.js?v=1.0';
-import { DoorSign } from './stage_logos.js?v=1.9';
+import { DoorSign } from './stage_logos.js?v=2.0';
 import { installDebugOverlay } from './debug_overlay.js?v=1.0';
 import { onTelegraphPaletteChange, telegraphPalette } from './telegraph_palette.js?v=1.1';
 import { OcclusionFader } from './occlusion_fade.js?v=1.2';
@@ -210,7 +211,7 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from './combo_cam.js?v=3.6';
+} from './combo_cam.js?v=3.7';
 
 // Fighters within this many world units of a pool edge light up its warning cue.
 const HAZARD_CUE_MARGIN = 90;
@@ -233,9 +234,9 @@ function syncCameraButton(button, mode) {
   button.setAttribute('data-view', view);
 }
 const CAMERA_LABELS = {
-  CHASE_3D: '🎥 3D Chase Cam (Tab)',
-  ISOMETRIC_3D: '🎥 Isometric 3D (Tab)',
-  SIDE_25D: '🎥 2.5D Side Cam (Tab)'
+  CHASE_3D: '3D Chase Cam (Tab)',
+  ISOMETRIC_3D: 'Isometric 3D (Tab)',
+  SIDE_25D: '2.5D Side Cam (Tab)'
 };
 
 // Zero-allocation scratch structures for per-frame execution (F2.1)
@@ -1026,6 +1027,7 @@ export class Game3D {
     if (typeof document !== 'undefined') {
       // A sliding thumb changes direction without lifting; in 3D one thumb can move diagonally.
       installTouchDpadSlide({ input, root: document, mode: '3d' });
+      dressPage();
       this.touchControls = installTouchControls({ input, save, depth: true, camera: this.camera2D });
     }
     this.stageManager = stages;
@@ -1349,7 +1351,7 @@ export class Game3D {
     this.syncContinueButton();
     this.arena3D.rebuildForStage();
     this.spawnStageVoxelProps3D();
-    document.fonts?.load?.('900 18px Bungee').catch?.(() => {});
+    document.fonts?.load?.('900 18px Bungee').then?.(() => this.arena3D.redrawMonitorScreen(true)).catch?.(() => {}); // the name on the wall
     requestAnimationFrame((t) => {
       this.lastTime = t;
       this.gameLoop(t);
@@ -1494,7 +1496,7 @@ export class Game3D {
       textSpan.textContent = finalText;
     } else {
       const banner = document.getElementById('gameover-death-reason');
-      if (banner) banner.textContent = `💀 HOW YOU DIED: ${finalText}`;
+      if (banner) banner.textContent = `HOW YOU DIED: ${finalText}`;
     }
     return finalText;
   }
@@ -1573,7 +1575,7 @@ export class Game3D {
       player._pendingDamageCause = null;
       origDie();
       this.updateDeathBannerDOM(reason);
-      particles.addTextBanner?.(player.x, player.y - 96, `💀 ${reason.toUpperCase()}`, '#fde047');
+      particles.addTextBanner?.(player.x, player.y - 96, `${reason.toUpperCase()}`, '#fde047');
     };
 
     const origTakeDamage = player.takeDamage.bind(player);
@@ -1681,7 +1683,7 @@ export class Game3D {
       '4: Firewall Grid',
       '5: BSOD (Titan Boss)',
       '6: Recycle Bin',
-      '7: 🔥 Lava Core',
+      '7: Lava Core',
       '8: Terminal Matrix',
       '9: ViraBot Nexus',
       '10: Showdown Lake (Dark Lord)',
@@ -1692,24 +1694,24 @@ export class Game3D {
       '15: Director Kaboom Replay',
       '16: Giant Cat Replay',
       '17: Lucky Dimension (Lucky Orb)',
-      '18: 🗝 The Drawing Vault',
+      '18: The Drawing Vault',
       '19: The Back Cover (Foldwing)',
       '20: The Updraft',
       '21: Hushabye City (The Light Sleeper)',
       '22: Thyme Garden (Old Tock)',
-      '23: 🧊 Ice Caves (Glacial Cavern)',
-      '24: 🏜️ Desert Pyramid Interior',
-      '25: 🏡 Half-Drawn Village',
-      '26: 🔢 The Spillover (The Long Error)',
-      '27: ✨ The Sift (Fourth Dimension)',
-      '28: 👁️ Video Studio',
-      '29: 🚪 Browser Cache',
-      '30: 🎧 Music Player',
-      '31: 📊 Slide Deck',
-      '32: 🏢 Outside Rocket Corp',
+      '23: Ice Caves (Glacial Cavern)',
+      '24: Desert Pyramid Interior',
+      '25: Half-Drawn Village',
+      '26: The Spillover (The Long Error)',
+      '27: The Sift (Fourth Dimension)',
+      '28: Video Studio',
+      '29: Browser Cache',
+      '30: Music Player',
+      '31: Slide Deck',
+      '32: Outside Rocket Corp',
       '33: Rocket Corp (The Mercenaries)',
       '34: Zero-Day (H4C3R)',
-      '35: 🏆 Trophy Room Epilogue'
+      '35: Trophy Room Epilogue'
     ];
     const selectorIds = ['stage-select-dropdown', 'title-stage-select', 'pause-stage-select'];
     selectorIds.forEach((id) => {
@@ -1719,7 +1721,7 @@ export class Game3D {
       stageNames.forEach((label, idx) => {
         const opt = document.createElement('option');
         opt.value = String(idx + 1);
-        opt.textContent = `🎯 Stage ${label}`;
+        opt.textContent = `Stage ${label}`;
         select.appendChild(opt);
       });
       select.addEventListener('change', () => {
@@ -1925,7 +1927,7 @@ export class Game3D {
       const enabled = audio.enabled !== false;
       const icon = btnAudio.querySelector('.hud-btn-icon');
       const label = btnAudio.querySelector('.hud-btn-label');
-      if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+      setIcon(icon, enabled ? 'speaker' : 'muted');
       if (label) label.textContent = enabled ? 'Audio: ON' : 'Audio: OFF';
     }
   }
@@ -1967,7 +1969,7 @@ export class Game3D {
           this.jumpToStage(selectedStage);
         }
         this.syncCreativeUI();
-        particles.addTextBanner(this.player.x, this.player.y - 95, '🛠️ CREATIVE SANDBOX MODE ON 🛠️', '#34d399');
+        particles.addTextBanner(this.player.x, this.player.y - 95, 'CREATIVE SANDBOX MODE ON', '#34d399');
       });
     }
     const btnCreativeToggle = document.getElementById('btn-creative-toggle');
@@ -2046,7 +2048,7 @@ export class Game3D {
         this.stageManager.isObjectiveComplete = true;
         this.stageManager.exitDoor.isOpen = true;
         waves.spawnQueue.length = 0;
-        particles.addTextBanner(this.player.x, this.player.y - 85, '🚪 EXIT PORTAL UNLOCKED!', '#34d399');
+        particles.addTextBanner(this.player.x, this.player.y - 85, 'EXIT PORTAL UNLOCKED!', '#34d399');
       });
     }
 
@@ -2110,7 +2112,7 @@ export class Game3D {
     const btnPauseAudio = document.getElementById('btn-pause-audio');
     if (btnPauseAudio) {
       const syncPauseAudioLabel = (enabled) => {
-        btnPauseAudio.textContent = enabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+        btnPauseAudio.textContent = enabled ? 'Audio: ON' : 'Audio: OFF';
         btnPauseAudio.setAttribute('aria-pressed', String(enabled));
       };
       syncPauseAudioLabel(audio.enabled !== false);
@@ -2125,7 +2127,7 @@ export class Game3D {
     const btnEffectsToggle = document.getElementById('btn-effects-toggle');
     if (btnEffectsToggle) {
       const syncEffectsLabel = (reduced) => {
-        btnEffectsToggle.textContent = reduced ? '✨ Effects: REDUCED' : '✨ Effects: FULL';
+        btnEffectsToggle.textContent = reduced ? 'Effects: REDUCED' : 'Effects: FULL';
         btnEffectsToggle.setAttribute('aria-pressed', String(reduced));
       };
       syncEffectsLabel(particles.reducedEffects === true);
@@ -2139,7 +2141,7 @@ export class Game3D {
     const btnSplatterToggle = document.getElementById('btn-splatter-toggle');
     if (btnSplatterToggle) {
       const syncSplatterLabel = (enabled) => {
-        btnSplatterToggle.textContent = `🩸 Comic Splatter: ${enabled ? 'ON' : 'OFF'}`;
+        btnSplatterToggle.textContent = `Comic Splatter: ${enabled ? 'ON' : 'OFF'}`;
         btnSplatterToggle.setAttribute('aria-pressed', String(enabled));
       };
       syncSplatterLabel(particles.splatterEnabled !== false);
@@ -2156,7 +2158,7 @@ export class Game3D {
         const enabled = audio.toggleAudio();
         const icon = btnAudio.querySelector('.hud-btn-icon');
         const label = btnAudio.querySelector('.hud-btn-label');
-        if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+        setIcon(icon, enabled ? 'speaker' : 'muted');
         if (label) label.textContent = enabled ? 'Audio: ON' : 'Audio: OFF';
         save.setSetting('audio', enabled);
       });
@@ -2247,14 +2249,14 @@ export class Game3D {
       combat.ink = Math.max(combat.ink, 99999);
       this.player.hp = this.player.maxHp;
       this.player.superMeter = this.player.maxSuper;
-      particles.addTextBanner(this.player.x, this.player.y - 95, '🛠️ CREATIVE SANDBOX MODE ON 🛠️', '#34d399');
+      particles.addTextBanner(this.player.x, this.player.y - 95, 'CREATIVE SANDBOX MODE ON', '#34d399');
     } else {
       this.creativeFlyMode = false;
       this.creativeFreezeAI = false;
       this.creativeWeaponOverride = null;
       this.player.weaponType = 'pencil';
       this.player.temporaryWeaponTimer = 0;
-      particles.addTextBanner(this.player.x, this.player.y - 95, '⚔️ SURVIVAL CAMPAIGN MODE ⚔️', '#ffaa00');
+      particles.addTextBanner(this.player.x, this.player.y - 95, 'SURVIVAL CAMPAIGN MODE', '#ffaa00');
     }
     this.syncCreativeUI();
   }
@@ -2286,26 +2288,26 @@ export class Game3D {
 
     const pauseBtn = document.getElementById('btn-pause-creative');
     if (pauseBtn) {
-      pauseBtn.textContent = `🛠️ Creative Mode: ${this.creativeMode ? 'ON' : 'OFF'}`;
+      pauseBtn.textContent = `Creative Mode: ${this.creativeMode ? 'ON' : 'OFF'}`;
       pauseBtn.setAttribute('aria-pressed', String(this.creativeMode));
     }
 
     const godBtn = document.getElementById('creative-god-btn');
     if (godBtn) {
       godBtn.classList.toggle('active', this.creativeGodMode);
-      godBtn.textContent = `🛡️ God: ${this.creativeGodMode ? 'ON' : 'OFF'}`;
+      godBtn.textContent = `God: ${this.creativeGodMode ? 'ON' : 'OFF'}`;
     }
 
     const flyBtn = document.getElementById('creative-fly-btn');
     if (flyBtn) {
       flyBtn.classList.toggle('active', this.creativeFlyMode);
-      flyBtn.textContent = `✈️ Fly: ${this.creativeFlyMode ? 'ON' : 'OFF'}`;
+      flyBtn.textContent = `Fly: ${this.creativeFlyMode ? 'ON' : 'OFF'}`;
     }
 
     const freezeBtn = document.getElementById('creative-freeze-ai-btn');
     if (freezeBtn) {
       freezeBtn.classList.toggle('active', this.creativeFreezeAI);
-      freezeBtn.textContent = this.creativeFreezeAI ? '⏸️ AI: FROZEN' : '▶️ AI: RUN';
+      freezeBtn.textContent = this.creativeFreezeAI ? 'AI: FROZEN' : 'AI: RUN';
     }
   }
 
@@ -2316,7 +2318,7 @@ export class Game3D {
     particles.addTextBanner(
       this.player.x,
       this.player.y - 85,
-      this.creativeFlyMode ? '✈️ 3D FLIGHT ENABLED' : '✈️ FLIGHT DISABLED',
+      this.creativeFlyMode ? '3D FLIGHT ENABLED' : 'FLIGHT DISABLED',
       '#38bdf8'
     );
     speech.onCreativeAction?.('flight', { enabled: this.creativeFlyMode, anchor: this.player });
@@ -2329,7 +2331,7 @@ export class Game3D {
     particles.addTextBanner(
       this.player.x,
       this.player.y - 85,
-      this.creativeGodMode ? '🛡️ GOD MODE: ON' : '🛡️ GOD MODE: OFF',
+      this.creativeGodMode ? 'GOD MODE: ON' : 'GOD MODE: OFF',
       this.creativeGodMode ? '#f59e0b' : '#94a3b8'
     );
     speech.onCreativeAction?.('god_mode', { enabled: this.creativeGodMode, anchor: this.player });
@@ -2477,7 +2479,7 @@ export class Game3D {
       } else if (opens(texKey)) {
         speech.onCreativeAction?.('present', { anchor: blockRecord });
       } else if (isLava) {
-        particles.addTextBanner(bx, by - 80, '🔥 LAVA HAZARD PLACED', '#ff5500');
+        particles.addTextBanner(bx, by - 80, 'LAVA HAZARD PLACED', '#ff5500');
         speech.onCreativeAction?.('lava_block', { anchor: blockRecord });
       }
     }
@@ -2570,7 +2572,7 @@ export class Game3D {
     }
     this.creativeBlocks.length = 0;
     this.clearGroundHoles3D();
-    particles.addTextBanner(this.player.x, this.player.y - 80, '🗑️ BLOCKS CLEARED', '#94a3b8');
+    particles.addTextBanner(this.player.x, this.player.y - 80, 'BLOCKS CLEARED', '#94a3b8');
   }
 
   openPresent3D(cb) {
@@ -2705,7 +2707,7 @@ export class Game3D {
         if (bursts(b.texKey)) {
           b.isIgnited = true;
           b.fuseTimer = Math.min(b.fuseTimer ?? 99, 0.65);
-          particles.addDamageText?.(b.x, b.y - (b.height || 68) - 12, '🧨 FUSE LIT!', false, '#f87171');
+          particles.addDamageText?.(b.x, b.y - (b.height || 68) - 12, 'FUSE LIT!', false, '#f87171');
         } else if (opens(b.texKey)) {
           this.openPresent3D(b);
           this.creativeBlocks.splice(i, 1);
@@ -2772,7 +2774,7 @@ export class Game3D {
           if (Math.hypot(cb.x - hitX, centerY - hitY, ((cb.z || 0) - (p.z || 0)) * 0.65) <= 96) {
             cb.isIgnited = true;
             cb.fuseTimer = 0.65;
-            particles.addDamageText?.(cb.x, cb.y - (cb.height || 68) - 12, '🧨 FUSE LIT!', false, '#f87171');
+            particles.addDamageText?.(cb.x, cb.y - (cb.height || 68) - 12, 'FUSE LIT!', false, '#f87171');
           }
         }
       }
@@ -2810,7 +2812,7 @@ export class Game3D {
       this.player.weaponType = 'staff';
     }
     this.player.temporaryWeaponTimer = w === 'pencil' ? 0 : 999999;
-    particles.addTextBanner(this.player.x, this.player.y - 80, `⚔️ EQUIPPED: ${w.toUpperCase()}`, '#ffea00');
+    particles.addTextBanner(this.player.x, this.player.y - 80, `EQUIPPED: ${w.toUpperCase()}`, '#ffea00');
     speech.onCreativeAction?.('weapon_switch', { weapon: w, anchor: this.player });
   }
 
@@ -2861,7 +2863,7 @@ export class Game3D {
           wrapEnemyUpdate3D(merc, this);
         }
       }
-      particles.addDamageText?.(computeSpawnX(185, 0), this.groundY - 96, '⚡ SPAWNED: MERCENARY SQUAD', false, '#facc15');
+      particles.addDamageText?.(computeSpawnX(185, 0), this.groundY - 96, 'SPAWNED: MERCENARY SQUAD', false, '#facc15');
       speech.onCreativeAction?.('spawn_entity', { entity: 'mercenary_squad', anchor: this.player });
       return waves.zombies.slice(beforeLen);
     }
@@ -2887,7 +2889,7 @@ export class Game3D {
       particles.addDamageText?.(
         spawned.x,
         spawned.y - (spawned.height || 64) - 18,
-        `⚡ SPAWNED: ${label}`,
+        `SPAWNED: ${label}`,
         false,
         '#facc15'
       );
@@ -2930,7 +2932,7 @@ export class Game3D {
       enemy.takeDamage?.(99999, this.player.facing, 600, true);
     }
     this.camera2D?.addShake?.(1.0);
-    particles.addTextBanner(this.player.x, this.player.y - 95, `💥 NUKED ${count} ENEMIES! 💥`, '#ff3344');
+    particles.addTextBanner(this.player.x, this.player.y - 95, `NUKED ${count} ENEMIES!`, '#ff3344');
     speech.onCreativeAction?.('nuke_enemies', { anchor: this.player });
   }
 
@@ -2944,7 +2946,7 @@ export class Game3D {
     }
     this.player.hp = this.player.maxHp;
     this.player.superMeter = this.player.maxSuper;
-    particles.addTextBanner(this.player.x, this.player.y - 95, '⚡ ALL STATS & UPGRADES MAXED! ⚡', '#38bdf8');
+    particles.addTextBanner(this.player.x, this.player.y - 95, 'ALL STATS & UPGRADES MAXED!', '#38bdf8');
   }
 
   triggerCreativeWeaponEffect(hostileTargets) {
@@ -4328,7 +4330,7 @@ export class Game3D {
       particles.addTextBanner?.(
         this.player.x,
         this.groundY - 80,
-        isLavaSea ? `🔥 LAVA PLUNGE! -${voidDamage} HP` : `⚠ VOID FALL! -${voidDamage} HP`,
+        isLavaSea ? `LAVA PLUNGE! -${voidDamage} HP` : `VOID FALL! -${voidDamage} HP`,
         '#ff3344'
       );
       this.spawnVoxelBurst(this.player.x, this.groundY, this.player.z || 0, isLavaSea ? '#ff6600' : '#ff3344', 16);
@@ -6089,7 +6091,7 @@ export class Game3D {
     if (superFill && superText) {
       const pct = Math.min(100, (this.player.superMeter / this.player.maxSuper) * 100);
       const superPctStr = `${pct.toFixed(1)}%`;
-      const superTextStr = this.player.isAwakened ? '⚡ ACTIVE!' : `${Math.floor(pct)}%`;
+      const superTextStr = this.player.isAwakened ? 'ACTIVE!' : `${Math.floor(pct)}%`;
       const isSuperReady = pct >= 100 || this.player.isAwakened;
 
       if (this.lastHudValues.superPct !== superPctStr) {

@@ -14,8 +14,8 @@ import { HIT_FLASH_INTENSITY, hitFlashColor } from '../3d/js/rig_feel3d.js?v=1.1
 import { bursts, isPlaceTile, opens } from '../3d/js/place_tiles.js?v=1.4';
 import { paintPlaceTile } from '../3d/js/place_tiles.js?v=1.4';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { placeLife } from '../3d/js/place_life.js?v=2.0';
-import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.6';
+import { placeLife } from '../3d/js/place_life.js?v=2.1';
+import { ARENA_SHARE } from '../3d/js/world_play.js?v=2.7';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -118,7 +118,7 @@ if (typeof globalThis.window === 'undefined') {
 // 3D Module Imports
 // ----------------------------------------------------------------------------
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as models3d from '../3d/js/models3d.js?v=13.8';
+import * as models3d from '../3d/js/models3d.js?v=13.9';
 const {
   StickRig3D,
   buildVoxelWeaponMesh,
@@ -134,7 +134,7 @@ import {
   to3DX,
   to3DY,
   to3DZ
-} from '../3d/js/arena3d.js?v=14.8';
+} from '../3d/js/arena3d.js?v=14.9';
 import {
   extendCampaignFor3D,
   CAMPAIGN_BEATS_3D,
@@ -150,39 +150,39 @@ import {
   LightSleeperBoss,
   OldTockBoss,
   LongErrorBoss
-} from '../3d/js/campaign3d.js?v=14.7';
+} from '../3d/js/campaign3d.js?v=14.8';
 import {
   ChefScorchBoss,
   chefState,
   resetChefWorld,
   spawnChefCleaver,
   spawnChefMeatball
-} from '../3d/js/chef_scorch.js?v=3.8';
+} from '../3d/js/chef_scorch.js?v=3.9';
 import { ChefScorchRig3D, createCleaverMesh3D, createMeatballMesh3D } from '../3d/js/chef_rig3d.js?v=1.1';
-import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from '../3d/js/cast_rigs3d.js?v=1.2';
-import { LuckyOrbRig3D } from '../3d/js/orb_rig3d.js?v=1.0';
-import { orbPose } from '../3d/js/orb_pose.js?v=1.0';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.3';
+import { DirectorKaboomRig3D, FoldwingRig3D, GiantCatRig3D, LightSleeperRig3D, LongErrorRig3D, NobodyRig3D, OldTockRig3D } from '../3d/js/cast_rigs3d.js?v=1.3';
+import { LuckyOrbRig3D } from '../3d/js/orb_rig3d.js?v=1.1';
+import { orbPose } from '../3d/js/orb_pose.js?v=1.1';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.4';
 import { getVoxelTexture, getThemeFloorTextureKey, drawPixelBlock } from '../3d/js/textures3d.js?v=12.1';
-import { Game3D } from '../3d/js/game3d.js?v=16.9';
-import { Player } from '../js/entities/player.js?v=12.3';
-import { allies } from '../js/entities/allies.js?v=12.3';
-import { projectiles } from '../js/entities/projectiles.js?v=12.3';
-import { waves } from '../js/systems/waves.js?v=12.3';
-import { save } from '../js/systems/save.js?v=12.3';
+import { Game3D } from '../3d/js/game3d.js?v=17.0';
+import { Player } from '../js/entities/player.js?v=12.4';
+import { allies } from '../js/entities/allies.js?v=12.4';
+import { projectiles } from '../js/entities/projectiles.js?v=12.4';
+import { waves } from '../js/systems/waves.js?v=12.4';
+import { save } from '../js/systems/save.js?v=12.4';
 import {
   installPurpleAllySystem
-} from '../3d/js/purple_ally.js?v=13.7';
+} from '../3d/js/purple_ally.js?v=13.8';
 import {
   NobodyBoss,
   VictimBoss
-} from '../3d/js/secret_bosses.js?v=14.3';
+} from '../3d/js/secret_bosses.js?v=14.4';
 import {
   MegaFeaturesController,
   PLAYABLE_CHARACTERS,
   BOSS_WEAPON_CATALOG,
   BOSS_RUSH_ROSTER
-} from '../3d/js/gameplay_features.js?v=15.0';
+} from '../3d/js/gameplay_features.js?v=18.5';
 
 // ----------------------------------------------------------------------------
 // Local Verification Helpers for Resource Disposal Protocol
@@ -1468,7 +1468,7 @@ const speech3dFilePath = new URL('../3d/js/speech3d.js', import.meta.url).pathna
 let speech3dModule = null;
 if (existsSync(speech3dFilePath)) {
   try {
-    speech3dModule = await import('../3d/js/speech3d.js?v=13.4');
+    speech3dModule = await import('../3d/js/speech3d.js?v=13.5');
   } catch (err) {
     console.warn('[3d.test.mjs] Warning: 3d/js/speech3d.js could not be dynamically imported:', err.message);
   }
@@ -4794,9 +4794,9 @@ test('Hushabye City [5] Creative Sandbox & Title Quick-Jump UI: 3d/index.html ex
   assert.ok(html.includes('value="light_sleeper"'), '3d/index.html must include light_sleeper in Creative spawn select');
   assert.ok(html.includes('value="star_quilt"'), '3d/index.html must include star_quilt in Creative block select');
   assert.ok(html.includes('value="slate_tiles"'), '3d/index.html must include slate_tiles in Creative block select');
-  assert.ok(html.includes('data-jump-stage="21">😴 21: Hushabye City (The Light Sleeper)'), 'Title screen must include Stage 21 Hushabye City quick-jump pill');
-  assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), 'Outside Rocket Corp pill must be Stage 32 right before Stage 33 Rocket Corp');
-  assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must be Stage 33 right before Stage 34 H4C3R');
+  assert.ok(html.includes('data-jump-stage="21">21: Hushabye City (The Light Sleeper)'), 'Title screen must include Stage 21 Hushabye City quick-jump pill');
+  assert.ok(html.includes('data-jump-stage="32">32: Outside Rocket Corp'), 'Outside Rocket Corp pill must be Stage 32 right before Stage 33 Rocket Corp');
+  assert.ok(html.includes('data-jump-stage="33">33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must be Stage 33 right before Stage 34 H4C3R');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 });
 
@@ -5027,8 +5027,8 @@ test('Thyme Garden [5] Creative Sandbox, Title Quick-Jump UI & Speech: 3d/index.
   assert.ok(html.includes('value="garden_turf"'), '3d/index.html must include garden_turf in Creative block select');
   assert.ok(html.includes('value="garden_beam"'), '3d/index.html must include garden_beam in Creative block select');
   assert.ok(html.includes('value="clock_heart"'), '3d/index.html must include clock_heart in Creative block select');
-  assert.ok(html.includes('data-jump-stage="22">🕰️ 22: Thyme Garden (Old Tock)'), 'Title screen must include Stage 22 Thyme Garden quick-jump pill');
-  assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must remain immediately before Zero-Day H4C3R');
+  assert.ok(html.includes('data-jump-stage="22">22: Thyme Garden (Old Tock)'), 'Title screen must include Stage 22 Thyme Garden quick-jump pill');
+  assert.ok(html.includes('data-jump-stage="33">33: Rocket Corp (Mercenaries)'), 'Rocket Corp pill must remain immediately before Zero-Day H4C3R');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), 'Zero-Day H4C3R pill must be Stage 34');
 
   if (speech3dModule) {
@@ -5105,7 +5105,7 @@ test('Showdown Lake [1] Stage 10 Arena3DBuilder & Title Pill: builds Outernet La
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(
-    html.includes('data-jump-stage="10">🌊 10: Showdown Lake (Dark Lord)'),
+    html.includes('data-jump-stage="10">10: Showdown Lake (Dark Lord)'),
     '3d/index.html must include Stage 10 Showdown Lake quick-jump pill'
   );
 });
@@ -5309,21 +5309,21 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   const htmlPath = fileURLToPath(new URL('../3d/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('34 Stages'), '3d/index.html tagline must announce 34 Stages');
-  assert.ok(html.includes('data-jump-stage="18">🗝️ 18: Drawing Vault'), '3d/index.html must include Stage 18 Drawing Vault pill');
-  assert.ok(html.includes('data-jump-stage="19">🐉 19: The Back Cover (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
-  assert.ok(html.includes('data-jump-stage="23">🧊 23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
-  assert.ok(html.includes('data-jump-stage="24">🏜️ 24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
-  assert.ok(html.includes('data-jump-stage="25">🏡 25: Half-Drawn Village'), '3d/index.html must include Stage 25 Half-Drawn Village pill');
-  assert.ok(html.includes('data-jump-stage="26">🔢 26: The Spillover'), '3d/index.html must include the Stage 26 pill');
-  assert.ok(html.includes('data-jump-stage="27">✨ 27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
-  assert.ok(html.includes('data-jump-stage="28">👁️ 28: Video Studio'), '3d/index.html must include Stage 28 Lonelyvision pill');
-  assert.ok(html.includes('data-jump-stage="29">🚪 29: Browser Cache'), '3d/index.html must include Stage 29 Ajar pill');
-  assert.ok(html.includes('data-jump-stage="30">🎧 30: Music Player'), '3d/index.html must include Stage 30 Humdinger pill');
-  assert.ok(html.includes('data-jump-stage="31">📊 31: Slide Deck'), '3d/index.html must include Stage 31 Slides pill');
-  assert.ok(html.includes('data-jump-stage="32">🏢 32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
-  assert.ok(html.includes('data-jump-stage="33">🕶️ 33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
+  assert.ok(html.includes('data-jump-stage="18">18: Drawing Vault'), '3d/index.html must include Stage 18 Drawing Vault pill');
+  assert.ok(html.includes('data-jump-stage="19">19: The Back Cover (Foldwing)'), '3d/index.html must include Stage 19 The End pill');
+  assert.ok(html.includes('data-jump-stage="23">23: Ice Caves'), '3d/index.html must include Stage 23 Ice Caves pill');
+  assert.ok(html.includes('data-jump-stage="24">24: Desert Pyramid'), '3d/index.html must include Stage 24 Desert Pyramid pill');
+  assert.ok(html.includes('data-jump-stage="25">25: Half-Drawn Village'), '3d/index.html must include Stage 25 Half-Drawn Village pill');
+  assert.ok(html.includes('data-jump-stage="26">26: The Spillover'), '3d/index.html must include the Stage 26 pill');
+  assert.ok(html.includes('data-jump-stage="27">27: The Sift'), '3d/index.html must include Stage 27 The Sift pill');
+  assert.ok(html.includes('data-jump-stage="28">28: Video Studio'), '3d/index.html must include Stage 28 Lonelyvision pill');
+  assert.ok(html.includes('data-jump-stage="29">29: Browser Cache'), '3d/index.html must include Stage 29 Ajar pill');
+  assert.ok(html.includes('data-jump-stage="30">30: Music Player'), '3d/index.html must include Stage 30 Humdinger pill');
+  assert.ok(html.includes('data-jump-stage="31">31: Slide Deck'), '3d/index.html must include Stage 31 Slides pill');
+  assert.ok(html.includes('data-jump-stage="32">32: Outside Rocket Corp'), '3d/index.html must include Stage 32 Outside Rocket Corp pill');
+  assert.ok(html.includes('data-jump-stage="33">33: Rocket Corp (Mercenaries)'), '3d/index.html must include Stage 33 Rocket Corp pill');
   assert.ok(html.includes('data-jump-stage="34">⌁ 34: Zero-Day (H4C3R)'), '3d/index.html must include Stage 34 Zero-Day pill');
-  assert.ok(html.includes('src="js/game3d.js?v=16.9"'), '3d/index.html must load the current game3d.js version');
+  assert.ok(html.includes('src="js/game3d.js?v=17.0"'), '3d/index.html must load the current game3d.js version');
   assert.ok(html.includes('id="gameover-death-reason"'), '3d/index.html must include #gameover-death-reason banner');
   assert.ok(html.includes('id="gameover-death-text"'), '3d/index.html must include #gameover-death-text span');
   for (const key of ['doodle_lawn', 'pebble_wall', 'vault_drawers', 'ice_cube', 'singing_ice', 'sand_brick', 'sun_brick', 'clay_tile', 'window_pile', 'blank_canvas', 'sift_grass', 'sift_wood', 'siftite_ore', 'crate', 'drawing_desk']) {
@@ -5331,7 +5331,7 @@ test('App Gauntlet [3] 3D HTML Quick-Jump Pills & Game3D Integration: 3d/index.h
   }
 
   const game3dSrc = readFileSync(fileURLToPath(new URL('../3d/js/game3d.js', import.meta.url)), 'utf8');
-  assert.match(game3dSrc, /35: 🏆 Trophy Room Epilogue/, 'game3d.js must expose Option 35 Trophy Room Epilogue');
+  assert.match(game3dSrc, /35: Trophy Room Epilogue/, 'game3d.js must expose Option 35 Trophy Room Epilogue');
   assert.match(game3dSrc, /stage === 31/, 'game3d.js must spawn the Giant Pink Eraser pickup on Stage 31 Slide Deck');
   assert.match(game3dSrc, /stage === 25/, 'game3d.js must spawn the Block Staff pickup on Stage 25 Half-Drawn Village');
 });
@@ -6331,7 +6331,7 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
   const html3d = readFileSync(fileURLToPath(new URL('../3d/index.html', import.meta.url)), 'utf8');
   assert.ok(html3d.includes('id="ally-purple-slot"'), '3d/index.html must expose Purple ally slot');
 
-  const speech3dMod = await import('../3d/js/speech3d.js?v=13.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=13.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.purple, '🟣 PURPLE');
   assert.ok(Array.isArray(speech3dMod.BANTER_CHAINS.team_purple_king_hi), 'speech3d must define team_purple_king_hi banter');
 
@@ -6389,7 +6389,7 @@ test('Purple Paper Wings Ally 3D [2]: 3D Game Integration, Swoop Physics, King O
 });
 
 test('Mega Features 3D [1]: Secret Bosses (Nobody & Victim) 3D StickRig3D Anatomy, Speech Badges & Clean Disposal', async () => {
-  const speech3dMod = await import('../3d/js/speech3d.js?v=13.4');
+  const speech3dMod = await import('../3d/js/speech3d.js?v=13.5');
   assert.equal(speech3dMod.SPEAKER_BADGES.nobody_boss, '🎩 NOBODY');
   assert.equal(speech3dMod.SPEAKER_BADGES.victim_boss, '🕵️ VICTIM');
   assert.equal(speech3dMod.speech3d.resolveStyle('nobody_boss'), 'shout');
@@ -6596,7 +6596,7 @@ test('Audit regression 3D: a Stage 35 menu jump is a visit; returning to the tit
 });
 
 test('Speech bubbles drift slowly upward without a longer lifetime, on a translucent white fill', async () => {
-  const mod = await import('../3d/js/speech3d.js?v=13.4');
+  const mod = await import('../3d/js/speech3d.js?v=13.5');
   const mgr = new mod.SpeechBubbleManager3D();
   const speaker = { id: 'tester', x: 400, y: 300 };
   const bubble = mgr.spawnSpeechBubble(speaker, 'HELLO THERE', { style: 'comic', duration: 2, bypassCooldown: true });
@@ -6647,7 +6647,7 @@ test('Speech bubbles drift slowly upward without a longer lifetime, on a translu
 // Performance & texture hygiene (December 2026 pass)
 // ---------------------------------------------------------------------------
 test('Texture hygiene: disposeHierarchy frees one-off canvas textures but keeps cached voxel textures', async () => {
-  const game3dModule = await import('../3d/js/game3d.js?v=16.9');
+  const game3dModule = await import('../3d/js/game3d.js?v=17.0');
   for (const dispose of [models3d.disposeHierarchy, game3dModule.disposeHierarchy]) {
     let signFreed = false;
     let sharedFreed = false;
@@ -6678,7 +6678,7 @@ test('Voxel textures are mipmapped (no distant-floor shimmer) and flagged as sha
 // The modulepreload list (every startup module, exact versions) is checked in tests/startup-3d.test.mjs.
 
 test('Combo cam 3D: the camera swings low beside the fighters with a tighter lens, then returns to the exact follow pose', async () => {
-  const { ComboCam } = await import('../3d/js/combo_cam.js?v=3.6');
+  const { ComboCam } = await import('../3d/js/combo_cam.js?v=3.7');
   const player = new Player(0, 0);
   player.facing = 1;
   player.isGrounded = true;
@@ -6744,9 +6744,9 @@ test('3D camera: two players stay in the picture from wall to wall, and one play
 });
 
 test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) and gets the boss shot', async () => {
-  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=3.6');
-  const { combat } = await import('../js/systems/combat.js?v=12.3');
-  const { Zombie } = await import('../js/entities/zombies.js?v=12.3');
+  const { ComboCam, installComboCamHooks } = await import('../3d/js/combo_cam.js?v=3.7');
+  const { combat } = await import('../js/systems/combat.js?v=12.4');
+  const { Zombie } = await import('../js/entities/zombies.js?v=12.4');
   const { game, getOrMakeNode } = createHeadlessGame3DHarness('lava_core');
   withHeadlessDocument(getOrMakeNode, () => {
     installComboCamHooks();
@@ -6772,9 +6772,9 @@ test('Combo cam 3D: a boss finished off by lava registers the kill (score, ink) 
 });
 
 test('3D hazards: shared burn band, frozen enemies spared, one death sound, Ichor feedback and edge cue', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=12.3');
-  const { audio } = await import('../js/engine/audio.js?v=12.3');
-  const { Zombie } = await import('../js/entities/zombies.js?v=12.3');
+  const { particles } = await import('../js/engine/particles.js?v=12.4');
+  const { audio } = await import('../js/engine/audio.js?v=12.4');
+  const { Zombie } = await import('../js/entities/zombies.js?v=12.4');
   const { game } = createHeadlessGame3DHarness('the_sift');
   const pool = { x: 0, y: 0, z: 0, width: 136, height: 10, depth3d: 185, damage: 18, hazardKind: 'ichor' };
   game.stageManager.lavaHazards = [pool];
@@ -6861,7 +6861,7 @@ test('3D hazards: shared burn band, frozen enemies spared, one death sound, Icho
 });
 
 test('3D stage toys: consoles show cooldown, press and ready state; shockwaves and the slide wipe render in 3D', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=12.3');
+  const { particles } = await import('../js/engine/particles.js?v=12.4');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6930,7 +6930,7 @@ test('3D stage toys: consoles show cooldown, press and ready state; shockwaves a
 });
 
 test('3D shockwave rings sit in the depth lane of whatever made them (regression: always centre lane)', async () => {
-  const { particles } = await import('../js/engine/particles.js?v=12.3');
+  const { particles } = await import('../js/engine/particles.js?v=12.4');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -6983,7 +6983,7 @@ test('3D shockwave rings sit in the depth lane of whatever made them (regression
 });
 
 test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena; toys block the combo cam', async () => {
-  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=3.4');
+  const { SIFT_TIDES, SIFT_TIDE_LENGTH } = await import('../3d/js/stage_toy_fx.js?v=3.5');
   const fake = {
     scene: { background: new THREE.Color(), fog: new THREE.FogExp2(0x000000, 0.01) },
     ambientLight: new THREE.AmbientLight(0xdbeafe, 0.85),
@@ -7017,9 +7017,9 @@ test('3D Sift Tides drive the sky, fog and fill light; quality reaches the arena
 // The Sift 3D arena regressions live in their own file; importing it here keeps
 // `node --test tests/3d.test.mjs` the single command for the whole 3D suite.
 test('3D big fights: kills burst and collapse, models turn smoothly, block bosses flash, low tiers drop casters not the light', async () => {
-  const { Zombie } = await import('../js/entities/zombies.js?v=12.3');
+  const { Zombie } = await import('../js/entities/zombies.js?v=12.4');
   const rigFeel = await import('../3d/js/rig_feel3d.js?v=1.1');
-  const { markHitFlash } = await import('../3d/js/game_feel.js?v=4.5');
+  const { markHitFlash } = await import('../3d/js/game_feel.js?v=4.6');
   const scene = new THREE.Scene();
   const dynamicGroup = new THREE.Group();
   scene.add(dynamicGroup);
@@ -7246,7 +7246,7 @@ test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes 
   // Creative spawn option + quick-jump pill + CSS boss health bar classes
   const html3d = readFileSync(join(process.cwd(), '3d/index.html'), 'utf8');
   assert.ok(html3d.includes('value="long_error"'), '3d/index.html must include long_error in Creative spawn select');
-  assert.ok(html3d.includes('data-jump-stage="26">🔢 26: The Spillover (The Long Error)'), '3d/index.html Stage 26 pill must advertise The Long Error');
+  assert.ok(html3d.includes('data-jump-stage="26">26: The Spillover (The Long Error)'), '3d/index.html Stage 26 pill must advertise The Long Error');
   const css3d = readFileSync(join(process.cwd(), '3d/css/style3d.css'), 'utf8');
   const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
   assert.ok(css3d.includes('.long-error-boss'), '3d/css/style3d.css must style long-error-boss health bar');
@@ -7259,7 +7259,7 @@ test('The Long Error 3D: a spine of windows, copies behind it, a jaw that comes 
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'blink_swipe' }), /Void Blink/);
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'chunk_slam' }), /Chunk of Screen/);
   assert.match(formatAttackerDeathMessage({ type: 'long_error', state: 'scream_attack' }), /Rift Scream/);
-  const speechMod = await import('../3d/js/speech3d.js?v=13.4');
+  const speechMod = await import('../3d/js/speech3d.js?v=13.5');
   assert.ok(speechMod.SPEAKER_BADGES.long_error, 'SPEAKER_BADGES must define long_error');
   assert.ok(speechMod.BANTER_CHAINS.boss_long_error_intro, 'BANTER_CHAINS must define boss_long_error_intro');
   verifyDisposeHierarchy(game.dynamicGroup, false);
@@ -7357,7 +7357,7 @@ test('Chef Scorch 3D: the burning cook, the cook he turns back into, cleaver & m
     const css2d = readFileSync(join(process.cwd(), '2d/style2d.css'), 'utf8');
     assert.ok(css3d.includes('.chef-scorch-boss') && css3d.includes('.chef-boss-pill'));
     assert.ok(css2d.includes('.chef-scorch-boss') && css2d.includes('.chef-boss-pill'));
-    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=3.9');
+    const { BOSS_WEIGHT_TURN_RATES } = await import('../3d/js/boss_motion.js?v=4.0');
     assert.ok(BOSS_WEIGHT_TURN_RATES.chef_scorch > 0, 'BOSS_WEIGHT_TURN_RATES must define chef_scorch');
 
     verifyDisposeHierarchy(game.dynamicGroup, false);

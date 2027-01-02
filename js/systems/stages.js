@@ -1,9 +1,9 @@
-import { particles } from '../engine/particles.js?v=12.3';
-import { audio } from '../engine/audio.js?v=12.3';
-import { projectiles } from '../entities/projectiles.js?v=12.3';
-import { speech } from '../engine/speech.js?v=12.3';
-import { combat } from './combat.js?v=12.3';
-import { save } from './save.js?v=12.3';
+import { particles } from '../engine/particles.js?v=12.4';
+import { audio } from '../engine/audio.js?v=12.4';
+import { projectiles } from '../entities/projectiles.js?v=12.4';
+import { speech } from '../engine/speech.js?v=12.4';
+import { combat } from './combat.js?v=12.4';
+import { save } from './save.js?v=12.4';
 /** What each stage is about. The script (3d/js/story.js) fills this in for both editions. */
 export const CAMPAIGN_BEATS = {};
 const beatOf = (stage) => CAMPAIGN_BEATS[stage]
@@ -218,13 +218,13 @@ buildStage1Desktop() {
 		{ x: 680, y: -160, width: 200, height: 20, title: 'Command_Prompt.cmd', appType: 'cmd' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -80, label: 'Recycle Bin', icon: '🗑️' },
-		{ x: -850, y: -200, label: 'My Computer', icon: '💻' },
-		{ x: -850, y: -320, label: 'Ajar.exe', icon: '🚪' },
-		{ x: -500, y: -420, label: 'Blocks.exe', icon: '🧱' },
-		{ x: 200, y: -420, label: 'Stickman_v2.fla', icon: '🎬' },
-		{ x: 850, y: -80, label: 'Exit_Portal.exe', icon: '🚪' },
-		{ x: 850, y: -200, label: 'Secret_Folder', icon: '📁' }
+		{ x: -850, y: -80, label: 'Recycle Bin' },
+		{ x: -850, y: -200, label: 'My Computer' },
+		{ x: -850, y: -320, label: 'Ajar.exe' },
+		{ x: -500, y: -420, label: 'Blocks.exe' },
+		{ x: 200, y: -420, label: 'Stickman_v2.fla' },
+		{ x: 850, y: -80, label: 'Exit_Portal.exe' },
+		{ x: 850, y: -200, label: 'Secret_Folder' }
 	];
 	this.movingPlatforms.push({
 		x: -100,
@@ -286,9 +286,9 @@ buildStage2Animate() {
 		damage: 15
 	});
 	this.desktopIcons = [
-		{ x: -850, y: -120, label: 'Keyframes.fla', icon: '🎞️' },
-		{ x: 850, y: -120, label: 'Export_Movie.exe', icon: '🎬' },
-		{ x: 0, y: -480, label: 'V-Cam Tool', icon: '📹' }
+		{ x: -850, y: -120, label: 'Keyframes.fla' },
+		{ x: 850, y: -120, label: 'Export_Movie.exe' },
+		{ x: 0, y: -480, label: 'V-Cam Tool' }
 	];
 }
 buildStage3Downloads() {
@@ -318,7 +318,7 @@ buildStage3Downloads() {
 		y: -140,
 		width: 140,
 		height: 70,
-		title: '⚠️ WARNING',
+		title: 'WARNING',
 		msg: 'Malware Detected!'
 	});
 	this.errorPopups.push({
@@ -326,13 +326,13 @@ buildStage3Downloads() {
 		y: -140,
 		width: 140,
 		height: 70,
-		title: '❌ ERROR 404',
+		title: 'ERROR 404',
 		msg: 'Zombie File Found!'
 	});
 	this.desktopIcons = [
-		{ x: -850, y: -100, label: 'Trojan.bat', icon: '☣️' },
-		{ x: -850, y: -220, label: 'Antivirus.exe', icon: '🛡️' },
-		{ x: 850, y: -100, label: 'Quarantine', icon: '🔒' }
+		{ x: -850, y: -100, label: 'Trojan.bat' },
+		{ x: -850, y: -220, label: 'Antivirus.exe' },
+		{ x: 850, y: -100, label: 'Quarantine' }
 	];
 }
 buildStage4Firewall() {
@@ -502,8 +502,8 @@ buildStage11CommandThrone() {
 		{ x: 560, y: -170, width: 260, height: 24, title: 'DOUBLE_ANVIL', appType: 'command' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -115, label: 'gold_bars.dat', icon: '🟨' },
-		{ x: 850, y: -115, label: 'button_box.exe', icon: '🟧' }
+		{ x: -850, y: -115, label: 'gold_bars.dat' },
+		{ x: 850, y: -115, label: 'button_box.exe' }
 	];
 }
 buildStage12GlitchBrowser() {
@@ -519,7 +519,7 @@ buildStage12GlitchBrowser() {
 		minX: -300, maxX: 300, speed: 150, dir: 1, axis: 'x'
 	});
 	this.errorPopups.push({
-		x: -360, y: -120, width: 150, height: 72, title: '⚠ POP-UP', msg: 'You won a zombie!'
+		x: -360, y: -120, width: 150, height: 72, title: 'POP-UP', msg: 'You won a zombie!'
 	});
 	this.errorPopups.push({
 		x: 380, y: -120, width: 150, height: 72, title: 'COOKIE ERROR', msg: 'Brains accepted.'
@@ -539,8 +539,8 @@ buildStage13CloudCache() {
 		minY: -370, maxY: -120, speed: 115, dir: -1, axis: 'y'
 	});
 	this.desktopIcons = [
-		{ x: -850, y: -105, label: 'backup_old.zip', icon: '☁️' },
-		{ x: 850, y: -105, label: 'sync_failed.log', icon: '⚡' }
+		{ x: -850, y: -105, label: 'backup_old.zip' },
+		{ x: 850, y: -105, label: 'sync_failed.log' }
 	];
 }
 buildStage14RootGateway() {
@@ -573,8 +573,8 @@ buildFilmSetReplay(cat) {
 		{ x: 610, y: -175, width: 250, height: 24, title: 'SPOTLIGHT_RIGHT', appType: 'command' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -110, label: cat ? 'catnap.save' : 'script.final', icon: cat ? '🐾' : '🎬' },
-		{ x: 850, y: -110, label: 'replay.lock', icon: '▣' }
+		{ x: -850, y: -110, label: cat ? 'catnap.save' : 'script.final' },
+		{ x: 850, y: -110, label: 'replay.lock' }
 	];
 }
 buildStage17LuckyDimension() {
@@ -586,8 +586,8 @@ buildStage17LuckyDimension() {
 		{ x: 590, y: -175, width: 250, height: 24, title: 'PRESENT_RIGHT', appType: 'command' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -110, label: 'roll_again.dat', icon: '?' },
-		{ x: 850, y: -110, label: 'orb.portal', icon: '✦' }
+		{ x: -850, y: -110, label: 'roll_again.dat' },
+		{ x: 850, y: -110, label: 'orb.portal' }
 	];
 }
 buildStage18ZeroDayMainframe() {
@@ -599,8 +599,8 @@ buildStage18ZeroDayMainframe() {
 		{ x: 570, y: -180, width: 260, height: 24, title: 'FREE_TRANSFORM_RIGHT', appType: 'zero_day' }
 	];
 	this.desktopIcons = [
-		{ x: -850, y: -110, label: 'memory.scan', icon: '◫' },
-		{ x: 850, y: -110, label: 'root.key', icon: '⌘' }
+		{ x: -850, y: -110, label: 'memory.scan' },
+		{ x: 850, y: -110, label: 'root.key' }
 	];
 }
 beginWhiteVoid() {
@@ -919,16 +919,16 @@ drawCampaignSignal(ctx, minX, minY) {
 	ctx.textAlign = 'right';
 	ctx.textBaseline = 'alphabetic';
 	ctx.font = 'bold 12px monospace';
-	ctx.fillStyle = this.signInk || 'rgba(255, 255, 255, 0.5)';
+	ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
 	ctx.fillText(this.route?.chapterName || beat.act, x, minY + 284);
-	ctx.fillStyle = this.signInk || 'rgba(255, 255, 255, 0.78)';
+	ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
 	ctx.fillText(`MISSION // ${beat.mission}`, x, minY + 305);
 	if (beat.bossLabel) {
-		ctx.fillStyle = this.signInk || (this.theme === 'zero_day' ? '#67e8f9' : '#ffc857');
+		ctx.fillStyle = (this.theme === 'zero_day' ? '#67e8f9' : '#ffc857');
 		ctx.fillText(`TARGET // ${beat.bossLabel}`, x, minY + 326);
 	}
 	if (beat.clue) {
-		ctx.fillStyle = this.signInk || '#67e8f9';
+		ctx.fillStyle = '#67e8f9';
 		ctx.fillText(`TRACE // ${beat.clue}`, x, minY + (beat.bossLabel ? 347 : 326));
 	}
 	ctx.restore();

@@ -3,8 +3,8 @@
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
 import { drawPaperCloud, drawPlatformFace } from './place_props.js?v=1.3';
 import { FACES_A, TAU, TOP, comic, plain, plank, ropes } from './room_props_a.js?v=1.1';
-import { FACES_C } from './room_props_c.js?v=1.1';
-import { FACES_D } from './room_props_d.js?v=1.1';
+import { FACES_C } from './room_props_c.js?v=1.2';
+import { FACES_D } from './room_props_d.js?v=1.2';
 
 // --- 11 Command Realm -------------------------------------------------------------------------
 /** A window of the hall, 184 wide; its sill is at -124. */

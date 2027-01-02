@@ -331,3 +331,19 @@
 }
 .menu-page .secret-clue { width: 100%; margin: 2px 0 0; color: #b8c6de; font: 600 13px/1.45 system-ui, sans-serif; }
 [data-secret-boss][hidden] { display: none !important; }
+
+/* --- Our own pictures (3d/js/icons.js, page_icons.js) ------------------------------------
+   Full colour with an ink line, so they stand on paper wherever the page is dark. */
+.ink-icon-art { display: block; width: 1.25em; height: 1.25em; flex: none; overflow: visible; }
+.perk-choice-icon .ink-icon-art { width: 58px; height: 58px; margin: 2px auto 8px; padding: 6px; border-radius: 13px; background: #fffaf0; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+#shop-modal .upgrade-icon .ink-icon-art { width: 34px; height: 34px; padding: 4px; border-radius: 8px; background: #fffaf0; }
+#shop-modal .upgrade-card-header { gap: 10px; }
+.skill-icon { display: grid; place-items: center; color: #fff; }
+.skill-icon .vbtn-sign { display: block; width: 25px; height: 25px; }
+#hud-weapon-icon .ink-icon-art { width: 27px; height: 27px; padding: 2px; border-radius: 6px; background: #fffaf0; }
+.hud-btn-icon { display: inline-grid; place-items: center; }
+.hud-btn-icon .ink-icon-art { width: 20px; height: 20px; }
+.ink-icon .ink-icon-art { width: 15px; height: 15px; }
+.ink-icon .ink-icon-art, .hud-btn-icon .ink-icon-art { filter: drop-shadow(0 0 1px #dfe6ff) drop-shadow(0 0 1px #dfe6ff); }
+.hud-mode-badge .ink-icon-art { display: inline-block; width: 1.5em; height: 1.5em; margin: -.35em .45em -.35em 0; vertical-align: middle; }
+#ally-cursor-slot .ally-badge .ink-icon-art { width: 17px; height: 17px; }

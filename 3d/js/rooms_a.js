@@ -3,6 +3,7 @@
 // arena paints the back walls on its big screen (place_walls.js, r.deep) and builds the
 // things as models (rooms3d_a.js).
 // Coordinates are those of the stage: the ground is at 0, up is negative.
+import { drawIcon } from './icons.js?v=1.0';
 import { INK, at, cells, chance, disc, line, poly, rect, shape, stamp, word } from './pen.js?v=1.1';
 import { drawPaperCloud } from './place_props.js?v=1.3';
 import {
@@ -30,7 +31,7 @@ export const TOWN = Object.freeze([
   [-215, 150, 210, '#bfe0f2', '#8ecf9a'], [240, 170, 270, '#aed6ee', '#f2cc5c'], [430, 230, 390, '#93c5e4', '#ef8a80'], [690, 180, 300, '#b7dcf0', '#8ecf9a'],
   [890, 230, 430, '#93c5e4', '#7fb8e0'], [1130, 180, 280, '#aed6ee', '#f4a261']
 ]);
-const TASKS = Object.freeze(['✏ DRAW', 'Notes', 'My pictures', 'Zombies (6)']);
+const TASKS = Object.freeze(['DRAW', 'Notes', 'My pictures', 'Zombies (6)']);
 const desktop = {
   back(c, r) {
     if (r.sees(-330, 90)) at(c, -330, -470, () => drawSunClock(c, r.calm ? 0 : r.t));
@@ -55,7 +56,8 @@ const desktop = {
     cells(r.x0, r.x1, 230, (x, i) => {
       const k = ((i % 4) + 4) % 4;
       rect(c, x + 10, 13, 206, 30, k ? '#6aa7d6' : '#ffb02e', 2.4, INK, 7);
-      word(c, TASKS[k], x + 113, 29, plain(14), k ? '#f3faff' : '#4a2a08');
+      if (!k) drawIcon(c, 'pencil', x + 78, 28, 24);
+      word(c, TASKS[k], x + (k ? 113 : 120), 29, plain(14), k ? '#f3faff' : '#4a2a08');
     });
     below(c, r, 'windows', 60, (s) => {
       for (const [x, y, w, h] of [[24, 14, 150, 84], [210, 40, 110, 66], [350, 10, 112, 100], [90, 128, 170, 96], [300, 140, 140, 80]]) {

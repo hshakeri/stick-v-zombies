@@ -486,7 +486,7 @@ export function mountSettingsPanel(settings, doc = globalThis.document, { debugO
       r.clearBtn.disabled = !code;
     }
     if (debugBtn) {
-      debugBtn.textContent = `🛠️ Debug overlay: ${debugOverlay.enabled ? 'ON' : 'OFF'}`;
+      debugBtn.textContent = `Debug overlay: ${debugOverlay.enabled ? 'ON' : 'OFF'}`;
       debugBtn.setAttribute('aria-pressed', String(Boolean(debugOverlay.enabled)));
     }
   }

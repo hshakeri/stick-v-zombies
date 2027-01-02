@@ -6,7 +6,7 @@
 // A run is one point every tenth of a second, five bytes each, kept on this
 // device beside the save (three minutes of it at most).
 // ============================================================================
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.3';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.4';
 
 export const STEP = 0.1;           // s between two points
 export const LONGEST = 180;        // s

@@ -7,12 +7,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawBoard, drawHotelSign, drawJukeSign } from '../3d/js/room_props_d.js?v=1.1';
-import { drawCinemaScreen } from '../3d/js/room_props_c.js?v=1.1';
-import { drawPlaceRoom2D } from '../2d/places2d.js?v=1.9';
-import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.7';
+import { drawBoard, drawHotelSign, drawJukeSign } from '../3d/js/room_props_d.js?v=1.2';
+import { drawCinemaScreen } from '../3d/js/room_props_c.js?v=1.2';
+import { drawPlaceRoom2D } from '../2d/places2d.js?v=2.0';
+import { APPS, lidAt } from '../3d/js/our_apps.js?v=1.8';
 import { ROUTE } from '../3d/js/route.js?v=1.9';
-import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.8';
+import { STAGE_OPTIONS_2D } from '../2d/expansion2d.js?v=15.9';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOMS = [[28, 'video_studio', drawCinemaScreen], [29, 'browser_cache', drawHotelSign], [30, 'music_player', drawJukeSign], [31, 'slides', drawBoard]];

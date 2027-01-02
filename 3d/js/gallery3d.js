@@ -5,10 +5,10 @@ import { ball, box, group, lit, matte, put, tube } from './rig_kit3d.js?v=1.0';
 import { INK, chance, rect, word } from './pen.js?v=1.1';
 import { PX, cutout, fuse, halo, upright } from './place_kit3d.js?v=1.3';
 import { comic, drawPottedPlant, plain } from './room_props_a.js?v=1.1';
-import { FRAME_H, FRAME_W, drawLastFrame } from './last_frame.js?v=1.4';
-import { PICTURE, pictureState, plateLines, plateSize } from './room_gallery.js?v=1.4';
-import { TROPHY_MONUMENT_ROWS, getBossRow } from './boss_registry.js?v=2.4';
-import { standing } from './trophies.js?v=1.4';
+import { FRAME_H, FRAME_W, drawLastFrame } from './last_frame.js?v=1.5';
+import { PICTURE, pictureState, plateLines, plateSize } from './room_gallery.js?v=1.5';
+import { TROPHY_MONUMENT_ROWS, getBossRow } from './boss_registry.js?v=2.5';
+import { standing } from './trophies.js?v=1.5';
 
 const FLOOR_Z = -5.3;   // the statues on the floor stand under the gallery
 const UP_Z = -3.9;

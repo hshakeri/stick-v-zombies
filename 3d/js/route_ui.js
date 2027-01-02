@@ -1,15 +1,15 @@
-import { CARD_AFTER, firstLesson } from './first_lesson.js?v=1.7';
+import { CARD_AFTER, firstLesson } from './first_lesson.js?v=1.8';
 import { CHAPTERS, ROUTE, entry, totalStars, chapterCleared, recordClear, stars } from './route.js?v=1.9';
-import { bestCounter, stageLog } from './choices.js?v=2.4';
-import { StageRules } from './stage_rules.js?v=2.3';
-import { outline } from './outline.js?v=2.3';
-import { showStageCard } from './daily_ui.js?v=2.3';
+import { bestCounter, stageLog } from './choices.js?v=2.5';
+import { StageRules } from './stage_rules.js?v=2.4';
+import { outline } from './outline.js?v=2.4';
+import { showStageCard } from './daily_ui.js?v=2.4';
 import { chapterArt } from './route_art.js?v=1.0';
-import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=1.9';
+import { logoSVG, EPILOGUE_LOGO } from './stage_logos.js?v=2.0';
 import { Encore, ENCORES } from './encore.js?v=1.1';
 import { stageCreatureInfo } from './stage_creatures.js?v=1.1';
 import { drawCreaturePortrait } from '../../2d/stage_creatures2d.js?v=1.1';
-import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.7';
+import { KEY_BINDINGS_SETTING, keyLabel } from './player_settings.js?v=1.8';
 
 const pad = n => String(n).padStart(2, '0');
 const seconds = ms => (ms / 1000).toFixed(2) + 's';
@@ -175,7 +175,7 @@ function labelTouchControls() {
 export function lessonControls(settings, is3D) {
   const device = settings?.input?.lastDevice;
   const stick = settings?.save?.getSetting?.('touchMove', 'stick') !== 'arrows';
-  if (device === 'touch') return { device, walk: stick ? ['Stick'] : ['⬅', '➡'], jump: ['Jump'], hit: ['Hit'], roll: ['Roll'] };
+  if (device === 'touch') return { device, walk: stick ? ['Stick'] : ['←', '→'], jump: ['Jump'], hit: ['Hit'], roll: ['Roll'] };
   // Standard face button positions travel across controller brands.
   if (device === 'gamepad') return { device, walk: ['Left stick'], jump: ['Bottom button'], hit: ['Left button'], roll: ['Right button'] };
   // Binding a key takes it away from its original action. Only advertise

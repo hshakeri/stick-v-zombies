@@ -7,7 +7,8 @@
 // arena3d.js repaints this only when the stage or the mission changes.
 // ============================================================================
 
-import { paintPlaceWall } from './place_walls.js?v=1.8';
+import { drawIcon } from './icons.js?v=1.0';
+import { paintPlaceWall } from './place_walls.js?v=1.9';
 import { PLACE_LOOKS } from './place_looks.js?v=1.4';
 
 const HEADER_H = 128;
@@ -43,7 +44,8 @@ export function drawStoryMonitor(ctx, w, h, sm, keyPieces) {
   ctx.font = 'bold 22px monospace';
   if (beat.bossLabel) {
     ctx.fillStyle = '#ffea00';
-    ctx.fillText(`⚠ BOSS: ${beat.bossLabel}`, 28, 108);
+    ctx.fillText(`BOSS: ${beat.bossLabel}`, 60, 108);
+    drawIcon(ctx, 'warning', 41, 100, 28);
   } else if (beat.clue) {
     ctx.fillStyle = look.title;
     ctx.fillText(`TRACE // ${beat.clue}`, 28, 108);

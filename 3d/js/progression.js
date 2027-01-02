@@ -5,9 +5,9 @@
 //      upgrades are bought: it gets you back on your feet once.
 // ============================================================================
 
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { speech3d } from './speech3d.js?v=13.4';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { speech3d } from './speech3d.js?v=13.5';
 import { FRIEND_JOINS } from './story.js?v=2.2';
 
 /** The first stage each friend can be called on. King Orange joins through his own fight. */
@@ -225,7 +225,7 @@ export function installBackupCopy(shop) {
   copy = {
     id: BACKUP_COPY_ID,
     name: 'Backup Copy',
-    icon: '💾',
+    icon: 'disk',
     desc: 'Get back up once with half your health. Hold one at a time.',
     level: 0,
     get held() { return this.level % 2 === 1; },

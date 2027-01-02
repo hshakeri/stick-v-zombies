@@ -2,7 +2,7 @@
 // their platforms. Drawn once for everybody: rooms_c.js puts them into the 2D rooms,
 // rooms3d_c.js cuts them out for the 3D arena. See room_props_a.js.
 import { INK, at, chance, disc, line, poly, rect, shape, word } from './pen.js?v=1.1';
-import { drawWordmark } from './our_apps.js?v=1.7';
+import { drawWordmark } from './our_apps.js?v=1.8';
 import { TAU, comic, drawRunner, plain, plank, ropes, shine } from './room_props_a.js?v=1.1';
 
 // --- 10 Showdown Lake: somebody knocked over the ink ----------------------------------------------

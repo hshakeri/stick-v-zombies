@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 import * as THREE from '../3d/lib/three.module.min.js';
-import * as comboCamModule from '../3d/js/combo_cam.js?v=3.6';
+import * as comboCamModule from '../3d/js/combo_cam.js?v=3.7';
 import * as touchDpadModule from '../3d/js/touch_dpad.js?v=1.1';
 import { NEAR } from '../3d/js/touch_controls.js?v=1.0';
 

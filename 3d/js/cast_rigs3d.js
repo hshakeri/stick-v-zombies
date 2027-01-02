@@ -3,7 +3,7 @@
 // in 2d/cast2d.js. A rig faces +Z, stands on y = 0 and is moved by update(state) alone.
 import * as THREE from '../lib/three.module.min.js';
 import { ball, box, group, lit, matte, paintedMat, put, rod, tube } from './rig_kit3d.js?v=1.0';
-import { SCREEN_H, SCREEN_W, paintScreen, screenKey } from './titan_pose.js?v=1.0';
+import { SCREEN_H, SCREEN_W, paintScreen, screenKey } from './titan_pose.js?v=1.1';
 
 const INK = 0x1a1c2e;
 const PAPER = 0xfff6dc;

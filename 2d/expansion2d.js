@@ -16,19 +16,19 @@
 //     Platform/Entity Contact Shadows & Fast Foreground Bokeh)
 // ============================================================================
 
-import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=3.3';
+import { CampaignRoute, showBriefing } from '../3d/js/route_ui.js?v=3.4';
 import { dressCreature2D } from './stage_creatures2d.js?v=1.1';
-import { audio } from '../js/engine/audio.js?v=12.3';
-import { input } from '../js/engine/input.js?v=12.3';
-import { particles } from '../js/engine/particles.js?v=12.3';
-import { Player } from '../js/entities/player.js?v=12.3';
-import { waves } from '../js/systems/waves.js?v=12.3';
-import { combat } from '../js/systems/combat.js?v=12.3';
-import { shop } from '../js/systems/shop.js?v=12.3';
-import { projectiles } from '../js/entities/projectiles.js?v=12.3';
-import { allies } from '../js/entities/allies.js?v=12.3';
-import { speech as speech2d } from '../js/engine/speech.js?v=12.3';
-import { save } from '../js/systems/save.js?v=12.3';
+import { audio } from '../js/engine/audio.js?v=12.4';
+import { input } from '../js/engine/input.js?v=12.4';
+import { particles } from '../js/engine/particles.js?v=12.4';
+import { Player } from '../js/entities/player.js?v=12.4';
+import { waves } from '../js/systems/waves.js?v=12.4';
+import { combat } from '../js/systems/combat.js?v=12.4';
+import { shop } from '../js/systems/shop.js?v=12.4';
+import { projectiles } from '../js/entities/projectiles.js?v=12.4';
+import { allies } from '../js/entities/allies.js?v=12.4';
+import { speech as speech2d } from '../js/engine/speech.js?v=12.4';
+import { save } from '../js/systems/save.js?v=12.4';
 
 import {
   VILLAGE_BLOCKS,
@@ -39,12 +39,12 @@ import {
   formatProjectileDeathMessage,
   resolvePlayerDeathCause,
   extendCampaignFor3D
-} from '../3d/js/campaign3d.js?v=14.7';
+} from '../3d/js/campaign3d.js?v=14.8';
 import {
   chefState,
   updateChefWorld,
   resetChefWorld
-} from '../3d/js/chef_scorch.js?v=3.8';
+} from '../3d/js/chef_scorch.js?v=3.9';
 import {
   ISLAND_FLOOR_BOUNDS,
   VOID_FALL_THRESHOLD,
@@ -61,12 +61,12 @@ import {
   isPointInGroundHole,
   findSafeGroundPoint
 } from '../3d/js/physics3d.js?v=11.3';
-import { speech3d } from '../3d/js/speech3d.js?v=13.4';
+import { speech3d } from '../3d/js/speech3d.js?v=13.5';
 import {
   PURPLE_ALLY_CONFIG,
   installPurpleAllySystem,
   isKingOrangeWithPlayer
-} from '../3d/js/purple_ally.js?v=13.7';
+} from '../3d/js/purple_ally.js?v=13.8';
 import {
   getCharacterDef,
   BOSS_WEAPON_CATALOG,
@@ -81,7 +81,7 @@ import {
   MegaFeaturesController,
   mountMegaFeaturesUI,
   preserveCampaignSave
-} from '../3d/js/gameplay_features.js?v=15.0';
+} from '../3d/js/gameplay_features.js?v=18.5';
 
 import {
   CREATIVE_BLOCK_TYPES_2D,
@@ -94,11 +94,11 @@ import {
   drawLaserColorblind2D,
   drawCustomStagePlatforms2D,
   drawGroundCraters2D
-} from './arenas2d.js?v=14.4';
+} from './arenas2d.js?v=14.5';
 import {
   install2DBossAndWeaponRenderers
-} from './bosses2d.js?v=14.2';
-import { drawChefShots2D, drawCuredChefs2D } from './chef2d.js?v=2.1';
+} from './bosses2d.js?v=14.3';
+import { drawChefShots2D, drawCuredChefs2D } from './chef2d.js?v=2.2';
 import {
   installGameFeel,
   installCameraFeel2D,
@@ -111,7 +111,7 @@ import {
   applyLandingSquash,
   syncLowHpVignette,
   drawWindupAlert
-} from '../3d/js/game_feel.js?v=4.5';
+} from '../3d/js/game_feel.js?v=4.6';
 import { QualityGovernor, clampShadowBlur, releaseShadowBlur } from '../3d/js/quality.js?v=1.1';
 import {
   ComboCam,
@@ -124,66 +124,67 @@ import {
   createComboLetterbox,
   syncComboLetterbox,
   mountComboCamToggle
-} from '../3d/js/combo_cam.js?v=3.6';
-import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=12.8';
+} from '../3d/js/combo_cam.js?v=3.7';
+import { depth2d, DEPTH_PARALLAX } from './depth2d.js?v=12.9';
 import { bursts, isLooseFile, opens } from '../3d/js/place_tiles.js?v=1.4';
-import { drawPlaceIcons2D, drawPlacePopups2D, isPlace } from './places2d.js?v=1.9';
-import { drawStatues } from './statues2d.js?v=1.4';
-import { finale } from '../3d/js/finale.js?v=1.4';
-import { dressVictory } from '../3d/js/ending.js?v=1.4';
-import { drawShapeBack, drawShapeWalls, drawTide } from './shapes2d.js?v=1.5';
-import { drawStageFloor2D } from './floors2d.js?v=1.6';
+import { drawPlaceIcons2D, drawPlacePopups2D, isPlace } from './places2d.js?v=2.0';
+import { drawStatues } from './statues2d.js?v=1.5';
+import { finale } from '../3d/js/finale.js?v=1.5';
+import { dressVictory } from '../3d/js/ending.js?v=1.5';
+import { drawShapeBack, drawShapeWalls, drawTide } from './shapes2d.js?v=1.6';
+import { drawStageFloor2D } from './floors2d.js?v=1.7';
 import {
   applyHazardAvoidance,
   getHazardBurnStyle,
   getHazardEdgeProximity
-} from '../3d/js/hazard_ai.js?v=3.8';
-import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=2.6';
-import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=2.4';
-import { bossActs } from '../3d/js/boss_acts.js?v=2.4';
-import { GAP_FALL, installRoomShapes } from '../3d/js/room_shapes.js?v=1.5';
-import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=2.3';
-import { installDaily } from '../3d/js/daily_ui.js?v=2.3';
-import { installModeEnds } from '../3d/js/mode_ends.js?v=1.2';
-import { drawSecond2D } from '../3d/js/two_players.js?v=1.1';
-import { installTwoPlayers } from '../3d/js/two_players_ui.js?v=1.1';
-import { shareInput } from '../3d/js/second_player.js?v=1.1';
-import { outline } from '../3d/js/outline.js?v=2.3';
-import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=2.3';
-import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.3';
-import { forkTime, installForks } from '../3d/js/choices.js?v=2.4';
-import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=2.4';
-import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=2.5';
-import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=2.5';
-import { noteBurn, withArena } from '../3d/js/world_play.js?v=2.6';
-import { installMenuInput } from '../3d/js/menu_input.js?v=2.1';
+} from '../3d/js/hazard_ai.js?v=3.9';
+import { drawLesson, lessonTarget, lessonText, loadAnswers } from '../3d/js/fight_questions.js?v=2.7';
+import { drawInkLines, onWeaponSwing } from '../3d/js/arsenal.js?v=2.5';
+import { bossActs } from '../3d/js/boss_acts.js?v=2.5';
+import { GAP_FALL, installRoomShapes } from '../3d/js/room_shapes.js?v=1.6';
+import { installStageRules, stageRules } from '../3d/js/stage_rules.js?v=2.4';
+import { installDaily } from '../3d/js/daily_ui.js?v=2.4';
+import { installModeEnds } from '../3d/js/mode_ends.js?v=1.3';
+import { drawSecond2D } from '../3d/js/two_players.js?v=1.2';
+import { installTwoPlayers } from '../3d/js/two_players_ui.js?v=1.2';
+import { shareInput } from '../3d/js/second_player.js?v=1.2';
+import { outline } from '../3d/js/outline.js?v=2.4';
+import { drawCopied, installNewFoes } from '../3d/js/new_foes.js?v=2.4';
+import { drawFloor, drawProps, drawSigns, drawWiped, drawWish } from '../3d/js/stage_rules_art.js?v=2.4';
+import { forkTime, installForks } from '../3d/js/choices.js?v=2.5';
+import { drawBossSign, drawDrops } from '../3d/js/boss_acts_art.js?v=2.5';
+import { installPencil, installPencilTouch, pencil } from '../3d/js/pencil.js?v=2.6';
+import { drawPencilBack, drawPencilFront } from '../3d/js/pencil_art.js?v=2.6';
+import { noteBurn, withArena } from '../3d/js/world_play.js?v=2.7';
+import { installMenuInput } from '../3d/js/menu_input.js?v=2.2';
 import { installTouchDpadSlide } from '../3d/js/touch_dpad.js?v=1.1';
 import { installDeviceHabits } from '../3d/js/device_habits.js?v=1.0';
 import { PACKS } from '../3d/js/voice_lines.js?v=1.8';
+import { dressPage } from '../3d/js/page_icons.js?v=1.0';
 import { installTouchControls } from '../3d/js/touch_controls.js?v=1.0';
-import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=2.4';
+import { resolveBossType, secretBossStage } from '../3d/js/boss_registry.js?v=2.5';
 import { installMusicDirector } from '../3d/js/music_director.js?v=1.7';
 import { installVoices } from '../3d/js/voice_fx.js?v=2.2';
 import { loadSpeechFonts } from '../3d/js/speech_fonts.js?v=1.0';
 import { createCast } from '../3d/js/story_cast.js?v=2.2';
 import { createHudSpace } from '../3d/js/hud_space.js?v=1.2';
-import { dressCast2D, dressSquad2D } from './characters2d.js?v=2.7';
-import { FightTalk } from '../3d/js/fight_talk.js?v=2.9';
+import { dressCast2D, dressSquad2D } from './characters2d.js?v=2.8';
+import { FightTalk } from '../3d/js/fight_talk.js?v=3.0';
 import {
   drawImpactFlash,
   installCombatJuice,
   listenToMusic,
   mountVibrationToggle
-} from '../3d/js/combat_juice.js?v=3.5';
-import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=2.9';
-import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=3.5';
+} from '../3d/js/combat_juice.js?v=3.6';
+import { installBackupCopy, spendBackupCopy, syncBackupHud } from '../3d/js/progression.js?v=3.0';
+import { beginFrame, updateWorld } from '../3d/js/frame_pipeline.js?v=3.6';
 import { drawFootwork, sweepPlayerLanding, updateFootwork } from '../3d/js/footwork.js?v=1.6';
 import { drawStrikeArt } from '../3d/js/strike_art.js?v=1.0';
 import { DoorMotif } from '../3d/js/door_motif.js?v=1.1';
-import { installDoors2D } from './doors2d.js?v=1.0';
+import { installDoors2D } from './doors2d.js?v=1.1';
 import { lastPage } from '../3d/js/last_page.js?v=1.0';
-import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=1.9';
-import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.7';
+import { DoorSign, drawMural } from '../3d/js/stage_logos.js?v=2.0';
+import { PlayerSettings, installKeyRemap, keyLabel, mountSettingsPanel, mountStoryOffer } from '../3d/js/player_settings.js?v=1.8';
 import { installDebugOverlay } from '../3d/js/debug_overlay.js?v=1.0';
 import { telegraphPalette } from '../3d/js/telegraph_palette.js?v=1.1';
 
@@ -201,37 +202,37 @@ export const STAGE_OPTIONS_2D = Object.freeze([
   { value: 2, label: '2: Animation Timeline' },
   { value: 3, label: '3: Downloads & Malware Zone' },
   { value: 4, label: '4: Firewall Security Grid' },
-  { value: 5, label: '5: 💀 BSOD — Titan Undead' },
+  { value: 5, label: '5: BSOD — Titan Undead' },
   { value: 6, label: '6: Corrupted Recycle Bin' },
-  { value: 7, label: '7: 🔥 Lava Core' },
+  { value: 7, label: '7: Lava Core' },
   { value: 8, label: '8: Linux Terminal Purge' },
   { value: 9, label: '9: Virabot Nexus' },
-  { value: 10, label: '10: 🌊 Showdown Lake — The Dark Lord' },
-  { value: 11, label: '11: 👑 Command Realm — King Orange' },
+  { value: 10, label: '10: Showdown Lake — The Dark Lord' },
+  { value: 11, label: '11: Command Realm — King Orange' },
   { value: 12, label: '12: Glitch Browser Tabs' },
-  { value: 13, label: '13: ☁️ Cloud Cache Island' },
+  { value: 13, label: '13: Cloud Cache Island' },
   { value: 14, label: '14: Root Gateway' },
-  { value: 15, label: '15: 🎬 Film Set — Director Kaboom' },
-  { value: 16, label: '16: 🐾 Cat Archive — Giant Cat' },
-  { value: 17, label: '17: 🟡 Lucky Dimension — The Lucky Orb' },
-  { value: 18, label: '18: 🗝️ The Drawing Vault' },
-  { value: 19, label: '19: 🐉 The Back Cover — Foldwing' },
-  { value: 20, label: '20: ☁️ The Updraft' },
-  { value: 21, label: '21: 😴 Hushabye City — The Light Sleeper' },
-  { value: 22, label: '22: 🕰️ Thyme Garden — Old Tock' },
-  { value: 23, label: '23: 🧊 Ice Caves — Frozen Cavern' },
-  { value: 24, label: '24: 🏜️ Desert Pyramid Interior — Temple Vault' },
-  { value: 25, label: '25: 🏡 Half-Drawn Village' },
-  { value: 26, label: '26: 🔢 The Spillover — The Long Error' },
-  { value: 27, label: '27: ✨ The Sift — Fourth Dimension' },
-  { value: 28, label: '28: 👁️ Video Studio' },
-  { value: 29, label: '29: 🚪 Browser Cache' },
-  { value: 30, label: '30: 🎧 Music Player' },
-  { value: 31, label: '31: 📊 Slide Deck' },
-  { value: 32, label: '32: 🏢 Outside Rocket Corp' },
-  { value: 33, label: '33: 🕶️ Rocket Corp HQ — The Mercenaries' },
+  { value: 15, label: '15: Film Set — Director Kaboom' },
+  { value: 16, label: '16: Cat Archive — Giant Cat' },
+  { value: 17, label: '17: Lucky Dimension — The Lucky Orb' },
+  { value: 18, label: '18: The Drawing Vault' },
+  { value: 19, label: '19: The Back Cover — Foldwing' },
+  { value: 20, label: '20: The Updraft' },
+  { value: 21, label: '21: Hushabye City — The Light Sleeper' },
+  { value: 22, label: '22: Thyme Garden — Old Tock' },
+  { value: 23, label: '23: Ice Caves — Frozen Cavern' },
+  { value: 24, label: '24: Desert Pyramid Interior — Temple Vault' },
+  { value: 25, label: '25: Half-Drawn Village' },
+  { value: 26, label: '26: The Spillover — The Long Error' },
+  { value: 27, label: '27: The Sift — Fourth Dimension' },
+  { value: 28, label: '28: Video Studio' },
+  { value: 29, label: '29: Browser Cache' },
+  { value: 30, label: '30: Music Player' },
+  { value: 31, label: '31: Slide Deck' },
+  { value: 32, label: '32: Outside Rocket Corp' },
+  { value: 33, label: '33: Rocket Corp HQ — The Mercenaries' },
   { value: 34, label: '34: ⌁ Zero-Day Mainframe — H4C3R' },
-  { value: 35, label: '35: 🏆 Trophy Room Epilogue (12 Bosses)' }
+  { value: 35, label: '35: Trophy Room Epilogue (12 Bosses)' }
 ]);
 
 const BOSS_STAGES_2D = new Set([5, 10, 11, 15, 16, 17, 19, 21, 22, 26, 33, 34]);
@@ -249,7 +250,7 @@ function ensure2DExpansionDOM() {
       pill.type = 'button';
       pill.className = 'quick-stage-btn';
       pill.setAttribute('data-jump-stage', '10');
-      pill.textContent = '🌊 10: Showdown Lake (Dark Lord)';
+      pill.textContent = '10: Showdown Lake (Dark Lord)';
       quickPills.prepend(pill);
     }
     const anchor19 = quickPills.querySelector('[data-jump-stage="19"]');
@@ -258,22 +259,22 @@ function ensure2DExpansionDOM() {
       pill18.type = 'button';
       pill18.className = 'quick-stage-btn';
       pill18.setAttribute('data-jump-stage', '18');
-      pill18.textContent = '🗝️ 18: Drawing Vault';
+      pill18.textContent = '18: Drawing Vault';
       if (anchor19) quickPills.insertBefore(pill18, anchor19);
       else quickPills.appendChild(pill18);
     }
     const anchor33 = quickPills.querySelector('[data-jump-stage="33"]') || quickPills.querySelector('[data-jump-stage="32"]');
     const extraPills = [
-      { stage: '23', label: '🧊 23: Ice Caves' },
-      { stage: '24', label: '🏜️ 24: Desert Pyramid' },
-      { stage: '25', label: '🏡 25: Half-Drawn Village' },
-      { stage: '26', label: '🔢 26: The Spillover (The Long Error)' },
-      { stage: '27', label: '✨ 27: The Sift' },
-      { stage: '28', label: '👁️ 28: Video Studio' },
-      { stage: '29', label: '🚪 29: Browser Cache' },
-      { stage: '30', label: '🎧 30: Music Player' },
-      { stage: '31', label: '📊 31: Slide Deck' },
-      { stage: '32', label: '🏢 32: Outside Rocket Corp' }
+      { stage: '23', label: '23: Ice Caves' },
+      { stage: '24', label: '24: Desert Pyramid' },
+      { stage: '25', label: '25: Half-Drawn Village' },
+      { stage: '26', label: '26: The Spillover (The Long Error)' },
+      { stage: '27', label: '27: The Sift' },
+      { stage: '28', label: '28: Video Studio' },
+      { stage: '29', label: '29: Browser Cache' },
+      { stage: '30', label: '30: Music Player' },
+      { stage: '31', label: '31: Slide Deck' },
+      { stage: '32', label: '32: Outside Rocket Corp' }
     ];
     for (const entry of extraPills) {
       if (!quickPills.querySelector(`[data-jump-stage="${entry.stage}"]`)) {
@@ -294,7 +295,7 @@ function ensure2DExpansionDOM() {
     const banner = document.createElement('div');
     banner.id = 'gameover-death-reason';
     banner.className = 'gameover-death-banner';
-    banner.innerHTML = '<span class="gameover-death-label">💀 HOW YOU DIED</span><span id="gameover-death-text" class="gameover-death-text">The Second Coming was defeated in battle</span>';
+    banner.innerHTML = '<span class="gameover-death-label">HOW YOU DIED</span><span id="gameover-death-text" class="gameover-death-text">The Second Coming was defeated in battle</span>';
     const goCard = goModalBox.querySelector('.go-card');
     if (goCard) goModalBox.insertBefore(banner, goCard);
     else goModalBox.appendChild(banner);
@@ -344,7 +345,7 @@ function ensure2DExpansionDOM() {
     row.className = 'pause-stage-row';
     const lbl = document.createElement('label');
     lbl.setAttribute('for', 'pause-stage-select');
-    lbl.textContent = '🎯 JUMP TO STAGE / BOSS:';
+    lbl.textContent = 'JUMP TO STAGE / BOSS:';
     const sel = document.createElement('select');
     sel.id = 'pause-stage-select';
     sel.className = 'stage-select-box';
@@ -367,7 +368,7 @@ function ensure2DExpansionDOM() {
     btn.type = 'button';
     btn.className = 'hud-btn creative-hud-btn';
     btn.title = 'Toggle Creative Sandbox Mode (C)';
-    btn.innerHTML = '<span class="hud-btn-icon" aria-hidden="true">🛠️</span><span class="hud-btn-label">Creative: OFF (C)</span>';
+    btn.innerHTML = '<span class="hud-btn-icon" aria-hidden="true" data-icon="tools"></span><span class="hud-btn-label">Creative: OFF (C)</span>';
     quickBtns.prepend(btn);
   }
 
@@ -380,105 +381,105 @@ function ensure2DExpansionDOM() {
     dock.setAttribute('aria-label', 'Creative Sandbox Toolbar');
     dock.innerHTML = `
       <div class="creative-dock-header">
-        <span class="creative-dock-title">🛠️ 2D CREATIVE SANDBOX</span>
+        <span class="creative-dock-title">2D CREATIVE SANDBOX</span>
         <button type="button" id="btn-creative-collapse" class="creative-collapse-btn" title="Minimize / Expand Sandbox Panel">▾</button>
       </div>
       <div id="creative-dock-body" class="creative-dock-body">
         <div class="creative-row creative-toggles-row">
-          <button type="button" id="creative-god-btn" class="creative-chip active" title="Invincibility, Infinite Ink & Zero Cooldowns">🛡️ God: ON</button>
-          <button type="button" id="creative-fly-btn" class="creative-chip" title="Toggle 2D Flight (W/Up/Space = Up, S/Down = Down, or Double-Tap Space)">✈️ Fly: OFF</button>
-          <button type="button" id="creative-freeze-ai-btn" class="creative-chip" title="Freeze or unfreeze enemy AI">⏸️ AI: RUN</button>
+          <button type="button" id="creative-god-btn" class="creative-chip active" title="Invincibility, Infinite Ink & Zero Cooldowns">God: ON</button>
+          <button type="button" id="creative-fly-btn" class="creative-chip" title="Toggle 2D Flight (W/Up/Space = Up, S/Down = Down, or Double-Tap Space)">Fly: OFF</button>
+          <button type="button" id="creative-freeze-ai-btn" class="creative-chip" title="Freeze or unfreeze enemy AI">AI: RUN</button>
         </div>
         <div class="creative-row">
-          <label for="creative-weapon-select" class="creative-row-label">⚔️ WEAPON</label>
+          <label for="creative-weapon-select" class="creative-row-label">WEAPON</label>
           <select id="creative-weapon-select" class="creative-select" aria-label="Equip 2D Weapon">
-            <option value="pencil">✏️ Giant Pencil</option>
-            <option value="staff">🟧 Command Staff (King Orange)</option>
-            <option value="eraser">🧽 Giant Pink Eraser</option>
-            <option value="toolbar_staff">🕶️ UI Toolbar Staff (Agent)</option>
-            <option value="pixel_bazooka">🚀 8-Bit Bazooka (Ballista)</option>
-            <option value="stone_spear">🦴 Stone Spear (Primal)</option>
-            <option value="hazard_sign">⚠️ High-Voltage Sign (Hazard)</option>
-            <option value="vira_blades">🗡️ Dual Vira-Blades (Dark Lord)</option>
+            <option value="pencil">Giant Pencil</option>
+            <option value="staff">Command Staff (King Orange)</option>
+            <option value="eraser">Giant Pink Eraser</option>
+            <option value="toolbar_staff">UI Toolbar Staff (Agent)</option>
+            <option value="pixel_bazooka">8-Bit Bazooka (Ballista)</option>
+            <option value="stone_spear">Stone Spear (Primal)</option>
+            <option value="hazard_sign">High-Voltage Sign (Hazard)</option>
+            <option value="vira_blades">Dual Vira-Blades (Dark Lord)</option>
           </select>
         </div>
         <div class="creative-row">
-          <label for="creative-block-select" class="creative-row-label">🧱 BLOCK</label>
+          <label for="creative-block-select" class="creative-row-label">BLOCK</label>
           <select id="creative-block-select" class="creative-select" aria-label="Select a block">
-            <option value="button_box">🎛️ Button Box</option>
-            <option value="ink_stone">🖋️ Ink Stone</option>
-            <option value="gold_bars">🟨 Gold Bars</option>
-            <option value="firework_box">🧨 Firework Box (Explosive!)</option>
-            <option value="present">🎁 Present</option>
-            <option value="doodle_lawn">🟩 Doodle Lawn (Village)</option>
-            <option value="pebble_wall">🪨 Pebble Wall</option>
-            <option value="vault_drawers">🗄️ Drawer Fronts (Drawing Vault)</option>
-            <option value="ice_cube">🧊 Ice Cube (Ice Caves)</option>
-            <option value="singing_ice">🎵 Singing Ice (Ice Caves)</option>
-            <option value="sand_brick">🏜️ Sand Brick (Desert Pyramid)</option>
-            <option value="sun_brick">🌞 Sun Brick (Pyramid)</option>
-            <option value="clay_tile">🌼 Clay Tile (Pyramid)</option>
-            <option value="window_pile">🗔 Window Pile (The Spillover)</option>
+            <option value="button_box">Button Box</option>
+            <option value="ink_stone">Ink Stone</option>
+            <option value="gold_bars">Gold Bars</option>
+            <option value="firework_box">Firework Box (Explosive!)</option>
+            <option value="present">Present</option>
+            <option value="doodle_lawn">Doodle Lawn (Village)</option>
+            <option value="pebble_wall">Pebble Wall</option>
+            <option value="vault_drawers">Drawer Fronts (Drawing Vault)</option>
+            <option value="ice_cube">Ice Cube (Ice Caves)</option>
+            <option value="singing_ice">Singing Ice (Ice Caves)</option>
+            <option value="sand_brick">Sand Brick (Desert Pyramid)</option>
+            <option value="sun_brick">Sun Brick (Pyramid)</option>
+            <option value="clay_tile">Clay Tile (Pyramid)</option>
+            <option value="window_pile">Window Pile (The Spillover)</option>
             <option value="blank_canvas">▦ Empty Canvas (The Spillover)</option>
-            <option value="sift_grass">🌸 Sift Meadow (The Sift)</option>
-            <option value="sift_wood">🤍 Sift Wood (The Sift)</option>
-            <option value="siftite_ore">💎 Sift Crystals (The Sift)</option>
-            <option value="crate">📦 Crate</option>
-            <option value="drawing_desk">✏️ Drawing Desk</option>
-            <option value="book_spine">📕 Book Spine (The Back Cover)</option>
-            <option value="cardboard">☁️ Cardboard Cloud (The Updraft)</option>
-            <option value="rocket_corp_wall">🚀 Rocket Panel</option>
-            <option value="star_quilt">🌟 Star Quilt (Hushabye City)</option>
-            <option value="slate_tiles">🧱 Slate Tiles</option>
-            <option value="garden_turf">🌿 Garden Turf (Thyme Garden)</option>
-            <option value="garden_beam">🪵 Garden Beam (Thyme Garden)</option>
-            <option value="clock_heart">🧡 Clock Heart</option>
-            <option value="sketch_block">✏️ Sketch Block</option>
-            <option value="lava">🔥 Lava Block</option>
+            <option value="sift_grass">Sift Meadow (The Sift)</option>
+            <option value="sift_wood">Sift Wood (The Sift)</option>
+            <option value="siftite_ore">Sift Crystals (The Sift)</option>
+            <option value="crate">Crate</option>
+            <option value="drawing_desk">Drawing Desk</option>
+            <option value="book_spine">Book Spine (The Back Cover)</option>
+            <option value="cardboard">Cardboard Cloud (The Updraft)</option>
+            <option value="rocket_corp_wall">Rocket Panel</option>
+            <option value="star_quilt">Star Quilt (Hushabye City)</option>
+            <option value="slate_tiles">Slate Tiles</option>
+            <option value="garden_turf">Garden Turf (Thyme Garden)</option>
+            <option value="garden_beam">Garden Beam (Thyme Garden)</option>
+            <option value="clock_heart">Clock Heart</option>
+            <option value="sketch_block">Sketch Block</option>
+            <option value="lava">Lava Block</option>
           </select>
           <button type="button" id="creative-place-block-btn" class="creative-action-btn" title="Place the block (Shortcut: V)">➕ [V]</button>
-          <button type="button" id="creative-clear-blocks-btn" class="creative-action-btn secondary" title="Clear placed blocks">🗑️</button>
+          <button type="button" id="creative-clear-blocks-btn" class="creative-action-btn secondary" title="Clear placed blocks">Clear</button>
         </div>
         <div class="creative-row">
-          <label for="creative-spawn-select" class="creative-row-label">👾 SPAWN</label>
+          <label for="creative-spawn-select" class="creative-row-label">SPAWN</label>
           <select id="creative-spawn-select" class="creative-select" aria-label="Select Boss or Zombie to Spawn">
             <optgroup label="★ STORY BOSSES">
-              <option value="old_tock">🕰️ Old Tock (Thyme Garden)</option>
-              <option value="long_error">👾 The Long Error (The Spillover)</option>
-              <option value="light_sleeper">😴 The Light Sleeper (Hushabye City)</option>
-              <option value="foldwing">🐉 Foldwing</option>
-              <option value="mercenary_squad">🕶️ All 4 Mercenaries Squad</option>
-              <option value="mercenary_agent">🕶️ Agent (Rocket Corp)</option>
-              <option value="mercenary_ballista">🚀 Ballista (Rocket Corp)</option>
-              <option value="mercenary_primal">🦴 Primal (Rocket Corp)</option>
-              <option value="mercenary_hazard">⚠️ Hazard (Rocket Corp)</option>
-              <option value="h4c3r">💻 H4C3R (Zero-Day)</option>
-              <option value="king_orange">👑 King Orange</option>
-              <option value="dark_lord">😈 The Dark Lord</option>
-              <option value="lucky_orb">🟡 The Lucky Orb</option>
-              <option value="director_kaboom">🎬 Director Kaboom</option>
-              <option value="giant_cat">🐱 Giant Cat</option>
-              <option value="titan_boss">👹 Titan Undead</option>
+              <option value="old_tock">Old Tock (Thyme Garden)</option>
+              <option value="long_error">The Long Error (The Spillover)</option>
+              <option value="light_sleeper">The Light Sleeper (Hushabye City)</option>
+              <option value="foldwing">Foldwing</option>
+              <option value="mercenary_squad">All 4 Mercenaries Squad</option>
+              <option value="mercenary_agent">Agent (Rocket Corp)</option>
+              <option value="mercenary_ballista">Ballista (Rocket Corp)</option>
+              <option value="mercenary_primal">Primal (Rocket Corp)</option>
+              <option value="mercenary_hazard">Hazard (Rocket Corp)</option>
+              <option value="h4c3r">H4C3R (Zero-Day)</option>
+              <option value="king_orange">King Orange</option>
+              <option value="dark_lord">The Dark Lord</option>
+              <option value="lucky_orb">The Lucky Orb</option>
+              <option value="director_kaboom">Director Kaboom</option>
+              <option value="giant_cat">Giant Cat</option>
+              <option value="titan_boss">Titan Undead</option>
             </optgroup>
-            <optgroup label="🧟 ZOMBIES">
-              <option value="walker">🧟 Basic Zombie</option>
-              <option value="runner">🏃 Runner</option>
-              <option value="brute">💪 Brute</option>
-              <option value="shieldbearer">🛡️ Shieldbearer</option>
-              <option value="crawler">🕷️ Crawler</option>
-              <option value="boom_bug">💣 Boom-Bug</option>
-              <option value="spitter">🧪 Acid Spitter</option>
-              <option value="stalker">🔮 Blink Stalker</option>
-              <option value="doorman">🚪 Doorman</option>
+            <optgroup label="ZOMBIES">
+              <option value="walker">Basic Zombie</option>
+              <option value="runner">Runner</option>
+              <option value="brute">Brute</option>
+              <option value="shieldbearer">Shieldbearer</option>
+              <option value="crawler">Crawler</option>
+              <option value="boom_bug">Boom-Bug</option>
+              <option value="spitter">Acid Spitter</option>
+              <option value="stalker">Blink Stalker</option>
+              <option value="doorman">Doorman</option>
             </optgroup>
           </select>
-          <button type="button" id="creative-spawn-btn" class="creative-action-btn spawn" title="Spawn selected Boss or Zombie (Shortcut: N)">⚡ [N]</button>
+          <button type="button" id="creative-spawn-btn" class="creative-action-btn spawn" title="Spawn selected Boss or Zombie (Shortcut: N)">Spawn [N]</button>
         </div>
         <div class="creative-row creative-actions-grid">
-          <button type="button" id="creative-allies-btn" class="creative-action-btn" title="Summon Red, Blue, Yellow, Green, Cursor, TCO, Purple (Paper Wings) & Friendly King Orange!">🤝 All Allies</button>
-          <button type="button" id="creative-nuke-btn" class="creative-action-btn danger" title="Obliterate all active enemies">💥 Nuke Enemies</button>
-          <button type="button" id="creative-max-shop-btn" class="creative-action-btn" title="Max out all Shop upgrades">⬆️ Max Stats</button>
-          <button type="button" id="creative-portal-btn" class="creative-action-btn" title="Unlock the Stage Exit Portal">🚪 Open Exit</button>
+          <button type="button" id="creative-allies-btn" class="creative-action-btn" title="Summon Red, Blue, Yellow, Green, Cursor, TCO, Purple (Paper Wings) & Friendly King Orange!">All Allies</button>
+          <button type="button" id="creative-nuke-btn" class="creative-action-btn danger" title="Obliterate all active enemies">Nuke Enemies</button>
+          <button type="button" id="creative-max-shop-btn" class="creative-action-btn" title="Max out all Shop upgrades">Max Stats</button>
+          <button type="button" id="creative-portal-btn" class="creative-action-btn" title="Unlock the Stage Exit Portal">Open Exit</button>
         </div>
       </div>
     `;
@@ -604,7 +605,7 @@ export function install2DExpansion(game) {
     if (textSpan) {
       textSpan.textContent = finalText;
     } else if (banner) {
-      banner.textContent = `💀 HOW YOU DIED: ${finalText}`;
+      banner.textContent = `HOW YOU DIED: ${finalText}`;
     }
     return finalText;
   }
@@ -733,12 +734,7 @@ export function install2DExpansion(game) {
     stageManager.viewX0 = game.camera.x - halfView;
     stageManager.viewX1 = game.camera.x + halfView;
     stageManager.reducedMotion2D = particles.reducedEffects === true;
-    stageManager.signInk = null; // a place puts paper under the mission
-    const handledCustom = drawExpandedStageBackground2D(stageManager, ctx, groundY, renderDepthPlanes);
-    if (handledCustom) {
-      stageManager.drawCampaignSignal(ctx, stageManager.bounds.minX, stageManager.bounds.minY);
-      return;
-    }
+    if (drawExpandedStageBackground2D(stageManager, ctx, groundY, renderDepthPlanes)) return;
 
     origDrawDesktopBackground(ctx, groundY);
 
@@ -798,7 +794,7 @@ export function install2DExpansion(game) {
       player._pendingDamageCause = null;
       origDie();
       updateDeathBannerDOM(reason);
-      particles.addTextBanner(player.x, player.y - 96, `💀 ${reason.toUpperCase()}`, '#fde047');
+      particles.addTextBanner(player.x, player.y - 96, `${reason.toUpperCase()}`, '#fde047');
     };
 
     const origTakeDamage = player.takeDamage.bind(player);
@@ -1147,7 +1143,7 @@ export function install2DExpansion(game) {
       particles.addTextBanner(block.x, block.y - 78, '★ LUCKY JACKPOT: +250 INK! ★', '#fde047');
     } else if (roll === 1) {
       game.player.superMeter = game.player.maxSuper;
-      particles.addTextBanner(block.x, block.y - 78, '⚡ LUCKY SURGE: FULL AWAKENING! ⚡', '#38bdf8');
+      particles.addTextBanner(block.x, block.y - 78, 'LUCKY SURGE: FULL AWAKENING!', '#38bdf8');
     } else {
       game.player.heal(60);
       for (const z of waves.zombies) {
@@ -1155,7 +1151,7 @@ export function install2DExpansion(game) {
           z.takeDamage?.(120, z.x >= block.x ? 1 : -1, 560, true);
         }
       }
-      particles.addTextBanner(block.x, block.y - 78, '🍀 LUCKY NOVA +60 HP! 🍀', '#34d399');
+      particles.addTextBanner(block.x, block.y - 78, 'LUCKY NOVA +60 HP!', '#34d399');
     }
   }
 
@@ -1168,7 +1164,7 @@ export function install2DExpansion(game) {
         if (bursts(b.texKey)) {
           b.isIgnited = true;
           b.fuseTimer = Math.min(b.fuseTimer ?? 99, 0.65);
-          particles.addDamageText(b.x, b.y - b.height - 12, '🧨 FUSE LIT!', false, '#f87171');
+          particles.addDamageText(b.x, b.y - b.height - 12, 'FUSE LIT!', false, '#f87171');
         } else if (opens(b.texKey)) {
           openPresent(b);
         } else if (b.texKey === 'clock_heart') {
@@ -1239,7 +1235,7 @@ export function install2DExpansion(game) {
       }
       const lead = waves.zombies[beforeLen];
       if (lead) {
-        particles.addDamageText(lead.x, lead.y - 96, '⚡ SPAWNED: MERCENARY SQUAD', false, '#facc15');
+        particles.addDamageText(lead.x, lead.y - 96, 'SPAWNED: MERCENARY SQUAD', false, '#facc15');
       }
       return waves.zombies.slice(beforeLen);
     }
@@ -1263,7 +1259,7 @@ export function install2DExpansion(game) {
       particles.addDamageText(
         spawned.x,
         spawned.y - (spawned.height || 64) - 18,
-        `⚡ SPAWNED: ${label}`,
+        `SPAWNED: ${label}`,
         false,
         '#facc15'
       );
@@ -1304,7 +1300,7 @@ export function install2DExpansion(game) {
     waves.bossZombie = null;
     game.camera?.addShake?.(0.75);
     particles.addShockwave(game.player.x, game.player.y - 36, 360, '#ff3344', 14);
-    particles.addTextBanner(game.player.x, game.player.y - 95, '💥 SANDBOX NUKE CLEARED ARENA! 💥', '#ffea00');
+    particles.addTextBanner(game.player.x, game.player.y - 95, 'SANDBOX NUKE CLEARED ARENA!', '#ffea00');
   }
 
   function maxAllStats() {
@@ -1318,7 +1314,7 @@ export function install2DExpansion(game) {
     game.player.superMeter = game.player.maxSuper;
     combat.ink = Math.max(combat.ink, 9999);
     audio.playUpgradeBuy?.();
-    particles.addTextBanner(game.player.x, game.player.y - 90, '⬆️ ALL STATS MAXED! ⬆️', '#34d399');
+    particles.addTextBanner(game.player.x, game.player.y - 90, 'ALL STATS MAXED!', '#34d399');
   }
 
   function unlockStageExit() {
@@ -1328,7 +1324,7 @@ export function install2DExpansion(game) {
     stageManager.exitDoor.isOpen = true;
     audio.playDoorUnlock?.();
     particles.addShockwave(stageManager.exitDoor.x, stageManager.exitDoor.y - 45, 130, '#10b981', 8);
-    particles.addTextBanner(stageManager.exitDoor.x, stageManager.exitDoor.y - 115, '🚪 EXIT UNLOCKED! 🚪', '#34d399');
+    particles.addTextBanner(stageManager.exitDoor.x, stageManager.exitDoor.y - 115, 'EXIT UNLOCKED!', '#34d399');
   }
 
   function equipCreativeWeapon(weaponType) {
@@ -1366,15 +1362,15 @@ export function install2DExpansion(game) {
     }
     if (godBtn) {
       godBtn.classList.toggle('active', sandbox.godMode);
-      godBtn.textContent = sandbox.godMode ? '🛡️ God: ON' : '🛡️ God: OFF';
+      godBtn.textContent = sandbox.godMode ? 'God: ON' : 'God: OFF';
     }
     if (flyBtn) {
       flyBtn.classList.toggle('active', sandbox.flight);
-      flyBtn.textContent = sandbox.flight ? '✈️ Fly: ON' : '✈️ Fly: OFF';
+      flyBtn.textContent = sandbox.flight ? 'Fly: ON' : 'Fly: OFF';
     }
     if (aiBtn) {
       aiBtn.classList.toggle('active', sandbox.freezeAI);
-      aiBtn.textContent = sandbox.freezeAI ? '⏸️ AI: FROZEN' : '⏸️ AI: RUN';
+      aiBtn.textContent = sandbox.freezeAI ? 'AI: FROZEN' : 'AI: RUN';
     }
   }
 
@@ -1901,13 +1897,13 @@ export function install2DExpansion(game) {
         }
         if (nearHeat) {
           b.fuseTimer = 0.55;
-          particles.addDamageText(b.x, b.y - b.height - 12, '🔥 LAVA LIT THE FUSE!', false, '#fb923c');
+          particles.addDamageText(b.x, b.y - b.height - 12, 'LAVA LIT THE FUSE!', false, '#fb923c');
         } else if (player && !player.isDead && player.attackTimer > 0) {
           const hitX = player.x + (player.facing || 1) * 58;
           const hitY = player.y - 30;
           if (Math.hypot(b.x - hitX, bCenterY - hitY) <= 92) {
             b.fuseTimer = 0.65;
-            particles.addDamageText(b.x, b.y - b.height - 12, '🧨 FUSE LIT!', false, '#f87171');
+            particles.addDamageText(b.x, b.y - b.height - 12, 'FUSE LIT!', false, '#f87171');
           }
         }
       }
@@ -2551,6 +2547,7 @@ export function install2DExpansion(game) {
   if (typeof document !== 'undefined') {
     // A sliding thumb changes the d-pad direction without lifting.
     installTouchDpadSlide({ input, root: document, mode: '2d' });
+    dressPage();
     game.touchControls = installTouchControls({ input, save, camera: game.camera });
     // Two at one screen: from their page (two_players_ui.js), and again for a rematch
     let twoUI = null;

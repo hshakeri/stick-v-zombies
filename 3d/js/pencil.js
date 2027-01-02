@@ -21,11 +21,12 @@
 // world; world_play.js calls meet() for every enemy; carry() runs inside everyone's
 // own physics (installPencil and installWorldPlay). pencil_art.js draws it.
 // ============================================================================
-import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.3';
-import { input } from '../../js/engine/input.js?v=12.3';
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { stopLunge } from './fight_questions.js?v=2.6';
+import { signSVG } from './touch_controls.js?v=1.0';
+import { audio, SOUNDS } from '../../js/engine/audio.js?v=12.4';
+import { input } from '../../js/engine/input.js?v=12.4';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { stopLunge } from './fight_questions.js?v=2.7';
 
 /** The stages the pencil turns up on, and what each one teaches. */
 export const PAGES = Object.freeze({ 3: ['wall', 'loop'], 7: ['bridge'], 18: ['spring'], 34: [] });
@@ -685,14 +686,14 @@ export class Pencil {
     const device = globalThis.document?.documentElement?.dataset?.inputDevice;
     const touch = device === 'touch';
     const key = device === 'gamepad' ? 'RB' : this.blockKey();
-    const hold = (arrows) => (touch ? `HOLD ✏ AND SLIDE ${arrows}` : `HOLD ${key} + ${arrows}`);
+    const hold = (arrows) => (touch ? `HOLD DRAW AND SLIDE ${arrows}` : `HOLD ${key} + ${arrows}`);
     const d = this.door;
-    if (d) return d.state === 'ask' ? { text: `HOLD ${touch ? '✏' : key}: DRAW THE LAST LINE`, door: true } : null;
+    if (d) return d.state === 'ask' ? { text: `HOLD ${touch ? 'DRAW' : key}: DRAW THE LAST LINE`, door: true } : null;
     const todo = PAGES[this.stage].filter((x) => !this.learned.has(x));
     if (!todo.length) return null;
     const g = this.groundY;
     if (todo.includes('wall') && zombies?.some((z) => !z.isDead && z.type === 'spitter' && Math.abs(z.x - player.x) < 620)) {
-      return { text: `TAP ${touch ? '✏' : key}: A WALL STOPS ACID` };
+      return { text: `TAP ${touch ? 'DRAW' : key}: A WALL STOPS ACID` };
     }
     if (todo.includes('loop') && player.isGrounded) {
       for (const dir of [player.facing, -player.facing]) {
@@ -781,7 +782,7 @@ export function syncPencilHud(doc = globalThis.document) {
     el.classList.toggle('pencil-dry', empty);
     if (turned) {
       const icon = el.querySelector?.('.skill-icon');
-      if (icon) icon.textContent = lead >= 0 ? '✏️' : '🧱';
+      if (icon) icon.innerHTML = signSVG(lead >= 0 ? 'draw' : 'block');
       else el.setAttribute?.('data-label', lead >= 0 ? 'Draw' : 'Block'); // its two signs are in touch.css
     }
     el.style?.setProperty?.('--lead', `${Math.max(0, lead)}%`);

@@ -3,10 +3,10 @@
 // shared by 2D & 3D
 // ============================================================================
 
-import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.3';
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { audio } from '../../js/engine/audio.js?v=12.3';
-import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=12.3';
+import { StickFigureRenderer } from '../../js/entities/stickman.js?v=12.4';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { audio } from '../../js/engine/audio.js?v=12.4';
+import { SPEECH_CORPUS } from '../../js/engine/speech.js?v=12.4';
 
 const ALLY_ARENA_BOUND = 1030;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));

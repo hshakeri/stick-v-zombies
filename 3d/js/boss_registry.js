@@ -152,7 +152,7 @@ const BOSS_ROWS = [
     cast: { cured_chef: '🥣 CHEF', chef: '🥣 CHEF', CHEF: '🥣 CHEF' },
     aliases: ['chef_boss'], speechPriority: 5, voice: 'shout', turnRate: 10.5,
     weapons: ['staff', 'stone_spear'], pillClass: 'chef-boss-pill',
-    intro: { banner: '🍳🔥 SECRET BOSS: CHEF SCORCH! 🔥🍳' },
+    intro: { banner: 'SECRET BOSS: CHEF SCORCH!' },
     death: 'The Second Coming was flattened by Chef Scorch',
     deathBy: [
       [/cleaver/, "The Second Coming was chopped by Chef Scorch's Spinning Cleaver"],
@@ -163,7 +163,7 @@ const BOSS_ROWS = [
     type: 'nobody_boss', name: 'NOBODY', title: 'Nobody', stage: 25, secret: true,
     badge: '🎩 NOBODY', color: '#8fb4ff', speakers: ['nobody'], speechPriority: 5, voice: 'shout', turnRate: 16,
     weapons: ['vira_blades', 'staff'],
-    intro: { banner: '🎩 SECRET BOSS: NOBODY! 🎩' },
+    intro: { banner: 'SECRET BOSS: NOBODY!' },
     death: 'The Second Coming was beaten by Nobody',
     deathBy: [[/pillar/, 'The Second Coming was struck by lightning. Nobody saw it coming']]
   },
@@ -171,7 +171,7 @@ const BOSS_ROWS = [
     type: 'victim_boss', name: 'VICTIM', title: 'Victim', stage: 33, secret: true, finale: true,
     badge: '🕵️ VICTIM', color: '#c0394b', speakers: ['victim'], speechPriority: 5, voice: 'pixel', turnRate: 13,
     weapons: ['toolbar_staff', 'pixel_bazooka', 'stone_spear', 'hazard_sign'],
-    intro: { banner: '🕵️ SECRET BOSS: VICTIM! 🕵️' }
+    intro: { banner: 'SECRET BOSS: VICTIM!' }
   }
 ];
 

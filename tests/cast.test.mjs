@@ -3,16 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvasMock } from './support/stub-dom.mjs';
-import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from '../2d/cast2d.js?v=1.3';
-import { FoldwingBoss } from '../3d/js/campaign3d.js?v=14.7';
-import { catPose } from '../3d/js/cat_pose.js?v=1.3';
-import { LAST_BREATH } from '../3d/js/boss_acts.js?v=2.4';
-import { GiantCatRig3D, TitanRig3D } from '../3d/js/cast_rigs3d.js?v=1.2';
-import { LuckyOrbRig3D } from '../3d/js/orb_rig3d.js?v=1.0';
-import { orbPose, paintPrize, reelKey } from '../3d/js/orb_pose.js?v=1.0';
-import { paintScreen, screenKey, titanPose } from '../3d/js/titan_pose.js?v=1.0';
-import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.3';
-import { Zombie } from '../js/entities/zombies.js?v=12.3';
+import { drawCat, drawFoldwing, drawKaboom, drawLongError, drawNobody, drawOrb, drawScreenChunk, drawSleeper, drawTitan, drawTock } from '../2d/cast2d.js?v=1.4';
+import { FoldwingBoss } from '../3d/js/campaign3d.js?v=14.8';
+import { catPose } from '../3d/js/cat_pose.js?v=1.4';
+import { LAST_BREATH } from '../3d/js/boss_acts.js?v=2.5';
+import { GiantCatRig3D, TitanRig3D } from '../3d/js/cast_rigs3d.js?v=1.3';
+import { LuckyOrbRig3D } from '../3d/js/orb_rig3d.js?v=1.1';
+import { orbPose, paintPrize, reelKey } from '../3d/js/orb_pose.js?v=1.1';
+import { paintScreen, screenKey, titanPose } from '../3d/js/titan_pose.js?v=1.1';
+import { LuckyOrb } from '../js/entities/lucky_orb.js?v=12.4';
+import { Zombie } from '../js/entities/zombies.js?v=12.4';
 import { LastPage, lastPage } from '../3d/js/last_page.js?v=1.0';
 import { portraitFor } from '../3d/js/bubble_art.js?v=1.7';
 

@@ -1,8 +1,8 @@
-import { StickFigureRenderer } from './stickman.js?v=12.3';
-import { particles } from '../engine/particles.js?v=12.3';
-import { audio } from '../engine/audio.js?v=12.3';
-import { projectiles } from './projectiles.js?v=12.3';
-import { speech } from '../engine/speech.js?v=12.3';
+import { StickFigureRenderer } from './stickman.js?v=12.4';
+import { particles } from '../engine/particles.js?v=12.4';
+import { audio } from '../engine/audio.js?v=12.4';
+import { projectiles } from './projectiles.js?v=12.4';
+import { speech } from '../engine/speech.js?v=12.4';
 const ALLY_ARENA_BOUND = 1030;
 const ALLY_READY_TIME = 0.55;
 const clampAllyX=x=>Math.max(-ALLY_ARENA_BOUND,Math.min(ALLY_ARENA_BOUND,x));
@@ -310,13 +310,13 @@ export class AllyManager {
 		  c.targetZombie.takeDamage(isBoss ? 70 : 9999, 1, 0, true);
 		  particles.createHitSparks(tx, ty, 20, '#00d2ff');
 		  particles.addShockwave(tx, ty, 140, '#0099ff', 10);
-		  particles.addTextBanner(tx, ty - 60, isBoss ? '⚠️ [PROCESS INTERRUPTED]' : '🗑️ [FILE DELETED]', '#00d2ff');
+		  particles.addTextBanner(tx, ty - 60, isBoss ? '[PROCESS INTERRUPTED]' : '[FILE DELETED]', '#00d2ff');
 		} else {
 		  for (const z of zombies) {
 			if (!z.isDead && Math.abs(z.x - c.x) < 140) {
 			  z.takeDamage(z.isBoss ? 70 : 9999, 1, 0, true);
 			  particles.createHitSparks(z.x, z.y - 30, 20, '#00d2ff');
-			  particles.addTextBanner(z.x, z.y - 60, '🗑️ [FILE DELETED]', '#00d2ff');
+			  particles.addTextBanner(z.x, z.y - 60, '[FILE DELETED]', '#00d2ff');
 			  break;
 			}
 		  }
@@ -476,7 +476,7 @@ export class AllyManager {
 		ctx.fillRect(menuX + 1, menuY + 34, 83, 16);
 		ctx.fillStyle = '#ffffff';
 		ctx.font = "bold 10px sans-serif";
-		ctx.fillText("🗑️ Delete", menuX + 8, menuY + 46);
+		ctx.fillText("Delete", menuX + 8, menuY + 46);
 	  }
 	  ctx.translate(c.x, c.y);
 	  ctx.shadowColor = 'rgba(0,0,0,0.5)';

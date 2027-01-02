@@ -6,7 +6,7 @@
 // actions player 1's input has. Both editions step both fighters through the
 // same function (stepHero in 2d/expansion2d.js and 3d/js/game3d.js).
 // ============================================================================
-import { Player } from '../../js/entities/player.js?v=12.3';
+import { Player } from '../../js/entities/player.js?v=12.4';
 
 /** What each key does for player 2. Two of them for every move: number pad, or the keys beside the arrows. */
 export const P2_KEYS = Object.freeze({

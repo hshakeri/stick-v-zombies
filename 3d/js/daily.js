@@ -6,13 +6,13 @@
 // There is no streak to keep up. A page that was missed is just gone, and the
 // next one is waiting.
 // ============================================================================
-import { particles } from '../../js/engine/particles.js?v=12.3';
-import { combat } from '../../js/systems/combat.js?v=12.3';
-import { shop } from '../../js/systems/shop.js?v=12.3';
-import { PERK_PAIRS, bestCounter, stageLog } from './choices.js?v=2.4';
-import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=15.0';
+import { particles } from '../../js/engine/particles.js?v=12.4';
+import { combat } from '../../js/systems/combat.js?v=12.4';
+import { shop } from '../../js/systems/shop.js?v=12.4';
+import { PERK_PAIRS, bestCounter, stageLog } from './choices.js?v=2.5';
+import { computeStageRank, ROGUELIKE_PERKS } from './gameplay_features.js?v=18.5';
 import { ROUTE } from './route.js?v=1.9';
-import { RULES } from './rule_book.js?v=2.3';
+import { RULES } from './rule_book.js?v=2.4';
 
 /** One stage of each group, in this order. The last is a boss. */
 const GROUPS = [[1, 2, 3, 4, 6, 7, 8, 9], [12, 13, 14, 18], [20, 23, 24, 25], [27, 28, 29, 30, 31, 32], [5, 10, 11, 15, 16, 17, 19, 21, 22, 26]];
@@ -99,7 +99,7 @@ export class DailyPage {
       heading: `Today’s page  ·  ${run.at + 1} of ${PAGE_STAGES}`,
       title: ROUTE[stage - 1].name,
       line: ROUTE[stage - 1].tip,
-      hint: run.perks.map((id) => `${perkOf(id).icon} ${perkOf(id).name}`).join('   ')
+      hint: run.perks.map((id) => perkOf(id).name).join('  ·  ')
     });
   }
 
