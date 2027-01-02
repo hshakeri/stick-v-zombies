@@ -653,17 +653,20 @@ export const PLACE_BUILDERS = {
   /** A window that popped up, in card. */
   buildNotice(root, { width: w, height: h, title, msg }) {
     box(root, matte(0xe6dcc4, 0.9), w * PX, h * PX, 0.3, 0, 0, 0);
-    cutout(root, w + 6, h + 6, (c) => drawNoticeWindow(c, 3, 3, w, h, title, msg), 0, 0, 0.17, 3);
+    cutout(root, w + 6, h + 6, (c) => drawNoticeWindow(c, 3, 3, w, h, title, msg), 0, 0, 0.17, 3).castShadow = false;
   },
   /** What the house would like you to know, on a post by the door (house_signs.js). */
   buildHouseSign(root, theme, doorX, doorY) {
     const sign = houseSign(theme);
     if (!sign) return;
     const post = group(root, doorX + (BESIDE + 8 + sign.w / 2) * PX, doorY, -2.5); // as deep in the room as the door
-    tube(post, matte(0xa9774a, 0.85), 0.11, 0.13, POST * PX + 0.3, 0, (POST * PX + 0.3) / 2, 0);
-    const board = group(post, 0, (POST + sign.h / 2) * PX, 0.12);
-    box(board, matte(0xd8c49a, 0.9), (sign.w - 4) * PX, (sign.h - 4) * PX, 0.16, 0, 0, 0);
-    cutout(board, sign.w + 4, sign.h + 4, (c) => { c.translate(2, 2); drawBoard(c, sign); }, 0, 0, 0.1, 4);
+    post.name = 'houseSign';
+    const wood = matte(0xa9774a, 0.85);
+    const middle = (POST + sign.h / 2) * PX;
+    tube(post, wood, 0.11, 0.13, middle, 0, middle / 2, 0);
+    box(post, wood, (sign.w - 4) * PX, (sign.h - 4) * PX, 0.16, 0, middle, 0.12);
+    fuse(post);
+    cutout(post, sign.w + 4, sign.h + 4, (c) => { c.translate(2, 2); drawBoard(c, sign); }, 0, middle, 0.22, 4).castShadow = false;
   },
   /** The front of a platform, drawn as it is in 2D. */
   dressPlatform(mesh, p, theme, d) {
